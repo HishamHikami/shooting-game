@@ -41,6 +41,8 @@ class WeaponSpec(
     val kick: Float,
     val moveMul: Float,
     val modes: List<FireMode> = SEMI_ONLY,
+    /** Fitted with a suppressor: a quiet thud that only carries a few metres. */
+    val suppressed: Boolean = false,
 )
 
 object Arsenal {
@@ -48,7 +50,8 @@ object Arsenal {
         name = "VIPER-9", cls = WeaponClass.PISTOL,
         damage = DamageProfile(base = 34f, falloffStart = 12f, falloffEnd = 20f, minFactor = 0.75f, headshotKillRange = 20f), interval = 0.22f,
         magSize = 12, reserve = 72, ammo = AmmoType.NINE_MM, spread = rad(1.6f), pellets = 1, reloadTime = 1.3f, emptyReloadTime = 1.75f, perShell = false,
-        range = 20f, noise = 13f, kick = rad(2.6f), moveMul = 1.05f,
+        // Suppressed: guards only hear it close by, so it's the stealth weapon.
+        range = 20f, noise = 4f, kick = rad(2.6f), moveMul = 1.05f, suppressed = true,
     )
     val HORNET_MX = WeaponSpec(
         name = "HORNET MX", cls = WeaponClass.SMG,
@@ -78,7 +81,8 @@ object Arsenal {
         range = 9f, noise = 19f, kick = rad(4f), moveMul = 1f,
     )
 
-    val playerLoadout get() = listOf(HORNET_MX, BREAKER_12, VIPER_9)
+    /** You start with the suppressed pistol in your hands. */
+    val playerLoadout get() = listOf(VIPER_9, HORNET_MX, BREAKER_12)
 
     /** Every weapon in the game (for the damage table). Add new weapons here too. */
     val all get() = listOf(VIPER_9, HORNET_MX, BREAKER_12, KESTREL_AR, MAUL_8)

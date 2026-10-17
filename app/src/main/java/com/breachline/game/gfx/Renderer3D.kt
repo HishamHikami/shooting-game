@@ -555,15 +555,18 @@ class Renderer3D(
         val reload = if (p.reloading) sin(PI.toFloat() * (1f - p.reloadTimer / p.reloadTotal)) else 0f
         val switching = 1f - clamp((w.time - p.switchTime) / 0.35f, 0f, 1f)
         val sprint = if (p.sprinting) 1f else 0f
+        // Takedown: a quick strike forward and down with the weapon.
+        val st = (w.time - w.takedownTime) / 0.45f
+        val strike = if (st in 0f..1f) sin(PI.toFloat() * st) else 0f
 
         val hipX = 0.2f; val hipY = -0.16f; val hipZ = -0.42f
         val adsX = 0f; val adsY = -0.068f; val adsZ = -0.32f
         x.reset().translate(
             lerp(hipX, adsX, adsT) + sin(bob * 0.5f) * 0.012f * move,
             lerp(hipY, adsY, adsT) - abs(cos(bob * 0.5f)) * 0.012f * move - reload * 0.12f - switching * 0.25f - sprint * 0.04f,
-            lerp(hipZ, adsZ, adsT) + kick * 0.05f,
+            lerp(hipZ, adsZ, adsT) + kick * 0.05f - strike * 0.2f,
         )
-        x.rotX(kick * 0.12f + sprint * -0.25f).rotZ(-reload * 0.8f + sprint * 0.35f).scale(0.75f, 0.75f, 0.75f)
+        x.rotX(kick * 0.12f + sprint * -0.25f - strike * 0.6f).rotZ(-reload * 0.8f + sprint * 0.35f).scale(0.75f, 0.75f, 0.75f)
         // Model space for the gun: barrel points along -z.
         val dark = 0xFF1E2023.toInt()
         val mid = 0xFF34373C.toInt()
@@ -574,6 +577,7 @@ class Renderer3D(
                 part(0f, 0.02f, -0.05f, 0.04f, 0.045f, 0.19f, dark)
                 part(0f, -0.04f, 0.01f, 0.035f, 0.1f, 0.05f, mid, rx = 0.25f)
                 part(0f, 0.05f, -0.13f, 0.008f, 0.012f, 0.01f, 0xFFE8E0C0.toInt())
+                if (spec.suppressed) part(0f, 0.022f, -0.22f, 0.034f, 0.034f, 0.15f, 0xFF15171A.toInt())
                 part(0.01f, -0.08f, 0.04f, 0.075f, 0.08f, 0.09f, skin)
                 part(-0.04f, -0.08f, 0.02f, 0.06f, 0.07f, 0.08f, skin)
                 part(0.045f, -0.15f, 0.15f, 0.06f, 0.065f, 0.2f, sleeve, rx = 0.6f)
@@ -604,7 +608,7 @@ class Renderer3D(
             }
         }
         // Muzzle flash.
-        if (p.muzzleFlash > 0f) {
+        if (p.muzzleFlash > 0f && !spec.suppressed) {
             val tip = when (spec.cls) {
                 WeaponClass.PISTOL -> -0.16f
                 WeaponClass.SHOTGUN -> -0.45f

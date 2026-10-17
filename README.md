@@ -1,8 +1,9 @@
 # Breach Line
 
-A landscape, first-person tactical shooter for Android. Fight through an
-embassy with your bot squad, take the intel, get out. Wear headphones:
-footsteps and gunfire tell you where the enemy is. See
+A landscape, first-person stealth shooter for Android. Get into an embassy
+held by hostiles, take the intel and get out, with a bot squad or solo.
+Sneak through unseen with a suppressed pistol and silent takedowns, or go in
+loud. Wear headphones: footsteps and gunfire tell you where the enemy is. See
 [GAME_PLAN.md](GAME_PLAN.md) for the full design.
 
 ## Get the APK
@@ -18,6 +19,20 @@ build installs over the old one. This key is for testing only, not for
 publishing on the Play Store.
 
 To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
+
+## Stealth
+
+- Guards slowly notice you if they see you; a chevron around the crosshair
+  points at each one, going white → yellow → orange, and red when they see you.
+- A guard who spots you takes 3 seconds to **radio the alarm**. Kill him first
+  and nobody else knows. The top bar shows HIDDEN / SUSPICIOUS / SPOTTED / ALARM.
+- Guards who find a body come to look and radio it in.
+- **TAKEDOWN** appears when you're right behind (or next to an unaware or
+  stunned) guard: an instant, near-silent kill.
+- The **VIPER-9** you start with is suppressed (heard only about 4 m away).
+- With a squad, your teammates hold fire until you're spotted, the alarm goes
+  off, or you fire a loud shot. Choose **GO SOLO** on the title screen to play
+  alone.
 
 ## Controls
 
@@ -57,7 +72,8 @@ phone. Walking speed never changes with any setting.
   render resolution), frame rate (30 / 60 / max).
 - **Audio:** effects, voices and footsteps volume; vibration off/light/strong
   (buzz on firing and when hit).
-- **Game:** difficulty (easy/normal/hard), applied from the next mission.
+- **Game:** difficulty (easy/normal/hard) and squad or solo, applied from the
+  next mission.
 
 ## Build locally
 

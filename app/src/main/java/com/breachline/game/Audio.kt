@@ -57,10 +57,10 @@ class Audio(context: Context, private val settings: Settings? = null) {
         Thread {
             for (s in SoundId.values()) {
                 val pcm = Synth.make(s)
-                val f = File(dir, "sfx_v4_${s.name.lowercase()}.wav")
+                val f = File(dir, "sfx_v5_${s.name.lowercase()}.wav")
                 if (!f.exists()) writeWav(f, pcm)
                 clear[s.ordinal] = pool.load(f.path, 1)
-                val m = File(dir, "sfx_v4_${s.name.lowercase()}_m.wav")
+                val m = File(dir, "sfx_v5_${s.name.lowercase()}_m.wav")
                 if (!m.exists()) writeWav(m, Synth.muffle(pcm))
                 muffled[s.ordinal] = pool.load(m.path, 1)
             }
@@ -81,6 +81,7 @@ class Audio(context: Context, private val settings: Settings? = null) {
     private fun range(id: SoundId): Float = when (id) {
         SoundId.STEP_CONCRETE, SoundId.STEP_WOOD, SoundId.STEP_CARPET, SoundId.STEP_MARBLE, SoundId.STEP_GRASS -> 18f
         SoundId.SHOT_PISTOL, SoundId.SHOT_SMG, SoundId.SHOT_RIFLE, SoundId.SHOT_SHOTGUN -> 45f
+        SoundId.SHOT_SUPPRESSED, SoundId.TAKEDOWN -> 12f
         SoundId.EXPLOSION, SoundId.FLASH_BANG -> 60f
         SoundId.DOOR_KICK -> 30f
         SoundId.DOOR_OPEN, SoundId.RELOAD_PISTOL, SoundId.RELOAD_SMG, SoundId.RELOAD_RIFLE, SoundId.SHELL_IN,
@@ -159,6 +160,8 @@ internal object Synth {
         SoundId.SHOT_SMG -> shot(0.25f, 0.03f, 0.55f, 170f, 0.45f, 0.75f)
         SoundId.SHOT_SHOTGUN -> shot(0.65f, 0.09f, 0.33f, 85f, 0.9f, 1f)
         SoundId.SHOT_RIFLE -> shot(0.35f, 0.04f, 0.45f, 125f, 0.55f, 0.8f)
+        SoundId.SHOT_SUPPRESSED -> suppressed()
+        SoundId.TAKEDOWN -> takedown()
         SoundId.RELOAD_PISTOL -> mix(0.7f, click(0.02f, 0.5f, 0f), click(0.025f, 0.6f, 0.45f), click(0.02f, 0.8f, 0.95f))
         SoundId.RELOAD_SMG -> mix(0.7f, click(0.03f, 0.5f, 0f), click(0.03f, 0.6f, 0.7f), click(0.02f, 0.8f, 1.5f), click(0.02f, 0.7f, 1.62f))
         SoundId.RELOAD_RIFLE -> mix(0.7f, click(0.03f, 0.6f, 0f), click(0.035f, 0.6f, 0.9f), click(0.025f, 0.9f, 1.9f), click(0.02f, 0.8f, 2.05f))
@@ -191,6 +194,39 @@ internal object Synth {
     }
 
     private fun buf(seconds: Float) = FloatArray((seconds * RATE).toInt())
+
+    /** A suppressed pistol: a dull, short "thup" and the slide cycling, no crack. */
+    private fun suppressed(): ShortArray {
+        val b = buf(0.2f)
+        var y = 0f
+        var y2 = 0f
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            val n = rnd.nextFloat() * 2f - 1f
+            y += 0.18f * (n - y)
+            y2 += 0.3f * (y - y2)
+            val body = sin(2.0 * PI * 120f * t).toFloat() * exp(-t / 0.018f) * 0.5f
+            b[i] = y2 * exp(-t / 0.014f) * 2.2f + body
+        }
+        val slide = click(0.012f, 0.35f, 0.035f)
+        for (i in slide.indices) if (i < b.size) b[i] += slide[i]
+        return pcm(b.map { it * 0.6f }.toFloatArray())
+    }
+
+    /** A quick scuffle and a muffled strike. */
+    private fun takedown(): ShortArray {
+        val b = buf(0.45f)
+        var y = 0f
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            y += 0.08f * (rnd.nextFloat() * 2f - 1f - y)
+            val scuffle = y * exp(-t / 0.12f) * 1.6f
+            val hitT = t - 0.12f
+            val strike = if (hitT > 0f) sin(2.0 * PI * 85f * hitT).toFloat() * exp(-hitT / 0.05f) * 0.7f else 0f
+            b[i] = (scuffle + strike) * 0.7f
+        }
+        return pcm(b)
+    }
 
     private fun shot(dur: Float, decay: Float, lp: Float, thumpHz: Float, thump: Float, gain: Float): ShortArray {
         val b = buf(dur)

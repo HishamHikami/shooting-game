@@ -236,6 +236,7 @@ class CoreTest {
         val (w, e) = duel()
         e.alive = false
         val p = w.player
+        p.weaponIndex = p.weapons.indexOfFirst { it.spec === Arsenal.HORNET_MX }
         val smg = p.weapon
         smg.cycleMode() // BURST
         w.update(1f / 60f, Input().apply { firePressed = true; fireHeld = true })
@@ -400,5 +401,137 @@ class CoreTest {
         // A shot at chest height of a standing man passes over someone lying down.
         assertTrue(w.zoneAt(p, 1.2f, 0f) == null)
         assertTrue(w.zoneAt(p, 0.2f, 0f) != null)
+    }
+
+    // ------------------------------------------------------------------ stealth
+
+    /** A solo world on the street with only the given number of guards left, placed by the caller. */
+    private fun stealthWorld(guards: Int, squad: Boolean = false): Pair<World, List<Actor>> {
+        val w = World(seed = 5, squad = squad)
+        val hostiles = w.actors.filter { it.team != w.playerTeam }
+        val keep = hostiles.take(guards)
+        w.actors.removeAll { it.team != w.playerTeam && it !in keep }
+        w.player.facing = -PI_F / 2f // north, up the street
+        return w to keep
+    }
+
+    private fun brain(a: Actor) = a.brain as EnemyBrain
+
+    @Test
+    fun theMissionHasTwelveHostilesAndSoloHasNoSquad() {
+        assertEquals(12, World(seed = 1).hostilesLeft)
+        assertEquals(3, World(seed = 1).squadmates().size)
+        val solo = World(seed = 1, squad = false)
+        assertEquals(0, solo.squadmates().size)
+        assertEquals(12, solo.hostilesLeft)
+    }
+
+    @Test
+    fun aTakedownFromBehindIsSilent() {
+        val (w, g) = stealthWorld(2)
+        val p = w.player
+        val (e, other) = g
+        e.x = p.x; e.y = p.y - 1f; e.facing = -PI_F / 2f   // right in front of you, looking away
+        other.x = p.x + 6f; other.y = p.y; other.facing = 0f // further off, looking away too
+        w.update(1f / 60f, Input())
+        assertTrue("takedown offered", w.takedownTarget === e)
+        w.update(1f / 60f, Input().apply { takedown = true })
+        assertTrue(!e.alive)
+        assertEquals(1, w.stats.takedowns)
+        assertEquals(Points.TAKEDOWN + Points.KILL, w.stats.score)
+        repeat(120) { w.update(1f / 60f, Input()) }
+        assertEquals(EnemyBrain.State.PATROL, brain(other).state)
+        assertTrue(!w.alarm)
+        assertEquals(Stealth.HIDDEN, w.stealth())
+    }
+
+    @Test
+    fun noTakedownOnAGuardWhoIsFacingYouInAFight() {
+        val (w, g) = stealthWorld(1)
+        val p = w.player
+        val e = g[0]
+        e.x = p.x; e.y = p.y - 1.2f; e.facing = PI_F / 2f // facing you
+        repeat(30) { w.update(1f / 60f, Input()); p.hp = 100f }
+        assertTrue(brain(e).hunting === p)
+        assertTrue(w.takedownTarget == null)
+    }
+
+    @Test
+    fun theSuppressedPistolOnlyCarriesAFewMetres() {
+        val (w, g) = stealthWorld(1)
+        val p = w.player
+        val e = g[0]
+        e.x = p.x + 7f; e.y = p.y; e.facing = 0f // 7 m to your right, looking away
+        assertTrue(p.weapon.spec.suppressed)
+        w.update(1f / 60f, Input().apply { firePressed = true; fireHeld = true })
+        repeat(10) { w.update(1f / 60f, Input()) }
+        assertEquals(1, w.stats.shots)
+        assertEquals(EnemyBrain.State.PATROL, brain(e).state)
+        // The SMG is loud: the same shot brings the guard over.
+        p.weaponIndex = p.weapons.indexOfFirst { it.spec === Arsenal.HORNET_MX }
+        p.cooldown = 0f
+        w.update(1f / 60f, Input().apply { firePressed = true; fireHeld = true })
+        w.update(1f / 60f, Input())
+        assertEquals(EnemyBrain.State.INVESTIGATE, brain(e).state)
+    }
+
+    @Test
+    fun aGuardWhoSpotsYouRadiosTheAlarmUnlessYouStopHimFirst() {
+        for (stopHim in listOf(false, true)) {
+            val (w, g) = stealthWorld(2)
+            val p = w.player
+            val (e, far) = g
+            e.x = p.x; e.y = p.y - 5f; e.facing = PI_F / 2f // looking straight at you
+            far.x = p.x + 10f; far.y = p.y; far.facing = 0f
+            var t = 0f
+            while (brain(e).hunting !== p && t < 3f) { w.update(1f / 60f, Input()); p.hp = 100f; t += 1f / 60f }
+            assertTrue("spotted", brain(e).hunting === p)
+            assertEquals(Stealth.SPOTTED, w.stealth())
+            assertTrue(!w.alarm)
+            if (stopHim) w.applyDamage(e, 10f, p, 0f, -1f, HitZone.HEAD, lethal = true)
+            repeat(((EnemyBrain.RADIO_TIME + 1f) * 60).toInt()) { w.update(1f / 60f, Input()); p.hp = 100f }
+            if (stopHim) {
+                assertTrue("killed before the call got out: no alarm", !w.alarm)
+            } else {
+                assertTrue(w.alarm)
+                assertTrue(w.stats.alarmRaised)
+                assertEquals(Stealth.ALARM, w.stealth())
+                // Everyone close enough comes looking.
+                assertTrue(brain(far).state != EnemyBrain.State.PATROL)
+            }
+        }
+    }
+
+    @Test
+    fun aGuardWhoFindsABodyComesToLookAndRaisesTheAlarm() {
+        val (w, g) = stealthWorld(2)
+        val p = w.player
+        val (body, e) = g
+        p.x = 3.5f; p.y = 42.5f // out of the way, behind the van
+        body.x = 18.5f; body.y = 41.5f; body.alive = false; body.hp = 0f
+        e.x = 22.5f; e.y = 41.5f; e.facing = PI_F // a few metres away, looking at it
+        repeat(30) { w.update(1f / 60f, Input()) }
+        assertTrue(body.id in w.foundBodies)
+        assertEquals(EnemyBrain.State.INVESTIGATE, brain(e).state)
+        repeat(((EnemyBrain.RADIO_TIME + 1f) * 60).toInt()) { w.update(1f / 60f, Input()) }
+        assertTrue(w.alarm)
+    }
+
+    @Test
+    fun theSquadHoldsFireUntilTheShootingStarts() {
+        val (w, g) = stealthWorld(2, squad = true)
+        val p = w.player
+        val (e, far) = g
+        // A guard in the garden in plain view of the squad, looking away.
+        e.x = 12.5f; e.y = 35.5f; e.facing = -PI_F / 2f
+        far.x = 2.5f; far.y = 1.5f
+        repeat(120) { w.update(1f / 60f, Input()); p.hp = 100f; e.facing = -PI_F / 2f }
+        assertTrue(!w.weaponsFree)
+        assertEquals(100f, e.hp, 0.01f)
+        w.raiseAlarm(far, far.x, far.y)
+        assertTrue(w.weaponsFree)
+        var t = 0f
+        while (e.alive && e.hp >= 100f && t < 5f) { w.update(1f / 60f, Input()); p.hp = 100f; t += 1f / 60f }
+        assertTrue("squad opened fire", !e.alive || e.hp < 100f)
     }
 }

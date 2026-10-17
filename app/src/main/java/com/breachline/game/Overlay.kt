@@ -15,6 +15,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import com.breachline.game.core.HitZone
+import com.breachline.game.core.Stealth
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -61,7 +62,7 @@ class Overlay(
         fun release() { pointer = -1; baseX = homeX; baseY = homeY; knobX = homeX; knobY = homeY; vx = 0f; vy = 0f }
     }
 
-    private enum class Btn { FIRE, FIRE2, ADS, RELOAD, CROUCH, SWITCH, MODE, FRAG, FLASH, TAKE }
+    private enum class Btn { FIRE, FIRE2, ADS, RELOAD, CROUCH, SWITCH, MODE, FRAG, FLASH, TAKE, TAKEDOWN }
 
     private class Button(val id: Btn) {
         var cx = 0f; var cy = 0f; var r = 1f; var w = 0f
@@ -120,6 +121,8 @@ class Overlay(
     private val vibrator = context.getSystemService(android.os.Vibrator::class.java)
     private val pauseButton = RectF()
     private val titleSettings = RectF()
+    private val titleSquad = RectF()
+    private val titleSolo = RectF()
     private var lastLookTap = 0L
     private var lastLookX = 0f
     private var lastLookY = 0f
@@ -180,6 +183,7 @@ class Overlay(
         place(Btn.SWITCH, 0.44f, 0.915f, small, wf * 0.18f)
         place(Btn.MODE, 0.585f, 0.915f, small * 0.85f, wf * 0.075f)
         place(Btn.TAKE, 0.5f, 0.7f, small * 0.9f, wf * 0.2f)
+        place(Btn.TAKEDOWN, 0.69f, 0.58f, small * 1.25f)
         val r = max(wf, hf) * 0.62f
         redVignette = Paint().apply {
             shader = RadialGradient(wf / 2, hf / 2, r, intArrayOf(0, 0, 0xFFB0100A.toInt()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
@@ -228,7 +232,12 @@ class Overlay(
         }
         when (snap.screen) {
             Screen.TITLE -> if (e.actionMasked == MotionEvent.ACTION_UP && snap.screenTime > 0.4f) {
-                if (titleSettings.contains(e.x, e.y)) openSettings() else start()
+                when {
+                    titleSettings.contains(e.x, e.y) -> openSettings()
+                    titleSquad.contains(e.x, e.y) -> { settings.solo = false; settings.save(); start() }
+                    titleSolo.contains(e.x, e.y) -> { settings.solo = true; settings.save(); start() }
+                    else -> start() // anywhere else: deploy the way you did last time
+                }
             }
             Screen.END -> if (e.actionMasked == MotionEvent.ACTION_UP && snap.screenTime > 1.2f) start()
             Screen.PLAYING -> playTouch(e)
@@ -274,8 +283,10 @@ class Overlay(
     private fun down(id: Int, x: Float, y: Float) {
         lastX[id] = x; lastY[id] = y
         if (pauseButton.contains(x, y)) { openSettings(); return }
-        val canTake = snapshot()?.pickupCanSwap == true
-        for (b in buttons) if (b.hit(x, y) && visible(b, canTake)) {
+        val snap = snapshot()
+        val canTake = snap?.pickupCanSwap == true
+        val canTakedown = snap?.canTakedown == true
+        for (b in buttons) if (b.hit(x, y) && visible(b, canTake, canTakedown)) {
             b.pressed = 1f
             when (b.id) {
                 Btn.FIRE -> { firePointer = id; shared.edit { fireHeld = true; firePressed = true } }
@@ -301,6 +312,7 @@ class Overlay(
                 Btn.FRAG -> shared.edit { frag = true }
                 Btn.FLASH -> shared.edit { flash = true }
                 Btn.TAKE -> shared.edit { pickUp = true }
+                Btn.TAKEDOWN -> shared.edit { takedown = true }
             }
             performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             return
@@ -353,8 +365,10 @@ class Overlay(
         const val HOLD_MS = 350L
     }
 
-    private fun visible(b: Button, canTake: Boolean) = when (b.id) {
+    /** Contextual buttons (TAKE, TAKEDOWN) only show when they'd do something. */
+    private fun visible(b: Button, canTake: Boolean, canTakedown: Boolean = canTake) = when (b.id) {
         Btn.TAKE -> canTake
+        Btn.TAKEDOWN -> canTakedown
         Btn.ADS -> settings.showAimButton
         Btn.FIRE2 -> settings.extraFire
         else -> true
@@ -533,6 +547,31 @@ class Overlay(
         for (ind in s.indicators) {
             val deg = Math.toDegrees(ind.angle.toDouble()).toFloat() - 90f
             when (ind.kind) {
+                HudIndicator.DETECT, HudIndicator.SPOTTED -> {
+                    // A chevron pointing at the hostile: grows and turns from white to orange as they
+                    // notice you, red and pulsing once they can see you.
+                    val a = ind.alpha
+                    val spotted = ind.kind == HudIndicator.SPOTTED
+                    val rad = Math.toRadians(deg.toDouble())
+                    val rr = ringR * 0.8f
+                    val ix = cx() + cos(rad).toFloat() * rr
+                    val iy = cy() + sin(rad).toFloat() * rr
+                    val col = when {
+                        spotted -> Color.argb((180 + 75 * sin(s.time * 12f)).toInt(), 255, 50, 40)
+                        a > 0.6f -> Color.argb(230, 255, 140, 40)
+                        a > 0.3f -> Color.argb(210, 255, 210, 70)
+                        else -> Color.argb((90 + 300 * a).toInt().coerceAtMost(200), 255, 255, 255)
+                    }
+                    val sz = (7f + 6f * (if (spotted) 1f else a)) * d
+                    c.save()
+                    c.translate(ix, iy)
+                    c.rotate(deg + 90f)
+                    path.reset()
+                    path.moveTo(0f, -sz); path.lineTo(sz * 0.9f, sz * 0.5f); path.lineTo(0f, 0f); path.lineTo(-sz * 0.9f, sz * 0.5f); path.close()
+                    p.color = col
+                    c.drawPath(path, p)
+                    c.restore()
+                }
                 HudIndicator.GRENADE -> {
                     val blink = 0.5f + 0.5f * sin(s.time * 16f)
                     val ix = cx() + cos(Math.toRadians(deg.toDouble())).toFloat() * ringR
@@ -591,6 +630,14 @@ class Overlay(
         text.textSize = 15f * d
         text.color = 0xFFFFD65A.toInt()
         c.drawText("SCORE ${s.score}", cx(), top + 16f * d, text)
+        text.textSize = 11f * d
+        text.color = when (s.stealth) {
+            Stealth.HIDDEN -> 0xFF8FD18F.toInt()
+            Stealth.SUSPICIOUS -> 0xFFFFD65A.toInt()
+            Stealth.SPOTTED -> 0xFFFF9A40.toInt()
+            Stealth.ALARM -> if (sin(s.time * 6f) > 0f) 0xFFFF4A3A.toInt() else 0xFFB02A20.toInt()
+        }
+        c.drawText(s.stealth.label, cx(), top + 32f * d, text)
         text.textSize = 13f * d
         text.textAlign = Paint.Align.RIGHT
         text.color = 0xFFFF8A7A.toInt()
@@ -703,7 +750,7 @@ class Overlay(
 
         for (b in buttons) {
             b.pressed = max(0f, b.pressed - 0.08f)
-            if (!visible(b, s.pickupCanSwap)) continue
+            if (!visible(b, s.pickupCanSwap, s.canTakedown && s.alive)) continue
             when (b.id) {
                 Btn.TAKE -> {
                     rect.set(b.cx - b.w / 2, b.cy - b.r * 0.8f, b.cx + b.w / 2, b.cy + b.r * 0.8f)
@@ -713,6 +760,15 @@ class Overlay(
                     c.drawRoundRect(rect, b.r, b.r, stroke)
                     text.textAlign = Paint.Align.CENTER; text.textSize = b.r * 0.42f; text.color = 0xFFE8C547.toInt()
                     c.drawText("TAKE ${s.pickupName}", b.cx, b.cy + text.textSize * 0.35f, text)
+                }
+                Btn.TAKEDOWN -> {
+                    val pulse = 0.75f + 0.25f * sin(s.time * 7f)
+                    p.color = if (b.pressed > 0f) 0xC0E8C547.toInt() else Color.argb((150 * pulse).toInt(), 20, 20, 20)
+                    c.drawCircle(b.cx, b.cy, b.r, p)
+                    stroke.strokeWidth = 2.5f * d; stroke.color = 0xFFE8C547.toInt()
+                    c.drawCircle(b.cx, b.cy, b.r, stroke)
+                    text.textAlign = Paint.Align.CENTER; text.textSize = b.r * 0.27f; text.color = 0xFFE8C547.toInt()
+                    c.drawText("TAKEDOWN", b.cx, b.cy + text.textSize * 0.35f, text)
                 }
                 Btn.SWITCH -> {
                     rect.set(b.cx - b.w / 2, b.cy - b.r * 0.85f, b.cx + b.w / 2, b.cy + b.r * 0.85f)
@@ -805,26 +861,39 @@ class Overlay(
         plain.letterSpacing = 0.02f
         val lines = listOf(
             "Kestrel Embassy. Hostiles hold the building.",
-            "Fight through it with your squad, take the intel",
-            "from the top floor and get back to the van.",
+            "Take the intel from the top floor and get back to the van.",
+            "Slip through unseen, or go in loud: your call.",
+            "A guard who spots you radios the alarm in. Stop him first.",
             "",
-            "Wear headphones: footsteps and gunfire",
-            "tell you where the enemy is.",
+            "Wear headphones: footsteps tell you where the enemy is.",
         )
-        var y = h * 0.43f
+        var y = h * 0.37f
         for (l in lines) {
-            plain.color = if (l.startsWith("Wear") || l.startsWith("tell")) 0xFFE8C547.toInt() else 0xDDFFFFFF.toInt()
+            plain.color = if (l.startsWith("Wear")) 0xFFE8C547.toInt() else 0xDDFFFFFF.toInt()
             c.drawText(l, w / 2, y, plain)
             y += 21f * d
         }
         plain.color = 0x90FFFFFF.toInt()
         plain.textSize = 12f * d
-        c.drawText("LEFT THUMB: MOVE  ·  RIGHT THUMB: LOOK (ALL DIRECTIONS) + FIRE", w / 2, h * 0.82f, plain)
+        c.drawText("LEFT THUMB: MOVE  ·  RIGHT THUMB: LOOK (ALL DIRECTIONS) + FIRE", w / 2, h * 0.73f, plain)
+        // Deploy with the squad, or alone.
+        val bw = 170f * d
+        val bh = 46f * d
+        val by = h * 0.8f
+        titleSquad.set(w / 2 - bw - 8f * d, by, w / 2 - 8f * d, by + bh)
+        titleSolo.set(w / 2 + 8f * d, by, w / 2 + bw + 8f * d, by + bh)
         val blink = 0.55f + 0.45f * sin(s.screenTime * 3.5f)
-        text.textSize = 20f * d
-        text.letterSpacing = 0.25f
-        text.color = Color.argb((255 * blink).toInt(), 232, 217, 168)
-        c.drawText("TAP TO DEPLOY", w / 2, h * 0.92f, text)
+        for ((r, label, sel) in listOf(Triple(titleSquad, "DEPLOY WITH SQUAD", !settings.solo), Triple(titleSolo, "GO SOLO", settings.solo))) {
+            p.color = if (sel) Color.argb((70 + 60 * blink).toInt(), 232, 217, 168) else 0x50000000
+            c.drawRoundRect(r, 10f * d, 10f * d, p)
+            stroke.strokeWidth = 1.5f * d
+            stroke.color = if (sel) 0xFFE8D9A8.toInt() else 0x80FFFFFF.toInt()
+            c.drawRoundRect(r, 10f * d, 10f * d, stroke)
+            text.textSize = 14f * d
+            text.letterSpacing = 0.14f
+            text.color = Color.WHITE
+            c.drawText(label, r.centerX(), r.centerY() + 5f * d, text)
+        }
         titleSettings.set(sideInset + 14f * d, h - 54f * d, sideInset + 140f * d, h - 14f * d)
         p.color = 0x50FFFFFF
         c.drawRoundRect(titleSettings, 10f * d, 10f * d, p)
@@ -844,7 +913,7 @@ class Overlay(
         text.letterSpacing = 0.16f
         text.textSize = 34f * d
         text.color = if (s.won) 0xFFE8C547.toInt() else 0xFFFF6A5A.toInt()
-        val top = height * 0.17f + topInset
+        val top = height * 0.13f + topInset
         c.drawText(if (s.won) "MISSION COMPLETE" else "K.I.A.", w / 2, top, text)
         val z = s.zoneHits
         val rows = listOf(
@@ -854,23 +923,31 @@ class Overlay(
             "DAMAGE DEALT" to "${s.damageDealt}",
             "HITS: HEAD · BODY · ARMS · LEGS" to "${z[0]} · ${z[1]} · ${z[2]} · ${z[3]}",
             "ACCURACY" to "${s.accuracy}%",
-            "TIMES SPOTTED" to "${s.alerts}",
-            "SQUAD ALIVE · INTEL" to "${s.squadAlive}/${s.squadTotal} · ${if (s.intelTaken) "SECURED" else "LOST"}",
+            "SPOTTED · ALARM" to "${s.alerts} · ${if (s.alarmRaised) "RAISED" else "NEVER RAISED"}",
+            "TAKEDOWNS · UNAWARE" to "${s.takedowns} · ${s.unawareKills}",
+            (if (s.solo) "SOLO · INTEL" else "SQUAD ALIVE · INTEL") to
+                "${if (s.solo) "" else "${s.squadAlive}/${s.squadTotal} · "}${if (s.intelTaken) "SECURED" else "LOST"}",
         )
         plain.textSize = 16f * d
         plain.letterSpacing = 0.08f
         var y = top + 42f * d
         for ((k, v) in rows) {
             plain.textAlign = Paint.Align.LEFT; plain.color = 0x99FFFFFF.toInt()
-            c.drawText(k, w / 2 - 150f * d, y, plain)
+            c.drawText(k, w / 2 - 210f * d, y, plain)
             plain.textAlign = Paint.Align.RIGHT; plain.color = Color.WHITE
-            c.drawText(v, w / 2 + 150f * d, y, plain)
-            y += 24f * d
+            c.drawText(v, w / 2 + 210f * d, y, plain)
+            y += 21f * d
         }
         if (s.won) {
-            val stars = 1 + (if (s.alerts <= 4) 1 else 0) + (if (s.squadAlive == s.squadTotal && s.time < 300f) 1 else 0)
+            // One star for finishing, one for never letting the alarm go off, one for never being seen.
+            val stars = 1 + (if (!s.alarmRaised) 1 else 0) + (if (s.alerts == 0) 1 else 0)
             text.textSize = 30f * d; text.color = 0xFFE8C547.toInt()
-            c.drawText("★".repeat(stars) + "☆".repeat(3 - stars), w / 2, y + 22f * d, text)
+            val style = when {
+                s.alerts == 0 -> "GHOST"
+                !s.alarmRaised -> "SHADOW"
+                else -> "ASSAULT"
+            }
+            c.drawText("★".repeat(stars) + "☆".repeat(3 - stars) + "  $style", w / 2, y + 22f * d, text)
         }
         if (s.screenTime > 1.2f) {
             val blink = 0.55f + 0.45f * sin(s.screenTime * 3.5f)

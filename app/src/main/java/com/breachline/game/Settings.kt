@@ -46,6 +46,8 @@ class Settings(context: Context) {
 
     // Game.
     var difficulty = 1
+    /** Play without teammates (chosen on the title screen, remembered). */
+    var solo = false
 
     init { load() }
 
@@ -80,6 +82,7 @@ class Settings(context: Context) {
         footstepVolume = prefs.getFloat("volSteps", 1f)
         vibration = prefs.getInt("vibration", VIBRATE_LIGHT)
         difficulty = prefs.getInt("difficulty", 1)
+        solo = prefs.getBoolean("solo", false)
     }
 
     fun save() {
@@ -94,7 +97,7 @@ class Settings(context: Context) {
             .putBoolean("dmgNumbers", damageNumbers).putBoolean("popups", scorePopups)
             .putInt("graphics", graphics).putInt("fps", frameRate)
             .putFloat("volFx", effectsVolume).putFloat("volVoice", voiceVolume).putFloat("volSteps", footstepVolume)
-            .putInt("vibration", vibration).putInt("difficulty", difficulty)
+            .putInt("vibration", vibration).putInt("difficulty", difficulty).putBoolean("solo", solo)
             .apply()
     }
 
@@ -196,6 +199,7 @@ class SettingsPanel(
         ),
         "GAME" to listOf(
             Choice("DIFFICULTY (NEXT MISSION)", Settings.DIFFICULTIES, { settings.difficulty }) { settings.difficulty = it },
+            Choice("TEAM (NEXT MISSION)", listOf("WITH SQUAD", "SOLO"), { if (settings.solo) 1 else 0 }) { settings.solo = it == 1 },
         ),
     )
 

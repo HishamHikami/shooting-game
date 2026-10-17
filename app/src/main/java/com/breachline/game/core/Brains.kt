@@ -136,6 +136,14 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
         private set
     override val alerted get() = state == State.COMBAT
 
+    /** Who they're fighting, or null when not in combat. */
+    val hunting: Actor? get() = if (state == State.COMBAT) target else null
+    /** Whether they can see who they're fighting right now. */
+    val seesTarget get() = state == State.COMBAT && targetVisible
+    /** Seconds until they finish radioing the alarm in; 0 when they aren't calling it in. */
+    var radioTimer = 0f
+        private set
+
     private var target: Actor? = null
     private var lastKnownX = 0f
     private var lastKnownY = 0f
@@ -165,6 +173,14 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
         if (a.stunTimer > 0f) {
             stunnedWobble(w, a, dt)
             return
+        }
+        // Calling it in takes a few seconds: kill them first and nobody else knows.
+        if (radioTimer > 0f) {
+            radioTimer -= dt
+            if (radioTimer <= 0f) {
+                radioTimer = 0f
+                if (state == State.COMBAT) w.raiseAlarm(a, lastKnownX, lastKnownY) else w.raiseAlarm(a, a.x, a.y)
+            }
         }
         if (dodgeGrenade(w, a, dt)) return
         perceiveTimer -= dt
@@ -205,6 +221,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
             if (d < bestD) { best = t; bestD = d }
         }
         targetVisible = best != null && best === target
+        lookForBodies(w, a)
         if (state == State.COMBAT) {
             if (best != null) {
                 if (target == null || !target!!.alive) target = best
@@ -245,6 +262,27 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
         }
     }
 
+    /** A fallen comrade in view: go and look, and radio it in. */
+    private fun lookForBodies(w: World, a: Actor) {
+        for (b in w.actors) {
+            if (b.alive || b.team != a.team || b.id in w.foundBodies) continue
+            if (w.canSee(a, b, rad(65f), 12f)) w.bodyFound(a, b)
+        }
+    }
+
+    fun onBodyFound(w: World, a: Actor, body: Actor) {
+        everAlerted = true
+        if (!w.alarm && radioTimer <= 0f) radioTimer = RADIO_TIME * w.difficulty.reaction
+        if (state != State.COMBAT) investigate(body.x, body.y, true, 0.5f)
+    }
+
+    /** The alarm is up: everyone is on edge, and the guards nearby go to look. */
+    fun onAlarm(w: World, a: Actor, x: Float, y: Float) {
+        everAlerted = true
+        radioTimer = 0f
+        if (state != State.COMBAT && dist(a.x, a.y, x, y) < 22f) investigate(x, y, true, 0.5f)
+    }
+
     private fun enterCombat(w: World, a: Actor, t: Actor) {
         target = t
         lastKnownX = t.x
@@ -258,10 +296,16 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
         burstLeft = 0
         burstPause = 0f
         resetNav()
-        if (!everAlerted && t.team == w.playerTeam) w.stats.alerts++
+        if (t.team == w.playerTeam) w.stats.alerts++
         everAlerted = true
+        if (!w.alarm && radioTimer <= 0f) radioTimer = RADIO_TIME * w.difficulty.reaction
         w.emitNoise(a.x, a.y, 9f, NoiseKind.SHOUT, a)
-        if (w.noteFirstAlert()) w.say(a, VoiceLine.INTRUDERS, 1f, 0f) else w.say(a, VoiceLine.SPOTTED, 0.6f)
+        w.say(a, VoiceLine.SPOTTED, 0.8f, 0f)
+    }
+
+    companion object {
+        /** Seconds a guard needs to radio the alarm in after spotting you or finding a body. */
+        const val RADIO_TIME = 3f
     }
 
     private fun enterSearch(w: World, a: Actor) {
@@ -443,7 +487,9 @@ class TeammateBrain(private val slot: Int) : Brain() {
         if (perceiveTimer <= 0f) {
             perceiveTimer = 0.1f
             val prev = target
-            target = w.actors.filter { it.alive && it.team != a.team && w.canSee(a, it, PI_F, 14f) }
+            // Weapons tight while nobody knows you're here: an unsuppressed rifle would give the squad away.
+            target = if (!w.weaponsFree) null
+            else w.actors.filter { it.alive && it.team != a.team && w.canSee(a, it, PI_F, 14f) }
                 .minByOrNull { dist2(a.x, a.y, it.x, it.y) }
             if (target != null && target !== prev) {
                 reaction = 0.45f + w.rnd.nextFloat() * 0.3f
@@ -477,6 +523,8 @@ class TeammateBrain(private val slot: Int) : Brain() {
     private fun follow(w: World, a: Actor, dt: Float, idle: Boolean) {
         val p = w.player
         if (!p.alive) return
+        // Follow your lead: get low when you do.
+        a.crouching = p.crouching || p.prone
         val fx = cos(p.facing)
         val fy = sin(p.facing)
         // Formation: one on each flank, a third trailing behind.
@@ -497,7 +545,10 @@ class TeammateBrain(private val slot: Int) : Brain() {
         if (dp > 2.2f || ds > 1.0f) {
             var speed = if (dp > 5f) 4.2f else 3.0f
             if (!idle && target != null) speed *= 0.6f
-            a.sprinting = dp > 6f && target == null
+            if (a.crouching) speed = min(speed, 1.7f)
+            // Only run (loud, and kicks doors) once the shooting has started or you're running too.
+            a.sprinting = dp > 6f && target == null && !a.crouching && (w.weaponsFree || p.sprinting)
+            if (!a.sprinting && !a.crouching) speed = min(speed, 3.0f)
             navigate(w, a, sx, sy, speed, dt, faceMove = idle && dp > 2.5f)
         } else if (idle) {
             // Cover the flank on your side, like a real squad.

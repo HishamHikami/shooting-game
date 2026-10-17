@@ -39,7 +39,11 @@ class ScreenshotTest {
             squad = listOf(HudSquad("ROOK", 100, true), HudSquad("NOVA", 64, true), HudSquad("KNOX", 0, false)),
             toasts = listOf("NOVA: Contact! Enemy spotted!" to 2f),
             markers = listOf(HudMarker(900f, 380f, true, "", 9f), HudMarker(1700f, 520f, false, "ROOK", 3f)),
-            indicators = listOf(HudIndicator(1.9f, HudIndicator.ENEMY, 0.9f), HudIndicator(-2.4f, HudIndicator.GRENADE, 1f)),
+            indicators = listOf(
+                HudIndicator(1.9f, HudIndicator.ENEMY, 0.9f), HudIndicator(-2.4f, HudIndicator.GRENADE, 1f),
+                HudIndicator(0.6f, HudIndicator.DETECT, 0.45f), HudIndicator(-0.9f, HudIndicator.DETECT, 0.85f),
+                HudIndicator(2.7f, HudIndicator.SPOTTED, 1f),
+            ),
             kills = 3, squadKills = 2, accuracy = 41, alerts = 2, squadAlive = 2, squadTotal = 3,
             score = 1240, scorePopups = listOf("+100 KILL" to 1.2f, "+50 HEADSHOT" to 1.4f),
             damage = listOf(
@@ -47,6 +51,7 @@ class ScreenshotTest {
                 HudDamage(1060f, 470f, 21, com.breachline.game.core.HitZone.TORSO, false, 0.8f),
                 HudDamage(980f, 600f, 15, com.breachline.game.core.HitZone.LEG, false, 0.6f),
             ),
+            stealth = com.breachline.game.core.Stealth.SUSPICIOUS, canTakedown = true,
         )
         val ctx = RuntimeEnvironment.getApplication()
         val overlay = Overlay(ctx, SharedInput(), { snap }, {})
@@ -60,6 +65,21 @@ class ScreenshotTest {
         overlay.draw(c)
         dir.mkdirs()
         FileOutputStream(File(dir, "full_hud.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+        // Title (squad / solo) and results screens.
+        for ((name, s2) in listOf(
+            "title" to snap.copy(screen = Screen.TITLE, screenTime = 2f),
+            "results" to snap.copy(screen = Screen.END, screenTime = 3f, won = true, alerts = 0, takedowns = 4, unawareKills = 6, solo = true),
+        )) {
+            var cur = s2
+            val o = Overlay(ctx, SharedInput(), { cur }, {})
+            o.animate = false
+            o.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            o.layout(0, 0, w, h)
+            bg.takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }?.let { c.drawBitmap(it, null, Rect(0, 0, w, split), null) }
+            o.draw(c)
+            FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
 
         // The settings screen over the paused game.
         overlay.openSettings()

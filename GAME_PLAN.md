@@ -3,13 +3,17 @@
 A small **first-person** tactical shooter for Android, played in **landscape**
 and built into an APK by GitHub Actions.
 
-Status: **v0.3: landscape first person with full 3D aiming.** Every push builds an APK (see README).
+Status: **v0.4: stealth first, with full 3D aiming; solo or with a squad.** Every push builds an APK (see README).
 
 ---
 
 ## 1. Core idea
 
-- One location: the **Kestrel Embassy**. You start at the van on the street,
+- **Stealth first.** The game is built around getting in and out unseen:
+  suppressed pistol, silent takedowns, guards who radio the alarm in. Going in
+  loud still works; it's just harder and scores less.
+- **Squad or solo.** Deploy with three bot teammates, or go in alone.
+- One location (for now): the **Kestrel Embassy**. You start at the van on the street,
   cross the garden, then fight through the lobby, offices and corridors to the
   intel on the top floor, and get back to the van.
 - **First person, real 3D:**
@@ -64,7 +68,36 @@ quarter speed, make almost no noise, have the steadiest aim, are much harder
 to spot and fully hidden behind desks, crates and hedges. Getting down or up
 takes a moment, during which you can't move or fire.
 
-## 3. Damage and score
+## 3. Stealth
+
+- **Guards don't know you're there at the start.** They patrol or stand watch.
+  A guard who sees you slowly becomes suspicious, faster up close and slower
+  when you're crouched, prone or far away. A chevron on the ring around the
+  crosshair points at every guard who is noticing you. It turns from white to
+  yellow to orange as they get closer to spotting you, and red when they can
+  see you.
+- **The alarm.** A guard who spots you shouts, and nearby guards come running.
+  He then takes **3 seconds to radio the alarm in**. Kill him before he
+  finishes and nobody else finds out. Once the alarm is up, every guard is on
+  edge for the rest of the mission and the ones nearby go to where you were
+  seen. The top bar shows **HIDDEN / SUSPICIOUS / SPOTTED / ALARM**.
+- **Bodies.** A guard who sees a body (or sees someone die) comes over to look
+  and radios it in. Kill guards where others won't walk past.
+- **Silent takedown.** Get within arm's reach of a guard who hasn't spotted you,
+  is facing away, or is stunned by a flashbang, and a **TAKEDOWN** button
+  appears. It's instant and almost silent.
+- **Suppressed pistol.** The VIPER-9 is suppressed and you start with it in
+  your hands. Guards only hear it within about 4 m (less through walls).
+  Every other gun is heard 13 to 20 m away.
+- **Noise.** Running is loud, crouch-walking is quiet and crawling is near
+  silent. Kicking a door open (sprinting into it) is heard 14 m away.
+- **Your squad holds fire** while you're undetected: their rifles aren't
+  suppressed. They copy your stance (crouch when you crouch) and don't run.
+  They go weapons free when a guard is fighting any of you, when the alarm is
+  up, or for 12 s after you fire an unsuppressed shot or throw a grenade.
+- **Solo:** no squad, nobody else to give you away.
+
+## 4. Damage and score
 
 Damage is **data**: every weapon has a damage profile, and every body part has a
 multiplier. Adding a weapon means adding one entry in `core/Weapons.kt`; the
@@ -110,18 +143,21 @@ table below is generated from the code, and a test fails if it gets out of date.
 |--------|--------|
 | Damage dealt to enemies | 1 per point of damage |
 | Kill | +100 |
+| Silent takedown | +100 bonus |
+| Killing a guard who didn't know you were there (shot) | +50 bonus |
 | Headshot kill | +50 bonus |
 | Grenade kill | +25 bonus |
 | Assist (a squadmate kills someone you hurt in the last 5 s) | +40 |
 | Intel secured | +250 |
 | Extracted | +500, plus 1 per second under 10 minutes |
+| Ghost: extracted without the alarm ever being raised | +400 |
 
 On screen you see the score in the top bar, popups like "+100 KILL", and damage
 numbers floating from each hit (red for the head, white for the body, grey for
 arms and legs). The results screen breaks down score, damage dealt and hits per
 body part.
 
-## 4. Dropped weapons and ammo
+## 5. Dropped weapons and ammo
 
 - Every soldier who dies **drops their weapon** with the rounds left in it (a
   magazine plus some spares). A small glint shows dropped weapons on the floor.
@@ -141,15 +177,15 @@ body part.
   dropping to the knees first, or twisting), in the direction of the shot.
   Explosions throw them further.
 
-## 5. Weapons
+## 6. Weapons
 
 There are 3 classes now. More named weapons can be added to each class later
 in `core/Weapons.kt`.
 
 | Class   | Name           | Notes                                    |
 |---------|----------------|------------------------------------------|
-| Pistol  | **VIPER-9**    | accurate, 12 rounds                      |
-| SMG     | **HORNET MX**  | fast fire, 30 rounds (you start with it) |
+| Pistol  | **VIPER-9**    | suppressed, accurate, 12 rounds (in your hands at the start) |
+| SMG     | **HORNET MX**  | fast fire, 30 rounds                     |
 | Shotgun | **BREAKER-12** | 8 pellets, deadly up close               |
 
 **Fire modes depend on the weapon** (MODE button; each weapon remembers its mode):
@@ -181,7 +217,7 @@ carry a frag each and will throw it at you if you hide behind cover. A flashing
 The bots use their own named weapons: the **KESTREL AR** rifle and the
 **MAUL-8** shotgun.
 
-## 6. Teams, characters and voices
+## 7. Teams, characters and voices
 
 - **Blue team vs red team.** The player is on blue for now; later, in
   multiplayer, players could choose blue or red. Each soldier's uniform,
@@ -195,27 +231,34 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
   something", ...). Squad calls come over the radio; hostile voices are heard
   from where they stand, so they also give away positions.
 
-## 7. Bots (no real players yet)
+## 8. Bots (no real players yet)
 
-- **Squad:** three AI teammates with random names and genders. They follow you in formation,
-  cover your flanks, call out contacts and shoot hostiles they can see.
-- **Hostiles:** 14 bots, riflemen and shotgunners.
+- **Squad** (unless you go solo): three AI teammates with random names and
+  genders. They follow you in formation, copy your stance, cover your flanks,
+  and hold fire until the shooting starts (see Stealth). Then they call out
+  contacts and shoot hostiles they can see.
+- **Hostiles:** 12 bots, riflemen and shotgunners.
   - They patrol or stand guard.
   - They slowly notice you if they see you. Crouching and distance make this
     slower.
-  - They investigate noises and call nearby hostiles when they spot you.
+  - They investigate noises and bodies, shout to nearby hostiles when they
+    spot you, and radio the alarm in.
   - In a fight they strafe, and shotgunners rush you.
   - A flashbang stuns them.
 
-## 8. Mission flow
+## 9. Mission flow
 
-1. Deploy at the van.
+1. On the title screen choose **DEPLOY WITH SQUAD** or **GO SOLO** (also in
+   Settings → Game). Deploy at the van.
 2. Find and grab the intel on the top floor.
 3. Get back to the EXFIL zone by the van.
-4. The results screen shows time, kills, accuracy, how often you were spotted,
-   and squad survivors, with up to 3 stars.
+4. The results screen shows score, time, kills, accuracy, times spotted,
+   whether the alarm went off, takedowns, and squad survivors.
+   Stars: ★ mission complete, ★ alarm never raised, ★ never spotted.
+   Your style is rated **GHOST** (never spotted), **SHADOW** (spotted, but no
+   alarm) or **ASSAULT**.
 
-## 9. Technology
+## 10. Technology
 
 - Kotlin with OpenGL ES 3.0. No game engine. Textures, models and sound effects
   are generated in code; only the voice lines are audio files
@@ -229,11 +272,44 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
 - GitHub Actions runs the tests, builds the signed APK, uploads it as a build
   artifact, and renders screenshots of real 3D frames for review.
 
-## 10. Future (not in this version)
+## 11. Future (not in this version)
 
 - Online multiplayer: a small authoritative game server (for example on a
   DigitalOcean droplet). Phones would send their input and receive the world
   state. The `core/` logic is already separate from the Android drawing code,
   so it can move to the server.
-- More named weapons in each class, more locations, and settings
-  (sensitivity, left-handed layout).
+- More named weapons in each class.
+- The campaign below, whose maps become the multiplayer maps.
+
+## 12. Campaign (draft for discussion)
+
+A single-player campaign of six missions, one location each, played in order.
+Each map is built so it can later be reused for multiplayer (several entry
+points, loops instead of dead ends, two team spawn areas).
+
+**Story:** the intel from the Kestrel Embassy names *Ash Meridian*, a private
+network selling stolen weapons guidance systems. Each mission follows the trail
+one step further.
+
+| # | Operation | Location | Main objective | New idea it brings |
+|---|-----------|----------|----------------|--------------------|
+| 1 | Glass Ledger | Kestrel Embassy (day) | Steal the intel, extract | (done) the basics: stealth, alarm, takedowns |
+| 2 | Night Tide | Harbour container yard (night) | Plant a tracker on a shipment, get out unseen | Darkness: shadows hide you, lights and flashlights don't; shoot out lights |
+| 3 | Cold Archive | Mountain relay station (snow) | Copy a server, which takes 60 s while you hold the room | Hacking/holding a spot; footprints in snow; cameras |
+| 4 | Velvet Room | Hotel gala, kitchens and rooftop | Find and photograph the buyer, then take him quietly | Civilians who panic and report you; carry and hide bodies |
+| 5 | Undertow | Offshore platform in a storm | Rescue a captured agent and escort them to the boat | Escort; several floors; rain covers footsteps |
+| 6 | Last Line | Ash Meridian's mountain estate | Capture the leader alive | Everything together; the leader runs if the alarm goes off |
+
+**Across the campaign:**
+- **Loadout screen** before each mission: pick a primary, a sidearm and
+  gadgets (frags, flashbangs, and new ones such as a noise maker to distract
+  guards). New weapons unlock with stars.
+- **Squad or solo** on every mission, as now.
+- **Each mission's score and stars are saved**; replay any finished mission.
+- **Optional objectives** per mission (e.g. "no kills", "never spotted", find
+  a hidden document) for extra stars.
+- Short briefing text and voice lines before each mission.
+
+**Order of work (suggested):** campaign menu + save, loadout screen, then one
+new mission at a time (each with its new idea), then multiplayer on those
+maps.

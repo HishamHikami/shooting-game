@@ -6,7 +6,9 @@ import com.breachline.game.core.GrenadeKind
 import com.breachline.game.core.HitZone
 import com.breachline.game.core.Input
 import com.breachline.game.core.Phase
+import com.breachline.game.core.EnemyBrain
 import com.breachline.game.core.Role
+import com.breachline.game.core.Stealth
 import com.breachline.game.core.SoundId
 import com.breachline.game.core.Team
 import com.breachline.game.core.World
@@ -38,13 +40,19 @@ class SharedInput {
 
 class HudMarker(val x: Float, val y: Float, val enemy: Boolean, val label: String, val distance: Float)
 class HudIndicator(val angle: Float, val kind: Int, val alpha: Float) {
-    companion object { const val ENEMY = 0; const val SQUAD = 1; const val GRENADE = 2 }
+    companion object {
+        const val ENEMY = 0; const val SQUAD = 1; const val GRENADE = 2
+        /** A hostile becoming suspicious of you ([alpha] = how close they are to spotting you). */
+        const val DETECT = 3
+        /** A hostile who can see you right now. */
+        const val SPOTTED = 4
+    }
 }
 class HudSquad(val name: String, val hp: Int, val alive: Boolean)
 class HudDamage(val x: Float, val y: Float, val amount: Int, val zone: HitZone, val lethal: Boolean, val alpha: Float)
 
 /** Everything the 2D overlay needs for one frame, copied so the UI thread never touches the live world. */
-class HudSnapshot(
+data class HudSnapshot(
     val screen: Screen,
     val screenTime: Float,
     val won: Boolean,
@@ -100,6 +108,14 @@ class HudSnapshot(
     /** Running counts, so the overlay can buzz on each shot and hit. */
     val shotsFired: Int = 0,
     val hitsTaken: Int = 0,
+    /** HIDDEN / SUSPICIOUS / SPOTTED / ALARM. */
+    val stealth: Stealth = Stealth.HIDDEN,
+    /** A silent takedown is possible right now. */
+    val canTakedown: Boolean = false,
+    val takedowns: Int = 0,
+    val unawareKills: Int = 0,
+    val alarmRaised: Boolean = false,
+    val solo: Boolean = false,
 )
 
 /** Owns the world and renderer on the GL thread. */
@@ -139,7 +155,7 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
     fun frame(dt: Float) {
         if (pendingStart) {
             pendingStart = false
-            world = World(difficulty = Difficulty.values()[settings.difficulty.coerceIn(0, 2)])
+            world = World(difficulty = Difficulty.values()[settings.difficulty.coerceIn(0, 2)], squad = !settings.solo)
             screen = Screen.PLAYING
             screenTime = 0f
             paused = false
@@ -209,6 +225,17 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
             ind.add(HudIndicator(angleDiff(p.facing, atan2(r.y - p.y, r.x - p.x)),
                 if (r.team == w.playerTeam) HudIndicator.SQUAD else HudIndicator.ENEMY, r.life / r.maxLife))
         }
+        // Hostiles noticing you: a marker that fills as they get closer to spotting you.
+        for (a in w.actors) {
+            if (!a.alive || a.team == w.playerTeam) continue
+            val b = a.brain as? EnemyBrain ?: continue
+            if (dist(a.x, a.y, p.x, p.y) > 25f) continue
+            val ang = angleDiff(p.facing, atan2(a.y - p.y, a.x - p.x))
+            when {
+                b.seesTarget && b.hunting === p -> ind.add(HudIndicator(ang, HudIndicator.SPOTTED, 1f))
+                b.hunting == null && b.awareness > 0.05f -> ind.add(HudIndicator(ang, HudIndicator.DETECT, b.awareness))
+            }
+        }
         for (g in w.grenades) {
             if (g.kind != GrenadeKind.FRAG || dist(g.x, g.y, p.x, p.y) > 9f) continue
             ind.add(HudIndicator(angleDiff(p.facing, atan2(g.y - p.y, g.x - p.x)), HudIndicator.GRENADE, 1f))
@@ -251,6 +278,9 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
             pickupAmmoType = w.nearPickup?.spec?.ammo?.label ?: "", pickupFull = w.nearPickupFull,
             pickupCanSwap = w.nearPickup?.let { pk -> p.weapons.none { it.spec === pk.spec } } ?: false,
             shotsFired = w.stats.shots, hitsTaken = w.stats.hitsTaken,
+            stealth = w.stealth(), canTakedown = w.takedownTarget != null && p.alive,
+            takedowns = w.stats.takedowns, unawareKills = w.stats.unawareKills,
+            alarmRaised = w.stats.alarmRaised, solo = !w.squad,
         )
     }
 }

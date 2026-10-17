@@ -52,6 +52,8 @@ class Input {
     var frag = false
     /** Swap your weapon for the one on the floor. */
     var pickUp = false
+    /** Silent takedown on the hostile in front of you. */
+    var takedown = false
 
     fun clearEdges() {
         lookDelta = 0f
@@ -63,13 +65,14 @@ class Input {
         flash = false
         frag = false
         pickUp = false
+        takedown = false
     }
 
     fun copyFrom(o: Input) {
         moveX = o.moveX; moveY = o.moveY; lookDelta = o.lookDelta; pitchDelta = o.pitchDelta
         fireHeld = o.fireHeld; firePressed = o.firePressed; ads = o.ads; crouch = o.crouch; prone = o.prone
         reload = o.reload; switchWeapon = o.switchWeapon; cycleMode = o.cycleMode
-        flash = o.flash; frag = o.frag; pickUp = o.pickUp
+        flash = o.flash; frag = o.frag; pickUp = o.pickUp; takedown = o.takedown
     }
 }
 
@@ -85,6 +88,10 @@ class Stats {
     /** Your hits on hostiles per body part (HitZone order). */
     val zoneHits = IntArray(HitZone.values().size)
     var score = 0
+    var takedowns = 0
+    /** Kills on hostiles who didn't know you were there. */
+    var unawareKills = 0
+    var alarmRaised = false
 }
 
 /** Points, so the end screen and HUD can show what you earned and why. */
@@ -94,6 +101,11 @@ object Points {
     const val HEADSHOT_KILL = 50
     const val GRENADE_KILL = 25
     const val ASSIST = 40
+    const val TAKEDOWN = 100
+    /** Killing a hostile who never knew you were there. */
+    const val UNAWARE = 50
+    /** Extracting without the alarm ever being raised. */
+    const val GHOST = 400
     const val INTEL = 250
     const val EXTRACT = 500
     /** Extraction time bonus: this many points per second under 10 minutes. */
@@ -109,7 +121,17 @@ class DamageNumber(val x: Float, val y: Float, val z: Float, val amount: Int, va
 /** "+100 KILL" style score messages. */
 class ScorePopup(val text: String) { var life = 1.6f }
 
-class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficulty.NORMAL) {
+/** How much the hostiles know about you, for the HUD. */
+enum class Stealth(val label: String) { HIDDEN("HIDDEN"), SUSPICIOUS("SUSPICIOUS"), SPOTTED("SPOTTED"), ALARM("ALARM") }
+
+/**
+ * One mission. [squad] = false plays it solo, with no teammates.
+ */
+class World(
+    seed: Long = System.nanoTime(),
+    val difficulty: Difficulty = Difficulty.NORMAL,
+    val squad: Boolean = true,
+) {
     val map = GameMap(GameMap.KESTREL_EMBASSY)
     val rnd = Random(seed)
     val paths = Pathfinder(map)
@@ -148,12 +170,28 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
         private set
     val scorePopups = ArrayList<ScorePopup>()
 
+    /** The alarm has been radioed in: every hostile is hunting for you. */
+    var alarm = false
+        private set
+    /** Bodies hostiles have already found (actor ids), so each one is reported once. */
+    val foundBodies = HashSet<Int>()
+    /** Your squad holds fire until the shooting starts. */
+    var weaponsFree = false
+        private set
+    /** Until when your last loud action (unsuppressed shot, grenade) keeps the squad weapons free. */
+    private var loudUntil = -99f
+    /** The hostile a silent takedown would hit right now, for the HUD prompt. */
+    var takedownTarget: Actor? = null
+        private set
+    /** When you last did a takedown (drives the weapon strike animation). */
+    var takedownTime = -9f
+        private set
+
     /** A tap of FIRE that arrived while the weapon was still cycling; fired as soon as it can. */
     private var queuedShot = 0f
 
     private val lastLine = HashMap<VoiceLine, Float>()
     private var lastVoiceTime = -99f
-    private var anyAlerted = false
     private var lastSquadContact = -99f
     private var clearPending = false
     private var saidMoving = false
@@ -166,7 +204,7 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
         Arsenal.playerLoadout.forEach { player.weapons.add(WeaponState(it)) }
         player.frags = 2
         actors.add(player)
-        map.teammateSpawns.forEach { (x, y) ->
+        if (squad) map.teammateSpawns.forEach { (x, y) ->
             val female = rnd.nextBoolean()
             val name = if (female) femaleNames.removeAt(0) else maleNames.removeAt(0)
             val t = Actor(nextId++, Role.TEAMMATE, playerTeam, x, y, name, female, Look.random(rnd))
@@ -191,7 +229,7 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
             e.brain = EnemyBrain(s.x, s.y, patrols = i % 2 == 0)
             actors.add(e)
         }
-        toast("Secure the intel on the top floor")
+        toast(if (squad) "Secure the intel on the top floor" else "Solo: secure the intel on the top floor")
     }
 
     val hostilesLeft get() = actors.count { it.alive && it.team != playerTeam }
@@ -242,6 +280,9 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
             phaseTime += dt
             input.clearEdges()
             return
+        }
+        weaponsFree = alarm || time < loudUntil || actors.any {
+            it.alive && it.team != playerTeam && (it.brain as? EnemyBrain)?.hunting?.team == playerTeam
         }
         updatePlayer(dt, input)
         val wantPickUp = input.pickUp
@@ -310,17 +351,95 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
         p.pitch += pitchAssist(p, dt)
 
         if (input.cycleMode && p.weapon.cycleMode()) sound(SoundId.MODE_CLICK, p.x, p.y, 0.6f)
+        takedownTarget = findTakedown()
+        if (input.takedown) takedownTarget?.let { takedown(it) }
         firePlayerWeapon(input, dt)
         if (input.reload) startReload(p)
         if (input.switchWeapon) switchWeapon(p)
         if (input.flash && flashLeft > 0 && p.cooldown <= 0f) {
             flashLeft--
+            loudUntil = time + LOUD_TIME
             throwGrenade(p, GrenadeKind.FLASH, throwDistance(p, 7f))
         }
         if (input.frag && p.frags > 0 && p.cooldown <= 0f) {
             p.frags--
+            loudUntil = time + LOUD_TIME
             throwGrenade(p, GrenadeKind.FRAG, throwDistance(p, 7.5f))
         }
+    }
+
+    /**
+     * A hostile you can take down silently: within arm's reach in front of you, and either
+     * unaware of you, stunned, or facing away.
+     */
+    private fun findTakedown(): Actor? {
+        val p = player
+        if (p.prone || p.stunTimer > 0f) return null
+        var best: Actor? = null
+        var bestD = TAKEDOWN_RANGE
+        for (e in actors) {
+            if (!e.alive || e.team == p.team) continue
+            val d = dist(p.x, p.y, e.x, e.y)
+            if (d > bestD) continue
+            if (abs(angleDiff(p.facing, atan2(e.y - p.y, e.x - p.x))) > rad(50f)) continue
+            if (!map.lineClear(p.x, p.y, e.x, e.y, Block.SIGHT)) continue
+            val brain = e.brain as? EnemyBrain
+            val behind = abs(angleDiff(e.facing, atan2(p.y - e.y, p.x - e.x))) > rad(105f)
+            val unaware = brain == null || brain.hunting == null
+            if (!(unaware || behind || e.stunTimer > 0f)) continue
+            best = e
+            bestD = d
+        }
+        return best
+    }
+
+    private fun takedown(v: Actor) {
+        val p = player
+        if (p.cooldown > 0f || time - p.proneChangeTime < PRONE_TIME) return
+        p.cooldown = 0.7f
+        p.reloadTimer = 0f
+        takedownTime = time
+        stats.takedowns++
+        val ang = atan2(v.y - p.y, v.x - p.x)
+        sound(SoundId.TAKEDOWN, v.x, v.y, 0.8f)
+        // Barely a sound: only someone right next to it would notice.
+        emitNoise(v.x, v.y, 1.8f, NoiseKind.STEP, p)
+        v.lastHitZone = HitZone.TORSO
+        v.lastHitExplosive = false
+        v.lastPlayerDamage = time
+        v.deathAnim = 2
+        kill(v, p, cos(ang), sin(ang), unaware = true, silent = true)
+    }
+
+    /** A hostile has spotted a body: they report it, and come to look. */
+    fun bodyFound(finder: Actor, body: Actor) {
+        if (!foundBodies.add(body.id)) return
+        say(finder, VoiceLine.H_MAN_DOWN, 1f, 0f)
+        (finder.brain as? EnemyBrain)?.onBodyFound(this, finder, body)
+    }
+
+    /** A guard got the call out: every hostile now knows you're here. */
+    fun raiseAlarm(caller: Actor, x: Float, y: Float) {
+        if (alarm || !caller.alive) return
+        alarm = true
+        stats.alarmRaised = true
+        weaponsFree = true
+        say(caller, VoiceLine.INTRUDERS, 1f, 0f)
+        toast("ALARM RAISED")
+        for (a in actors) if (a.alive && a !== caller) (a.brain as? EnemyBrain)?.onAlarm(this, a, x, y)
+    }
+
+    /** What the hostiles know about you, worst first. */
+    fun stealth(): Stealth {
+        if (alarm) return Stealth.ALARM
+        var suspicious = false
+        for (a in actors) {
+            if (!a.alive || a.team == playerTeam) continue
+            val b = a.brain as? EnemyBrain ?: continue
+            if (b.hunting?.team == playerTeam) return Stealth.SPOTTED
+            if (b.awareness > 0.25f || b.radioTimer > 0f) suspicious = true
+        }
+        return if (suspicious) Stealth.SUSPICIOUS else Stealth.HIDDEN
     }
 
     /** Look up to throw further, down to drop it close. */
@@ -613,7 +732,7 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
         particles.add(Particle(a.x + cos(a.facing) * 0.25f, a.y + sin(a.facing) * 0.25f,
             ex * (2f + rnd.nextFloat()), ey * (2f + rnd.nextFloat()), 0.45f, PKind.CASING, 0.06f,
             rnd.nextFloat() * TAU, 20f, z = eyeHeight(a) - 0.2f, vz = 1.5f))
-        val sid = when (spec.cls) {
+        val sid = if (spec.suppressed) SoundId.SHOT_SUPPRESSED else when (spec.cls) {
             WeaponClass.PISTOL -> SoundId.SHOT_PISTOL
             WeaponClass.SMG -> SoundId.SHOT_SMG
             WeaponClass.SHOTGUN -> SoundId.SHOT_SHOTGUN
@@ -623,6 +742,7 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
         if (spec.cls == WeaponClass.SHOTGUN) sound(SoundId.PUMP, a.x, a.y, 0.5f)
         emitNoise(a.x, a.y, spec.noise, NoiseKind.SHOT, a)
         if (a === player) {
+            if (!spec.suppressed) loudUntil = time + LOUD_TIME
             stats.shots++
             if (anyHit) stats.hits++
             shake = min(0.5f, shake + spec.kick * 4f)
@@ -763,35 +883,40 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
                 sound(SoundId.HEADSHOT, player.x, player.y, 0.8f)
             } else sound(SoundId.HITMARK, v.x, v.y, 0.5f)
         }
-        if (src != null && src !== v) v.brain?.onDamaged(this, v, src)
-        if (v.hp <= 0f) kill(v, src, dx, dy)
+        val unaware = (v.brain as? EnemyBrain)?.let { it.hunting == null } ?: false
+        // A killing shot drops them before they can shout or turn.
+        if (v.hp <= 0f) kill(v, src, dx, dy, unaware && v.team != playerTeam)
+        else if (src != null && src !== v) v.brain?.onDamaged(this, v, src)
     }
 
-    private fun kill(v: Actor, src: Actor?, dx: Float, dy: Float) {
+    private fun kill(v: Actor, src: Actor?, dx: Float, dy: Float, unaware: Boolean = false, silent: Boolean = false) {
         v.alive = false
         v.hp = 0f
         v.deathTime = time
         v.deathDir = atan2(dy, dx)
         // Four ways to go down, so bodies don't all look the same; explosions throw them.
-        v.deathAnim = when {
+        if (!silent) v.deathAnim = when {
             v.lastHitExplosive -> 0
             v.lastHitZone == HitZone.HEAD -> if (rnd.nextBoolean()) 0 else 2
             v.lastHitZone == HitZone.LEG -> 2
             else -> rnd.nextInt(4)
         }
-        val slide = if (v.lastHitExplosive) 1.1f else if (v.deathAnim == 0) 0.35f else 0.15f
+        val slide = if (silent) 0.05f else if (v.lastHitExplosive) 1.1f else if (v.deathAnim == 0) 0.35f else 0.15f
         for (k in 0 until 6) { v.x += dx * slide / 6f; v.y += dy * slide / 6f; pushOut(v) }
         if (v !== player) dropWeapon(v)
         val rot = atan2(dy, dx)
         decals.add(Decal(v.x + dx * 0.2f, v.y + dy * 0.2f, rnd.nextFloat() * TAU, DecalKind.BLOOD, 0.45f + rnd.nextFloat() * 0.2f))
         decals.add(Decal(v.x + dx * 0.25f, v.y + dy * 0.25f, rot, DecalKind.CORPSE, 1f, v))
-        sound(SoundId.DEATH, v.x, v.y, 0.8f)
+        sound(SoundId.DEATH, v.x, v.y, if (silent) 0.3f else 0.8f)
         if (v.team != playerTeam) {
             if (src === player) {
                 stats.kills++
                 addScore(Points.KILL, "+${Points.KILL} KILL")
                 if (v.lastHitZone == HitZone.HEAD && !v.lastHitExplosive) addScore(Points.HEADSHOT_KILL, "+${Points.HEADSHOT_KILL} HEADSHOT")
                 if (v.lastHitExplosive) addScore(Points.GRENADE_KILL, "+${Points.GRENADE_KILL} GRENADE")
+                if (silent) addScore(Points.TAKEDOWN, "+${Points.TAKEDOWN} SILENT TAKEDOWN")
+                else if (unaware) addScore(Points.UNAWARE, "+${Points.UNAWARE} UNAWARE")
+                if (unaware) stats.unawareKills++
             } else if (src?.team == playerTeam) {
                 stats.squadKills++
                 if (time - v.lastPlayerDamage < 5f) addScore(Points.ASSIST, "+${Points.ASSIST} ASSIST")
@@ -801,11 +926,10 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
                 src?.role == Role.TEAMMATE -> say(src, VoiceLine.TANGO_DOWN, 0.8f)
                 src === player -> randomTeammate()?.let { say(it, VoiceLine.NICE_SHOT, 0.35f, 6f) }
             }
-            // A nearby hostile who saw it shouts to the others.
-            actors.filter { it.alive && it.team == v.team && dist(it.x, it.y, v.x, v.y) < 10f &&
-                map.lineClear(it.x, it.y, v.x, v.y, Block.SIGHT) }
+            // A hostile who saw it happen has found the body.
+            actors.filter { it.alive && it.team == v.team && canSee(it, v, rad(65f), 12f) }
                 .minByOrNull { dist2(it.x, it.y, v.x, v.y) }
-                ?.let { say(it, VoiceLine.H_MAN_DOWN, 0.6f) }
+                ?.let { bodyFound(it, v) }
             if (hostilesLeft == 0) toast("Building clear")
         } else {
             nearestTeammate(v.x, v.y)?.let { say(it, VoiceLine.MAN_DOWN, 1f, 0f) }
@@ -1139,16 +1263,11 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
             phase = Phase.WON
             phaseTime = 0f
             addScore(Points.EXTRACT, "+${Points.EXTRACT} EXTRACTED")
+            if (!alarm) addScore(Points.GHOST, "+${Points.GHOST} GHOST: NO ALARM")
             val bonus = max(0, (600f - time).toInt()) * Points.TIME_BONUS_PER_SECOND
             if (bonus > 0) addScore(bonus, "+$bonus TIME BONUS")
             toast("Mission complete")
         }
-    }
-
-    fun noteFirstAlert(): Boolean {
-        val first = !anyAlerted
-        anyAlerted = true
-        return first
     }
 
     // ------------------------------------------------------------------ fx
@@ -1204,5 +1323,8 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
         /** Seconds to drop prone or get back up. */
         const val PRONE_TIME = 0.45f
         const val FRAG_RADIUS = 5f
+        const val TAKEDOWN_RANGE = 1.5f
+        /** Seconds your squad stays weapons free after you fire an unsuppressed shot or throw a grenade. */
+        const val LOUD_TIME = 12f
     }
 }
