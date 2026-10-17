@@ -7,25 +7,45 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.MotionEvent
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Player preferences, kept on the phone between sessions. */
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    /** How far the view turns for a drag across the screen. Walking speed is never affected. */
+    // Controls. Walking speed is never affected by any of these.
     var lookSensitivity = 1f
-    /** Turn speed while aiming down sights, relative to the normal look speed. */
     var aimSensitivity = 0.5f
-    /** Up/down turn speed relative to left/right. */
     var verticalSensitivity = 0.8f
     var invertLook = false
+    var aimMode = AIM_TOGGLE
+    var crouchMode = CROUCH_TAP_AND_HOLD
+    var leftHanded = false
+    var extraFire = false
+    var moveStick = STICK_ALWAYS
+    var showAimButton = true
     var buttonSize = 1f
     var buttonOpacity = 0.85f
-    var moveStick = STICK_ALWAYS
-    /** When hidden, double-tap the look area to aim down sights. */
-    var showAimButton = true
+    /** Custom button positions as fractions of the screen, by control name. */
+    val layout = HashMap<String, Pair<Float, Float>>()
+
+    // View.
+    var fov = 82f
+    var crosshairStyle = 0
+    var crosshairColor = 0
+    var damageNumbers = true
+    var scorePopups = true
+    var graphics = GFX_HIGH
+    var frameRate = FPS_60
+
+    // Audio.
+    var effectsVolume = 1f
+    var voiceVolume = 1f
+    var footstepVolume = 1f
+    var vibration = VIBRATE_LIGHT
+
+    // Game.
+    var difficulty = 1
 
     init { load() }
 
@@ -34,62 +54,152 @@ class Settings(context: Context) {
         aimSensitivity = prefs.getFloat("aim", 0.5f)
         verticalSensitivity = prefs.getFloat("vertical", 0.8f)
         invertLook = prefs.getBoolean("invert", false)
-        buttonSize = prefs.getFloat("size", 1f)
-        buttonOpacity = prefs.getFloat("opacity", 0.85f)
+        aimMode = prefs.getInt("aimMode", AIM_TOGGLE)
+        crouchMode = prefs.getInt("crouchMode", CROUCH_TAP_AND_HOLD)
+        leftHanded = prefs.getBoolean("leftHanded", false)
+        extraFire = prefs.getBoolean("extraFire", false)
         moveStick = prefs.getInt("stick", STICK_ALWAYS)
         showAimButton = prefs.getBoolean("aimButton", true)
+        buttonSize = prefs.getFloat("size", 1f)
+        buttonOpacity = prefs.getFloat("opacity", 0.85f)
+        layout.clear()
+        prefs.getString("layout", "")!!.split(';').filter { it.contains(':') }.forEach {
+            val (k, v) = it.split(':')
+            val (x, y) = v.split(',')
+            layout[k] = x.toFloat() to y.toFloat()
+        }
+        fov = prefs.getFloat("fov", 82f)
+        crosshairStyle = prefs.getInt("crossStyle", 0)
+        crosshairColor = prefs.getInt("crossColor", 0)
+        damageNumbers = prefs.getBoolean("dmgNumbers", true)
+        scorePopups = prefs.getBoolean("popups", true)
+        graphics = prefs.getInt("graphics", GFX_HIGH)
+        frameRate = prefs.getInt("fps", FPS_60)
+        effectsVolume = prefs.getFloat("volFx", 1f)
+        voiceVolume = prefs.getFloat("volVoice", 1f)
+        footstepVolume = prefs.getFloat("volSteps", 1f)
+        vibration = prefs.getInt("vibration", VIBRATE_LIGHT)
+        difficulty = prefs.getInt("difficulty", 1)
     }
 
     fun save() {
         prefs.edit()
             .putFloat("look", lookSensitivity).putFloat("aim", aimSensitivity).putFloat("vertical", verticalSensitivity)
-            .putBoolean("invert", invertLook).putFloat("size", buttonSize).putFloat("opacity", buttonOpacity)
+            .putBoolean("invert", invertLook).putInt("aimMode", aimMode).putInt("crouchMode", crouchMode)
+            .putBoolean("leftHanded", leftHanded).putBoolean("extraFire", extraFire)
             .putInt("stick", moveStick).putBoolean("aimButton", showAimButton)
+            .putFloat("size", buttonSize).putFloat("opacity", buttonOpacity)
+            .putString("layout", layout.entries.joinToString(";") { "${it.key}:${it.value.first},${it.value.second}" })
+            .putFloat("fov", fov).putInt("crossStyle", crosshairStyle).putInt("crossColor", crosshairColor)
+            .putBoolean("dmgNumbers", damageNumbers).putBoolean("popups", scorePopups)
+            .putInt("graphics", graphics).putInt("fps", frameRate)
+            .putFloat("volFx", effectsVolume).putFloat("volVoice", voiceVolume).putFloat("volSteps", footstepVolume)
+            .putInt("vibration", vibration).putInt("difficulty", difficulty)
             .apply()
     }
 
-    fun reset() {
+    fun resetControls() {
         lookSensitivity = 1f; aimSensitivity = 0.5f; verticalSensitivity = 0.8f; invertLook = false
-        buttonSize = 1f; buttonOpacity = 0.85f; moveStick = STICK_ALWAYS; showAimButton = true
+        aimMode = AIM_TOGGLE; crouchMode = CROUCH_TAP_AND_HOLD; leftHanded = false; extraFire = false
+        moveStick = STICK_ALWAYS; showAimButton = true; buttonSize = 1f; buttonOpacity = 0.85f
+        layout.clear()
     }
+
+    fun resetView() {
+        fov = 82f; crosshairStyle = 0; crosshairColor = 0; damageNumbers = true; scorePopups = true
+        graphics = GFX_HIGH; frameRate = FPS_60
+    }
+
+    fun resetAudio() { effectsVolume = 1f; voiceVolume = 1f; footstepVolume = 1f; vibration = VIBRATE_LIGHT }
+
+    fun resetGame() { difficulty = 1 }
+
+    val crosshairArgb: Int
+        get() = CROSSHAIR_COLORS[crosshairColor.coerceIn(0, CROSSHAIR_COLORS.size - 1)]
 
     companion object {
         const val STICK_ALWAYS = 0
         const val STICK_WHILE_TOUCHING = 1
         const val STICK_HIDDEN = 2
+        const val AIM_TOGGLE = 0
+        const val AIM_HOLD = 1
+        const val CROUCH_TAP_AND_HOLD = 0
+        const val CROUCH_TAP = 1
+        const val CROUCH_HOLD = 2
+        const val GFX_LOW = 0
+        const val GFX_MEDIUM = 1
+        const val GFX_HIGH = 2
+        const val FPS_30 = 0
+        const val FPS_60 = 1
+        const val FPS_MAX = 2
+        const val VIBRATE_OFF = 0
+        const val VIBRATE_LIGHT = 1
+        const val VIBRATE_STRONG = 2
+        val CROSSHAIR_STYLES = listOf("CROSS", "DOT", "CIRCLE", "CROSS + DOT")
+        val CROSSHAIR_COLOR_NAMES = listOf("WHITE", "GREEN", "RED", "YELLOW", "CYAN")
+        val CROSSHAIR_COLORS = intArrayOf(0xEEFFFFFF.toInt(), 0xEE4CFF6A.toInt(), 0xEEFF4A3A.toInt(), 0xEEFFE04A.toInt(), 0xEE4AE8FF.toInt())
+        val DIFFICULTIES = listOf("EASY", "NORMAL", "HARD")
     }
 }
 
-/** The settings screen: sliders on the left, options on the right. Drawn over the paused game. */
-class SettingsPanel(private val settings: Settings, private val density: Float, private val onChanged: () -> Unit) {
-    private class Slider(val label: String, val min: Float, val max: Float, val get: () -> Float, val set: (Float) -> Unit, val format: (Float) -> String) {
-        val track = RectF()
-    }
+/** The settings screen: tabs along the top, two columns of sliders and options. Drawn over the paused game. */
+class SettingsPanel(
+    private val settings: Settings,
+    private val density: Float,
+    private val onChanged: () -> Unit,
+    private val onEditLayout: () -> Unit,
+) {
+    private abstract class Item(val label: String) { val box = RectF() }
 
-    private class Option(val label: String, val value: () -> String, val tap: () -> Unit) {
-        val box = RectF()
-    }
+    private class Slider(label: String, val min: Float, val max: Float, val get: () -> Float, val set: (Float) -> Unit, val format: (Float) -> String) : Item(label)
 
-    private val sliders = listOf(
-        Slider("LOOK SENSITIVITY", 0.3f, 3f, { settings.lookSensitivity }, { settings.lookSensitivity = it }, { "×%.1f".format(it) }),
-        Slider("AIM-DOWN-SIGHTS SENSITIVITY", 0.2f, 1.5f, { settings.aimSensitivity }, { settings.aimSensitivity = it }, { "×%.2f".format(it) }),
-        Slider("UP / DOWN SENSITIVITY", 0.3f, 1.5f, { settings.verticalSensitivity }, { settings.verticalSensitivity = it }, { "×%.1f".format(it) }),
-        Slider("BUTTON SIZE", 0.7f, 1.5f, { settings.buttonSize }, { settings.buttonSize = it }, { "${(it * 100).roundToInt()}%" }),
-        Slider("BUTTON OPACITY", 0.3f, 1f, { settings.buttonOpacity }, { settings.buttonOpacity = it }, { "${(it * 100).roundToInt()}%" }),
+    private class Choice(label: String, val options: List<String>, val get: () -> Int, val set: (Int) -> Unit) : Item(label)
+
+    private class Action(label: String, val run: () -> Unit) : Item(label)
+
+    private fun toggle(label: String, get: () -> Boolean, set: (Boolean) -> Unit, on: String = "ON", off: String = "OFF") =
+        Choice(label, listOf(off, on), { if (get()) 1 else 0 }) { set(it == 1) }
+
+    private fun pct(v: Float) = "${(v * 100).roundToInt()}%"
+
+    private val tabs: List<Pair<String, List<Item>>> = listOf(
+        "CONTROLS" to listOf(
+            Slider("LOOK SENSITIVITY", 0.3f, 3f, { settings.lookSensitivity }, { settings.lookSensitivity = it }, { "×%.1f".format(it) }),
+            Slider("AIM-DOWN-SIGHTS SENSITIVITY", 0.2f, 1.5f, { settings.aimSensitivity }, { settings.aimSensitivity = it }, { "×%.2f".format(it) }),
+            Slider("UP / DOWN SENSITIVITY", 0.3f, 1.5f, { settings.verticalSensitivity }, { settings.verticalSensitivity = it }, { "×%.1f".format(it) }),
+            Slider("BUTTON SIZE", 0.7f, 1.5f, { settings.buttonSize }, { settings.buttonSize = it }, ::pct),
+            Slider("BUTTON OPACITY", 0.3f, 1f, { settings.buttonOpacity }, { settings.buttonOpacity = it }, ::pct),
+            Action("EDIT BUTTON LAYOUT  ›") { onEditLayout() },
+            toggle("INVERT UP / DOWN", { settings.invertLook }, { settings.invertLook = it }),
+            Choice("AIM BUTTON", listOf("TAP TO TOGGLE", "HOLD TO AIM"), { settings.aimMode }) { settings.aimMode = it },
+            Choice("CROUCH BUTTON", listOf("TAP: DUCK · HOLD: CROUCH", "TAP TO TOGGLE", "HOLD ONLY"), { settings.crouchMode }) { settings.crouchMode = it },
+            toggle("LEFT-HANDED LAYOUT", { settings.leftHanded }, { settings.leftHanded = it; settings.layout.clear() }),
+            toggle("EXTRA FIRE BUTTON", { settings.extraFire }, { settings.extraFire = it }),
+            Choice("MOVE STICK", listOf("SHOW", "WHEN TOUCHING", "HIDDEN"), { settings.moveStick }) { settings.moveStick = it },
+            toggle("AIM BUTTON VISIBLE", { settings.showAimButton }, { settings.showAimButton = it }, on = "SHOW", off = "HIDDEN · DOUBLE-TAP"),
+        ),
+        "VIEW" to listOf(
+            Slider("FIELD OF VIEW", 65f, 100f, { settings.fov }, { settings.fov = it }, { "${it.roundToInt()}°" }),
+            Choice("CROSSHAIR", Settings.CROSSHAIR_STYLES, { settings.crosshairStyle }) { settings.crosshairStyle = it },
+            Choice("CROSSHAIR COLOUR", Settings.CROSSHAIR_COLOR_NAMES, { settings.crosshairColor }) { settings.crosshairColor = it },
+            toggle("DAMAGE NUMBERS", { settings.damageNumbers }, { settings.damageNumbers = it }),
+            toggle("SCORE POPUPS", { settings.scorePopups }, { settings.scorePopups = it }),
+            Choice("GRAPHICS QUALITY", listOf("LOW", "MEDIUM", "HIGH"), { settings.graphics }) { settings.graphics = it },
+            Choice("FRAME RATE", listOf("30 FPS", "60 FPS", "MAX"), { settings.frameRate }) { settings.frameRate = it },
+        ),
+        "AUDIO" to listOf(
+            Slider("EFFECTS VOLUME", 0f, 1f, { settings.effectsVolume }, { settings.effectsVolume = it }, ::pct),
+            Slider("VOICES VOLUME", 0f, 1f, { settings.voiceVolume }, { settings.voiceVolume = it }, ::pct),
+            Slider("FOOTSTEPS VOLUME", 0f, 1f, { settings.footstepVolume }, { settings.footstepVolume = it }, ::pct),
+            Choice("VIBRATION", listOf("OFF", "LIGHT", "STRONG"), { settings.vibration }) { settings.vibration = it },
+        ),
+        "GAME" to listOf(
+            Choice("DIFFICULTY (NEXT MISSION)", Settings.DIFFICULTIES, { settings.difficulty }) { settings.difficulty = it },
+        ),
     )
 
-    private val options = listOf(
-        Option("INVERT UP / DOWN", { if (settings.invertLook) "ON" else "OFF" }) { settings.invertLook = !settings.invertLook },
-        Option("MOVE STICK", {
-            when (settings.moveStick) {
-                Settings.STICK_ALWAYS -> "SHOW"
-                Settings.STICK_WHILE_TOUCHING -> "WHEN TOUCHING"
-                else -> "HIDDEN"
-            }
-        }) { settings.moveStick = (settings.moveStick + 1) % 3 },
-        Option("AIM BUTTON", { if (settings.showAimButton) "SHOW" else "HIDDEN · DOUBLE-TAP" }) { settings.showAimButton = !settings.showAimButton },
-    )
-
+    private var tab = 0
+    private val tabBoxes = tabs.map { RectF() }
     private val reset = RectF()
     private val done = RectF()
     private var dragging: Slider? = null
@@ -97,98 +207,151 @@ class SettingsPanel(private val settings: Settings, private val density: Float, 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-        letterSpacing = 0.06f
+        letterSpacing = 0.05f
     }
+    private val fill = RectF()
+
+    private val hint = mapOf(
+        "GAME" to listOf(
+            "EASY: enemies miss more, react slower, hit softer, and a headshot won't kill you.",
+            "NORMAL: as designed.  HARD: sharper, faster enemies that hit harder.",
+        ),
+        "CONTROLS" to listOf("The move stick still works when hidden: touch the lower left (or right, left-handed)."),
+    )
 
     fun draw(c: Canvas, w: Float, h: Float, topInset: Float) {
         val d = density
-        p.color = 0xE0080A0E.toInt()
+        p.color = 0xEA080A0E.toInt()
         c.drawRect(0f, 0f, w, h, p)
+        val left = w * 0.05f
+        val top = topInset + 30f * d
         text.textAlign = Paint.Align.LEFT
-        text.textSize = 22f * d
+        text.textSize = 20f * d
         text.color = 0xFFE8D9A8.toInt()
-        val left = w * 0.06f
-        val top = topInset + 34f * d
         c.drawText("SETTINGS", left, top, text)
-        text.textSize = 11f * d
-        text.color = 0x99FFFFFF.toInt()
-        c.drawText("Walking speed never changes; these only affect looking, aiming and the controls.", left, top + 18f * d, text)
 
-        // Sliders.
-        val colW = w * 0.46f
-        var y = top + 50f * d
-        val rowH = (h - y - 70f * d) / sliders.size
-        for (s in sliders) {
-            text.textSize = 12f * d
-            text.color = 0xDDFFFFFF.toInt()
-            text.textAlign = Paint.Align.LEFT
-            c.drawText(s.label, left, y, text)
-            text.textAlign = Paint.Align.RIGHT
-            text.color = 0xFFE8C547.toInt()
-            c.drawText(s.format(s.get()), left + colW, y, text)
-            s.track.set(left, y + 10f * d, left + colW, y + 16f * d)
-            p.color = 0x40FFFFFF
-            c.drawRoundRect(s.track, 3f * d, 3f * d, p)
-            val k = (s.get() - s.min) / (s.max - s.min)
-            p.color = 0xFFE8C547.toInt()
-            c.drawRoundRect(RectF(s.track.left, s.track.top, s.track.left + s.track.width() * k, s.track.bottom), 3f * d, 3f * d, p)
-            c.drawCircle(s.track.left + s.track.width() * k, s.track.centerY(), 9f * d, p)
-            y += rowH
+        // Tabs.
+        var tx = left + 130f * d
+        text.textSize = 12f * d
+        for ((i, t) in tabs.withIndex()) {
+            val tw = text.measureText(t.first) + 26f * d
+            tabBoxes[i].set(tx, top - 20f * d, tx + tw, top + 6f * d)
+            p.color = if (i == tab) 0xFFE8C547.toInt() else 0x30FFFFFF
+            c.drawRoundRect(tabBoxes[i], 13f * d, 13f * d, p)
+            text.textAlign = Paint.Align.CENTER
+            text.color = if (i == tab) 0xFF101010.toInt() else 0xDDFFFFFF.toInt()
+            c.drawText(t.first, tabBoxes[i].centerX(), tabBoxes[i].centerY() + 4f * d, text)
+            tx += tw + 8f * d
         }
 
-        // Options.
-        val ox = w * 0.58f
-        val ow = w * 0.36f
-        var oy = top + 40f * d
-        for (o in options) {
-            o.box.set(ox, oy, ox + ow, oy + 40f * d)
-            p.color = 0x30FFFFFF
-            c.drawRoundRect(o.box, 8f * d, 8f * d, p)
-            text.textSize = 12f * d
-            text.textAlign = Paint.Align.LEFT
-            text.color = 0xDDFFFFFF.toInt()
-            c.drawText(o.label, ox + 12f * d, o.box.centerY() + 4f * d, text)
-            text.textAlign = Paint.Align.RIGHT
-            text.color = 0xFFE8C547.toInt()
-            c.drawText(o.value(), ox + ow - 12f * d, o.box.centerY() + 4f * d, text)
-            oy += 50f * d
+        // Items in two columns.
+        val items = tabs[tab].second
+        val perCol = (items.size + 1) / 2
+        val colW = w * 0.42f
+        val gap = w * 0.06f
+        val y0 = top + 22f * d
+        val footer = h - 52f * d
+        val rowH = ((footer - y0 - 18f * d) / maxOf(perCol, 5)).coerceAtMost(54f * d)
+        for ((i, item) in items.withIndex()) {
+            val col = i / perCol
+            val row = i % perCol
+            val x = left + col * (colW + gap)
+            val y = y0 + row * rowH
+            item.box.set(x, y, x + colW, y + rowH - 6f * d)
+            drawItem(c, item)
         }
-        text.textSize = 10f * d
-        text.textAlign = Paint.Align.LEFT
-        text.color = 0x80FFFFFF.toInt()
-        c.drawText("Tap an option to change it. The move stick still works when hidden:", ox, oy + 6f * d, text)
-        c.drawText("touch anywhere on the lower left to move.", ox, oy + 20f * d, text)
+        hint[tabs[tab].first]?.let { lines ->
+            text.textAlign = Paint.Align.LEFT
+            text.textSize = 10f * d
+            text.color = 0x90FFFFFF.toInt()
+            var hy = footer - 8f * d - (lines.size - 1) * 13f * d
+            for (l in lines) { c.drawText(l, left, hy, text); hy += 13f * d }
+        }
 
-        // Buttons.
-        val by = h - 50f * d
-        reset.set(ox, by, ox + ow * 0.45f, by + 38f * d)
-        done.set(ox + ow * 0.55f, by, ox + ow, by + 38f * d)
+        // Footer buttons.
+        val bw = 110f * d
+        done.set(w - left - bw, footer + 6f * d, w - left, footer + 42f * d)
+        reset.set(done.left - bw - 12f * d, done.top, done.left - 12f * d, done.bottom)
         p.color = 0x30FFFFFF
         c.drawRoundRect(reset, 10f * d, 10f * d, p)
         p.color = 0xFFE8C547.toInt()
         c.drawRoundRect(done, 10f * d, 10f * d, p)
         text.textAlign = Paint.Align.CENTER
-        text.textSize = 14f * d
+        text.textSize = 13f * d
         text.color = Color.WHITE
-        c.drawText("RESET", reset.centerX(), reset.centerY() + 5f * d, text)
+        c.drawText("RESET TAB", reset.centerX(), reset.centerY() + 5f * d, text)
         text.color = 0xFF101010.toInt()
         c.drawText("DONE", done.centerX(), done.centerY() + 5f * d, text)
+    }
+
+    private fun drawItem(c: Canvas, item: Item) {
+        val d = density
+        val b = item.box
+        when (item) {
+            is Slider -> {
+                text.textSize = 11.5f * d
+                text.textAlign = Paint.Align.LEFT
+                text.color = 0xDDFFFFFF.toInt()
+                c.drawText(item.label, b.left, b.top + 12f * d, text)
+                text.textAlign = Paint.Align.RIGHT
+                text.color = 0xFFE8C547.toInt()
+                c.drawText(item.format(item.get()), b.right, b.top + 12f * d, text)
+                val ty = b.top + 22f * d
+                fill.set(b.left, ty, b.right, ty + 5f * d)
+                p.color = 0x40FFFFFF
+                c.drawRoundRect(fill, 3f * d, 3f * d, p)
+                val k = ((item.get() - item.min) / (item.max - item.min)).coerceIn(0f, 1f)
+                fill.set(b.left, ty, b.left + b.width() * k, ty + 5f * d)
+                p.color = 0xFFE8C547.toInt()
+                c.drawRoundRect(fill, 3f * d, 3f * d, p)
+                c.drawCircle(b.left + b.width() * k, ty + 2.5f * d, 8f * d, p)
+            }
+            is Choice, is Action -> {
+                p.color = if (item is Action) 0x40E8C547 else 0x26FFFFFF
+                c.drawRoundRect(b, 8f * d, 8f * d, p)
+                text.textSize = 11.5f * d
+                text.textAlign = Paint.Align.LEFT
+                text.color = 0xDDFFFFFF.toInt()
+                c.drawText(item.label, b.left + 10f * d, b.centerY() + 4f * d, text)
+                if (item is Choice) {
+                    text.textAlign = Paint.Align.RIGHT
+                    text.color = 0xFFE8C547.toInt()
+                    c.drawText(item.options[item.get().coerceIn(0, item.options.size - 1)], b.right - 10f * d, b.centerY() + 4f * d, text)
+                }
+            }
+        }
     }
 
     /** Returns true when the player closes the screen. */
     fun onTouch(e: MotionEvent): Boolean {
         val x = e.x
         val y = e.y
+        val items = tabs[tab].second
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                dragging = sliders.firstOrNull { x in it.track.left - 12f * density..it.track.right + 12f * density && abs(y - it.track.centerY()) < 22f * density }
+                dragging = items.filterIsInstance<Slider>().firstOrNull {
+                    x in it.box.left - 12f * density..it.box.right + 12f * density && y in it.box.top..it.box.bottom + 8f * density
+                }
                 dragging?.let { slide(it, x) }
             }
             MotionEvent.ACTION_MOVE -> dragging?.let { slide(it, x) }
             MotionEvent.ACTION_UP -> {
-                if (dragging != null) { dragging = null; settings.save(); return false }
-                options.firstOrNull { it.box.contains(x, y) }?.let { it.tap(); changed() }
-                if (reset.contains(x, y)) { settings.reset(); changed() }
+                if (dragging != null) { dragging = null; changed(); return false }
+                tabBoxes.indexOfFirst { it.contains(x, y) }.takeIf { it >= 0 }?.let { tab = it; return false }
+                when (val hit = items.firstOrNull { it.box.contains(x, y) }) {
+                    is Choice -> { hit.set((hit.get() + 1) % hit.options.size); changed() }
+                    is Action -> hit.run()
+                    else -> {}
+                }
+                if (reset.contains(x, y)) {
+                    when (tab) {
+                        0 -> settings.resetControls()
+                        1 -> settings.resetView()
+                        2 -> settings.resetAudio()
+                        else -> settings.resetGame()
+                    }
+                    changed()
+                }
                 if (done.contains(x, y)) { settings.save(); return true }
             }
         }
@@ -196,7 +359,7 @@ class SettingsPanel(private val settings: Settings, private val density: Float, 
     }
 
     private fun slide(s: Slider, x: Float) {
-        val k = ((x - s.track.left) / s.track.width()).coerceIn(0f, 1f)
+        val k = ((x - s.box.left) / s.box.width()).coerceIn(0f, 1f)
         s.set(s.min + (s.max - s.min) * k)
         onChanged()
     }

@@ -14,6 +14,22 @@ import kotlin.random.Random
 
 enum class Phase { PLAYING, WON, LOST }
 
+/** How tough the hostiles are. */
+enum class Difficulty(
+    /** Multiplies hostile spread (higher = they miss more). */
+    val enemySpread: Float,
+    /** Multiplies how long hostiles take to react. */
+    val reaction: Float,
+    /** Multiplies damage you take. */
+    val damageToYou: Float,
+    /** Whether a hostile headshot kills you outright. */
+    val headshotsKillYou: Boolean,
+) {
+    EASY(1.6f, 1.45f, 0.6f, false),
+    NORMAL(1f, 1f, 1f, true),
+    HARD(0.75f, 0.75f, 1.25f, true),
+}
+
 /** What the touch controls ask for this frame. */
 class Input {
     /** Move stick: x = strafe right, y = back (screen down). Both -1..1. */
@@ -64,6 +80,7 @@ class Stats {
     var alerts = 0
     var headshots = 0
     var damageDealt = 0
+    var hitsTaken = 0
     /** Your hits on hostiles per body part (HitZone order). */
     val zoneHits = IntArray(HitZone.values().size)
     var score = 0
@@ -91,7 +108,7 @@ class DamageNumber(val x: Float, val y: Float, val z: Float, val amount: Int, va
 /** "+100 KILL" style score messages. */
 class ScorePopup(val text: String) { var life = 1.6f }
 
-class World(seed: Long = System.nanoTime()) {
+class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficulty.NORMAL) {
     val map = GameMap(GameMap.KESTREL_EMBASSY)
     val rnd = Random(seed)
     val paths = Pathfinder(map)
@@ -395,12 +412,13 @@ class World(seed: Long = System.nanoTime()) {
                 else -> 4.5f
             }
             emitNoise(a.x, a.y, radius, NoiseKind.STEP, a)
+            // Your own and your squad's steps are barely there; enemies' are what you listen for.
             val loud = when {
-                a.crouching -> 0.12f
+                a.crouching -> 0.15f
                 a.sprinting -> 1f
-                a.speed < 1.8f -> 0.4f
-                else -> 0.6f
-            } * (if (a === player) 0.45f else if (a.team == playerTeam) 0.55f else 1f)
+                a.speed < 1.8f -> 0.45f
+                else -> 0.65f
+            } * (if (a === player) 0.18f else if (a.team == playerTeam) 0.3f else 1f)
             sound(stepSound(a), a.x, a.y, loud)
         }
     }
@@ -551,6 +569,7 @@ class World(seed: Long = System.nanoTime()) {
         var spread = spec.spread + a.bloom + extraSpread + rad(2.5f) * min(1f, a.speed / 4f)
         if (a.crouching) spread *= 0.7f
         if (a.ads) spread *= 0.45f
+        if (a.team != playerTeam) spread *= difficulty.enemySpread
         var anyHit = false
         // Bots keep their vertical spread tight around the chest, so headshots on you stay rare.
         val vertical = if (a === player) 0.7f else 0.25f
@@ -678,6 +697,12 @@ class World(seed: Long = System.nanoTime()) {
         zone: HitZone = HitZone.TORSO, lethal: Boolean = false, hitZ: Float = 1.3f, explosive: Boolean = false,
     ) {
         if (!v.alive) return
+        var dmg = dmg
+        var lethal = lethal
+        if (v === player && src != null && src.team != playerTeam) {
+            dmg *= difficulty.damageToYou
+            if (lethal && !difficulty.headshotsKillYou) { lethal = false; dmg *= ZoneTable.STANDARD.head }
+        }
         val headshot = zone == HitZone.HEAD
         val dealt = if (lethal) v.hp else min(v.hp, dmg)
         v.hp -= if (lethal) v.hp + 1f else dmg
@@ -697,6 +722,7 @@ class World(seed: Long = System.nanoTime()) {
         v.y += dy * 0.03f
         pushOut(v)
         if (v === player) {
+            stats.hitsTaken++
             shake = min(0.6f, shake + 0.25f)
             if (src != null && src !== v) {
                 damageDir = atan2(src.y - v.y, src.x - v.x)

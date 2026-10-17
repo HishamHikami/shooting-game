@@ -91,6 +91,8 @@ class Renderer3D(
     private var width = 1
     private var height = 1
     private var adsT = 0f
+    /** Horizontal field of view in degrees (a setting); aiming down sights zooms to two thirds of it. */
+    var fovDegrees = 82f
     private var lastTime = 0f
     private var camRightX = 1f
     private var camRightZ = 0f
@@ -194,7 +196,8 @@ class Renderer3D(
         if (!p.alive) cam.y = lerp(1.62f, 0.35f, min(1f, (w.time - p.deathTime) / 0.8f))
         cam.yaw = p.facing
         cam.pitch = p.pitch
-        cam.fovH = lerp(Camera.DEFAULT_FOV, Camera.ADS_FOV, adsT)
+        val fov = (fovDegrees * PI / 180).toFloat()
+        cam.fovH = lerp(fov, fov * 0.67f, adsT)
     }
 
     private fun setupCamera(cam: Camera, near: Float = 0.05f) {

@@ -252,7 +252,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
         awareness = 1f
         if (state == State.COMBAT) return
         state = State.COMBAT
-        reaction = if (a.role == Role.SHOTGUNNER) 0.3f else 0.4f + w.rnd.nextFloat() * 0.3f
+        reaction = (if (a.role == Role.SHOTGUNNER) 0.3f else 0.4f + w.rnd.nextFloat() * 0.3f) * w.difficulty.reaction
         inaccuracy = rad(6f)
         burstLeft = 0
         burstPause = 0f

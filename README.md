@@ -38,15 +38,25 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
 
 Open **SETTINGS** from the title screen, or tap the **pause** button (top left)
 during a mission; the game is paused while it's open. Settings are saved on the
-phone.
+phone. Walking speed never changes with any setting.
 
-- Look sensitivity, aim-down-sights sensitivity, up/down sensitivity, invert up/down
-- Button size and opacity
-- Move stick: show, show only while touching, or hidden (it still works: touch
-  anywhere on the lower left)
-- AIM button: show, or hide it and double-tap the look side to aim
-
-Walking speed never changes with these settings.
+- **Controls:**
+  - look, aim-down-sights and up/down sensitivity; invert up/down
+  - **AIM button:** tap to toggle, or hold to aim
+  - **CROUCH button:** *tap = duck and stay down, hold = crouch only while held*
+    (or tap-to-toggle only, or hold only)
+  - **left-handed layout**
+  - **extra FIRE button** on the other side
+  - move stick shown, shown only while touching, or hidden (still works)
+  - AIM button shown or hidden (double-tap the look side to aim)
+  - button size and opacity
+  - **Edit button layout:** drag every button and the move stick where you want them
+- **View:** field of view, crosshair style (cross, dot, circle, cross + dot) and colour,
+  damage numbers on/off, score popups on/off, graphics quality (low/medium/high
+  render resolution), frame rate (30 / 60 / max).
+- **Audio:** effects, voices and footsteps volume; vibration off/light/strong
+  (buzz on firing and when hit).
+- **Game:** difficulty (easy/normal/hard), applied from the next mission.
 
 ## Build locally
 

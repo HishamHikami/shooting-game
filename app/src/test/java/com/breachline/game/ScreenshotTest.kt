@@ -65,5 +65,16 @@ class ScreenshotTest {
         overlay.openSettings()
         overlay.draw(c)
         FileOutputStream(File(dir, "settings.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+        // Left-handed, extra fire button, green circle crosshair.
+        ctx.getSharedPreferences("settings", 0).edit().clear().commit()
+        val st = Settings(ctx).apply { leftHanded = true; extraFire = true; crosshairStyle = 2; crosshairColor = 1 }
+        val lefty = Overlay(ctx, SharedInput(), { snap }, {}, st)
+        lefty.animate = false
+        lefty.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        lefty.layout(0, 0, w, h)
+        bg.takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }?.let { c.drawBitmap(it, null, Rect(0, 0, w, split), null) }
+        lefty.draw(c)
+        FileOutputStream(File(dir, "left_handed.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

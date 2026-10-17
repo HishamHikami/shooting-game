@@ -61,7 +61,7 @@ class Overlay(
         fun release() { pointer = -1; baseX = homeX; baseY = homeY; knobX = homeX; knobY = homeY; vx = 0f; vy = 0f }
     }
 
-    private enum class Btn { FIRE, ADS, RELOAD, CROUCH, SWITCH, MODE, FRAG, FLASH, TAKE }
+    private enum class Btn { FIRE, FIRE2, ADS, RELOAD, CROUCH, SWITCH, MODE, FRAG, FLASH, TAKE }
 
     private class Button(val id: Btn) {
         var cx = 0f; var cy = 0f; var r = 1f; var w = 0f
@@ -76,6 +76,11 @@ class Overlay(
     private fun btn(id: Btn) = buttons.first { it.id == id }
     private var lookPointer = -1
     private var firePointer = -1
+    private var firePointer2 = -1
+    private var adsPointer = -1
+    private var crouchPointer = -1
+    private var crouchDownAt = 0L
+    private var crouchBefore = false
     private var lastX = HashMap<Int, Float>()
     private var lastY = HashMap<Int, Float>()
     private var crouch = false
@@ -84,7 +89,20 @@ class Overlay(
     // Settings screen and pause.
     var settingsOpen = false
         private set
-    private val panel = SettingsPanel(settings, resources.displayMetrics.density) { layoutControls() }
+    /** Called when any setting changes (graphics, audio, frame rate and so on are applied outside the overlay). */
+    var onSettingsChanged: () -> Unit = {}
+    private val panel = SettingsPanel(settings, resources.displayMetrics.density,
+        onChanged = { layoutControls(); onSettingsChanged() },
+        onEditLayout = { editingLayout = true; settingsOpen = false })
+    /** Dragging buttons around to make a custom layout. */
+    var editingLayout = false
+        private set
+    private var editTarget: Any? = null
+    private val editDone = RectF()
+    private val editReset = RectF()
+    private var lastShots = -1
+    private var lastHitsTaken = -1
+    private val vibrator = context.getSystemService(android.os.Vibrator::class.java)
     private val pauseButton = RectF()
     private val titleSettings = RectF()
     private var lastLookTap = 0L
@@ -115,7 +133,7 @@ class Overlay(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = layoutControls()
 
-    /** Places the controls; re-run when the button size setting changes. */
+    /** Places the controls: default layout (mirrored when left-handed), then any custom positions. */
     private fun layoutControls() {
         // Landscape: the 3D view fills the screen and the controls sit on top of it.
         val w = width
@@ -125,20 +143,28 @@ class Overlay(
         val wf = w.toFloat()
         val hf = h.toFloat()
         val scale = settings.buttonSize
+        val mirror = settings.leftHanded
+        fun sx(nx: Float) = (if (mirror) 1f - nx else nx) * wf
+        fun custom(name: String, defX: Float, defY: Float): Pair<Float, Float> =
+            settings.layout[name]?.let { it.first * wf to it.second * hf } ?: (defX to defY)
         move.radius = min(wf * 0.085f, hf * 0.19f) * scale
-        move.homeX = wf * 0.14f + sideInset; move.homeY = hf * 0.7f
+        custom("MOVE", sx(0.14f), hf * 0.7f).let { move.homeX = it.first; move.homeY = it.second }
         move.release()
-        fun place(id: Btn, x: Float, y: Float, r: Float, wide: Float = 0f) = btn(id).apply { cx = x; cy = y; this.r = r; this.w = wide }
+        fun place(id: Btn, nx: Float, ny: Float, r: Float, wide: Float = 0f) = btn(id).apply {
+            val (x, y) = custom(id.name, sx(nx), ny * hf)
+            cx = x; cy = y; this.r = r; this.w = wide
+        }
         val small = min(wf * 0.034f, hf * 0.075f) * scale
-        place(Btn.FIRE, wf * 0.855f, hf * 0.64f, min(wf * 0.062f, hf * 0.135f) * scale)
-        place(Btn.ADS, wf * 0.955f - sideInset, hf * 0.42f, small * 1.15f)
-        place(Btn.RELOAD, wf * 0.735f, hf * 0.86f, small)
-        place(Btn.CROUCH, wf * 0.955f - sideInset, hf * 0.87f, small)
-        place(Btn.FRAG, wf * 0.79f, hf * 0.3f, small)
-        place(Btn.FLASH, wf * 0.875f, hf * 0.22f, small)
-        place(Btn.SWITCH, wf * 0.44f, hf * 0.915f, small, wf * 0.18f)
-        place(Btn.MODE, wf * 0.585f, hf * 0.915f, small * 0.85f, wf * 0.075f)
-        place(Btn.TAKE, wf * 0.5f, hf * 0.7f, small * 0.9f, wf * 0.2f)
+        place(Btn.FIRE, 0.855f, 0.64f, min(wf * 0.062f, hf * 0.135f) * scale)
+        place(Btn.FIRE2, 0.1f, 0.38f, small * 1.35f)
+        place(Btn.ADS, 0.955f, 0.42f, small * 1.15f)
+        place(Btn.RELOAD, 0.735f, 0.86f, small)
+        place(Btn.CROUCH, 0.955f, 0.87f, small)
+        place(Btn.FRAG, 0.79f, 0.3f, small)
+        place(Btn.FLASH, 0.875f, 0.22f, small)
+        place(Btn.SWITCH, 0.44f, 0.915f, small, wf * 0.18f)
+        place(Btn.MODE, 0.585f, 0.915f, small * 0.85f, wf * 0.075f)
+        place(Btn.TAKE, 0.5f, 0.7f, small * 0.9f, wf * 0.2f)
         val r = max(wf, hf) * 0.62f
         redVignette = Paint().apply {
             shader = RadialGradient(wf / 2, hf / 2, r, intArrayOf(0, 0, 0xFFB0100A.toInt()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
@@ -163,6 +189,9 @@ class Overlay(
         move.release()
         lookPointer = -1
         firePointer = -1
+        firePointer2 = -1
+        adsPointer = -1
+        crouchPointer = -1
         crouch = false
         ads = false
         shared.edit { moveX = 0f; moveY = 0f; fireHeld = false; this.crouch = false; this.ads = false }
@@ -172,6 +201,10 @@ class Overlay(
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val snap = snapshot() ?: return true
+        if (editingLayout) {
+            editTouch(e)
+            return true
+        }
         if (settingsOpen) {
             if (panel.onTouch(e)) closeSettings()
             return true
@@ -205,7 +238,7 @@ class Overlay(
                     val x = e.getX(i)
                     val y = e.getY(i)
                     if (id == move.pointer) move.drag(x, y)
-                    if (id == lookPointer || id == firePointer) {
+                    if (id == lookPointer || id == firePointer || id == firePointer2) {
                         look += x - (lastX[id] ?: x)
                         tilt += y - (lastY[id] ?: y)
                     }
@@ -225,12 +258,24 @@ class Overlay(
         lastX[id] = x; lastY[id] = y
         if (pauseButton.contains(x, y)) { openSettings(); return }
         val canTake = snapshot()?.pickupCanSwap == true
-        for (b in buttons) if (b.hit(x, y) && (b.id != Btn.TAKE || canTake) && (b.id != Btn.ADS || settings.showAimButton)) {
+        for (b in buttons) if (b.hit(x, y) && visible(b, canTake)) {
             b.pressed = 1f
             when (b.id) {
                 Btn.FIRE -> { firePointer = id; shared.edit { fireHeld = true; firePressed = true } }
-                Btn.ADS -> { ads = !ads; shared.edit { this.ads = this@Overlay.ads } }
-                Btn.CROUCH -> { crouch = !crouch; shared.edit { this.crouch = this@Overlay.crouch } }
+                Btn.FIRE2 -> { firePointer2 = id; shared.edit { fireHeld = true; firePressed = true } }
+                Btn.ADS -> {
+                    adsPointer = id
+                    ads = if (settings.aimMode == Settings.AIM_HOLD) true else !ads
+                    shared.edit { this.ads = this@Overlay.ads }
+                }
+                Btn.CROUCH -> {
+                    crouchPointer = id
+                    crouchDownAt = System.currentTimeMillis()
+                    crouchBefore = crouch
+                    // Tap-to-toggle flips now; the other modes crouch while the finger is down.
+                    crouch = if (settings.crouchMode == Settings.CROUCH_TAP) !crouch else true
+                    shared.edit { this.crouch = this@Overlay.crouch }
+                }
                 Btn.RELOAD -> shared.edit { reload = true }
                 Btn.SWITCH -> { ads = false; shared.edit { switchWeapon = true; this.ads = false } }
                 Btn.MODE -> shared.edit { cycleMode = true }
@@ -241,7 +286,8 @@ class Overlay(
             performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             return
         }
-        if (x < width * 0.4f && y > height * 0.3f && !move.active) {
+        val moveSide = if (settings.leftHanded) x > width * 0.6f else x < width * 0.4f
+        if (moveSide && y > height * 0.3f && !move.active) {
             move.begin(id, x, y)
         } else if (lookPointer < 0) {
             lookPointer = id
@@ -260,8 +306,99 @@ class Overlay(
     private fun up(id: Int) {
         if (id == move.pointer) { move.release(); shared.edit { moveX = 0f; moveY = 0f } }
         if (id == lookPointer) lookPointer = -1
-        if (id == firePointer) { firePointer = -1; shared.edit { fireHeld = false } }
+        if (id == firePointer) firePointer = -1
+        if (id == firePointer2) firePointer2 = -1
+        if (firePointer < 0 && firePointer2 < 0) shared.edit { fireHeld = false }
+        if (id == adsPointer) {
+            adsPointer = -1
+            if (settings.aimMode == Settings.AIM_HOLD) { ads = false; shared.edit { this.ads = false } }
+        }
+        if (id == crouchPointer) {
+            crouchPointer = -1
+            val held = System.currentTimeMillis() - crouchDownAt > 280
+            crouch = when (settings.crouchMode) {
+                Settings.CROUCH_HOLD -> false
+                Settings.CROUCH_TAP -> crouch
+                // A quick tap ducks and stays down (or stands back up); holding crouches only while held.
+                else -> if (held) crouchBefore else !crouchBefore
+            }
+            shared.edit { this.crouch = this@Overlay.crouch }
+        }
         lastX.remove(id); lastY.remove(id)
+    }
+
+    private fun visible(b: Button, canTake: Boolean) = when (b.id) {
+        Btn.TAKE -> canTake
+        Btn.ADS -> settings.showAimButton
+        Btn.FIRE2 -> settings.extraFire
+        else -> true
+    }
+
+    // ---------------------------------------------------------------- layout editor
+
+    private fun editTouch(e: MotionEvent) {
+        val x = e.x
+        val y = e.y
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                editTarget = null
+                if (editDone.contains(x, y) || editReset.contains(x, y)) return
+                if (hypot(x - move.homeX, y - move.homeY) < move.radius) editTarget = move
+                for (b in buttons) if (b.id != Btn.TAKE && visible(b, true) && b.hit(x, y)) editTarget = b
+            }
+            MotionEvent.ACTION_MOVE -> when (val t = editTarget) {
+                is Stick -> { t.homeX = x; t.homeY = y; t.release() }
+                is Button -> { t.cx = x; t.cy = y }
+            }
+            MotionEvent.ACTION_UP -> {
+                when (val t = editTarget) {
+                    is Stick -> settings.layout["MOVE"] = x / width to y / height
+                    is Button -> settings.layout[t.id.name] = x / width to y / height
+                    else -> {
+                        if (editReset.contains(x, y)) { settings.layout.clear(); layoutControls() }
+                        if (editDone.contains(x, y)) { editingLayout = false; settingsOpen = true }
+                    }
+                }
+                editTarget = null
+                settings.save()
+            }
+        }
+    }
+
+    private fun drawLayoutEditor(c: Canvas, s: HudSnapshot?) {
+        p.color = 0xC0101418.toInt()
+        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
+        text.textAlign = Paint.Align.CENTER
+        text.textSize = 15f * d
+        text.color = 0xFFE8D9A8.toInt()
+        c.drawText("DRAG THE CONTROLS WHERE YOU WANT THEM", cx(), topInset + 30f * d, text)
+        val bw = 100f * d
+        editDone.set(cx() + 8f * d, topInset + 44f * d, cx() + 8f * d + bw, topInset + 78f * d)
+        editReset.set(cx() - 8f * d - bw, editDone.top, cx() - 8f * d, editDone.bottom)
+        p.color = 0x40FFFFFF
+        c.drawRoundRect(editReset, 10f * d, 10f * d, p)
+        p.color = 0xFFE8C547.toInt()
+        c.drawRoundRect(editDone, 10f * d, 10f * d, p)
+        text.textSize = 13f * d
+        text.color = Color.WHITE
+        c.drawText("RESET", editReset.centerX(), editReset.centerY() + 5f * d, text)
+        text.color = 0xFF101010.toInt()
+        c.drawText("DONE", editDone.centerX(), editDone.centerY() + 5f * d, text)
+        // Every control, with a dashed outline so you can see what's draggable.
+        stroke.strokeWidth = 2f * d
+        stroke.color = 0xFFE8C547.toInt()
+        c.drawCircle(move.homeX, move.homeY, move.radius, stroke)
+        text.color = 0xFFE8C547.toInt()
+        c.drawText("MOVE", move.homeX, move.homeY + 5f * d, text)
+        for (b in buttons) {
+            if (b.id == Btn.TAKE || !visible(b, true)) continue
+            if (b.w > 0f) {
+                rect.set(b.cx - b.w / 2, b.cy - b.r * 0.85f, b.cx + b.w / 2, b.cy + b.r * 0.85f)
+                c.drawRoundRect(rect, b.r, b.r, stroke)
+            } else c.drawCircle(b.cx, b.cy, b.r, stroke)
+            text.textSize = 11f * d
+            c.drawText(if (b.id == Btn.FIRE2) "FIRE" else b.id.name.replace("SWITCH", "WEAPON").replace("ADS", "AIM"), b.cx, b.cy + 4f * d, text)
+        }
     }
 
     // ---------------------------------------------------------------- drawing
@@ -276,7 +413,22 @@ class Overlay(
             c.drawColor(Color.BLACK)
         }
         if (settingsOpen) panel.draw(c, width.toFloat(), height.toFloat(), topInset)
+        if (editingLayout) drawLayoutEditor(c, s)
+        if (s != null) vibrateFor(s)
         if (animate) postInvalidateOnAnimation()
+    }
+
+    /** Short buzz when you fire or get hit, per the vibration setting. */
+    private fun vibrateFor(s: HudSnapshot) {
+        val shots = s.shotsFired
+        val hits = s.hitsTaken
+        if (lastShots >= 0 && settings.vibration != Settings.VIBRATE_OFF && vibrator?.hasVibrator() == true) {
+            val strong = settings.vibration == Settings.VIBRATE_STRONG
+            if (hits > lastHitsTaken) vibrator.vibrate(android.os.VibrationEffect.createOneShot(if (strong) 90L else 45L, if (strong) 255 else 140))
+            else if (shots > lastShots) vibrator.vibrate(android.os.VibrationEffect.createOneShot(if (strong) 18L else 9L, if (strong) 180 else 70))
+        }
+        lastShots = shots
+        lastHitsTaken = hits
     }
 
     private fun cx() = width / 2f
@@ -307,7 +459,7 @@ class Overlay(
 
         // Damage numbers float up from where your bullets landed.
         text.textAlign = Paint.Align.CENTER
-        for (n in s.damage) {
+        if (settings.damageNumbers) for (n in s.damage) {
             text.textSize = (if (n.zone == HitZone.HEAD) 17f else 13f) * d
             val col = when (n.zone) {
                 HitZone.HEAD -> 0xFF4A3A
@@ -322,25 +474,14 @@ class Overlay(
         text.textAlign = Paint.Align.LEFT
         text.textSize = 13f * d
         var py = cy() - 10f * d
-        for ((msg, life) in s.scorePopups.asReversed()) {
+        if (settings.scorePopups) for ((msg, life) in s.scorePopups.asReversed()) {
             text.color = Color.argb((255 * min(1f, life / 0.4f)).toInt(), 255, 214, 90)
             c.drawText(msg, cx() + 60f * d, py, text)
             py += 18f * d
         }
 
         // Crosshair: four ticks that open up with spread; a dot when aiming down sights.
-        if (s.alive && !s.ads) {
-            val g = max(6f * d, s.crosshairGap)
-            val l = 9f * d
-            stroke.strokeWidth = 2f * d
-            stroke.color = 0xDDFFFFFF.toInt()
-            c.drawLine(cx() - g - l, cy(), cx() - g, cy(), stroke)
-            c.drawLine(cx() + g, cy(), cx() + g + l, cy(), stroke)
-            c.drawLine(cx(), cy() - g - l, cx(), cy() - g, stroke)
-            c.drawLine(cx(), cy() + g, cx(), cy() + g + l, stroke)
-            p.color = 0xDDFFFFFF.toInt()
-            c.drawCircle(cx(), cy(), 1.5f * d, p)
-        }
+        if (s.alive && !s.ads) drawCrosshair(c, s)
         if (s.headshotMarker > 0f) {
             val a = min(1f, s.headshotMarker / 0.4f)
             text.textAlign = Paint.Align.CENTER
@@ -473,6 +614,26 @@ class Overlay(
         if (!s.alive) { p.color = Color.argb((200 * min(1f, s.deathTime / 1.5f)).toInt(), 20, 0, 0); c.drawRect(0f, 0f, w, split, p) }
     }
 
+    /** Cross, dot, circle or cross + dot, in the chosen colour; the cross and circle open up with spread. */
+    private fun drawCrosshair(c: Canvas, s: HudSnapshot) {
+        val col = settings.crosshairArgb
+        val g = max(6f * d, s.crosshairGap)
+        val l = 9f * d
+        stroke.strokeWidth = 2f * d
+        stroke.color = col
+        p.color = col
+        val style = settings.crosshairStyle
+        if (style == 0 || style == 3) {
+            c.drawLine(cx() - g - l, cy(), cx() - g, cy(), stroke)
+            c.drawLine(cx() + g, cy(), cx() + g + l, cy(), stroke)
+            c.drawLine(cx(), cy() - g - l, cx(), cy() - g, stroke)
+            c.drawLine(cx(), cy() + g, cx(), cy() + g + l, stroke)
+        }
+        if (style == 2) c.drawCircle(cx(), cy(), g + 4f * d, stroke)
+        val dot = when (style) { 1 -> 3f; 3 -> 2f; 2 -> 1.5f; else -> 1.5f }
+        c.drawCircle(cx(), cy(), dot * d, p)
+    }
+
     private fun drawControls(c: Canvas, s: HudSnapshot) {
         // Pause / settings button, top left under the objective.
         val top = topInset + 8f * d
@@ -511,13 +672,12 @@ class Overlay(
         if (!move.active && settings.moveStick == Settings.STICK_ALWAYS) {
             text.textAlign = Paint.Align.CENTER; text.textSize = move.radius * 0.16f; text.color = 0x50FFFFFF
             c.drawText("MOVE", move.homeX, move.homeY + move.radius + text.textSize * 1.3f, text)
-            if (lookPointer < 0 && firePointer < 0) c.drawText("DRAG TO LOOK", w * 0.66f, height * 0.6f, text)
+            if (lookPointer < 0 && firePointer < 0) c.drawText("DRAG TO LOOK", if (settings.leftHanded) w * 0.34f else w * 0.66f, height * 0.6f, text)
         }
 
         for (b in buttons) {
             b.pressed = max(0f, b.pressed - 0.08f)
-            if (b.id == Btn.TAKE && !s.pickupCanSwap) continue
-            if (b.id == Btn.ADS && !settings.showAimButton) continue
+            if (!visible(b, s.pickupCanSwap)) continue
             when (b.id) {
                 Btn.TAKE -> {
                     rect.set(b.cx - b.w / 2, b.cy - b.r * 0.8f, b.cx + b.w / 2, b.cy + b.r * 0.8f)
@@ -556,10 +716,12 @@ class Overlay(
                     c.drawText(s.mode, b.cx, b.cy + text.textSize * 0.35f, text)
                 }
                 else -> {
-                    val on = (b.id == Btn.CROUCH && s.crouch) || (b.id == Btn.ADS && s.ads) || (b.id == Btn.FIRE && firePointer >= 0)
+                    val isFire = b.id == Btn.FIRE || b.id == Btn.FIRE2
+                    val on = (b.id == Btn.CROUCH && s.crouch) || (b.id == Btn.ADS && s.ads) ||
+                        (b.id == Btn.FIRE && firePointer >= 0) || (b.id == Btn.FIRE2 && firePointer2 >= 0)
                     val empty = (b.id == Btn.FRAG && s.frags == 0) || (b.id == Btn.FLASH && s.flashes == 0)
                     p.color = when {
-                        b.id == Btn.FIRE -> if (on) 0xA0FF4A3A.toInt() else 0x60801A14
+                        isFire -> if (on) 0xA0FF4A3A.toInt() else 0x60801A14
                         on -> 0x80A08A50.toInt()
                         b.pressed > 0f -> 0x70FFFFFF
                         else -> 0x70000000
@@ -567,7 +729,7 @@ class Overlay(
                     c.drawCircle(b.cx, b.cy, b.r, p)
                     stroke.strokeWidth = 1.5f * d
                     stroke.color = when {
-                        b.id == Btn.FIRE -> 0xA0FF6A5A.toInt()
+                        isFire -> 0xA0FF6A5A.toInt()
                         on -> 0xDDE8D9A8.toInt()
                         else -> 0x60FFFFFF
                     }
@@ -578,10 +740,10 @@ class Overlay(
                         c.drawArc(rect, -90f, 360f * s.reloadProgress, false, stroke)
                     }
                     text.textAlign = Paint.Align.CENTER
-                    text.textSize = if (b.id == Btn.FIRE) b.r * 0.3f else b.r * 0.36f
+                    text.textSize = if (isFire) b.r * 0.3f else b.r * 0.36f
                     text.color = if (empty) 0x50FFFFFF else 0xDDFFFFFF.toInt()
                     val label = when (b.id) {
-                        Btn.FIRE -> "FIRE"
+                        Btn.FIRE, Btn.FIRE2 -> "FIRE"
                         Btn.ADS -> "AIM"
                         Btn.RELOAD -> "RELOAD"
                         Btn.CROUCH -> if (s.crouch) "CROUCHED" else "CROUCH"

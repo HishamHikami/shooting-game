@@ -366,4 +366,19 @@ class CoreTest {
         w.startReload(p)
         assertTrue(!p.reloading)
     }
+
+    @Test
+    fun easyDifficultySoftensHitsAndHeadshotsDontKillYou() {
+        val w = World(seed = 9, difficulty = Difficulty.EASY)
+        val e = w.actors.first { it.team != w.playerTeam }
+        w.applyDamage(w.player, 20f, e, 0f, 1f)
+        assertEquals(100f - 12f, w.player.hp, 1e-3f)
+        w.player.hp = 100f
+        w.applyDamage(w.player, 20f, e, 0f, 1f, HitZone.HEAD, lethal = true)
+        assertTrue(w.player.alive)
+        val hard = World(seed = 9, difficulty = Difficulty.HARD)
+        val he = hard.actors.first { it.team != hard.playerTeam }
+        hard.applyDamage(hard.player, 20f, he, 0f, 1f)
+        assertEquals(75f, hard.player.hp, 1e-3f)
+    }
 }

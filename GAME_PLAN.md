@@ -23,7 +23,9 @@ Status: **v0.3: landscape first person with full 3D aiming.** Every push builds 
     footsteps on your left are in your left ear.
   - Running is louder and quicker than walking; crouch-walking is almost silent.
   - Sounds behind you, or on the other side of a wall or door, are muffled.
-  - Each floor type sounds different: wood, carpet, concrete, marble, grass.
+  - Each floor type sounds different: carpet is a soft muffle, wood a hollow
+    knock, concrete a gritty scuff, marble a sharp heel click, grass a rustle.
+    Your own and your squad's steps are quiet; enemy steps are clear.
   - Unseen gunfire also shows as red marks on a ring around the crosshair
     (blue for your squad), and live grenades show a flashing "!".
 
@@ -43,10 +45,18 @@ Status: **v0.3: landscape first person with full 3D aiming.** Every push builds 
 - **Left thumb:** move stick (floating, anywhere in the lower left).
 - **Right thumb:** drag anywhere to look **left/right and up/down**. Hold FIRE
   and keep dragging to aim while shooting.
-- **Pause** (top left) opens **Settings**, which are also on the title screen:
-  look / aim-down-sights / up-down sensitivity, invert up/down, button size and
-  opacity, move stick shown / only while touching / hidden, and the AIM button
-  shown or hidden (double-tap to aim instead). Saved on the phone.
+- **Pause** (top left) opens **Settings** (also on the title screen), with
+  four tabs:
+  - **Controls:** sensitivities, invert, aim tap/hold, crouch tap = duck & stay
+    / hold = crouch while held, left-handed, extra FIRE, move stick
+    visibility, AIM button visibility (double-tap to aim), button size and
+    opacity, drag-to-place button layout.
+  - **View:** field of view, crosshair style and colour, damage numbers,
+    score popups, graphics quality, frame rate.
+  - **Audio:** effects, voices and footsteps volume; vibration.
+  - **Game:** difficulty. Easy: enemies miss more, react slower, hit for 60%,
+    and a headshot won't kill you. Hard: tighter aim, faster reactions, 125%
+    damage.
 
 ## 3. Damage and score
 

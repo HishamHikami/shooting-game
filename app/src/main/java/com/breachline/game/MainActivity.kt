@@ -19,12 +19,14 @@ class MainActivity : Activity() {
     private lateinit var glView: GLSurfaceView
     private lateinit var overlay: Overlay
     private lateinit var audio: Audio
+    private lateinit var settings: Settings
     @Volatile private var session: Session? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        audio = Audio(this)
+        settings = Settings(this)
+        audio = Audio(this, settings)
         val shared = SharedInput()
         glView = GLSurfaceView(this).apply {
             setEGLContextClientVersion(3)
@@ -33,7 +35,7 @@ class MainActivity : Activity() {
             setRenderer(object : GLSurfaceView.Renderer {
                 private var last = 0L
                 override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-                    val s = session ?: Session(AndroidGl(), audio, shared).also { session = it }
+                    val s = session ?: Session(AndroidGl(), audio, shared, settings).also { session = it }
                     s.onSurfaceCreated()
                     last = 0L
                 }
@@ -41,6 +43,11 @@ class MainActivity : Activity() {
                     session?.onSurfaceChanged(width, height)
                 }
                 override fun onDrawFrame(gl: GL10?) {
+                    // 30 fps cap: wait out the rest of the frame (saves battery).
+                    if (settings.frameRate == Settings.FPS_30 && last != 0L) {
+                        val wait = 33_000_000L - (System.nanoTime() - last)
+                        if (wait > 1_000_000L) Thread.sleep(wait / 1_000_000L)
+                    }
                     val now = System.nanoTime()
                     val dt = if (last == 0L) 1f / 60f else ((now - last) / 1e9f).coerceIn(0f, 0.05f)
                     last = now
@@ -48,9 +55,31 @@ class MainActivity : Activity() {
                 }
             })
         }
-        overlay = Overlay(this, shared, { session?.snapshot }, { session?.requestStart() }, Settings(this)) { session?.paused = it }
+        overlay = Overlay(this, shared, { session?.snapshot }, { session?.requestStart() }, settings) { session?.paused = it }
+        overlay.onSettingsChanged = { applyDisplaySettings() }
         setContentView(Root(this, glView, overlay))
         hideSystemBars()
+        glView.post { applyDisplaySettings() }
+    }
+
+    /** Graphics quality renders the 3D view at a lower resolution; frame rate picks the screen refresh rate. */
+    private fun applyDisplaySettings() {
+        val scale = when (settings.graphics) {
+            Settings.GFX_LOW -> 0.6f
+            Settings.GFX_MEDIUM -> 0.8f
+            else -> 1f
+        }
+        if (glView.width > 0 && glView.height > 0) {
+            if (scale >= 1f) glView.holder.setSizeFromLayout()
+            else glView.holder.setFixedSize((glView.width * scale).toInt(), (glView.height * scale).toInt())
+        }
+        val attrs = window.attributes
+        attrs.preferredRefreshRate = when (settings.frameRate) {
+            Settings.FPS_MAX -> (if (Build.VERSION.SDK_INT >= 30) display?.supportedModes?.maxOfOrNull { it.refreshRate } else null)
+                ?: @Suppress("DEPRECATION") windowManager.defaultDisplay.refreshRate
+            else -> 60f
+        }
+        window.attributes = attrs
     }
 
     override fun onResume() {

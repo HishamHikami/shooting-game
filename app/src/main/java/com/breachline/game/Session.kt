@@ -1,6 +1,7 @@
 package com.breachline.game
 
 import com.breachline.game.core.Actor
+import com.breachline.game.core.Difficulty
 import com.breachline.game.core.GrenadeKind
 import com.breachline.game.core.HitZone
 import com.breachline.game.core.Input
@@ -95,10 +96,13 @@ class HudSnapshot(
     val pickupAmmoType: String = "",
     val pickupFull: Boolean = false,
     val pickupCanSwap: Boolean = false,
+    /** Running counts, so the overlay can buzz on each shot and hit. */
+    val shotsFired: Int = 0,
+    val hitsTaken: Int = 0,
 )
 
 /** Owns the world and renderer on the GL thread. */
-class Session(private val gl: Gl, private val audio: Audio, private val shared: SharedInput) {
+class Session(private val gl: Gl, private val audio: Audio, private val shared: SharedInput, private val settings: Settings) {
     @Volatile var snapshot: HudSnapshot? = null
         private set
 
@@ -134,7 +138,7 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
     fun frame(dt: Float) {
         if (pendingStart) {
             pendingStart = false
-            world = World()
+            world = World(difficulty = Difficulty.values()[settings.difficulty.coerceIn(0, 2)])
             screen = Screen.PLAYING
             screenTime = 0f
             paused = false
@@ -147,6 +151,7 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
             paused = false
         }
         screenTime += dt
+        renderer.fovDegrees = settings.fov
         when (screen) {
             Screen.TITLE -> {
                 titleTime += dt
@@ -244,6 +249,7 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
             pickupName = w.nearPickup?.spec?.name, pickupAmmo = w.nearPickup?.ammo ?: 0,
             pickupAmmoType = w.nearPickup?.spec?.ammo?.label ?: "", pickupFull = w.nearPickupFull,
             pickupCanSwap = w.nearPickup?.let { pk -> p.weapons.none { it.spec === pk.spec } } ?: false,
+            shotsFired = w.stats.shots, hitsTaken = w.stats.hitsTaken,
         )
     }
 }

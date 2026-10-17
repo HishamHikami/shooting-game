@@ -35,7 +35,7 @@ import kotlin.random.Random
  * so on headphones footsteps on your left are in your left ear. Sounds behind you or behind a wall
  * play muffled, and louder actions (running, gunfire) carry further.
  */
-class Audio(context: Context) {
+class Audio(context: Context, private val settings: Settings? = null) {
     private val pool = SoundPool.Builder()
         .setMaxStreams(20)
         .setAudioAttributes(
@@ -57,10 +57,10 @@ class Audio(context: Context) {
         Thread {
             for (s in SoundId.values()) {
                 val pcm = Synth.make(s)
-                val f = File(dir, "sfx_v3_${s.name.lowercase()}.wav")
+                val f = File(dir, "sfx_v4_${s.name.lowercase()}.wav")
                 if (!f.exists()) writeWav(f, pcm)
                 clear[s.ordinal] = pool.load(f.path, 1)
-                val m = File(dir, "sfx_v3_${s.name.lowercase()}_m.wav")
+                val m = File(dir, "sfx_v4_${s.name.lowercase()}_m.wav")
                 if (!m.exists()) writeWav(m, Synth.muffle(pcm))
                 muffled[s.ordinal] = pool.load(m.path, 1)
             }
@@ -95,24 +95,30 @@ class Audio(context: Context) {
         if (!ready) return
         for (e in events) {
             val pl = place(e.x, e.y, e.volume, range(e.id), listener, map) ?: continue
-            val far = dist(listener.x, listener.y, e.x, e.y) > 15f
+            val step = e.id.name.startsWith("STEP")
+            // Distant gunfire comes out a little lower; footsteps keep their pitch so they never sound like shots.
+            val far = !step && dist(listener.x, listener.y, e.x, e.y) > 15f
             val rate = (if (far) 0.9f else 1f) * (0.95f + rnd.nextFloat() * 0.1f)
             val id = if (pl.muffled) muffled[e.id.ordinal] else clear[e.id.ordinal]
-            val priority = if (e.id.name.startsWith("STEP")) 0 else 1
-            pool.play(id, pl.left, pl.right, priority, 0, rate)
+            val priority = if (step) 0 else 1
+            val vol = if (step) settings?.footstepVolume ?: 1f else settings?.effectsVolume ?: 1f
+            if (vol <= 0.01f) continue
+            pool.play(id, pl.left * vol, pl.right * vol, priority, 0, rate)
         }
     }
 
     /** Squad lines come over the radio (always clear); hostile voices come from where they stand. */
     fun playVoices(events: List<VoiceEvent>, listener: Actor, playerTeam: Team, map: GameMap) {
         if (!ready) return
+        val vol = settings?.voiceVolume ?: 1f
+        if (vol <= 0.01f) return
         for (e in events) {
             val id = voiceIds[e.line.file(e.speaker.female)] ?: continue
             if (e.speaker.team == playerTeam) {
-                pool.play(id, 0.95f, 0.95f, 3, 0, 1f)
+                pool.play(id, 0.95f * vol, 0.95f * vol, 3, 0, 1f)
             } else {
                 val pl = place(e.speaker.x, e.speaker.y, 1f, 26f, listener, map) ?: continue
-                pool.play(id, pl.left, pl.right, 2, 0, 1f)
+                pool.play(id, pl.left * vol, pl.right * vol, 2, 0, 1f)
             }
         }
     }
@@ -131,7 +137,7 @@ class Audio(context: Context) {
     }
 }
 
-private object Synth {
+internal object Synth {
     const val RATE = 22050
     private val rnd = Random(11)
 
@@ -166,11 +172,11 @@ private object Synth {
         SoundId.WEAPON_DROP -> mix(0.6f, click(0.04f, 0.9f, 0f), tone(0.25f, 620f, 0.05f, 0.25f), shift(tone(0.2f, 910f, 0.04f, 0.2f), 0.09f), click(0.03f, 0.6f, 0.12f))
         SoundId.HEADSHOT -> mix(0.55f, tone(0.18f, 1850f, 0.05f, 0.45f), tone(0.22f, 2780f, 0.06f, 0.3f), click(0.02f, 0.8f, 0f))
         SoundId.EMPTY -> mix(0.1f, click(0.015f, 0.5f, 0f))
-        SoundId.STEP_CONCRETE -> step(0.22f, 0.018f, 0.9f)
-        SoundId.STEP_WOOD -> step(0.12f, 0.03f, 1f)
-        SoundId.STEP_CARPET -> step(0.05f, 0.02f, 0.55f)
-        SoundId.STEP_MARBLE -> step(0.35f, 0.014f, 0.95f)
-        SoundId.STEP_GRASS -> step(0.45f, 0.04f, 0.5f, grass = true)
+        SoundId.STEP_CONCRETE -> footstep(Floor.CONCRETE)
+        SoundId.STEP_WOOD -> footstep(Floor.WOOD)
+        SoundId.STEP_CARPET -> footstep(Floor.CARPET)
+        SoundId.STEP_MARBLE -> footstep(Floor.MARBLE)
+        SoundId.STEP_GRASS -> footstep(Floor.GRASS)
         SoundId.MODE_CLICK -> mix(0.4f, click(0.015f, 0.6f, 0f), click(0.012f, 0.4f, 0.05f))
         SoundId.DOOR_OPEN -> creak()
         SoundId.DOOR_KICK -> shot(0.4f, 0.07f, 0.25f, 65f, 1f, 0.9f)
@@ -201,21 +207,68 @@ private object Synth {
         return pcm(b)
     }
 
-    /** A footstep: heel thud plus a surface texture (bright click on hard floors, rustle on grass). */
-    private fun step(bright: Float, decay: Float, gain: Float, grass: Boolean = false): ShortArray {
-        val b = buf(0.16f)
-        var y = 0f
+    private enum class Floor { CONCRETE, WOOD, CARPET, MARBLE, GRASS }
+
+    /** Two-pole band-pass filter state, for giving footsteps a body (wood) or a click (marble). */
+    private class BandPass(freq: Float, q: Float) {
+        private val w = (2.0 * PI * freq / RATE).toFloat()
+        private val alpha = sin(w) / (2f * q)
+        private val b0 = alpha
+        private val a0 = 1f + alpha
+        private val a1 = -2f * cos(w)
+        private val a2 = 1f - alpha
+        private var x1 = 0f; private var x2 = 0f; private var y1 = 0f; private var y2 = 0f
+        fun next(x: Float): Float {
+            val y = (b0 * x - b0 * x2 - a1 * y1 - a2 * y2) / a0
+            x2 = x1; x1 = x; y2 = y1; y1 = y
+            return y
+        }
+    }
+
+    /**
+     * A footstep: a soft heel strike, then the toe rolling down, with a texture for the floor.
+     * No tone in it (that made the old one sound like a knock or a distant shot), and quiet:
+     * the loudest part is about a third of full scale.
+     */
+    private fun footstep(f: Floor): ShortArray {
+        val b = buf(if (f == Floor.GRASS) 0.2f else 0.14f)
+        var lp = 0f
         var hp = 0f
+        var prev = 0f
+        val body = when (f) {
+            Floor.WOOD -> BandPass(320f, 2.5f)
+            Floor.MARBLE -> BandPass(2600f, 4f)
+            Floor.CONCRETE -> BandPass(1400f, 0.9f)
+            Floor.CARPET -> BandPass(420f, 1.2f)
+            Floor.GRASS -> BandPass(3500f, 0.8f)
+        }
+        val toe = 0.055f
         for (i in b.indices) {
             val t = i.toFloat() / RATE
             val n = rnd.nextFloat() * 2f - 1f
-            y += 0.08f * (n - y)
-            hp = n - hp * 0.5f
-            val thud = sin(2.0 * PI * 85.0 * t).toFloat() * exp(-t / 0.03f) * 0.9f + y * 2.5f * exp(-t / 0.04f)
-            val surface = if (grass) n * 0.35f * exp(-t / 0.06f) * (0.5f + 0.5f * sin(2.0 * PI * 31.0 * t).toFloat())
-            else hp * bright * exp(-t / decay)
-            b[i] = (thud + surface) * gain
+            lp += 0.12f * (n - lp)
+            hp = n - prev
+            prev = n
+            // Heel and toe envelopes.
+            val heel = exp(-t / 0.012f)
+            val roll = if (t > toe) exp(-(t - toe) / 0.018f) * 0.6f else 0f
+            val strike = heel + roll
+            val v = when (f) {
+                Floor.CONCRETE -> lp * strike * 0.9f + body.next(hp) * strike * 0.5f
+                Floor.WOOD -> lp * strike * 0.35f + body.next(n) * (exp(-t / 0.045f) + roll) * 0.9f + hp * strike * 0.12f
+                Floor.CARPET -> body.next(lp) * strike * 0.9f
+                Floor.MARBLE -> lp * strike * 0.4f + body.next(hp) * (exp(-t / 0.008f) + roll * 0.8f) * 1.4f
+                Floor.GRASS -> {
+                    val crackle = if (rnd.nextFloat() < 0.04f) 1f else 0.25f
+                    body.next(hp) * crackle * (exp(-t / 0.07f) + roll * 0.7f) * 0.9f + lp * strike * 0.25f
+                }
+            }
+            b[i] = v
         }
+        var peak = 0f
+        for (v in b) peak = max(peak, kotlin.math.abs(v))
+        val k = if (peak > 0f) 0.35f / peak else 1f
+        for (i in b.indices) b[i] *= k
         return pcm(b)
     }
 
