@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 import kotlin.math.floor
 
 class CoreTest {
@@ -533,5 +534,84 @@ class CoreTest {
         var t = 0f
         while (e.alive && e.hp >= 100f && t < 5f) { w.update(1f / 60f, Input()); p.hp = 100f; t += 1f / 60f }
         assertTrue("squad opened fire", !e.alive || e.hp < 100f)
+    }
+
+    // ------------------------------------------------------------------ cover and mounting
+
+    @Test
+    fun coverSlidesAlongTheVanStopsAtTheEndAndLeansOutFromThere() {
+        val (w, _) = stealthWorld(0)
+        val p = w.player
+        p.x = 8.5f; p.y = 41.5f; p.facing = PI_F // the van is just to your left (west)
+        w.update(1f / 60f, Input())
+        assertTrue(w.coverAvailable)
+        w.update(1f / 60f, Input().apply { cover = true })
+        assertTrue(p.inCover)
+        assertEquals(1f, p.coverNx, 1e-3f)
+        assertTrue("back against it", p.x - 8f < p.radius + 0.08f)
+        // Look along the van and push forward: you slide along it and stop at its end.
+        p.facing = PI_F / 2f
+        repeat(240) { w.update(1f / 60f, Input().apply { moveY = -1f }) }
+        assertTrue(p.inCover)
+        assertTrue("stopped at the end, still against it: ${p.y}", p.y in 42.3f..43f)
+        assertTrue(p.coverEdge != 0)
+        // Aim: lean out past the end, weapon mounted.
+        repeat(30) { w.update(1f / 60f, Input().apply { ads = true }) }
+        assertTrue(p.peeking && p.mounted)
+        assertTrue("leaning out: ${p.leanY}", p.leanY > 0.25f)
+        // Let go: back in cover; pull away from it: out of cover.
+        repeat(30) { w.update(1f / 60f, Input()) }
+        assertTrue(!p.peeking && abs(p.leanY) < 0.05f)
+        p.facing = 0f // facing away from the van, stick forward = away
+        repeat(30) { w.update(1f / 60f, Input().apply { moveY = -1f }) }
+        assertTrue(!p.inCover)
+    }
+
+    @Test
+    fun duckedBehindLowCoverYouAreHiddenAndRiseToShoot() {
+        val (w, g) = stealthWorld(1)
+        val p = w.player
+        val e = g[0]
+        p.x = 5.5f; p.y = 37.5f; p.facing = -PI_F / 2f // a garden crate just north of you
+        e.x = 5.5f; e.y = 32.5f; e.facing = PI_F / 2f   // a guard beyond it, looking your way
+        w.update(1f / 60f, Input().apply { cover = true })
+        assertTrue(p.inCover && p.coverLow)
+        w.update(1f / 60f, Input())
+        assertTrue(p.crouching)
+        assertTrue("hidden behind the crate", !w.canSee(e, p, rad(65f), 15f))
+        // Aim: rise up over it, mounted on the crate, and now you can be seen.
+        w.update(1f / 60f, Input().apply { ads = true })
+        assertTrue(p.peeking && p.mounted && !p.crouching)
+        assertTrue(w.canSee(e, p, rad(65f), 15f))
+    }
+
+    @Test
+    fun aimingAtAWallCornerOrADeskMountsTheWeapon() {
+        val (w, _) = stealthWorld(0)
+        val p = w.player
+        // Standing behind a garden crate, facing it, aiming down sights.
+        p.x = 5.5f; p.y = 37.5f; p.facing = -PI_F / 2f
+        p.lastX = p.x; p.lastY = p.y; p.speed = 0f // teleported, not running
+        repeat(5) { w.update(1f / 60f, Input().apply { ads = true }) }
+        assertTrue(p.mounted && !p.inCover)
+        repeat(5) { w.update(1f / 60f, Input()) }
+        assertTrue(!p.mounted)
+        // Recoil is much smaller mounted.
+        p.weaponIndex = p.weapons.indexOfFirst { it.spec === Arsenal.HORNET_MX }
+        val free = run {
+            val (w2, _) = stealthWorld(0)
+            val q = w2.player
+            q.facing = -PI_F / 2f
+            q.weaponIndex = q.weapons.indexOfFirst { it.spec === Arsenal.HORNET_MX }
+            repeat(5) { w2.update(1f / 60f, Input().apply { ads = true }) }
+            val p0 = q.pitch
+            repeat(10) { w2.update(1f / 60f, Input().apply { ads = true; fireHeld = true }) }
+            q.pitch - p0
+        }
+        repeat(5) { w.update(1f / 60f, Input().apply { ads = true }) }
+        val p0 = p.pitch
+        repeat(10) { w.update(1f / 60f, Input().apply { ads = true; fireHeld = true }) }
+        val mounted = p.pitch - p0
+        assertTrue("mounted climb $mounted vs free $free", mounted < free * 0.5f)
     }
 }

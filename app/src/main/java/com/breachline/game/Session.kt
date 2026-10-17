@@ -116,6 +116,15 @@ data class HudSnapshot(
     val unawareKills: Int = 0,
     val alarmRaised: Boolean = false,
     val solo: Boolean = false,
+    /** A wall or low cover is close enough to take cover against. */
+    val coverAvailable: Boolean = false,
+    val inCover: Boolean = false,
+    val coverLow: Boolean = false,
+    /** At the end of the wall you're against: -1 = on your left, +1 = on your right, 0 = none. */
+    val coverEdgeSide: Int = 0,
+    val mounted: Boolean = false,
+    /** The camera is over your shoulder (in cover, not peeking). */
+    val thirdPerson: Boolean = false,
 )
 
 /** Owns the world and renderer on the GL thread. */
@@ -281,6 +290,14 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
             stealth = w.stealth(), canTakedown = w.takedownTarget != null && p.alive,
             takedowns = w.stats.takedowns, unawareKills = w.stats.unawareKills,
             alarmRaised = w.stats.alarmRaised, solo = !w.squad,
+            coverAvailable = w.coverAvailable && p.alive, inCover = p.inCover && p.alive, coverLow = p.coverLow,
+            coverEdgeSide = if (p.coverEdge == 0) 0 else {
+                // Which side of the screen the corner is on.
+                val ex = -p.coverNy * p.coverEdge
+                val ey = p.coverNx * p.coverEdge
+                if (ex * -sin(p.facing) + ey * cos(p.facing) >= 0f) 1 else -1
+            },
+            mounted = p.mounted && p.alive, thirdPerson = renderer.thirdT > 0.5f,
         )
     }
 }

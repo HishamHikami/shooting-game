@@ -30,6 +30,12 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
 - **TAKEDOWN** appears when you're right behind (or next to an unaware or
   stunned) guard: an instant, near-silent kill.
 - The **VIPER-9** you start with is suppressed (heard only about 4 m away).
+- **COVER** (appears next to a wall or low cover): back to the wall,
+  third-person view over your shoulder. Slide along it with the stick, pull
+  away to leave. **AIM / FIRE** peeks out: you rise over low cover or lean
+  round the corner at the end of a wall, with the weapon mounted.
+- **Mounting:** aiming down sights at a desk, crate, sill or wall corner rests
+  the weapon on it (much less recoil; the HUD shows MOUNTED).
 - With a squad, your teammates hold fire until you're spotted, the alarm goes
   off, or you fire a loud shot. Choose **GO SOLO** on the title screen to play
   alone.

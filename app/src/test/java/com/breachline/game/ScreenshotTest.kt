@@ -69,6 +69,11 @@ class ScreenshotTest {
         // Title (squad / solo) and results screens.
         for ((name, s2) in listOf(
             "title" to snap.copy(screen = Screen.TITLE, screenTime = 2f),
+            "cover_hud" to snap.copy(inCover = true, thirdPerson = true, coverEdgeSide = 1, canTakedown = false,
+                stealth = com.breachline.game.core.Stealth.HIDDEN, damage = emptyList(), scorePopups = emptyList(),
+                hitMarker = 0f, headshotMarker = 0f, damageTimer = 0f, toasts = emptyList()),
+            "mounted_hud" to snap.copy(ads = true, mounted = true, canTakedown = false, damage = emptyList(),
+                hitMarker = 0f, headshotMarker = 0f, damageTimer = 0f, toasts = emptyList()),
             "results" to snap.copy(screen = Screen.END, screenTime = 3f, won = true, alerts = 0, takedowns = 4, unawareKills = 6, solo = true),
         )) {
             var cur = s2
@@ -76,7 +81,8 @@ class ScreenshotTest {
             o.animate = false
             o.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
             o.layout(0, 0, w, h)
-            bg.takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }?.let { c.drawBitmap(it, null, Rect(0, 0, w, split), null) }
+            val bgName = if (name == "cover_hud") "3d_09_cover_van.png" else if (name == "mounted_hud") "3d_10_lean_out.png" else bg.name
+            File(dir, bgName).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }?.let { c.drawBitmap(it, null, Rect(0, 0, w, split), null) }
             o.draw(c)
             FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }

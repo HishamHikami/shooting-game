@@ -1,6 +1,7 @@
 package com.breachline.game.gfx
 
 import com.breachline.game.core.Actor
+import com.breachline.game.core.Block
 import com.breachline.game.core.DecalKind
 import com.breachline.game.core.Door
 import com.breachline.game.core.GameMap
@@ -36,6 +37,8 @@ class Camera {
     var z = 0f
     var yaw = 0f
     var pitch = 0f
+    /** Head tilt when leaning, radians (positive = tilt right). */
+    var roll = 0f
     var fovH = DEFAULT_FOV
 
     companion object {
@@ -186,22 +189,79 @@ class Renderer3D(
 
     // ---------------------------------------------------------------- camera
 
-    /** Puts the camera in the player's eyes, with head bob, aim-down-sights zoom and recoil. */
+    /** 0 = first person, 1 = over the shoulder (in cover, not peeking). */
+    var thirdT = 0f
+        private set
+
+    /**
+     * Puts the camera in the player's eyes, with head bob, aim-down-sights zoom and recoil. In cover
+     * it eases out to an over-the-shoulder view so you can see yourself against the wall.
+     */
     fun playerCamera(w: World, cam: Camera, dt: Float) {
         val p = w.player
         adsT = lerp(adsT, if (p.ads) 1f else 0f, min(1f, dt * 12f))
         val move = min(1f, p.speed / 3.5f)
-        cam.x = p.x
-        cam.z = p.y
+        cam.x = p.x + p.leanX
+        cam.z = p.y + p.leanY
         // Ease the eye height between standing, crouched and prone.
-        val wantY = if (p.prone) 0.42f else if (p.crouching) 1.12f else 1.62f
+        val wantY = if (p.prone) 0.42f else if (p.inCover && p.coverLow && !p.peeking) World.HUNKER_EYE else if (p.crouching) 1.12f else 1.62f
         eyeY = lerp(eyeY, wantY, min(1f, dt * 7f))
         cam.y = eyeY + sin(p.walkPhase * 1f) * (if (p.prone) 0.012f else 0.035f) * move * (1f - adsT * 0.7f)
         if (!p.alive) cam.y = lerp(1.62f, 0.35f, min(1f, (w.time - p.deathTime) / 0.8f))
         cam.yaw = p.facing
         cam.pitch = p.pitch
+        // Leaning tilts your head the way you lean.
+        val lean = (p.leanX * -sin(p.facing) + p.leanY * cos(p.facing)) / World.LEAN
+        cam.roll = lean * 0.2f
         val fov = (fovDegrees * PI / 180).toFloat()
         cam.fovH = lerp(fov, fov * 0.67f, adsT)
+
+        thirdT = lerp(thirdT, if (p.alive && p.inCover && !p.peeking) 1f else 0f, min(1f, dt * 8f))
+        if (thirdT > 0.001f) {
+            val dx = cos(p.facing)
+            val dz = sin(p.facing)
+            // Behind and to the right of your shoulder, stood off the wall a little.
+            val ox = p.x + p.coverNx * 0.35f
+            val oz = p.y + p.coverNy * 0.35f
+            // Behind your right shoulder if there's room; otherwise off to the side, along the cover.
+            val tX = -p.coverNy
+            val tZ = p.coverNx
+            val side = if (-dz * tX + dx * tZ >= 0f) 1f else -1f
+            var tx = 0f
+            var tz = 0f
+            var room = -1f
+            for ((cx, cz) in listOf(
+                (-dx * 2.3f - dz * 0.45f + p.coverNx * 0.6f) to (-dz * 2.3f + dx * 0.45f + p.coverNy * 0.6f),
+                (tX * side * 2f - dx * 0.25f + p.coverNx * 0.25f) to (tZ * side * 2f - dz * 0.25f + p.coverNy * 0.25f),
+                (-tX * side * 2f - dx * 0.25f + p.coverNx * 0.25f) to (-tZ * side * 2f - dz * 0.25f + p.coverNy * 0.25f),
+            )) {
+                val lx = p.x + cx - ox
+                val lz = p.y + cz - oz
+                val len = hypot(lx, lz)
+                if (len < 0.01f) continue
+                // Never through a wall: stop short of anything in the way.
+                val l = max(0f, min(len, w.map.castRay(ox, oz, lx / len, lz / len, len, Block.SIGHT) - 0.3f))
+                if (l / len > room + 0.25f) {
+                    room = l / len
+                    tx = ox + lx / len * l
+                    tz = oz + lz / len * l
+                }
+                if (room > 0.75f) break
+            }
+            // In a tight spot the camera rises and looks down over your head instead.
+            val tight = 1f - room
+            // Behind low cover the camera looks down on you over it.
+            val base = if (p.coverLow) 1.55f else if (p.crouching) 1.0f else 1.5f
+            val ty = (base + 0.45f + tight * 0.7f - sin(p.pitch) * 1.2f).coerceIn(0.5f, 2.55f)
+            cam.x = lerp(cam.x, tx, thirdT)
+            cam.z = lerp(cam.z, tz, thirdT)
+            cam.y = lerp(cam.y, ty, thirdT)
+            cam.pitch -= (0.12f + tight * 0.35f + (if (p.coverLow) 0.3f else 0f)) * thirdT
+            // Look past yourself, at where you're facing, so you're always in the shot.
+            val yawTo = atan2(p.y + dz * 1.2f - tz, p.x + dx * 1.2f - tx)
+            cam.yaw += com.breachline.game.core.angleDiff(cam.yaw, yawTo) * thirdT
+            cam.roll = lerp(cam.roll, 0f, thirdT)
+        }
     }
 
     private fun setupCamera(cam: Camera, near: Float = 0.05f) {
@@ -209,11 +269,13 @@ class Renderer3D(
         val fovY = 2f * atan(tan(cam.fovH / 2f) / aspect)
         Mat4.perspective(proj, fovY, aspect, near, 80f)
         val cp = cos(cam.pitch)
-        Mat4.lookAt(view, cam.x, cam.y, cam.z,
-            cam.x + cos(cam.yaw) * cp, cam.y + sin(cam.pitch), cam.z + sin(cam.yaw) * cp, 0f, 1f, 0f)
-        Mat4.mul(viewProj, proj, view)
         camRightX = -sin(cam.yaw)
         camRightZ = cos(cam.yaw)
+        val sr = sin(cam.roll)
+        Mat4.lookAt(view, cam.x, cam.y, cam.z,
+            cam.x + cos(cam.yaw) * cp, cam.y + sin(cam.pitch), cam.z + sin(cam.yaw) * cp,
+            camRightX * sr, cos(cam.roll), camRightZ * sr)
+        Mat4.mul(viewProj, proj, view)
     }
 
     /** Projects a world point to screen pixels; returns false if it's behind the camera. */
@@ -293,6 +355,9 @@ class Renderer3D(
             x.reset().translate(d.x, 0.015f, d.y).rotY(d.rot).scale(0.06f, 0.025f, 0.025f)
             cube(0xFFB08A3E.toInt())
         }
+        val p = w.player
+        // Yourself, back to the wall, when the camera is over your shoulder.
+        if (thirdT > 0.35f && p.alive) drawSoldier(p, w.time, atan2(p.coverNy, p.coverNx))
         for (a in w.actors) {
             if (a === w.player || !near(cam, a.x, a.y, 40f)) continue
             if (a.alive && dist(a.x, a.y, cam.x, cam.z) < 0.55f) continue // standing in your face
@@ -319,7 +384,7 @@ class Renderer3D(
 
         collectMarkers(w)
 
-        if (showViewmodel && w.player.alive) {
+        if (showViewmodel && w.player.alive && thirdT < 0.5f) {
             gl.clear(GL.DEPTH_BUFFER_BIT)
             drawViewmodel(w, cam, dt)
         }
@@ -418,7 +483,7 @@ class Renderer3D(
 
     // ---------------------------------------------------------------- soldiers
 
-    private fun drawSoldier(a: Actor, time: Float) {
+    private fun drawSoldier(a: Actor, time: Float, facing: Float = a.facing) {
         val lk = a.look
         level.lightAt(a.x, a.y, amb)
         if (a.muzzleFlash > 0f) { amb[0] += 0.5f; amb[1] += 0.4f; amb[2] += 0.2f }
@@ -437,7 +502,7 @@ class Renderer3D(
 
         x.reset().translate(a.x, 0f, a.y)
         if (a.alive) {
-            x.rotY(-a.facing)
+            x.rotY(-facing)
         } else {
             // Fall about the feet in a direction that depends on the death animation.
             val fall = when (a.deathAnim) { 2 -> clamp((dying - 0.4f) / 0.6f, 0f, 1f); else -> dying }

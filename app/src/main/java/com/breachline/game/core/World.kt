@@ -54,6 +54,8 @@ class Input {
     var pickUp = false
     /** Silent takedown on the hostile in front of you. */
     var takedown = false
+    /** Take cover against the wall next to you, or leave it. */
+    var cover = false
 
     fun clearEdges() {
         lookDelta = 0f
@@ -66,13 +68,14 @@ class Input {
         frag = false
         pickUp = false
         takedown = false
+        cover = false
     }
 
     fun copyFrom(o: Input) {
         moveX = o.moveX; moveY = o.moveY; lookDelta = o.lookDelta; pitchDelta = o.pitchDelta
         fireHeld = o.fireHeld; firePressed = o.firePressed; ads = o.ads; crouch = o.crouch; prone = o.prone
         reload = o.reload; switchWeapon = o.switchWeapon; cycleMode = o.cycleMode
-        flash = o.flash; frag = o.frag; pickUp = o.pickUp; takedown = o.takedown
+        flash = o.flash; frag = o.frag; pickUp = o.pickUp; takedown = o.takedown; cover = o.cover
     }
 }
 
@@ -183,6 +186,14 @@ class World(
     /** The hostile a silent takedown would hit right now, for the HUD prompt. */
     var takedownTarget: Actor? = null
         private set
+    /** There's a wall or low cover within reach to put your back to (for the COVER button). */
+    var coverAvailable = false
+        private set
+    /** While firing from cover you stay out for a moment after letting go. */
+    private var peekUntil = -9f
+    /** How long the stick has been pulling you away from the wall. */
+    private var coverPull = 0f
+
     /** When you last did a takedown (drives the weapon strike animation). */
     var takedownTime = -9f
         private set
@@ -333,19 +344,27 @@ class World(
             sound(SoundId.STEP_CARPET, p.x, p.y, 0.4f) // gear rustling as you drop or get up
         }
         p.crouching = input.crouch && !p.prone
-        p.sprinting = fwd > 0.85f && !p.ads && !p.crouching && !p.prone && !input.fireHeld
-        var spd = 3.1f * p.weapon.spec.moveMul
-        when {
-            p.prone -> spd *= 0.28f
-            p.crouching -> spd *= 0.5f
-            p.sprinting -> spd *= 1.45f
+        if (input.cover) { if (p.inCover) leaveCover(p) else enterCover(p) }
+        if (p.inCover && p.prone) leaveCover(p)
+        if (p.inCover) {
+            moveInCover(p, dt, input, fwd, side)
+        } else {
+            p.sprinting = fwd > 0.85f && !p.ads && !p.crouching && !p.prone && !input.fireHeld
+            var spd = 3.1f * p.weapon.spec.moveMul
+            when {
+                p.prone -> spd *= 0.28f
+                p.crouching -> spd *= 0.5f
+                p.sprinting -> spd *= 1.45f
+            }
+            // Can't move while getting down or back up.
+            if (time - p.proneChangeTime < PRONE_TIME) spd = 0f
+            if (p.ads) spd *= 0.6f
+            val fx = cos(p.facing)
+            val fy = sin(p.facing)
+            moveActor(p, (fx * fwd - fy * side) * spd * dt, (fy * fwd + fx * side) * spd * dt)
+            mountOutOfCover(p, dt)
         }
-        // Can't move while getting down or back up.
-        if (time - p.proneChangeTime < PRONE_TIME) spd = 0f
-        if (p.ads) spd *= 0.6f
-        val fx = cos(p.facing)
-        val fy = sin(p.facing)
-        moveActor(p, (fx * fwd - fy * side) * spd * dt, (fy * fwd + fx * side) * spd * dt)
+        coverAvailable = !p.inCover && findCover(p) != null
 
         p.facing += aimAssist(p, dt, input.lookDelta != 0f)
         p.pitch += pitchAssist(p, dt)
@@ -442,6 +461,193 @@ class World(
         return if (suspicious) Stealth.SUSPICIOUS else Stealth.HIDDEN
     }
 
+    // ------------------------------------------------------------------ cover and mounting
+
+    /** A wall or low cover next to [a]: its outward normal, whether it's low, and the gap to it. */
+    class CoverSpot(val nx: Float, val ny: Float, val low: Boolean, val gap: Float)
+
+    /** Whether tile (x, y) is cover: true = low (desk, crate, hedge, window sill), false = high, null = not cover. */
+    fun coverKind(x: Int, y: Int): Boolean? {
+        if (!map.inBounds(x, y)) return null
+        return when (map.tile(x, y)) {
+            Tile.WALL, Tile.PILLAR, Tile.VAN -> false
+            Tile.CRATE, Tile.HEDGE, Tile.WINDOW -> true
+            else -> null
+        }
+    }
+
+    fun findCover(a: Actor): CoverSpot? {
+        if (a.prone || !a.alive) return null
+        var best: CoverSpot? = null
+        var bestScore = Float.MAX_VALUE
+        val tx0 = floor(a.x).toInt()
+        val ty0 = floor(a.y).toInt()
+        for (k in 0 until 4) {
+            val dx = intArrayOf(1, -1, 0, 0)[k]
+            val dy = intArrayOf(0, 0, 1, -1)[k]
+            // Distance from your centre to the face of the next tile that way.
+            val gap = when {
+                dx > 0 -> tx0 + 1 - a.x
+                dx < 0 -> a.x - tx0
+                dy > 0 -> ty0 + 1 - a.y
+                else -> a.y - ty0
+            }
+            if (gap > COVER_REACH) continue
+            val low = coverKind(tx0 + dx, ty0 + dy) ?: continue
+            // Prefer the one you're facing.
+            val score = gap - (cos(a.facing) * dx + sin(a.facing) * dy) * 0.3f
+            if (score < bestScore) {
+                bestScore = score
+                best = CoverSpot(-dx.toFloat(), -dy.toFloat(), low, gap)
+            }
+        }
+        return best
+    }
+
+    private fun enterCover(p: Actor) {
+        val c = findCover(p) ?: return
+        p.inCover = true
+        p.coverNx = c.nx
+        p.coverNy = c.ny
+        p.coverLow = c.low
+        p.peeking = false
+        coverPull = 0f
+        // Step back against it.
+        val back = c.gap - p.radius - 0.03f
+        if (back > 0f) moveActor(p, -c.nx * back, -c.ny * back)
+        // Facing a wall: turn to look along it instead (over low cover you keep looking ahead).
+        val fx = cos(p.facing)
+        val fy = sin(p.facing)
+        if (!c.low && -(fx * c.nx + fy * c.ny) > 0.6f) {
+            val tx = -c.ny
+            val ty = c.nx
+            val s = if (fx * tx + fy * ty >= 0f) 1f else -1f
+            p.facing = atan2(ty * s, tx * s)
+        }
+        sound(SoundId.STEP_CARPET, p.x, p.y, 0.35f)
+    }
+
+    private fun leaveCover(p: Actor) {
+        p.inCover = false
+        p.peeking = false
+        p.mounted = false
+        p.coverEdge = 0
+    }
+
+    /** Whether there's still cover behind a point on your line along the wall. */
+    private fun backed(p: Actor, px: Float, py: Float): Boolean {
+        val d = p.radius + 0.3f
+        return coverKind(floor(px - p.coverNx * d).toInt(), floor(py - p.coverNy * d).toInt()) != null
+    }
+
+    /**
+     * In cover: the stick slides you along the wall (quietly, stopping at its ends), pulling away
+     * leaves cover, and aiming or firing peeks out: over low cover, or round the corner at an end.
+     */
+    private fun moveInCover(p: Actor, dt: Float, input: Input, fwd: Float, side: Float) {
+        p.sprinting = false
+        val tX = -p.coverNy
+        val tY = p.coverNx
+        val fx = cos(p.facing)
+        val fy = sin(p.facing)
+        val mx = fx * fwd - fy * side
+        val my = fy * fwd + fx * side
+        val along = mx * tX + my * tY
+        val away = mx * p.coverNx + my * p.coverNy
+        if (away > 0.7f) {
+            coverPull += dt
+            if (coverPull > 0.25f) { leaveCover(p); return }
+        } else coverPull = 0f
+        if (input.fireHeld) peekUntil = time + 0.6f
+        p.peeking = input.ads || input.fireHeld || time < peekUntil
+        val tile = coverKind(floor(p.x - p.coverNx * (p.radius + 0.3f)).toInt(), floor(p.y - p.coverNy * (p.radius + 0.3f)).toInt())
+        if (tile == null) { leaveCover(p); return }
+        p.coverLow = tile
+        // Duck right down behind low cover; stand up to shoot over it.
+        p.crouching = if (p.coverLow) !p.peeking else input.crouch
+        if (!p.peeking && abs(along) > 0.2f && time - p.proneChangeTime >= PRONE_TIME) {
+            val s = if (along > 0f) 1f else -1f
+            val step = COVER_SPEED * abs(along) * dt
+            if (backed(p, p.x + tX * s * (step + 0.05f), p.y + tY * s * (step + 0.05f))) moveActor(p, tX * s * step, tY * s * step)
+        }
+        // Stay pressed against it.
+        val gap = when {
+            p.coverNx < 0f -> floor(p.x) + 1 - p.x
+            p.coverNx > 0f -> p.x - floor(p.x)
+            p.coverNy < 0f -> floor(p.y) + 1 - p.y
+            else -> p.y - floor(p.y)
+        }
+        val drift = gap - p.radius - 0.03f
+        if (drift > 0.01f) moveActor(p, -p.coverNx * min(drift, dt * 2f), -p.coverNy * min(drift, dt * 2f))
+        // Ends of the wall: that's where you can lean out.
+        val right = !backed(p, p.x + tX * 0.25f, p.y + tY * 0.25f)
+        val left = !backed(p, p.x - tX * 0.25f, p.y - tY * 0.25f)
+        p.coverEdge = when {
+            right && left -> if (fx * tX + fy * tY >= 0f) 1 else -1
+            right -> 1
+            left -> -1
+            else -> 0
+        }
+        var lx = 0f
+        var ly = 0f
+        if (p.peeking && !p.coverLow && p.coverEdge != 0) {
+            val e = p.coverEdge.toFloat()
+            for (d in floatArrayOf(LEAN, LEAN * 0.6f)) {
+                if (!map.blocks(floor(p.x + tX * e * d).toInt(), floor(p.y + tY * e * d).toInt(), Block.MOVE)) {
+                    lx = tX * e * d; ly = tY * e * d
+                    break
+                }
+            }
+        }
+        easeLean(p, lx, ly, dt)
+        p.mounted = p.peeking && (p.coverLow || p.coverEdge != 0)
+    }
+
+    /**
+     * Out of cover, aiming down sights with a surface or a wall corner right in front of you rests
+     * the weapon on it, and at a corner you lean out past it.
+     */
+    private fun mountOutOfCover(p: Actor, dt: Float) {
+        var mounted = false
+        var lx = 0f
+        var ly = 0f
+        if (p.ads && !p.prone && p.speed < 1.2f) {
+            val fx = cos(p.facing)
+            val fy = sin(p.facing)
+            val rx = -fy
+            val ry = fx
+            if (coverKind(floor(p.x + fx * 0.65f).toInt(), floor(p.y + fy * 0.65f).toInt()) == true) {
+                mounted = true // resting on a desk, crate, hedge or sill
+            } else {
+                for (s in intArrayOf(1, -1)) {
+                    val wall = coverKind(floor(p.x + fx * 0.55f + rx * s * 0.3f).toInt(), floor(p.y + fy * 0.55f + ry * s * 0.3f).toInt()) == false
+                    val open = !map.blocks(floor(p.x + fx * 0.55f - rx * s * 0.3f).toInt(), floor(p.y + fy * 0.55f - ry * s * 0.3f).toInt(), Block.MOVE)
+                    if (wall && open) {
+                        // A corner on that side: rest on its edge and lean out the other way.
+                        mounted = true
+                        val d = LEAN * 0.6f
+                        if (!map.blocks(floor(p.x - rx * s * d).toInt(), floor(p.y - ry * s * d).toInt(), Block.MOVE)) {
+                            lx = -rx * s * d; ly = -ry * s * d
+                        }
+                        break
+                    }
+                }
+            }
+        }
+        p.mounted = mounted
+        easeLean(p, lx, ly, dt)
+    }
+
+    private fun easeLean(p: Actor, lx: Float, ly: Float, dt: Float) {
+        val k = min(1f, dt * 9f)
+        p.leanX += (lx - p.leanX) * k
+        p.leanY += (ly - p.leanY) * k
+    }
+
+    /** Where someone's head and shoulders are (moved over when leaning round a corner). */
+    fun headX(a: Actor) = a.x + a.leanX
+    fun headY(a: Actor) = a.y + a.leanY
+
     /** Look up to throw further, down to drop it close. */
     private fun throwDistance(p: Actor, base: Float) = base * clamp(1f + p.pitch * 1.4f, 0.25f, 1.8f)
 
@@ -507,6 +713,7 @@ class World(
     /** Height of the eyes / weapon a soldier shoots from. */
     fun eyeHeight(a: Actor) = when {
         a.prone -> 0.42f
+        a.inCover && a.coverLow && !a.peeking -> HUNKER_EYE
         a === player -> if (a.crouching) 1.12f else 1.62f
         else -> if (a.crouching) 1.0f else 1.45f
     }
@@ -682,10 +889,19 @@ class World(
     // ------------------------------------------------------------------ combat
 
     fun canSee(a: Actor, t: Actor, halfFov: Float, range: Float): Boolean {
-        val d = dist(a.x, a.y, t.x, t.y)
+        val ax = headX(a)
+        val ay = headY(a)
+        val tx = headX(t)
+        val ty = headY(t)
+        val d = dist(ax, ay, tx, ty)
         if (d > range) return false
-        if (d > 1.6f && abs(angleDiff(a.facing, atan2(t.y - a.y, t.x - a.x))) > halfFov) return false
-        return map.lineClear(a.x, a.y, t.x, t.y, Block.SIGHT)
+        if (d > 1.6f && abs(angleDiff(a.facing, atan2(ty - ay, tx - ax))) > halfFov) return false
+        if (!map.lineClear(ax, ay, tx, ty, Block.SIGHT)) return false
+        // Low cover hides whoever is ducked down behind it.
+        if (!t.alive || d < 0.5f) return true
+        val oz = eyeHeight(a)
+        val slope = (eyeHeight(t) + 0.05f - oz) / d
+        return map.castBullet(ax, ay, oz, (tx - ax) / d, (ty - ay) / d, slope, d) >= d - 0.45f
     }
 
     fun tryFire(a: Actor, extraSpread: Float = 0f): Boolean {
@@ -708,6 +924,7 @@ class World(
         if (a.crouching) spread *= 0.7f
         if (a.prone) spread *= 0.5f
         if (a.ads) spread *= 0.45f
+        if (a.mounted) spread *= 0.55f
         if (a.team != playerTeam) spread *= difficulty.enemySpread
         var anyHit = false
         // Bots keep their vertical spread tight around the chest, so headshots on you stay rare.
@@ -724,7 +941,7 @@ class World(
             }
             if (fireRay(a, a.facing + off, a.pitch + offV, spec)) anyHit = true
         }
-        a.bloom = min(a.bloom + spec.kick * (if (ws.mode == FireMode.BURST) 0.6f else 1f), rad(9f))
+        a.bloom = min(a.bloom + spec.kick * (if (ws.mode == FireMode.BURST) 0.6f else 1f) * (if (a.mounted) 0.35f else 1f), rad(9f))
         a.muzzleFlash = 0.06f
         // Brass ejects to the right of the weapon.
         val ex = cos(a.facing + PI_F / 2f)
@@ -747,14 +964,19 @@ class World(
             if (anyHit) stats.hits++
             shake = min(0.5f, shake + spec.kick * 4f)
             // Recoil climbs the aim a little; you pull it back down.
-            a.pitch = min(MAX_PITCH, a.pitch + spec.kick * (if (a.ads) 0.18f else 0.3f))
+            a.pitch = min(MAX_PITCH, a.pitch + spec.kick * (if (a.ads) 0.18f else 0.3f) * (if (a.mounted) 0.35f else 1f))
         }
         return true
     }
 
     /** Which part of [t] is at height [z], or null if the bullet passes over or under them. */
     fun zoneAt(t: Actor, z: Float, sideOffset: Float): HitZone? {
-        val k = if (t.prone) 0.26f else if (t.crouching) 0.62f else 1f
+        val k = when {
+            t.prone -> 0.26f
+            t.inCover && t.coverLow && !t.peeking -> 0.4f // ducked right down behind it
+            t.crouching -> 0.62f
+            else -> 1f
+        }
         val headTop = 1.84f * k
         return when {
             z < 0f || z > headTop -> null
@@ -770,7 +992,9 @@ class World(
         val dy = sin(ang)
         val slope = kotlin.math.tan(pitch)
         val oz = eyeHeight(a)
-        val wallD = map.castBullet(a.x, a.y, oz, dx, dy, slope, spec.range)
+        val ox = headX(a)
+        val oy = headY(a)
+        val wallD = map.castBullet(ox, oy, oz, dx, dy, slope, spec.range)
         val surface = map.hitSurface
         val nx = map.hitNx
         val ny = map.hitNy
@@ -779,8 +1003,8 @@ class World(
         var bestT = wallD
         for (t in actors) {
             if (!t.alive || t.team == a.team) continue
-            val fx = t.x - a.x
-            val fy = t.y - a.y
+            val fx = headX(t) - ox
+            val fy = headY(t) - oy
             val along = fx * dx + fy * dy
             if (along < 0f || along > bestT) continue
             val perp2 = fx * fx + fy * fy - along * along
@@ -803,10 +1027,10 @@ class World(
                 sound(SoundId.WHIZ, player.x, player.y, 0.55f)
             }
         }
-        val mx = a.x + dx * 0.55f
-        val my = a.y + dy * 0.55f
-        val hx = a.x + dx * bestT
-        val hy = a.y + dy * bestT
+        val mx = ox + dx * 0.55f
+        val my = oy + dy * 0.55f
+        val hx = ox + dx * bestT
+        val hy = oy + dy * bestT
         val hz = oz + slope * bestT
         tracers.add(Tracer(mx, my, hx, hy, a.team, oz - 0.15f + slope * 0.55f, hz))
         if (victim != null) {
@@ -1244,7 +1468,7 @@ class World(
             if (!a.alive) { a.seen = 0f; continue }
             var target = 0f
             val d = dist(p.x, p.y, a.x, a.y)
-            if (d < VIEW_RANGE && map.lineClear(p.x, p.y, a.x, a.y, Block.SIGHT)) target = coneFactor(a.x, a.y)
+            if (d < VIEW_RANGE && map.lineClear(headX(p), headY(p), a.x, a.y, Block.SIGHT)) target = coneFactor(a.x, a.y)
             if (a.revealTimer > 0f) target = max(target, 0.9f)
             a.seen = if (target > a.seen) min(target, a.seen + dt * 10f) else max(target, a.seen - dt * 3f)
         }
@@ -1324,6 +1548,14 @@ class World(
         const val PRONE_TIME = 0.45f
         const val FRAG_RADIUS = 5f
         const val TAKEDOWN_RANGE = 1.5f
+        /** How close a wall or low cover must be to take cover against it. */
+        const val COVER_REACH = 0.85f
+        /** Sliding along a wall in cover, metres per second. */
+        const val COVER_SPEED = 1.4f
+        /** How far you lean out round a corner. */
+        const val LEAN = 0.5f
+        /** Eye height ducked right down behind low cover. */
+        const val HUNKER_EYE = 0.62f
         /** Seconds your squad stays weapons free after you fire an unsuppressed shot or throw a grenade. */
         const val LOUD_TIME = 12f
     }

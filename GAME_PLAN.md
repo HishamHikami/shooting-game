@@ -97,6 +97,27 @@ takes a moment, during which you can't move or fire.
   up, or for 12 s after you fire an unsuppressed shot or throw a grenade.
 - **Solo:** no squad, nobody else to give you away.
 
+**Cover and mounting**
+- **COVER** (appears next to a wall, pillar, the van, a desk, crate, hedge or
+  window sill): put your back to it, like Splinter Cell. The camera moves out
+  over your shoulder so you see yourself against the wall. If there's no room
+  behind you, it moves off to the side along the cover.
+  - The stick slides you along the wall, quietly, and stops you at its end.
+    Pull away from the wall (or tap the button again) to leave cover.
+  - Guards notice you half as fast while you're pressed against a wall.
+  - Behind **low cover** you duck right down. A guard on the other side can't
+    see you or shoot you unless he's close enough to look over it.
+  - **AIM or FIRE peeks out** in first person with the weapon **mounted**:
+    over low cover you stand up and rest on it; at the end of a wall you
+    **lean out round the corner** (head and shoulders only, head tilted).
+    Guards can only see and hit what's showing. Let go and you're back in
+    cover; after firing you stay out for a moment.
+- **Mounting without cover** (like Call of Duty): aim down sights with a desk,
+  crate, hedge or sill right in front of you, or with a wall corner just to one
+  side, and the weapon rests on it. At a corner you lean out past it.
+- **Mounted:** recoil and bloom cut to about a third, spread nearly halved.
+  The HUD shows **MOUNTED**.
+
 ## 4. Damage and score
 
 Damage is **data**: every weapon has a damage profile, and every body part has a

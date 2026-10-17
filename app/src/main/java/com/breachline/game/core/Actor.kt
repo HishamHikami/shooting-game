@@ -89,6 +89,24 @@ class Actor(
     var proneChangeTime = -9f
     /** Aiming down sights (player only). */
     var ads = false
+
+    // Cover (player only).
+    /** Back against a wall, or ducked behind low cover. */
+    var inCover = false
+    /** Outward normal of the cover you're against (one of the four axis directions). */
+    var coverNx = 0f
+    var coverNy = 0f
+    /** The cover is waist-high (desk, crate, hedge, window sill): duck behind it, rise to shoot over it. */
+    var coverLow = false
+    /** You're at the end of the wall: -1 / +1 along the wall (tangent = (-coverNy, coverNx)); 0 if not. */
+    var coverEdge = 0
+    /** Out of cover to shoot: aiming or firing from cover. */
+    var peeking = false
+    /** Weapon rested on a surface or a corner: much less recoil and sway. */
+    var mounted = false
+    /** Sideways offset of your head and shoulders while leaning round a corner. */
+    var leanX = 0f
+    var leanY = 0f
     var switchTime = -9f
     var sprinting = false
     var stunTimer = 0f

@@ -112,6 +112,40 @@ class Render3DTest {
         input.moveY = 0f
         run(70)
         shot("3d_08_bodies")
+        // Cover: back against the van, camera over the shoulder.
+        p2.x = 8.5f; p2.y = 41.5f; p2.facing = PI_F; p2.pitch = 0f
+        p2.lastX = p2.x; p2.lastY = p2.y
+        input.cover = true
+        run(1)
+        input.cover = false
+        p2.facing = -PI_F / 2f
+        run(30)
+        shot("3d_09_cover_van")
+        // Slide to the end of the van and lean out round it, weapon mounted.
+        input.moveY = -1f
+        run(150)
+        input.moveY = 0f
+        // At the north end of the van: look past its corner, up the street to the west.
+        p2.facing = -PI_F * 0.97f
+        input.ads = true
+        run(30)
+        shot("3d_10_lean_out")
+        input.ads = false
+        run(30)
+        // Ducked behind a garden crate, then risen up over it.
+        input.cover = true
+        run(1)
+        input.cover = false
+        p2.x = 5.5f; p2.y = 37.5f; p2.facing = -PI_F / 2f + 0.5f
+        p2.lastX = p2.x; p2.lastY = p2.y
+        input.cover = true
+        run(1)
+        input.cover = false
+        run(30)
+        shot("3d_11_cover_low")
+        input.ads = true
+        run(30)
+        shot("3d_12_rise_over_cover")
         GLFW.glfwDestroyWindow(win)
         GLFW.glfwTerminate()
     }

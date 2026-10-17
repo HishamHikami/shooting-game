@@ -62,7 +62,7 @@ class Overlay(
         fun release() { pointer = -1; baseX = homeX; baseY = homeY; knobX = homeX; knobY = homeY; vx = 0f; vy = 0f }
     }
 
-    private enum class Btn { FIRE, FIRE2, ADS, RELOAD, CROUCH, SWITCH, MODE, FRAG, FLASH, TAKE, TAKEDOWN }
+    private enum class Btn { FIRE, FIRE2, ADS, RELOAD, CROUCH, COVER, SWITCH, MODE, FRAG, FLASH, TAKE, TAKEDOWN }
 
     private class Button(val id: Btn) {
         var cx = 0f; var cy = 0f; var r = 1f; var w = 0f
@@ -178,6 +178,7 @@ class Overlay(
         place(Btn.ADS, 0.955f, 0.42f, small * 1.15f)
         place(Btn.RELOAD, 0.735f, 0.86f, small)
         place(Btn.CROUCH, 0.955f, 0.87f, small)
+        place(Btn.COVER, 0.955f, 0.645f, small)
         place(Btn.FRAG, 0.79f, 0.3f, small)
         place(Btn.FLASH, 0.875f, 0.22f, small)
         place(Btn.SWITCH, 0.44f, 0.915f, small, wf * 0.18f)
@@ -286,7 +287,8 @@ class Overlay(
         val snap = snapshot()
         val canTake = snap?.pickupCanSwap == true
         val canTakedown = snap?.canTakedown == true
-        for (b in buttons) if (b.hit(x, y) && visible(b, canTake, canTakedown)) {
+        val canCover = snap?.let { it.coverAvailable || it.inCover } == true
+        for (b in buttons) if (b.hit(x, y) && visible(b, canTake, canTakedown, canCover)) {
             b.pressed = 1f
             when (b.id) {
                 Btn.FIRE -> { firePointer = id; shared.edit { fireHeld = true; firePressed = true } }
@@ -313,6 +315,7 @@ class Overlay(
                 Btn.FLASH -> shared.edit { flash = true }
                 Btn.TAKE -> shared.edit { pickUp = true }
                 Btn.TAKEDOWN -> shared.edit { takedown = true }
+                Btn.COVER -> shared.edit { cover = true }
             }
             performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             return
@@ -366,9 +369,10 @@ class Overlay(
     }
 
     /** Contextual buttons (TAKE, TAKEDOWN) only show when they'd do something. */
-    private fun visible(b: Button, canTake: Boolean, canTakedown: Boolean = canTake) = when (b.id) {
+    private fun visible(b: Button, canTake: Boolean, canTakedown: Boolean = canTake, canCover: Boolean = canTake) = when (b.id) {
         Btn.TAKE -> canTake
         Btn.TAKEDOWN -> canTakedown
+        Btn.COVER -> canCover
         Btn.ADS -> settings.showAimButton
         Btn.FIRE2 -> settings.extraFire
         else -> true
@@ -521,7 +525,25 @@ class Overlay(
         }
 
         // Crosshair: four ticks that open up with spread; a dot when aiming down sights.
-        if (s.alive && !s.ads) drawCrosshair(c, s)
+        if (s.alive && !s.ads && !s.thirdPerson) drawCrosshair(c, s)
+        if (s.mounted && s.alive) {
+            text.textAlign = Paint.Align.CENTER; text.textSize = 11f * d; text.color = 0xDDE8D9A8.toInt()
+            c.drawText("▬ MOUNTED ▬", cx(), cy() + 64f * d, text)
+        }
+        if (s.thirdPerson && s.alive) {
+            // In cover: how to peek, and which way the corner is.
+            text.textAlign = Paint.Align.CENTER; text.textSize = 12f * d; text.color = 0xCCFFFFFF.toInt()
+            val hint = when {
+                s.coverLow -> "AIM OR FIRE TO RISE AND SHOOT"
+                s.coverEdgeSide != 0 -> "AIM OR FIRE TO LEAN OUT"
+                else -> "MOVE ALONG THE WALL · PULL AWAY TO LEAVE"
+            }
+            c.drawText(hint, cx(), split * 0.78f, text)
+            if (s.coverEdgeSide != 0 && !s.coverLow) {
+                text.textSize = 26f * d; text.color = 0xDDE8C547.toInt()
+                c.drawText(if (s.coverEdgeSide < 0) "◀" else "▶", cx() + s.coverEdgeSide * 70f * d, cy() + 9f * d, text)
+            }
+        }
         if (s.headshotMarker > 0f) {
             val a = min(1f, s.headshotMarker / 0.4f)
             text.textAlign = Paint.Align.CENTER
@@ -750,7 +772,7 @@ class Overlay(
 
         for (b in buttons) {
             b.pressed = max(0f, b.pressed - 0.08f)
-            if (!visible(b, s.pickupCanSwap, s.canTakedown && s.alive)) continue
+            if (!visible(b, s.pickupCanSwap, s.canTakedown && s.alive, s.coverAvailable || s.inCover)) continue
             when (b.id) {
                 Btn.TAKE -> {
                     rect.set(b.cx - b.w / 2, b.cy - b.r * 0.8f, b.cx + b.w / 2, b.cy + b.r * 0.8f)
@@ -799,7 +821,7 @@ class Overlay(
                 }
                 else -> {
                     val isFire = b.id == Btn.FIRE || b.id == Btn.FIRE2
-                    val on = (b.id == Btn.CROUCH && (s.crouch || s.prone)) || (b.id == Btn.ADS && s.ads) ||
+                    val on = (b.id == Btn.CROUCH && (s.crouch || s.prone)) || (b.id == Btn.ADS && s.ads) || (b.id == Btn.COVER && s.inCover) ||
                         (b.id == Btn.FIRE && firePointer >= 0) || (b.id == Btn.FIRE2 && firePointer2 >= 0)
                     val empty = (b.id == Btn.FRAG && s.frags == 0) || (b.id == Btn.FLASH && s.flashes == 0)
                     p.color = when {
@@ -828,6 +850,7 @@ class Overlay(
                         Btn.FIRE, Btn.FIRE2 -> "FIRE"
                         Btn.ADS -> "AIM"
                         Btn.RELOAD -> "RELOAD"
+                        Btn.COVER -> if (s.inCover) "IN COVER" else "COVER"
                         Btn.CROUCH -> when {
                             s.prone -> "PRONE"
                             s.crouch -> "CROUCHED"

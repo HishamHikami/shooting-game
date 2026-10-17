@@ -246,6 +246,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
         if (best.crouching) rate *= 0.55f
         if (best.prone) rate *= 0.3f
         if (best.sprinting) rate *= 1.3f
+        if (best.inCover && !best.peeking) rate *= 0.5f // pressed flat against the wall
         if (state != State.PATROL || everAlerted) rate *= 1.8f
         val off = kotlin.math.abs(angleDiff(a.facing, atan2(best.y - a.y, best.x - a.x)))
         if (off > rad(40f)) rate *= 0.6f
@@ -324,7 +325,8 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
         }
         val d = dist(a.x, a.y, t.x, t.y)
         if (targetVisible) {
-            val want = atan2(t.y - a.y, t.x - a.x)
+            // Aim where they're exposed: a head leaning round a corner, not the body behind it.
+            val want = atan2(w.headY(t) - a.y, w.headX(t) - a.x)
             a.facing = turnTowards(a.facing, want, 4.5f * dt)
             reaction -= dt
             inaccuracy = max(rad(1f), inaccuracy - rad(3f) * dt)
