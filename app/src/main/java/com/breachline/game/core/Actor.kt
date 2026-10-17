@@ -60,6 +60,9 @@ class Actor(
     var hp = maxHp
     var alive = true
     var facing = -PI_F / 2f
+    /** Looking up (+) or down (-), radians. */
+    var pitch = 0f
+    var lastHitZone = HitZone.TORSO
 
     val weapons = ArrayList<WeaponState>()
     var weaponIndex = 0

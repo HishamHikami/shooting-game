@@ -17,8 +17,8 @@ import java.io.File
  * checked without a phone. Run under a display, e.g.:  SCREENSHOTS=1 xvfb-run ./gradlew ... --tests '*Render3DTest*'
  */
 class Render3DTest {
-    private val w = 720
-    private val h = 1040
+    private val w = 1300
+    private val h = 600
 
     @Test
     fun frames() {
@@ -88,6 +88,15 @@ class Render3DTest {
         input.ads = false
         run(1)
         shot("3d_05_office")
+        // Look down at the floor, then up at the ceiling.
+        input.pitchDelta = -0.5f
+        run(1)
+        input.pitchDelta = 0f
+        shot("3d_06_look_down")
+        input.pitchDelta = 0.9f
+        run(1)
+        input.pitchDelta = 0f
+        shot("3d_07_look_up")
         GLFW.glfwDestroyWindow(win)
         GLFW.glfwTerminate()
     }

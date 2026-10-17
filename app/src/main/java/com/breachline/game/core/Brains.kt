@@ -285,6 +285,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
             inaccuracy = max(rad(1f), inaccuracy - rad(3f) * dt)
             if (reaction <= 0f && kotlin.math.abs(angleDiff(a.facing, want)) < 0.12f) {
                 if (burstLeft > 0) {
+                    a.pitch = w.aimPitch(a, t, w.chestHeight(t) - 0.1f)
                     if (w.tryFire(a, inaccuracy)) burstLeft--
                 } else {
                     burstPause -= dt
@@ -455,6 +456,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
             reaction -= dt
             if (reaction <= 0f && kotlin.math.abs(angleDiff(a.facing, want)) < 0.12f) {
                 if (burstLeft > 0) {
+                    a.pitch = w.aimPitch(a, t, w.chestHeight(t) - 0.1f)
                     if (w.tryFire(a, rad(2f))) burstLeft--
                 } else {
                     burstPause -= dt

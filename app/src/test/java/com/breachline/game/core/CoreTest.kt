@@ -142,6 +142,61 @@ class CoreTest {
     }
 
     @Test
+    fun headshotsKillInOneShotAndLimbsTakeLessThanTheBody() {
+        val (w, e) = duel()
+        e.facing = PI_F / 2f
+        val p = w.player
+        while (p.weapon.spec !== Arsenal.VIPER_9) w.switchWeapon(p)
+        p.weapon.spec.let { assertTrue(it.damage < 100f) }
+        fun shootAt(h: Float): Float {
+            e.alive = true; e.hp = 100f
+            p.cooldown = 0f; p.bloom = 0f; p.speed = 0f; p.reloadTimer = 0f
+            p.pitch = w.aimPitch(p, e, h)
+            val before = e.hp
+            // Average out spread: aim dead-centre with the triangle spread at its narrowest.
+            w.tryFire(p)
+            return before - e.hp
+        }
+        assertTrue(w.zoneAt(e, 1.7f, 0f) == HitZone.HEAD)
+        assertTrue(w.zoneAt(e, 1.2f, 0f) == HitZone.TORSO)
+        assertTrue(w.zoneAt(e, 1.2f, 0.3f) == HitZone.ARM)
+        assertTrue(w.zoneAt(e, 0.5f, 0f) == HitZone.LEG)
+        assertTrue(w.zoneAt(e, 2.2f, 0f) == null) // over their head
+        e.crouching = true
+        assertTrue(w.zoneAt(e, 1.7f, 0f) == null) // crouched: that shot goes over
+        e.crouching = false
+        val head = shootAt(1.72f)
+        assertTrue("headshot dealt $head", !e.alive && w.stats.headshots == 1)
+        val body = shootAt(1.2f)
+        val leg = shootAt(0.45f)
+        assertTrue("body=$body leg=$leg", body > leg && leg > 0f)
+    }
+
+    @Test
+    fun bulletsFlyOverLowCoverButNotThroughIt() {
+        // Reception counter (1.08 m) in the lobby at row 27, cols 11-14.
+        val m = map
+        val low = m.castBullet(12.5f, 29.5f, 0.6f, 0f, -1f, 0f, 10f)
+        assertTrue("low shot hits the counter: $low", low < 2.6f && m.hitSurface == 0)
+        val high = m.castBullet(12.5f, 29.5f, 1.6f, 0f, -1f, 0f, 3f)
+        assertTrue("high shot passes over", high >= 3f)
+        val down = m.castBullet(9.5f, 29.5f, 1.6f, 0f, -1f, -0.5f, 10f) // clear marble floor, no counter
+        assertTrue("aimed at the floor: $down", m.hitSurface == 1 && kotlin.math.abs(down - 3.2f) < 0.01f)
+        val up = m.castBullet(9.5f, 29.5f, 1.6f, 0f, -1f, 0.5f, 10f)
+        assertTrue("aimed at the ceiling: $up", m.hitSurface == 2 && kotlin.math.abs(up - 2.4f) < 0.01f)
+    }
+
+    @Test
+    fun lookingUpAndDownIsLimited() {
+        val (w, e) = duel()
+        e.alive = false
+        w.update(1f / 60f, Input().apply { pitchDelta = 5f })
+        assertEquals(World.MAX_PITCH, w.player.pitch, 1e-4f)
+        w.update(1f / 60f, Input().apply { pitchDelta = -10f })
+        assertEquals(-World.MAX_PITCH, w.player.pitch, 1e-4f)
+    }
+
+    @Test
     fun footstepsOnYourRightAreLouderInYourRightEar() {
         // Standing on the street looking north (up the map); someone running to the east.
         val lx = 12.5f; val ly = 41.5f; val north = -PI_F / 2f

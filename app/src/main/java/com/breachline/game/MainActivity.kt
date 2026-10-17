@@ -105,7 +105,7 @@ class MainActivity : Activity() {
         }
     }
 
-    /** 3D view in the top two thirds; the overlay (HUD + controls) covers the whole screen. */
+    /** Full-screen 3D view with the HUD and controls drawn on top. */
     private class Root(context: Context, private val gl: View, private val overlay: Overlay) : ViewGroup(context) {
         init {
             addView(gl)
@@ -113,7 +113,10 @@ class MainActivity : Activity() {
         }
 
         override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
-            overlay.topInset = if (Build.VERSION.SDK_INT >= 28) (insets.displayCutout?.safeInsetTop ?: 0).toFloat() else 0f
+            if (Build.VERSION.SDK_INT >= 28) insets.displayCutout?.let {
+                overlay.topInset = it.safeInsetTop.toFloat()
+                overlay.sideInset = maxOf(it.safeInsetLeft, it.safeInsetRight).toFloat()
+            }
             return super.onApplyWindowInsets(insets)
         }
 
@@ -121,13 +124,13 @@ class MainActivity : Activity() {
             val w = MeasureSpec.getSize(widthMeasureSpec)
             val h = MeasureSpec.getSize(heightMeasureSpec)
             setMeasuredDimension(w, h)
-            gl.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec((h * 0.665f).toInt(), MeasureSpec.EXACTLY))
+            gl.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
             overlay.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
         }
 
         override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
             val h = b - t
-            gl.layout(0, 0, r - l, (h * 0.665f).toInt())
+            gl.layout(0, 0, r - l, h)
             overlay.layout(0, 0, r - l, h)
         }
     }

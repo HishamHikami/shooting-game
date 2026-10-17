@@ -21,24 +21,24 @@ import java.io.FileOutputStream
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "w891dp-h411dp-land-xxhdpi")
 class ScreenshotTest {
     @Test
     fun fullScreen() {
         assumeTrue(System.getenv("SCREENSHOTS") == "1")
         val dir = File(System.getenv("SCREENSHOT_DIR") ?: "build/screenshots")
-        val w = 1080
-        val h = 2340
-        val split = (h * 0.665f).toInt()
+        val w = 2340
+        val h = 1080
+        val split = h
         val snap = HudSnapshot(
             screen = Screen.PLAYING, screenTime = 10f, won = false, time = 74f, intelTaken = false, hostilesLeft = 11,
             hp = 72f, timeSinceHit = 2f, damageAngle = -1.2f, damageTimer = 0.6f, hitMarker = 0.1f, whiteout = 0f,
-            alive = true, deathTime = 0f, weaponName = "HORNET MX", mag = 24, reserve = 120, mode = "BURST",
+            alive = true, deathTime = 0f, headshotMarker = 0.9f, headshots = 1, weaponName = "HORNET MX", mag = 24, reserve = 120, mode = "BURST",
             canSwitchMode = true, reloading = false, reloadProgress = 0f, frags = 2, flashes = 1, crouch = false, ads = false,
             crosshairGap = 26f, objectiveAngle = 0.4f, objectiveDist = 31f,
             squad = listOf(HudSquad("ROOK", 100, true), HudSquad("NOVA", 64, true), HudSquad("KNOX", 0, false)),
             toasts = listOf("NOVA: Contact! Enemy spotted!" to 2f),
-            markers = listOf(HudMarker(380f, 600f, true, "", 9f), HudMarker(820f, 900f, false, "ROOK", 3f)),
+            markers = listOf(HudMarker(900f, 380f, true, "", 9f), HudMarker(1700f, 520f, false, "ROOK", 3f)),
             indicators = listOf(HudIndicator(1.9f, HudIndicator.ENEMY, 0.9f), HudIndicator(-2.4f, HudIndicator.GRENADE, 1f)),
             kills = 3, squadKills = 2, accuracy = 41, alerts = 2, squadAlive = 2, squadTotal = 3,
         )

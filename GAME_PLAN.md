@@ -1,9 +1,9 @@
 # Game Plan: **BREACH LINE**
 
-A small **first-person** tactical shooter for Android, played in **portrait**
+A small **first-person** tactical shooter for Android, played in **landscape**
 and built into an APK by GitHub Actions.
 
-Status: **v0.2: first person, playable.** Every push builds an APK (see README).
+Status: **v0.3: landscape first person with full 3D aiming.** Every push builds an APK (see README).
 
 ---
 
@@ -27,25 +27,45 @@ Status: **v0.2: first person, playable.** Every push builds an APK (see README).
   - Unseen gunfire also shows as red marks on a ring around the crosshair
     (blue for your squad), and live grenades show a flashing "!".
 
-## 2. Screen layout (portrait)
+## 2. Screen layout (landscape)
 
 ```
-┌─────────────────────────────┐
-│ ➤ OBJECTIVE 31m   HOSTILES 9│  objective arrow, squad status
-│                             │
-│    FIRST-PERSON VIEW (~66%) │  blue squad names / red markers on
-│            ─ ┼ ─            │  spotted enemies, hit markers,
-│                      ╱▔▔╲   │  damage and sound direction ring
-│                     ╱ gun   │
-├─────────────────────────────┤
-│ [CROUCH] [HORNET MX 24/120] [BURST] [RELOAD]
-│                             │
-│  ( MOVE )      [AIM]   (FIRE)  │ right thumb: drag anywhere to look,
-│        [FRAG] [FLASH]       │  hold FIRE and keep dragging to aim
-└─────────────────────────────┘
+┌──────────────────────────────────────────────────────────┐
+│ ➤ OBJECTIVE 31m                    HOSTILES 9  ROOK NOVA │
+│                                         (FLASH)          │
+│                    ─ ┼ ─           (FRAG)        (AIM)   │
+│   ( MOVE )        full-screen 3D view                    │
+│    stick                                  ( FIRE )       │
+│                 [HORNET MX 24/120][BURST] (RELOAD)(CROUCH)│
+└──────────────────────────────────────────────────────────┘
 ```
 
-## 3. Weapons
+- **Left thumb:** move stick (floating, anywhere in the lower left).
+- **Right thumb:** drag anywhere to look **left/right and up/down**. Hold FIRE
+  and keep dragging to aim while shooting.
+
+## 3. Hits and damage
+
+Bullets travel in 3D from your eyes along the crosshair, so where you aim
+matters:
+
+| Hit      | Damage                    |
+|----------|---------------------------|
+| **Head** | **one shot kills**        |
+| Body     | full weapon damage        |
+| Arms     | 60%                       |
+| Legs     | 70%                       |
+
+- You can shoot over low cover (desks, crates, the counter) or into it; crouch
+  behind it and shots go over your head.
+- Shots that hit the floor or ceiling kick up sparks and dust there.
+- Recoil kicks your aim up a little; pull it back down.
+- Headshots show **HEADSHOT** with a red hit marker and a distinct sound, and
+  are counted on the results screen.
+- The same rules apply to you. Bots aim at the body with a tight vertical
+  spread, so being headshot is rare, but it can happen.
+
+## 4. Weapons
 
 There are 3 classes now. More named weapons can be added to each class later
 in `core/Weapons.kt`.
@@ -85,7 +105,7 @@ carry a frag each and will throw it at you if you hide behind cover. A flashing
 The bots use their own named weapons: the **KESTREL AR** rifle and the
 **MAUL-8** shotgun.
 
-## 4. Teams, characters and voices
+## 5. Teams, characters and voices
 
 - **Blue team vs red team.** The player is on blue for now; later, in
   multiplayer, players could choose blue or red. Each soldier's uniform,
@@ -99,7 +119,7 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
   something", ...). Squad calls come over the radio; hostile voices are heard
   from where they stand, so they also give away positions.
 
-## 5. Bots (no real players yet)
+## 6. Bots (no real players yet)
 
 - **Squad:** three AI teammates with random names and genders. They follow you in formation,
   cover your flanks, call out contacts and shoot hostiles they can see.
@@ -111,7 +131,7 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
   - In a fight they strafe, and shotgunners rush you.
   - A flashbang stuns them.
 
-## 6. Mission flow
+## 7. Mission flow
 
 1. Deploy at the van.
 2. Find and grab the intel on the top floor.
@@ -119,7 +139,7 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
 4. The results screen shows time, kills, accuracy, how often you were spotted,
    and squad survivors, with up to 3 stars.
 
-## 7. Technology
+## 8. Technology
 
 - Kotlin with OpenGL ES 3.0. No game engine. Textures, models and sound effects
   are generated in code; only the voice lines are audio files
@@ -133,7 +153,7 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
 - GitHub Actions runs the tests, builds the signed APK, uploads it as a build
   artifact, and renders screenshots of real 3D frames for review.
 
-## 8. Future (not in this version)
+## 9. Future (not in this version)
 
 - Online multiplayer: a small authoritative game server (for example on a
   DigitalOcean droplet). Phones would send their input and receive the world

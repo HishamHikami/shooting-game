@@ -7,12 +7,15 @@ enum class SoundId {
     RELOAD_PISTOL, RELOAD_SMG, RELOAD_RIFLE, SHELL_IN, PUMP, EMPTY,
     STEP_CONCRETE, STEP_WOOD, STEP_CARPET, STEP_MARBLE, STEP_GRASS, MODE_CLICK,
     DOOR_OPEN, DOOR_KICK, HIT, HITMARK, HURT, FLASH_BANG, EXPLOSION, PIN, BOUNCE, WHIZ,
-    PICKUP, SWITCH, THROW, DEATH,
+    PICKUP, SWITCH, THROW, DEATH, HEADSHOT,
 }
 
 class SoundEvent(val id: SoundId, val x: Float, val y: Float, val volume: Float)
 
-class Tracer(val x1: Float, val y1: Float, val x2: Float, val y2: Float, val team: Team) {
+class Tracer(
+    val x1: Float, val y1: Float, val x2: Float, val y2: Float, val team: Team,
+    val z1: Float = 1.3f, val z2: Float = 1.3f,
+) {
     var life = 0.07f
     val maxLife = 0.07f
 }
@@ -22,6 +25,8 @@ enum class PKind { BLOOD, SPARK, DUST, CASING, SMOKE, FLASH, FIRE }
 class Particle(
     var x: Float, var y: Float, var vx: Float, var vy: Float,
     var life: Float, val kind: PKind, var size: Float, var rot: Float = 0f, var spin: Float = 0f,
+    /** Height above the floor, and how fast it changes. */
+    var z: Float = 1.2f, var vz: Float = 0f,
 ) {
     val maxLife = life
 }

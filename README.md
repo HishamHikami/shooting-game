@@ -1,6 +1,6 @@
 # Breach Line
 
-A portrait, first-person tactical shooter for Android. Fight through an
+A landscape, first-person tactical shooter for Android. Fight through an
 embassy with your bot squad, take the intel, get out. Wear headphones:
 footsteps and gunfire tell you where the enemy is. See
 [GAME_PLAN.md](GAME_PLAN.md) for the full design.
@@ -23,8 +23,9 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
 
 - **Left thumb:** move stick (relative to where you look). Push it all the
   way forward to sprint; sprinting into a door kicks it open, which is loud.
-- **Right thumb:** drag anywhere on the right side (or on the 3D view) to
-  look around. Hold **FIRE** and keep dragging to aim while shooting.
+- **Right thumb:** drag anywhere on the right side to look around, left/right
+  and up/down. Hold **FIRE** and keep dragging to aim while shooting.
+- **Headshots kill in one shot**; body shots do full damage, arms and legs less.
 - **AIM:** aim down sights (zoom, steadier, slower).
 - **MODE:** switch fire mode (full auto / 3-round burst / single) on weapons
   that have them.

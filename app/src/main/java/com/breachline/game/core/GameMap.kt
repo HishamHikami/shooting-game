@@ -2,6 +2,7 @@ package com.breachline.game.core
 
 import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.min
 
 enum class Tile(
     val blocksMove: Boolean,
@@ -221,6 +222,105 @@ class GameMap(rows: List<String>) {
         }
     }
 
+    /** Where a 3D bullet stopped: 0 wall/cover, 1 floor, 2 ceiling, -1 nothing. Height of the hit point. */
+    var hitSurface = -1
+    var hitZ = 0f
+
+    fun outdoor(x: Int, y: Int): Boolean {
+        if (!inBounds(x, y)) return false
+        val t = tiles[y * w + x]
+        val u = underlay[y * w + x]
+        fun out(k: Tile) = k == Tile.GRASS || k == Tile.PATH || k == Tile.ASPHALT || k == Tile.EXTRACT
+        return out(t) || ((t == Tile.CRATE || t == Tile.HEDGE || t == Tile.VAN) && out(u))
+    }
+
+    /** How tall the low cover on a tile is (bullets fly over it), or 0. */
+    fun coverHeight(x: Int, y: Int): Float {
+        if (!inBounds(x, y)) return 0f
+        return when (tiles[y * w + x]) {
+            Tile.CRATE -> when (underlay[y * w + x]) {
+                Tile.WOOD, Tile.CARPET -> 0.78f
+                Tile.MARBLE -> 1.08f
+                else -> 0.95f
+            }
+            Tile.HEDGE -> 1.15f
+            Tile.VAN -> 2.0f
+            else -> 0f
+        }
+    }
+
+    /** True if a bullet at height [z] is stopped by this tile. */
+    private fun blocksAt(x: Int, y: Int, z: Float): Boolean {
+        if (!inBounds(x, y)) return true
+        return when (tiles[y * w + x]) {
+            Tile.WALL, Tile.PILLAR -> true
+            Tile.DOOR -> doorAt[y * w + x]?.blocksSight == true || z > DOOR_TOP
+            Tile.WINDOW -> z < SILL || z > DOOR_TOP // glass doesn't stop bullets
+            Tile.CRATE, Tile.HEDGE, Tile.VAN -> z < coverHeight(x, y)
+            else -> false
+        }
+    }
+
+    /**
+     * Traces a bullet in 3D: horizontal direction (dx, dy), starting height [oz], rising [slope] metres
+     * per metre. Stops at walls, closed doors, cover it's low enough to hit, the floor and ceilings.
+     */
+    fun castBullet(ox: Float, oy: Float, oz: Float, dx: Float, dy: Float, slope: Float, maxDist: Float): Float {
+        var limit = maxDist
+        hitSurface = -1
+        if (slope < 0f) {
+            val tf = oz / -slope
+            if (tf < limit) { limit = tf; hitSurface = 1 }
+        }
+        var mx = floor(ox).toInt()
+        var my = floor(oy).toInt()
+        val deltaX = if (dx == 0f) 1e30f else abs(1f / dx)
+        val deltaY = if (dy == 0f) 1e30f else abs(1f / dy)
+        val stepX: Int
+        val stepY: Int
+        var sideX: Float
+        var sideY: Float
+        if (dx < 0) { stepX = -1; sideX = (ox - mx) * deltaX } else { stepX = 1; sideX = (mx + 1 - ox) * deltaX }
+        if (dy < 0) { stepY = -1; sideY = (oy - my) * deltaY } else { stepY = 1; sideY = (my + 1 - oy) * deltaY }
+        var tEnter = 0f
+        while (tEnter < limit) {
+            val tExit = min(sideX, sideY)
+            // Ceiling over indoor tiles.
+            if (slope > 0f && !outdoor(mx, my)) {
+                val tc = (CEILING - oz) / slope
+                if (tc in tEnter..tExit && tc < limit) {
+                    hitSurface = 2; hitZ = CEILING; hitNx = 0f; hitNy = 0f
+                    return tc
+                }
+            }
+            if (tEnter > 0f) {
+                val zIn = oz + slope * tEnter
+                if (blocksAt(mx, my, zIn)) {
+                    hitSurface = 0; hitZ = zIn; hitTileX = mx; hitTileY = my
+                    return tEnter
+                }
+                // Cover we enter above but dip into before leaving the tile.
+                val h = coverHeight(mx, my)
+                if (h > 0f && slope < 0f) {
+                    val tc = (h - oz) / slope
+                    if (tc in tEnter..tExit && tc < limit) {
+                        hitSurface = 0; hitZ = h; hitNx = 0f; hitNy = 0f; hitTileX = mx; hitTileY = my
+                        return tc
+                    }
+                }
+            }
+            if (sideX < sideY) {
+                tEnter = sideX; sideX += deltaX; mx += stepX
+                hitNx = -stepX.toFloat(); hitNy = 0f
+            } else {
+                tEnter = sideY; sideY += deltaY; my += stepY
+                hitNx = 0f; hitNy = -stepY.toFloat()
+            }
+        }
+        if (hitSurface == 1) { hitZ = 0f; hitNx = 0f; hitNy = 0f }
+        return limit
+    }
+
     fun lineClear(ax: Float, ay: Float, bx: Float, by: Float, mode: Block): Boolean {
         val d = dist(ax, ay, bx, by)
         if (d < 1e-4f) return true
@@ -228,6 +328,10 @@ class GameMap(rows: List<String>) {
     }
 
     companion object {
+        const val CEILING = 2.8f
+        const val DOOR_TOP = 2.1f
+        const val SILL = 0.9f
+
         /** The one location: the Kestrel Embassy, seen from above. North (row 0) is the top floor. */
         val KESTREL_EMBASSY = listOf(
             "##########################",

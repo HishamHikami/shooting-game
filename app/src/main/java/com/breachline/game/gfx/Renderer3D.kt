@@ -39,8 +39,8 @@ class Camera {
     var fovH = DEFAULT_FOV
 
     companion object {
-        val DEFAULT_FOV = (72 * PI / 180).toFloat()
-        val ADS_FOV = (48 * PI / 180).toFloat()
+        val DEFAULT_FOV = (82 * PI / 180).toFloat()
+        val ADS_FOV = (55 * PI / 180).toFloat()
     }
 }
 
@@ -189,7 +189,7 @@ class Renderer3D(private val gl: Gl, private val map: GameMap) {
         cam.y = (if (p.crouching) 1.12f else 1.62f) + sin(p.walkPhase * 1f) * 0.035f * move * (1f - adsT * 0.7f)
         if (!p.alive) cam.y = lerp(1.62f, 0.35f, min(1f, (w.time - p.deathTime) / 0.8f))
         cam.yaw = p.facing
-        cam.pitch = -0.035f + p.bloom * 0.25f
+        cam.pitch = p.pitch
         cam.fovH = lerp(Camera.DEFAULT_FOV, Camera.ADS_FOV, adsT)
     }
 
@@ -447,6 +447,7 @@ class Renderer3D(private val gl: Gl, private val map: GameMap) {
             WeaponClass.RIFLE -> 0.8f
         }
         x.push().translate(0.18f, gunY, 0.07f)
+        if (a.alive && !a.reloading) x.rotZ(a.pitch.coerceIn(-0.6f, 0.6f))
         if (a.reloading) x.rotZ(-0.6f)
         if (!a.alive) x.rotZ(-0.9f)
         x.push().translate(len / 2f, 0f, 0f).scale(len, 0.08f, 0.06f); cube(0xFF1C1E21.toInt()); x.pop()
@@ -481,9 +482,9 @@ class Renderer3D(private val gl: Gl, private val map: GameMap) {
         val p = w.player
         val ws = p.weapon
         val spec = ws.spec
+        // The weapon uses its own fixed vertical field of view so it looks the same on any screen shape.
         val aspect = width / height.toFloat()
-        val fovY = 2f * atan(tan(Camera.DEFAULT_FOV * 0.85f / 2f) / aspect)
-        Mat4.perspective(proj, fovY, aspect, 0.01f, 5f)
+        Mat4.perspective(proj, (50 * PI / 180).toFloat(), aspect, 0.01f, 5f)
         gl.bindVertexArray(cubeVao)
         gl.uniformMatrix4fv(u["uViewProj"]!!, proj)
         gl.uniform3f(u["uEye"]!!, 0f, 0f, 0f)
@@ -500,14 +501,14 @@ class Renderer3D(private val gl: Gl, private val map: GameMap) {
         val switching = 1f - clamp((w.time - p.switchTime) / 0.35f, 0f, 1f)
         val sprint = if (p.sprinting) 1f else 0f
 
-        val hipX = 0.115f; val hipY = -0.15f; val hipZ = -0.42f
+        val hipX = 0.2f; val hipY = -0.16f; val hipZ = -0.42f
         val adsX = 0f; val adsY = -0.068f; val adsZ = -0.32f
         x.reset().translate(
             lerp(hipX, adsX, adsT) + sin(bob * 0.5f) * 0.012f * move,
             lerp(hipY, adsY, adsT) - abs(cos(bob * 0.5f)) * 0.012f * move - reload * 0.12f - switching * 0.25f - sprint * 0.04f,
             lerp(hipZ, adsZ, adsT) + kick * 0.05f,
         )
-        x.rotX(kick * 0.12f + sprint * -0.25f).rotZ(-reload * 0.8f + sprint * 0.35f).scale(0.6f, 0.6f, 0.6f)
+        x.rotX(kick * 0.12f + sprint * -0.25f).rotZ(-reload * 0.8f + sprint * 0.35f).scale(0.75f, 0.75f, 0.75f)
         // Model space for the gun: barrel points along -z.
         val dark = 0xFF1E2023.toInt()
         val mid = 0xFF34373C.toInt()
@@ -669,9 +670,10 @@ class Renderer3D(private val gl: Gl, private val map: GameMap) {
             if (!near(cam, pt.x, pt.y, 25f)) continue
             val k = pt.life / pt.maxLife
             when (pt.kind) {
-                PKind.BLOOD -> sprite(pt.x, 1.1f - (1f - k) * 0.7f, pt.y, pt.size * 0.9f, 0xFF7A1010.toInt(), min(1f, k * 2f))
-                PKind.DUST -> sprite(pt.x, 1.2f + (1f - k) * 0.2f, pt.y, pt.size * (1.6f - k), 0xFFB8B2A6.toInt(), 0.45f * k)
+                PKind.BLOOD -> sprite(pt.x, pt.z, pt.y, pt.size * 0.9f, 0xFF7A1010.toInt(), min(1f, k * 2f))
+                PKind.DUST -> sprite(pt.x, pt.z + (1f - k) * 0.2f, pt.y, pt.size * (1.6f - k), 0xFFB8B2A6.toInt(), 0.45f * k)
                 PKind.SMOKE -> sprite(pt.x, 0.7f + (1f - k) * 1.3f, pt.y, pt.size * 1.2f, 0xFFC8C8C8.toInt(), 0.4f * k)
+                PKind.CASING -> sprite(pt.x, pt.z, pt.y, 0.025f, 0xFFD8AE52.toInt(), 1f)
                 else -> {}
             }
         }
@@ -684,7 +686,7 @@ class Renderer3D(private val gl: Gl, private val map: GameMap) {
             val k = t.life / t.maxLife
             val fromPlayer = abs(t.x1 - (p.x + cos(p.facing) * 0.55f)) < 0.01f && abs(t.y1 - (p.y + sin(p.facing) * 0.55f)) < 0.01f
             // Your own tracers start low and to the right, from the gun, not from your eyes.
-            val sy = if (fromPlayer) 1.4f else 1.3f
+            val sy = if (fromPlayer) t.z1 - 0.1f else t.z1
             val sx = if (fromPlayer) t.x1 + camRightX * 0.12f else t.x1
             val sz = if (fromPlayer) t.y1 + camRightZ * 0.12f else t.y1
             var hx = lerp(t.x2, sx, k * 0.85f)
@@ -697,14 +699,16 @@ class Renderer3D(private val gl: Gl, private val map: GameMap) {
                 hx += (t.x2 - hx) / len * push
                 hz += (t.y2 - hz) / len * push
             }
-            streak(hx, 1.33f, hz, t.x2, 1.33f, t.y2, 0.012f, 0xFFFFE6A0.toInt(), 0.9f * k, cam)
-            streak(sx, sy, sz, hx, 1.33f, hz, 0.006f, 0xFFFFE6A0.toInt(), 0.25f * k, cam)
+            val total = dist(sx, sz, t.x2, t.y2).coerceAtLeast(0.01f)
+            val hy = lerp(sy, t.z2, (dist(sx, sz, hx, hz) / total).coerceIn(0f, 1f))
+            streak(hx, hy, hz, t.x2, t.z2, t.y2, 0.012f, 0xFFFFE6A0.toInt(), 0.9f * k, cam)
+            streak(sx, sy, sz, hx, hy, hz, 0.006f, 0xFFFFE6A0.toInt(), 0.25f * k, cam)
         }
         for (pt in w.particles) {
             if (!near(cam, pt.x, pt.y, 25f)) continue
             val k = pt.life / pt.maxLife
             when (pt.kind) {
-                PKind.SPARK -> streak(pt.x, 1.3f, pt.y, pt.x - pt.vx * 0.03f, 1.3f + pt.vy * 0.0f, pt.y - pt.vy * 0.03f, 0.012f, 0xFFFFD27A.toInt(), k, cam)
+                PKind.SPARK -> streak(pt.x, pt.z, pt.y, pt.x - pt.vx * 0.03f, pt.z - pt.vz * 0.03f, pt.y - pt.vy * 0.03f, 0.012f, 0xFFFFD27A.toInt(), k, cam)
                 PKind.FIRE -> {
                     sprite(pt.x, 0.9f, pt.y, pt.size * (1.1f - k * 0.5f), 0xFFFF8A2C.toInt(), k)
                     sprite(pt.x, 0.9f, pt.y, pt.size * 0.55f * (1.1f - k * 0.5f), 0xFFFFE6A0.toInt(), k)

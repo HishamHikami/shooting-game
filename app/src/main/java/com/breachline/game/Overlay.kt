@@ -35,6 +35,7 @@ class Overlay(
     var split = 0f
         private set
     var topInset = 0f
+    var sideInset = 0f
 
     // ---------------------------------------------------------------- controls
 
@@ -100,29 +101,29 @@ class Overlay(
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        split = h * 0.665f
-        val ph = h - split
+        // Landscape: the 3D view fills the screen and the controls sit on top of it.
+        split = h.toFloat()
         val wf = w.toFloat()
-        move.radius = min(wf * 0.15f, ph * 0.26f)
-        move.homeX = wf * 0.24f; move.homeY = split + ph * 0.62f
+        val hf = h.toFloat()
+        move.radius = min(wf * 0.085f, hf * 0.19f)
+        move.homeX = wf * 0.14f + sideInset; move.homeY = hf * 0.7f
         move.release()
         fun place(id: Btn, x: Float, y: Float, r: Float, wide: Float = 0f) = btn(id).apply { cx = x; cy = y; this.r = r; this.w = wide }
-        val small = min(wf * 0.062f, ph * 0.1f)
-        place(Btn.FIRE, wf * 0.8f, split + ph * 0.6f, min(wf * 0.12f, ph * 0.2f))
-        place(Btn.ADS, wf * 0.57f, split + ph * 0.5f, small * 1.1f)
-        place(Btn.RELOAD, wf * 0.93f, split + ph * 0.13f, small)
-        place(Btn.CROUCH, wf * 0.07f, split + ph * 0.13f, small)
-        place(Btn.SWITCH, wf * 0.43f, split + ph * 0.13f, small, wf * 0.42f)
-        place(Btn.MODE, wf * 0.76f, split + ph * 0.13f, small * 0.85f, wf * 0.16f)
-        place(Btn.FRAG, wf * 0.47f, split + ph * 0.84f, small)
-        place(Btn.FLASH, wf * 0.63f, split + ph * 0.84f, small)
-        panelPaint.shader = LinearGradient(0f, split, 0f, h.toFloat(), 0xFF10141A.toInt(), 0xFF07090C.toInt(), Shader.TileMode.CLAMP)
-        val r = max(wf, split) * 0.75f
+        val small = min(wf * 0.034f, hf * 0.075f)
+        place(Btn.FIRE, wf * 0.855f, hf * 0.64f, min(wf * 0.062f, hf * 0.135f))
+        place(Btn.ADS, wf * 0.955f - sideInset, hf * 0.42f, small * 1.15f)
+        place(Btn.RELOAD, wf * 0.735f, hf * 0.86f, small)
+        place(Btn.CROUCH, wf * 0.955f - sideInset, hf * 0.87f, small)
+        place(Btn.FRAG, wf * 0.79f, hf * 0.3f, small)
+        place(Btn.FLASH, wf * 0.875f, hf * 0.22f, small)
+        place(Btn.SWITCH, wf * 0.44f, hf * 0.915f, small, wf * 0.18f)
+        place(Btn.MODE, wf * 0.585f, hf * 0.915f, small * 0.85f, wf * 0.075f)
+        val r = max(wf, hf) * 0.62f
         redVignette = Paint().apply {
-            shader = RadialGradient(wf / 2, split / 2, r, intArrayOf(0, 0, 0xFFB0100A.toInt()), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+            shader = RadialGradient(wf / 2, hf / 2, r, intArrayOf(0, 0, 0xFFB0100A.toInt()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
         }
         vignette = Paint().apply {
-            shader = RadialGradient(wf / 2, split / 2, r, intArrayOf(0, 0, 0x90000000.toInt()), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+            shader = RadialGradient(wf / 2, hf / 2, r, intArrayOf(0, 0, 0x80000000.toInt()), floatArrayOf(0f, 0.65f, 1f), Shader.TileMode.CLAMP)
         }
     }
 
@@ -160,16 +161,21 @@ class Overlay(
             }
             MotionEvent.ACTION_MOVE -> {
                 var look = 0f
+                var tilt = 0f
                 for (i in 0 until e.pointerCount) {
                     val id = e.getPointerId(i)
                     val x = e.getX(i)
                     val y = e.getY(i)
                     if (id == move.pointer) move.drag(x, y)
-                    if (id == lookPointer || id == firePointer) look += x - (lastX[id] ?: x)
+                    if (id == lookPointer || id == firePointer) {
+                        look += x - (lastX[id] ?: x)
+                        tilt += y - (lastY[id] ?: y)
+                    }
                     lastX[id] = x; lastY[id] = y
                 }
                 val sens = 0.0058f / d * (if (ads) 0.5f else 1f)
-                shared.edit { moveX = move.vx; moveY = move.vy; lookDelta += look * sens }
+                // Drag right to turn right, drag up to look up.
+                shared.edit { moveX = move.vx; moveY = move.vy; lookDelta += look * sens; pitchDelta -= tilt * sens * 0.8f }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> up(e.getPointerId(e.actionIndex))
             MotionEvent.ACTION_CANCEL -> resetControls()
@@ -193,8 +199,8 @@ class Overlay(
             performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             return
         }
-        if (y > split && x < width * 0.45f && !move.active) {
-            move.begin(id, x, max(y, split + move.radius * 0.6f))
+        if (x < width * 0.4f && y > height * 0.3f && !move.active) {
+            move.begin(id, x, y)
         } else if (lookPointer < 0) {
             lookPointer = id
         }
@@ -260,10 +266,18 @@ class Overlay(
             p.color = 0xDDFFFFFF.toInt()
             c.drawCircle(cx(), cy(), 1.5f * d, p)
         }
+        if (s.headshotMarker > 0f) {
+            val a = min(1f, s.headshotMarker / 0.4f)
+            text.textAlign = Paint.Align.CENTER
+            text.textSize = 15f * d
+            text.color = Color.argb((255 * a).toInt(), 255, 70, 50)
+            c.drawText("HEADSHOT", cx(), cy() - 34f * d, text)
+        }
         if (s.hitMarker > 0f) {
             val k = 10f * d
             stroke.strokeWidth = 2.5f * d
-            stroke.color = Color.argb((255 * s.hitMarker / 0.15f).toInt().coerceIn(0, 255), 255, 255, 255)
+            val alpha = (255 * s.hitMarker / 0.15f).toInt().coerceIn(0, 255)
+            stroke.color = if (s.headshotMarker > 1f) Color.argb(alpha, 255, 60, 40) else Color.argb(alpha, 255, 255, 255)
             c.drawLine(cx() - k, cy() - k, cx() - k * 0.4f, cy() - k * 0.4f, stroke)
             c.drawLine(cx() + k, cy() - k, cx() + k * 0.4f, cy() - k * 0.4f, stroke)
             c.drawLine(cx() - k, cy() + k, cx() - k * 0.4f, cy() + k * 0.4f, stroke)
@@ -320,22 +334,22 @@ class Overlay(
         text.color = 0xFFE8C547.toInt()
         val obj = if (!s.intelTaken) "SECURE THE INTEL · TOP FLOOR" else "EXTRACT · BACK TO THE VAN"
         c.save()
-        c.translate(22f * d, top + 10f * d)
+        c.translate(22f * d + sideInset, top + 10f * d)
         c.rotate(Math.toDegrees(s.objectiveAngle.toDouble()).toFloat())
         path.reset(); path.moveTo(0f, -8f * d); path.lineTo(6f * d, 6f * d); path.lineTo(0f, 3f * d); path.lineTo(-6f * d, 6f * d); path.close()
         p.color = 0xFFE8C547.toInt()
         c.drawPath(path, p)
         c.restore()
-        c.drawText(obj, 36f * d, top + 14f * d, text)
+        c.drawText(obj, 36f * d + sideInset, top + 14f * d, text)
         plain.textAlign = Paint.Align.LEFT
         plain.textSize = 11f * d
         plain.color = 0xB0FFFFFF.toInt()
-        c.drawText("%dm · %d:%02d".format(s.objectiveDist.toInt(), (s.time / 60).toInt(), (s.time % 60).toInt()), 36f * d, top + 30f * d, plain)
+        c.drawText("%dm · %d:%02d".format(s.objectiveDist.toInt(), (s.time / 60).toInt(), (s.time % 60).toInt()), 36f * d + sideInset, top + 30f * d, plain)
         text.textAlign = Paint.Align.RIGHT
         text.color = 0xFFFF8A7A.toInt()
-        c.drawText("HOSTILES ${s.hostilesLeft}", w - 12f * d, top + 14f * d, text)
+        c.drawText("HOSTILES ${s.hostilesLeft}", w - 12f * d - sideInset, top + 14f * d, text)
         text.textSize = 11f * d
-        var x = w - 12f * d
+        var x = w - 12f * d - sideInset
         for (m in s.squad.asReversed()) {
             text.color = if (m.alive) 0xFF8CC8FF.toInt() else 0x60FFFFFF
             val label = if (m.alive) "${m.name} ${m.hp}" else "${m.name} KIA"
@@ -370,22 +384,19 @@ class Overlay(
 
     private fun drawPanel(c: Canvas, s: HudSnapshot) {
         val w = width.toFloat()
-        c.drawRect(0f, split, w, height.toFloat(), panelPaint)
-        p.color = 0x18FFFFFF
-        c.drawRect(0f, split, w, split + 1.5f * d, p)
 
         // Move stick.
-        p.color = if (move.active) 0x30000000 else 0x18000000
+        p.color = if (move.active) 0x50000000 else 0x38000000
         c.drawCircle(move.baseX, move.baseY, move.radius, p)
         stroke.strokeWidth = 1.5f * d
-        stroke.color = if (move.active) 0x40FFFFFF else 0x22FFFFFF
+        stroke.color = if (move.active) 0x70FFFFFF else 0x40FFFFFF
         c.drawCircle(move.baseX, move.baseY, move.radius, stroke)
         p.color = if (move.active) 0x80FFFFFF.toInt() else 0x30FFFFFF
         c.drawCircle(move.knobX, move.knobY, move.radius * 0.38f, p)
         if (!move.active) {
             text.textAlign = Paint.Align.CENTER; text.textSize = move.radius * 0.16f; text.color = 0x50FFFFFF
             c.drawText("MOVE", move.homeX, move.homeY + move.radius + text.textSize * 1.3f, text)
-            c.drawText("DRAG HERE TO LOOK", w * 0.8f, height - 10f * d, text)
+            if (lookPointer < 0 && firePointer < 0) c.drawText("DRAG TO LOOK", w * 0.66f, height * 0.6f, text)
         }
 
         for (b in buttons) {
@@ -393,7 +404,7 @@ class Overlay(
             when (b.id) {
                 Btn.SWITCH -> {
                     rect.set(b.cx - b.w / 2, b.cy - b.r * 0.85f, b.cx + b.w / 2, b.cy + b.r * 0.85f)
-                    p.color = if (b.pressed > 0f) 0x33FFFFFF else 0x14FFFFFF
+                    p.color = if (b.pressed > 0f) 0x70FFFFFF else 0x70000000
                     c.drawRoundRect(rect, b.r, b.r, p)
                     stroke.strokeWidth = 1.2f * d; stroke.color = 0x30FFFFFF
                     c.drawRoundRect(rect, b.r, b.r, stroke)
@@ -407,9 +418,9 @@ class Overlay(
                 Btn.MODE -> {
                     rect.set(b.cx - b.w / 2, b.cy - b.r * 0.8f, b.cx + b.w / 2, b.cy + b.r * 0.8f)
                     p.color = when {
-                        !s.canSwitchMode -> 0x08FFFFFF
-                        b.pressed > 0f -> 0x40FFFFFF
-                        else -> 0x14FFFFFF
+                        !s.canSwitchMode -> 0x30000000
+                        b.pressed > 0f -> 0x70FFFFFF
+                        else -> 0x70000000
                     }
                     c.drawRoundRect(rect, b.r, b.r, p)
                     stroke.color = if (s.canSwitchMode) 0x40FFFFFF else 0x14FFFFFF
@@ -422,17 +433,17 @@ class Overlay(
                     val on = (b.id == Btn.CROUCH && s.crouch) || (b.id == Btn.ADS && s.ads) || (b.id == Btn.FIRE && firePointer >= 0)
                     val empty = (b.id == Btn.FRAG && s.frags == 0) || (b.id == Btn.FLASH && s.flashes == 0)
                     p.color = when {
-                        b.id == Btn.FIRE -> if (on) 0x90FF4A3A.toInt() else 0x40FF4A3A
-                        on -> 0x40E8D9A8
-                        b.pressed > 0f -> 0x40FFFFFF
-                        else -> 0x14FFFFFF
+                        b.id == Btn.FIRE -> if (on) 0xA0FF4A3A.toInt() else 0x60801A14
+                        on -> 0x80A08A50.toInt()
+                        b.pressed > 0f -> 0x70FFFFFF
+                        else -> 0x70000000
                     }
                     c.drawCircle(b.cx, b.cy, b.r, p)
                     stroke.strokeWidth = 1.5f * d
                     stroke.color = when {
                         b.id == Btn.FIRE -> 0xA0FF6A5A.toInt()
-                        on -> 0xAAE8D9A8.toInt()
-                        else -> 0x30FFFFFF
+                        on -> 0xDDE8D9A8.toInt()
+                        else -> 0x60FFFFFF
                     }
                     c.drawCircle(b.cx, b.cy, b.r, stroke)
                     if (b.id == Btn.RELOAD && s.reloading) {
@@ -467,12 +478,12 @@ class Overlay(
         text.color = 0xFFE8D9A8.toInt()
         text.textSize = 46f * d
         text.letterSpacing = 0.18f
-        c.drawText("BREACH LINE", w / 2, h * 0.17f + topInset, text)
+        c.drawText("BREACH LINE", w / 2, h * 0.2f + topInset, text)
         plain.textAlign = Paint.Align.CENTER
         plain.color = 0xC0FFFFFF.toInt()
         plain.textSize = 14f * d
         plain.letterSpacing = 0.12f
-        c.drawText("OPERATION GLASS LEDGER", w / 2, h * 0.17f + topInset + 28f * d, plain)
+        c.drawText("OPERATION GLASS LEDGER", w / 2, h * 0.2f + topInset + 28f * d, plain)
         plain.letterSpacing = 0.02f
         val lines = listOf(
             "Kestrel Embassy. Hostiles hold the building.",
@@ -482,7 +493,7 @@ class Overlay(
             "Wear headphones: footsteps and gunfire",
             "tell you where the enemy is.",
         )
-        var y = h * 0.58f
+        var y = h * 0.43f
         for (l in lines) {
             plain.color = if (l.startsWith("Wear") || l.startsWith("tell")) 0xFFE8C547.toInt() else 0xDDFFFFFF.toInt()
             c.drawText(l, w / 2, y, plain)
@@ -490,7 +501,7 @@ class Overlay(
         }
         plain.color = 0x90FFFFFF.toInt()
         plain.textSize = 12f * d
-        c.drawText("LEFT THUMB: MOVE  ·  RIGHT THUMB: LOOK + FIRE", w / 2, h * 0.84f, plain)
+        c.drawText("LEFT THUMB: MOVE  ·  RIGHT THUMB: LOOK (ALL DIRECTIONS) + FIRE", w / 2, h * 0.82f, plain)
         val blink = 0.55f + 0.45f * sin(s.screenTime * 3.5f)
         text.textSize = 20f * d
         text.letterSpacing = 0.25f
@@ -508,11 +519,11 @@ class Overlay(
         text.letterSpacing = 0.16f
         text.textSize = 34f * d
         text.color = if (s.won) 0xFFE8C547.toInt() else 0xFFFF6A5A.toInt()
-        val top = height * 0.24f
+        val top = height * 0.17f + topInset
         c.drawText(if (s.won) "MISSION COMPLETE" else "K.I.A.", w / 2, top, text)
         val rows = listOf(
             "TIME" to "%d:%02d".format((s.time / 60).toInt(), (s.time % 60).toInt()),
-            "YOUR KILLS" to "${s.kills}",
+            "YOUR KILLS" to "${s.kills}  (${s.headshots} headshots)",
             "SQUAD KILLS" to "${s.squadKills}",
             "ACCURACY" to "${s.accuracy}%",
             "TIMES SPOTTED" to "${s.alerts}",
@@ -521,24 +532,24 @@ class Overlay(
         )
         plain.textSize = 16f * d
         plain.letterSpacing = 0.08f
-        var y = top + 60f * d
+        var y = top + 42f * d
         for ((k, v) in rows) {
             plain.textAlign = Paint.Align.LEFT; plain.color = 0x99FFFFFF.toInt()
-            c.drawText(k, w / 2 - 120f * d, y, plain)
+            c.drawText(k, w / 2 - 150f * d, y, plain)
             plain.textAlign = Paint.Align.RIGHT; plain.color = Color.WHITE
-            c.drawText(v, w / 2 + 120f * d, y, plain)
-            y += 30f * d
+            c.drawText(v, w / 2 + 150f * d, y, plain)
+            y += 24f * d
         }
         if (s.won) {
             val stars = 1 + (if (s.alerts <= 4) 1 else 0) + (if (s.squadAlive == s.squadTotal && s.time < 300f) 1 else 0)
             text.textSize = 30f * d; text.color = 0xFFE8C547.toInt()
-            c.drawText("★".repeat(stars) + "☆".repeat(3 - stars), w / 2, y + 30f * d, text)
+            c.drawText("★".repeat(stars) + "☆".repeat(3 - stars), w / 2, y + 22f * d, text)
         }
         if (s.screenTime > 1.2f) {
             val blink = 0.55f + 0.45f * sin(s.screenTime * 3.5f)
             text.textSize = 18f * d; text.letterSpacing = 0.25f
             text.color = Color.argb((255 * blink).toInt(), 232, 217, 168)
-            c.drawText("TAP TO REDEPLOY", w / 2, height * 0.88f, text)
+            c.drawText("TAP TO REDEPLOY", w / 2, height * 0.93f, text)
         }
         text.letterSpacing = 0.06f
         plain.letterSpacing = 0f

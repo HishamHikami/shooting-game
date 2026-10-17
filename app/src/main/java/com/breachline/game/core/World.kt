@@ -21,6 +21,8 @@ class Input {
     var moveY = 0f
     /** Turn since last frame, radians (positive = turn right). */
     var lookDelta = 0f
+    /** Tilt since last frame, radians (positive = look up). */
+    var pitchDelta = 0f
     var fireHeld = false
     /** The FIRE button went down this frame. */
     var firePressed = false
@@ -34,6 +36,7 @@ class Input {
 
     fun clearEdges() {
         lookDelta = 0f
+        pitchDelta = 0f
         firePressed = false
         reload = false
         switchWeapon = false
@@ -43,7 +46,7 @@ class Input {
     }
 
     fun copyFrom(o: Input) {
-        moveX = o.moveX; moveY = o.moveY; lookDelta = o.lookDelta
+        moveX = o.moveX; moveY = o.moveY; lookDelta = o.lookDelta; pitchDelta = o.pitchDelta
         fireHeld = o.fireHeld; firePressed = o.firePressed; ads = o.ads; crouch = o.crouch
         reload = o.reload; switchWeapon = o.switchWeapon; cycleMode = o.cycleMode
         flash = o.flash; frag = o.frag
@@ -56,7 +59,11 @@ class Stats {
     var kills = 0
     var squadKills = 0
     var alerts = 0
+    var headshots = 0
 }
+
+/** Where a bullet hit a soldier. */
+enum class HitZone(val multiplier: Float) { HEAD(Float.POSITIVE_INFINITY), TORSO(1f), ARM(0.6f), LEG(0.7f) }
 
 class World(seed: Long = System.nanoTime()) {
     val map = GameMap(GameMap.KESTREL_EMBASSY)
@@ -78,6 +85,7 @@ class World(seed: Long = System.nanoTime()) {
     var damageDir = 0f
     var damageDirTimer = 0f
     var hitMarker = 0f
+    var headshotMarker = 0f
 
     val sounds = ArrayList<SoundEvent>()
     val voices = ArrayList<VoiceEvent>()
@@ -209,6 +217,7 @@ class World(seed: Long = System.nanoTime()) {
         val p = player
         if (!p.alive) return
         p.facing += input.lookDelta
+        p.pitch = clamp(p.pitch + input.pitchDelta, -MAX_PITCH, MAX_PITCH)
         p.ads = input.ads && !p.reloading
         // Stick up = forward, sideways = strafe, all relative to where you look.
         var fwd = -input.moveY
@@ -225,6 +234,7 @@ class World(seed: Long = System.nanoTime()) {
         moveActor(p, (fx * fwd - fy * side) * spd * dt, (fy * fwd + fx * side) * spd * dt)
 
         p.facing += aimAssist(p, dt, input.lookDelta != 0f)
+        p.pitch += pitchAssist(p, dt)
 
         if (input.cycleMode && p.weapon.cycleMode()) sound(SoundId.MODE_CLICK, p.x, p.y, 0.6f)
         firePlayerWeapon(input, dt)
@@ -232,13 +242,16 @@ class World(seed: Long = System.nanoTime()) {
         if (input.switchWeapon) switchWeapon(p)
         if (input.flash && flashLeft > 0 && p.cooldown <= 0f) {
             flashLeft--
-            throwGrenade(p, GrenadeKind.FLASH, 7f)
+            throwGrenade(p, GrenadeKind.FLASH, throwDistance(p, 7f))
         }
         if (input.frag && p.frags > 0 && p.cooldown <= 0f) {
             p.frags--
-            throwGrenade(p, GrenadeKind.FRAG, 7.5f)
+            throwGrenade(p, GrenadeKind.FRAG, throwDistance(p, 7.5f))
         }
     }
+
+    /** Look up to throw further, down to drop it close. */
+    private fun throwDistance(p: Actor, base: Float) = base * clamp(1f + p.pitch * 1.4f, 0.25f, 1.8f)
 
     /** Single: one shot per tap. Burst: three rounds per tap. Auto: fires while held. */
     private fun firePlayerWeapon(input: Input, dt: Float) {
@@ -282,6 +295,30 @@ class World(seed: Long = System.nanoTime()) {
         val strength = (if (p.ads) 5f else 2.5f) * (if (looking) 1f else 0.5f)
         return best * min(1f, strength * dt)
     }
+
+    /** Eases the aim up or down onto the chest of an enemy that's already near the crosshair. */
+    private fun pitchAssist(p: Actor, dt: Float): Float {
+        var best: Actor? = null
+        var bestAbs = rad(if (p.ads) 6f else 4f)
+        for (e in actors) {
+            if (!e.alive || e.team == p.team || e.seen < 0.5f) continue
+            val off = abs(angleDiff(p.facing, atan2(e.y - p.y, e.x - p.x)))
+            if (off < bestAbs) { bestAbs = off; best = e }
+        }
+        val e = best ?: return 0f
+        val want = aimPitch(p, e, chestHeight(e))
+        val diff = want - p.pitch
+        if (abs(diff) > rad(8f)) return 0f
+        return diff * min(1f, (if (p.ads) 3f else 1.5f) * dt)
+    }
+
+    /** Height of the eyes / weapon a soldier shoots from. */
+    fun eyeHeight(a: Actor) = if (a === player) (if (a.crouching) 1.12f else 1.62f) else (if (a.crouching) 1.0f else 1.45f)
+
+    fun chestHeight(a: Actor) = if (a.crouching) 0.8f else 1.25f
+
+    /** The pitch needed for [a] to aim at height [h] on [t]. */
+    fun aimPitch(a: Actor, t: Actor, h: Float): Float = atan2(h - eyeHeight(a), max(0.3f, dist(a.x, a.y, t.x, t.y)))
 
     private fun updateActor(a: Actor, dt: Float) {
         a.cooldown -= dt
@@ -471,10 +508,19 @@ class World(seed: Long = System.nanoTime()) {
         if (a.crouching) spread *= 0.7f
         if (a.ads) spread *= 0.45f
         var anyHit = false
+        // Bots keep their vertical spread tight around the chest, so headshots on you stay rare.
+        val vertical = if (a === player) 0.7f else 0.25f
         repeat(spec.pellets) {
-            val off = if (spec.pellets > 1) (rnd.nextFloat() * 2f - 1f) * spread
-            else (rnd.nextFloat() - rnd.nextFloat()) * spread
-            if (fireRay(a, a.facing + off, spec)) anyHit = true
+            val off: Float
+            val offV: Float
+            if (spec.pellets > 1) {
+                off = (rnd.nextFloat() * 2f - 1f) * spread
+                offV = (rnd.nextFloat() * 2f - 1f) * spread * vertical
+            } else {
+                off = (rnd.nextFloat() - rnd.nextFloat()) * spread
+                offV = (rnd.nextFloat() - rnd.nextFloat()) * spread * vertical
+            }
+            if (fireRay(a, a.facing + off, a.pitch + offV, spec)) anyHit = true
         }
         a.bloom = min(a.bloom + spec.kick * (if (ws.mode == FireMode.BURST) 0.6f else 1f), rad(9f))
         a.muzzleFlash = 0.06f
@@ -483,7 +529,7 @@ class World(seed: Long = System.nanoTime()) {
         val ey = sin(a.facing + PI_F / 2f)
         particles.add(Particle(a.x + cos(a.facing) * 0.25f, a.y + sin(a.facing) * 0.25f,
             ex * (2f + rnd.nextFloat()), ey * (2f + rnd.nextFloat()), 0.45f, PKind.CASING, 0.06f,
-            rnd.nextFloat() * TAU, 20f))
+            rnd.nextFloat() * TAU, 20f, z = eyeHeight(a) - 0.2f, vz = 1.5f))
         val sid = when (spec.cls) {
             WeaponClass.PISTOL -> SoundId.SHOT_PISTOL
             WeaponClass.SMG -> SoundId.SHOT_SMG
@@ -497,17 +543,36 @@ class World(seed: Long = System.nanoTime()) {
             stats.shots++
             if (anyHit) stats.hits++
             shake = min(0.5f, shake + spec.kick * 4f)
+            // Recoil climbs the aim a little; you pull it back down.
+            a.pitch = min(MAX_PITCH, a.pitch + spec.kick * (if (a.ads) 0.18f else 0.3f))
         }
         return true
     }
 
-    private fun fireRay(a: Actor, ang: Float, spec: WeaponSpec): Boolean {
+    /** Which part of [t] is at height [z], or null if the bullet passes over or under them. */
+    fun zoneAt(t: Actor, z: Float, sideOffset: Float): HitZone? {
+        val k = if (t.crouching) 0.62f else 1f
+        val headTop = 1.84f * k
+        return when {
+            z < 0f || z > headTop -> null
+            z > 1.55f * k -> HitZone.HEAD
+            z < 0.9f * k -> HitZone.LEG
+            sideOffset > t.radius * 0.6f -> HitZone.ARM
+            else -> HitZone.TORSO
+        }
+    }
+
+    private fun fireRay(a: Actor, ang: Float, pitch: Float, spec: WeaponSpec): Boolean {
         val dx = cos(ang)
         val dy = sin(ang)
-        val wallD = map.castRay(a.x, a.y, dx, dy, spec.range, Block.BULLET)
+        val slope = kotlin.math.tan(pitch)
+        val oz = eyeHeight(a)
+        val wallD = map.castBullet(a.x, a.y, oz, dx, dy, slope, spec.range)
+        val surface = map.hitSurface
         val nx = map.hitNx
         val ny = map.hitNy
         var victim: Actor? = null
+        var zone = HitZone.TORSO
         var bestT = wallD
         for (t in actors) {
             if (!t.alive || t.team == a.team) continue
@@ -518,11 +583,13 @@ class World(seed: Long = System.nanoTime()) {
             val perp2 = fx * fx + fy * fy - along * along
             val rr = t.radius + 0.04f
             if (perp2 > rr * rr) continue
-            val hitT = along - sqrt(rr * rr - perp2)
-            if (hitT < bestT) {
-                bestT = max(0f, hitT)
-                victim = t
-            }
+            val hitT = max(0f, along - sqrt(rr * rr - perp2))
+            if (hitT >= bestT) continue
+            // Check the height where the bullet reaches them, and a bit further in.
+            val z = zoneAt(t, oz + slope * hitT, sqrt(perp2)) ?: zoneAt(t, oz + slope * along, sqrt(perp2)) ?: continue
+            bestT = hitT
+            victim = t
+            zone = z
         }
         // A near miss cracks past your head.
         if (a.team != player.team && victim !== player && player.alive) {
@@ -537,32 +604,39 @@ class World(seed: Long = System.nanoTime()) {
         val my = a.y + dy * 0.55f
         val hx = a.x + dx * bestT
         val hy = a.y + dy * bestT
-        tracers.add(Tracer(mx, my, hx, hy, a.team))
+        val hz = oz + slope * bestT
+        tracers.add(Tracer(mx, my, hx, hy, a.team, oz - 0.15f + slope * 0.55f, hz))
         if (victim != null) {
             var dmg = spec.damage
             if (spec.cls == WeaponClass.SHOTGUN) dmg *= clamp(1f - (bestT - 3f) / (spec.range - 3f) * 0.7f, 0.3f, 1f)
             else if (bestT > spec.range * 0.7f) dmg *= 0.8f
-            repeat(4) {
+            repeat(if (zone == HitZone.HEAD) 8 else 4) {
                 particles.add(Particle(hx, hy, dx * (1.5f + rnd.nextFloat() * 2f) + (rnd.nextFloat() - 0.5f) * 1.5f,
                     dy * (1.5f + rnd.nextFloat() * 2f) + (rnd.nextFloat() - 0.5f) * 1.5f,
-                    0.35f + rnd.nextFloat() * 0.2f, PKind.BLOOD, 0.05f + rnd.nextFloat() * 0.05f))
+                    0.35f + rnd.nextFloat() * 0.2f, PKind.BLOOD, 0.05f + rnd.nextFloat() * 0.05f, z = hz))
             }
-            applyDamage(victim, dmg, a, dx, dy)
+            applyDamage(victim, dmg, a, dx, dy, zone)
             return true
         }
-        if (wallD < spec.range) {
+        if (surface >= 0) {
+            val sz = map.hitZ
+            // Floor and ceiling hits kick dust straight up or down.
+            val vz = when (surface) { 1 -> 1f; 2 -> -1f; else -> 0f }
             repeat(3) {
                 particles.add(Particle(hx, hy, (nx + (rnd.nextFloat() - 0.5f) * 1.6f) * 2.5f,
-                    (ny + (rnd.nextFloat() - 0.5f) * 1.6f) * 2.5f, 0.18f, PKind.SPARK, 0.12f))
+                    (ny + (rnd.nextFloat() - 0.5f) * 1.6f) * 2.5f, 0.18f, PKind.SPARK, 0.12f, z = sz, vz = vz * 2f))
             }
-            particles.add(Particle(hx, hy, nx * 0.4f, ny * 0.4f, 0.6f, PKind.DUST, 0.15f))
+            particles.add(Particle(hx, hy, nx * 0.4f, ny * 0.4f, 0.6f, PKind.DUST, 0.15f, z = sz, vz = vz * 0.4f))
         }
         return false
     }
 
-    fun applyDamage(v: Actor, dmg: Float, src: Actor?, dx: Float, dy: Float) {
+    fun applyDamage(v: Actor, dmg: Float, src: Actor?, dx: Float, dy: Float, zone: HitZone = HitZone.TORSO) {
         if (!v.alive) return
-        v.hp -= dmg
+        // A headshot kills outright; arms and legs take less than the body.
+        val headshot = zone == HitZone.HEAD
+        v.hp -= if (headshot) v.hp + 1f else dmg * zone.multiplier
+        v.lastHitZone = zone
         v.timeSinceHit = 0f
         v.hitFlash = 0.12f
         v.x += dx * 0.03f
@@ -583,7 +657,11 @@ class World(seed: Long = System.nanoTime()) {
         }
         if (src === player && v.team != playerTeam) {
             hitMarker = 0.15f
-            sound(SoundId.HITMARK, v.x, v.y, 0.5f)
+            if (headshot) {
+                headshotMarker = 1.2f
+                stats.headshots++
+                sound(SoundId.HEADSHOT, player.x, player.y, 0.8f)
+            } else sound(SoundId.HITMARK, v.x, v.y, 0.5f)
         }
         if (src != null && src !== v) v.brain?.onDamaged(this, v, src)
         if (v.hp <= 0f) kill(v, src, dx, dy)
@@ -871,6 +949,7 @@ class World(seed: Long = System.nanoTime()) {
         whiteout = max(0f, whiteout - dt * 0.9f)
         damageDirTimer = max(0f, damageDirTimer - dt)
         hitMarker = max(0f, hitMarker - dt)
+        headshotMarker = max(0f, headshotMarker - dt)
         tracers.removeAll { it.life -= dt; it.life <= 0f }
         ripples.removeAll { it.life -= dt; it.life <= 0f }
         toasts.removeAll { it.life -= dt; it.life <= 0f }
@@ -887,6 +966,8 @@ class World(seed: Long = System.nanoTime()) {
             }
             p.x += p.vx * dt
             p.y += p.vy * dt
+            p.z = max(0.01f, p.z + p.vz * dt)
+            if (p.kind == PKind.BLOOD || p.kind == PKind.CASING || p.kind == PKind.SPARK) p.vz -= 9f * dt
             p.rot += p.spin * dt
             val drag = when (p.kind) {
                 PKind.CASING, PKind.BLOOD -> 6f
@@ -908,6 +989,7 @@ class World(seed: Long = System.nanoTime()) {
         val SHARP_HALF = rad(36f)
         val FADE_HALF = rad(44f)
         const val GRENADE_DRAG = 2.4f
+        val MAX_PITCH = rad(70f)
         const val FRAG_RADIUS = 5f
     }
 }
