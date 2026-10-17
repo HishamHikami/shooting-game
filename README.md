@@ -34,6 +34,20 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
 - **Ammo:** walk over dropped weapons to pick up ammo (up to your carry limit).
   Standing on a weapon you don't have shows **TAKE** to swap for it.
 
+## Settings
+
+Open **SETTINGS** from the title screen, or tap the **pause** button (top left)
+during a mission; the game is paused while it's open. Settings are saved on the
+phone.
+
+- Look sensitivity, aim-down-sights sensitivity, up/down sensitivity, invert up/down
+- Button size and opacity
+- Move stick: show, show only while touching, or hidden (it still works: touch
+  anywhere on the lower left)
+- AIM button: show, or hide it and double-tap the look side to aim
+
+Walking speed never changes with these settings.
+
 ## Build locally
 
 ```

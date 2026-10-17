@@ -60,5 +60,10 @@ class ScreenshotTest {
         overlay.draw(c)
         dir.mkdirs()
         FileOutputStream(File(dir, "full_hud.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+        // The settings screen over the paused game.
+        overlay.openSettings()
+        overlay.draw(c)
+        FileOutputStream(File(dir, "settings.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

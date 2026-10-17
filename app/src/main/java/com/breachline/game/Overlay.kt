@@ -31,6 +31,8 @@ class Overlay(
     private val shared: SharedInput,
     private val snapshot: () -> HudSnapshot?,
     private val onStart: () -> Unit,
+    private val settings: Settings = Settings(context),
+    private val onPause: (Boolean) -> Unit = {},
 ) : View(context) {
     private val d = resources.displayMetrics.density
     var split = 0f
@@ -79,6 +81,16 @@ class Overlay(
     private var crouch = false
     private var ads = false
 
+    // Settings screen and pause.
+    var settingsOpen = false
+        private set
+    private val panel = SettingsPanel(settings, resources.displayMetrics.density) { layoutControls() }
+    private val pauseButton = RectF()
+    private val titleSettings = RectF()
+    private var lastLookTap = 0L
+    private var lastLookX = 0f
+    private var lastLookY = 0f
+
     // ---------------------------------------------------------------- paints
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -101,17 +113,24 @@ class Overlay(
         isFocusable = true
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = layoutControls()
+
+    /** Places the controls; re-run when the button size setting changes. */
+    private fun layoutControls() {
         // Landscape: the 3D view fills the screen and the controls sit on top of it.
+        val w = width
+        val h = height
+        if (w == 0 || h == 0) return
         split = h.toFloat()
         val wf = w.toFloat()
         val hf = h.toFloat()
-        move.radius = min(wf * 0.085f, hf * 0.19f)
+        val scale = settings.buttonSize
+        move.radius = min(wf * 0.085f, hf * 0.19f) * scale
         move.homeX = wf * 0.14f + sideInset; move.homeY = hf * 0.7f
         move.release()
         fun place(id: Btn, x: Float, y: Float, r: Float, wide: Float = 0f) = btn(id).apply { cx = x; cy = y; this.r = r; this.w = wide }
-        val small = min(wf * 0.034f, hf * 0.075f)
-        place(Btn.FIRE, wf * 0.855f, hf * 0.64f, min(wf * 0.062f, hf * 0.135f))
+        val small = min(wf * 0.034f, hf * 0.075f) * scale
+        place(Btn.FIRE, wf * 0.855f, hf * 0.64f, min(wf * 0.062f, hf * 0.135f) * scale)
         place(Btn.ADS, wf * 0.955f - sideInset, hf * 0.42f, small * 1.15f)
         place(Btn.RELOAD, wf * 0.735f, hf * 0.86f, small)
         place(Btn.CROUCH, wf * 0.955f - sideInset, hf * 0.87f, small)
@@ -129,6 +148,17 @@ class Overlay(
         }
     }
 
+    fun openSettings() {
+        resetControls()
+        settingsOpen = true
+        if (snapshot()?.screen == Screen.PLAYING) onPause(true)
+    }
+
+    fun closeSettings() {
+        settingsOpen = false
+        onPause(false)
+    }
+
     fun resetControls() {
         move.release()
         lookPointer = -1
@@ -142,8 +172,14 @@ class Overlay(
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val snap = snapshot() ?: return true
+        if (settingsOpen) {
+            if (panel.onTouch(e)) closeSettings()
+            return true
+        }
         when (snap.screen) {
-            Screen.TITLE -> if (e.actionMasked == MotionEvent.ACTION_UP && snap.screenTime > 0.4f) start()
+            Screen.TITLE -> if (e.actionMasked == MotionEvent.ACTION_UP && snap.screenTime > 0.4f) {
+                if (titleSettings.contains(e.x, e.y)) openSettings() else start()
+            }
             Screen.END -> if (e.actionMasked == MotionEvent.ACTION_UP && snap.screenTime > 1.2f) start()
             Screen.PLAYING -> playTouch(e)
         }
@@ -175,9 +211,10 @@ class Overlay(
                     }
                     lastX[id] = x; lastY[id] = y
                 }
-                val sens = 0.0058f / d * (if (ads) 0.5f else 1f)
+                val sens = 0.0058f / d * settings.lookSensitivity * (if (ads) settings.aimSensitivity else 1f)
+                val vertical = settings.verticalSensitivity * (if (settings.invertLook) -1f else 1f)
                 // Drag right to turn right, drag up to look up.
-                shared.edit { moveX = move.vx; moveY = move.vy; lookDelta += look * sens; pitchDelta -= tilt * sens * 0.8f }
+                shared.edit { moveX = move.vx; moveY = move.vy; lookDelta += look * sens; pitchDelta -= tilt * sens * vertical }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> up(e.getPointerId(e.actionIndex))
             MotionEvent.ACTION_CANCEL -> resetControls()
@@ -186,8 +223,9 @@ class Overlay(
 
     private fun down(id: Int, x: Float, y: Float) {
         lastX[id] = x; lastY[id] = y
+        if (pauseButton.contains(x, y)) { openSettings(); return }
         val canTake = snapshot()?.pickupCanSwap == true
-        for (b in buttons) if (b.hit(x, y) && (b.id != Btn.TAKE || canTake)) {
+        for (b in buttons) if (b.hit(x, y) && (b.id != Btn.TAKE || canTake) && (b.id != Btn.ADS || settings.showAimButton)) {
             b.pressed = 1f
             when (b.id) {
                 Btn.FIRE -> { firePointer = id; shared.edit { fireHeld = true; firePressed = true } }
@@ -207,6 +245,15 @@ class Overlay(
             move.begin(id, x, y)
         } else if (lookPointer < 0) {
             lookPointer = id
+            // With the AIM button hidden, a quick double-tap on the look side aims down sights.
+            val now = System.currentTimeMillis()
+            if (!settings.showAimButton && now - lastLookTap < 300 && hypot(x - lastLookX, y - lastLookY) < 60f * d) {
+                ads = !ads
+                shared.edit { this.ads = this@Overlay.ads }
+                lastLookTap = 0L
+            } else {
+                lastLookTap = now; lastLookX = x; lastLookY = y
+            }
         }
     }
 
@@ -223,11 +270,12 @@ class Overlay(
         val s = snapshot()
         if (s != null) when (s.screen) {
             Screen.TITLE -> drawTitle(c, s)
-            Screen.PLAYING -> { drawHud(c, s); drawPanel(c, s) }
-            Screen.END -> { drawHud(c, s); drawPanel(c, s); drawEnd(c, s) }
+            Screen.PLAYING -> { drawHud(c, s); drawControls(c, s) }
+            Screen.END -> { drawHud(c, s); drawControls(c, s); drawEnd(c, s) }
         } else {
             c.drawColor(Color.BLACK)
         }
+        if (settingsOpen) panel.draw(c, width.toFloat(), height.toFloat(), topInset)
         if (animate) postInvalidateOnAnimation()
     }
 
@@ -425,18 +473,42 @@ class Overlay(
         if (!s.alive) { p.color = Color.argb((200 * min(1f, s.deathTime / 1.5f)).toInt(), 20, 0, 0); c.drawRect(0f, 0f, w, split, p) }
     }
 
+    private fun drawControls(c: Canvas, s: HudSnapshot) {
+        // Pause / settings button, top left under the objective.
+        val top = topInset + 8f * d
+        pauseButton.set(sideInset + 10f * d, top + 52f * d, sideInset + 46f * d, top + 88f * d)
+        p.color = 0x70000000
+        c.drawRoundRect(pauseButton, 8f * d, 8f * d, p)
+        p.color = 0xDDFFFFFF.toInt()
+        val bx = pauseButton.centerX()
+        val by = pauseButton.centerY()
+        c.drawRect(bx - 7f * d, by - 8f * d, bx - 3f * d, by + 8f * d, p)
+        c.drawRect(bx + 3f * d, by - 8f * d, bx + 7f * d, by + 8f * d, p)
+        // Everything else fades with the button opacity setting.
+        val layer = c.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (255 * settings.buttonOpacity).toInt())
+        drawPanel(c, s)
+        c.restoreToCount(layer)
+    }
+
     private fun drawPanel(c: Canvas, s: HudSnapshot) {
         val w = width.toFloat()
 
-        // Move stick.
-        p.color = if (move.active) 0x50000000 else 0x38000000
-        c.drawCircle(move.baseX, move.baseY, move.radius, p)
-        stroke.strokeWidth = 1.5f * d
-        stroke.color = if (move.active) 0x70FFFFFF else 0x40FFFFFF
-        c.drawCircle(move.baseX, move.baseY, move.radius, stroke)
-        p.color = if (move.active) 0x80FFFFFF.toInt() else 0x30FFFFFF
-        c.drawCircle(move.knobX, move.knobY, move.radius * 0.38f, p)
-        if (!move.active) {
+        // Move stick (it works anywhere on the lower left even when hidden).
+        val showStick = when (settings.moveStick) {
+            Settings.STICK_ALWAYS -> true
+            Settings.STICK_WHILE_TOUCHING -> move.active
+            else -> false
+        }
+        if (showStick) {
+            p.color = if (move.active) 0x50000000 else 0x38000000
+            c.drawCircle(move.baseX, move.baseY, move.radius, p)
+            stroke.strokeWidth = 1.5f * d
+            stroke.color = if (move.active) 0x70FFFFFF else 0x40FFFFFF
+            c.drawCircle(move.baseX, move.baseY, move.radius, stroke)
+            p.color = if (move.active) 0x80FFFFFF.toInt() else 0x30FFFFFF
+            c.drawCircle(move.knobX, move.knobY, move.radius * 0.38f, p)
+        }
+        if (!move.active && settings.moveStick == Settings.STICK_ALWAYS) {
             text.textAlign = Paint.Align.CENTER; text.textSize = move.radius * 0.16f; text.color = 0x50FFFFFF
             c.drawText("MOVE", move.homeX, move.homeY + move.radius + text.textSize * 1.3f, text)
             if (lookPointer < 0 && firePointer < 0) c.drawText("DRAG TO LOOK", w * 0.66f, height * 0.6f, text)
@@ -445,6 +517,7 @@ class Overlay(
         for (b in buttons) {
             b.pressed = max(0f, b.pressed - 0.08f)
             if (b.id == Btn.TAKE && !s.pickupCanSwap) continue
+            if (b.id == Btn.ADS && !settings.showAimButton) continue
             when (b.id) {
                 Btn.TAKE -> {
                     rect.set(b.cx - b.w / 2, b.cy - b.r * 0.8f, b.cx + b.w / 2, b.cy + b.r * 0.8f)
@@ -560,6 +633,13 @@ class Overlay(
         text.letterSpacing = 0.25f
         text.color = Color.argb((255 * blink).toInt(), 232, 217, 168)
         c.drawText("TAP TO DEPLOY", w / 2, h * 0.92f, text)
+        titleSettings.set(sideInset + 14f * d, h - 54f * d, sideInset + 140f * d, h - 14f * d)
+        p.color = 0x50FFFFFF
+        c.drawRoundRect(titleSettings, 10f * d, 10f * d, p)
+        text.textSize = 14f * d
+        text.letterSpacing = 0.12f
+        text.color = Color.WHITE
+        c.drawText("SETTINGS", titleSettings.centerX(), titleSettings.centerY() + 5f * d, text)
         text.letterSpacing = 0.06f
     }
 

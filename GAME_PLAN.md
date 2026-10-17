@@ -43,6 +43,10 @@ Status: **v0.3: landscape first person with full 3D aiming.** Every push builds 
 - **Left thumb:** move stick (floating, anywhere in the lower left).
 - **Right thumb:** drag anywhere to look **left/right and up/down**. Hold FIRE
   and keep dragging to aim while shooting.
+- **Pause** (top left) opens **Settings**, which are also on the title screen:
+  look / aim-down-sights / up-down sensitivity, invert up/down, button size and
+  opacity, move stick shown / only while touching / hidden, and the AIM button
+  shown or hidden (double-tap to aim instead). Saved on the phone.
 
 ## 3. Damage and score
 

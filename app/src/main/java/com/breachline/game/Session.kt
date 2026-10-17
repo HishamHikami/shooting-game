@@ -112,6 +112,8 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
     private var height = 1
     private var titleTime = 0f
 
+    /** Frozen while the settings screen is open mid-mission. */
+    @Volatile var paused = false
     @Volatile private var pendingStart = false
     @Volatile private var pendingTitle = false
 
@@ -135,12 +137,14 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
             world = World()
             screen = Screen.PLAYING
             screenTime = 0f
+            paused = false
             shared.takeInto(input) // drop anything pressed on the title screen
         }
         if (pendingTitle) {
             pendingTitle = false
             screen = Screen.TITLE
             screenTime = 0f
+            paused = false
         }
         screenTime += dt
         when (screen) {
@@ -158,6 +162,12 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
             Screen.PLAYING, Screen.END -> {
                 shared.takeInto(input)
                 if (screen == Screen.END) input.clearEdges()
+                if (paused) {
+                    renderer.playerCamera(world, cam, 0f)
+                    renderer.render(world, cam, showViewmodel = true)
+                    snapshot = buildSnapshot()
+                    return
+                }
                 val n = ceil(dt / (1f / 90f)).toInt().coerceAtLeast(1)
                 val sub = dt / n
                 for (i in 0 until n) {

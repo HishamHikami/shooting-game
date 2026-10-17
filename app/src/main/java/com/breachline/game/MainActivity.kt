@@ -48,7 +48,7 @@ class MainActivity : Activity() {
                 }
             })
         }
-        overlay = Overlay(this, shared, { session?.snapshot }, { session?.requestStart() })
+        overlay = Overlay(this, shared, { session?.snapshot }, { session?.requestStart() }, Settings(this)) { session?.paused = it }
         setContentView(Root(this, glView, overlay))
         hideSystemBars()
     }
@@ -60,6 +60,8 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        // Leaving the app mid-mission opens the pause/settings screen so you come back paused.
+        if (session?.snapshot?.screen == Screen.PLAYING && !overlay.settingsOpen) overlay.openSettings()
         glView.onPause()
         overlay.resetControls()
         super.onPause()
@@ -78,7 +80,9 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         val s = session
-        if (s != null && s.snapshot?.screen != Screen.TITLE) {
+        if (overlay.settingsOpen) {
+            overlay.closeSettings()
+        } else if (s != null && s.snapshot?.screen != Screen.TITLE) {
             overlay.resetControls()
             s.requestTitle()
         } else {
