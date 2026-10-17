@@ -87,6 +87,26 @@ abstract class Brain {
         return false
     }
 
+    private var warnedOf: Grenade? = null
+
+    /** Runs from a live frag nearby. Returns true while dodging. */
+    protected fun dodgeGrenade(w: World, a: Actor, dt: Float): Boolean {
+        val g = w.dangerousGrenade(a.x, a.y) ?: return false
+        if (g !== warnedOf) {
+            warnedOf = g
+            w.say(a, if (a.team == w.playerTeam) VoiceLine.GRENADE else VoiceLine.H_GRENADE, 0.9f, 0f)
+        }
+        var dx = a.x - g.x
+        var dy = a.y - g.y
+        val len = hypot(dx, dy).coerceAtLeast(0.01f)
+        dx /= len; dy /= len
+        a.sprinting = true
+        a.facing = turnTowards(a.facing, atan2(dy, dx), 8f * dt)
+        w.moveActor(a, dx * 4.2f * dt, dy * 4.2f * dt)
+        resetNav()
+        return true
+    }
+
     protected fun stunnedWobble(w: World, a: Actor, dt: Float) {
         a.facing += (w.rnd.nextFloat() - 0.5f) * 6f * dt
         w.moveActor(a, cos(a.facing) * 0.4f * dt, sin(a.facing) * 0.4f * dt)
@@ -130,6 +150,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
             stunnedWobble(w, a, dt)
             return
         }
+        if (dodgeGrenade(w, a, dt)) return
         perceiveTimer -= dt
         if (perceiveTimer <= 0f) {
             perceiveTimer = 0.1f
@@ -141,7 +162,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
                 if (awareness > 0.3f) {
                     a.facing = turnTowards(a.facing, atan2(suspectY - a.y, suspectX - a.x), 3f * dt)
                 } else if (navigate(w, a, goalX, goalY, if (urgent) 2.7f else 1.5f, dt)) {
-                    enterSearch(a)
+                    enterSearch(w, a)
                 }
             }
             State.SEARCH -> {
@@ -220,12 +241,14 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
         burstLeft = 0
         burstPause = 0f
         resetNav()
-        if (!everAlerted && t.team == Team.SQUAD) w.stats.alerts++
+        if (!everAlerted && t.team == w.playerTeam) w.stats.alerts++
         everAlerted = true
         w.emitNoise(a.x, a.y, 9f, NoiseKind.SHOUT, a)
+        if (w.noteFirstAlert()) w.say(a, VoiceLine.INTRUDERS, 1f, 0f) else w.say(a, VoiceLine.SPOTTED, 0.6f)
     }
 
-    private fun enterSearch(a: Actor) {
+    private fun enterSearch(w: World, a: Actor) {
+        if (everAlerted) w.say(a, VoiceLine.SEARCH, 0.6f)
         state = State.SEARCH
         searchTimer = 3.5f
         searchBase = a.facing
@@ -235,7 +258,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
         val t = target
         if (t == null || !t.alive) {
             target = null
-            enterSearch(a)
+            enterSearch(w, a)
             return
         }
         val d = dist(a.x, a.y, t.x, t.y)
@@ -276,17 +299,30 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
             }
         } else {
             lostTimer += dt
+            maybeThrowFrag(w, a, dt)
             if (lostTimer > 0.5f) {
                 a.sprinting = a.role == Role.SHOTGUNNER
                 val there = navigate(w, a, lastKnownX, lastKnownY, 2.8f, dt)
                 if (there || lostTimer > 7f) {
-                    state = State.SEARCH
+                    enterSearch(w, a)
                     searchTimer = 4f
-                    searchBase = a.facing
                     awareness = 0.5f
                 }
             }
         }
+    }
+
+    /** If the target ducked behind cover, sometimes flush them out with a grenade. */
+    private fun maybeThrowFrag(w: World, a: Actor, dt: Float) {
+        if (a.frags <= 0 || lostTimer < 1.2f || lostTimer > 5f || a.cooldown > 0f) return
+        val d = dist(a.x, a.y, lastKnownX, lastKnownY)
+        if (d < 5.5f || d > 13f) return
+        if (!w.map.lineClear(a.x, a.y, lastKnownX, lastKnownY, Block.THROWN)) return
+        if (w.rnd.nextFloat() > dt * 0.6f) return
+        a.frags--
+        val ang = atan2(lastKnownY - a.y, lastKnownX - a.x)
+        a.facing = ang
+        w.throwGrenade(a, GrenadeKind.FRAG, d, ang)
     }
 
     private fun patrol(w: World, a: Actor, dt: Float) {
@@ -322,7 +358,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
     }
 
     override fun onNoise(w: World, a: Actor, x: Float, y: Float, kind: NoiseKind, source: Actor?) {
-        val fromSquad = source?.team == Team.SQUAD
+        val fromSquad = source != null && source.team != a.team
         if (state == State.COMBAT) {
             if (!targetVisible && fromSquad && (kind == NoiseKind.SHOT || kind == NoiseKind.KICK)) {
                 lastKnownX = x
@@ -340,6 +376,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
             }
             NoiseKind.STEP, NoiseKind.DOOR -> if (fromSquad) {
                 awareness = min(0.9f, awareness + 0.3f)
+                if (state == State.PATROL) w.say(a, VoiceLine.NOISE, 0.5f)
                 investigate(x, y, false, awareness)
             }
         }
@@ -375,6 +412,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
     private var glanceTimer = 0f
 
     override val alerted get() = target != null
+    val engaged get() = target != null
 
     override fun update(w: World, a: Actor, dt: Float) {
         a.sprinting = false
@@ -382,6 +420,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
             stunnedWobble(w, a, dt)
             return
         }
+        if (dodgeGrenade(w, a, dt)) return
         perceiveTimer -= dt
         if (perceiveTimer <= 0f) {
             perceiveTimer = 0.1f
@@ -390,7 +429,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
                 .minByOrNull { dist2(a.x, a.y, it.x, it.y) }
             if (target != null && target !== prev) {
                 reaction = 0.45f + w.rnd.nextFloat() * 0.3f
-                if (prev == null) w.callout(a, "Contact!", 6f)
+                if (prev == null) w.say(a, VoiceLine.CONTACT, 1f, 5f)
             }
         }
         val t = target
@@ -421,9 +460,11 @@ class TeammateBrain(private val slot: Int) : Brain() {
         if (!p.alive) return
         val fx = cos(p.facing)
         val fy = sin(p.facing)
-        val side = if (slot == 0) -0.9f else 0.9f
-        var sx = p.x - fx * 1.5f - fy * side
-        var sy = p.y - fy * 1.5f + fx * side
+        // Formation: one on each flank, a third trailing behind.
+        val side = when (slot % 3) { 1 -> -0.9f; 2 -> 0.9f; else -> 0f }
+        val back = if (slot % 3 == 0) 2.4f else 1.5f
+        var sx = p.x - fx * back - fy * side
+        var sy = p.y - fy * back + fx * side
         val m = w.map
         if (!m.tile(floor(sx).toInt(), floor(sy).toInt()).isFloor || !m.lineClear(p.x, p.y, sx, sy, Block.MOVE)) {
             sx = p.x - fx * 1.2f
@@ -446,7 +487,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
     }
 
     override fun onNoise(w: World, a: Actor, x: Float, y: Float, kind: NoiseKind, source: Actor?) {
-        if (target != null || source?.team != Team.HOSTILE) return
+        if (target != null || source == null || source.team == a.team) return
         if (kind == NoiseKind.SHOT || kind == NoiseKind.SHOUT || kind == NoiseKind.KICK) {
             glanceAngle = atan2(y - a.y, x - a.x)
             glanceTimer = 1.5f

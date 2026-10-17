@@ -22,6 +22,7 @@ import com.breachline.game.core.Decal
 import com.breachline.game.core.DecalKind
 import com.breachline.game.core.Door
 import com.breachline.game.core.EnemyBrain
+import com.breachline.game.core.GrenadeKind
 import com.breachline.game.core.PKind
 import com.breachline.game.core.Phase
 import com.breachline.game.core.Role
@@ -31,6 +32,7 @@ import com.breachline.game.core.WeaponClass
 import com.breachline.game.core.World
 import com.breachline.game.core.Block
 import com.breachline.game.core.deg
+import com.breachline.game.core.dist
 import com.breachline.game.core.lerp
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -41,10 +43,12 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Draws one frame of the game view:
- *  1. the world, blurred (Android 12+), as the base: this is what you see "out of the corner of your eye";
- *  2. the world again, sharp, masked to the centre of the vision cone (about 45 degrees each side);
- *  3. darkness on top, cut away by the line-of-sight polygon with a soft angular fade to ~80 degrees.
+ * Draws one frame of the game view. Nothing in line of sight is dark; instead it gets blurrier
+ * towards the sides and with distance (Android 12+):
+ *  1. the world, heavily blurred, as the base (far away and behind you);
+ *  2. the world lightly blurred, masked to a wide cone and mid distance;
+ *  3. the world sharp, masked to the centre of view (about 60 degrees each side) and near distance;
+ *  4. darkness only where walls block your line of sight.
  */
 class Renderer(private val density: Float) {
     private var mapBmp: Bitmap? = null
@@ -61,14 +65,14 @@ class Renderer(private val density: Float) {
         private set
     private val shakeRnd = Random(5)
 
-    private var blurNode: Any? = null
+    private var heavyNode: Any? = null
+    private var lightNode: Any? = null
     private var blurW = 0
     private var blurH = 0
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bmpPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val visPath = Path()
-    private val nearPath = Path()
     private val lightPath = Path()
     private val m = Matrix()
     private val mapRect = RectF()
@@ -80,17 +84,21 @@ class Renderer(private val density: Float) {
     private val dstIn = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
     private val dstOut = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
 
-    private val sharpShader: Shader = cone(World.SHARP_HALF * 0.85f, World.SHARP_HALF * 1.35f, World.VIEW_RANGE * 0.7f)
-    private val fogShader: Shader = cone(World.SHARP_HALF, World.FADE_HALF, World.VIEW_RANGE)
-    private val nearShader = RadialGradient(0f, 0f, World.NEAR_R, intArrayOf(0xA0000000.toInt(), 0x60000000, 0),
-        floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+    private val sharpShader: Shader = cone(World.SHARP_HALF * 0.9f, World.SHARP_HALF * 1.3f, World.VIEW_RANGE * 0.4f, World.VIEW_RANGE * 0.72f)
+    private val midShader: Shader = cone(World.FADE_HALF, World.FADE_HALF * 1.45f, World.VIEW_RANGE * 0.62f, World.VIEW_RANGE * 0.95f)
+    private val rangeShader = RadialGradient(0f, 0f, World.VIEW_RANGE, intArrayOf(Color.BLACK, Color.BLACK, 0),
+        floatArrayOf(0f, 0.85f, 1f), Shader.TileMode.CLAMP)
+    /** A light dimming behind you: you're not looking there, but it isn't black either. */
+    private val behindShader = SweepGradient(0f, 0f,
+        intArrayOf(0, 0, 0x48000000, 0, 0), floatArrayOf(0f, 0.27f, 0.5f, 0.73f, 1f))
     private val lightShader = RadialGradient(0f, 0f, World.LIGHT_R, intArrayOf(0xE0000000.toInt(), 0x50000000, 0),
         floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
     private val glowShader = RadialGradient(0f, 0f, World.LIGHT_R, intArrayOf(0x40FFD27A, 0x14FFB040, 0),
         floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP)
     private val sharpPaint = Paint().apply { shader = sharpShader; xfermode = dstIn }
-    private val fogCut = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = fogShader; xfermode = dstOut }
-    private val nearCut = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = nearShader; xfermode = dstOut }
+    private val midPaint = Paint().apply { shader = midShader; xfermode = dstIn }
+    private val fogCut = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = rangeShader; xfermode = dstOut }
+    private val behindPaint = Paint().apply { shader = behindShader }
     private val lightCut = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = lightShader; xfermode = dstOut }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = glowShader }
 
@@ -103,7 +111,7 @@ class Renderer(private val density: Float) {
     private var redVignette: Paint? = null
 
     /** A sweep (angle) fade multiplied by a radial (distance) fade, both opaque at the centre. */
-    private fun cone(full: Float, zero: Float, range: Float): Shader {
+    private fun cone(full: Float, zero: Float, rFull: Float, rZero: Float): Shader {
         val a = full / (2f * Math.PI.toFloat())
         val b = zero / (2f * Math.PI.toFloat())
         val o = Color.BLACK
@@ -113,7 +121,7 @@ class Renderer(private val density: Float) {
             intArrayOf(o, o, mid, t, t, mid, o, o),
             floatArrayOf(0f, a, (a + b) / 2f, b, 1f - b, 1f - (a + b) / 2f, 1f - a, 1f))
         if (Build.VERSION.SDK_INT < 28) return sweep
-        val radial = RadialGradient(0f, 0f, range, intArrayOf(o, o, t), floatArrayOf(0f, 0.72f, 1f), Shader.TileMode.CLAMP)
+        val radial = RadialGradient(0f, 0f, rZero, intArrayOf(o, o, t), floatArrayOf(0f, rFull / rZero, 1f), Shader.TileMode.CLAMP)
         return ComposeShader(sweep, radial, PorterDuff.Mode.DST_IN)
     }
 
@@ -159,25 +167,39 @@ class Renderer(private val density: Float) {
         c.clipRect(view)
         c.drawColor(0xFF07090C.toInt())
 
-        // 1. Blurred base.
+        // 1 + 2. Heavy blur everywhere, light blur in a wide cone at mid distance.
         val blurred = Build.VERSION.SDK_INT >= 31 && c.isHardwareAccelerated
         if (blurred && Build.VERSION.SDK_INT >= 31) {
             val iw = view.width().toInt()
             val ih = view.bottom.toInt()
-            var node = blurNode as RenderNode?
-            if (node == null || blurW != iw || blurH != ih) {
-                node = RenderNode("periphery")
-                node.setPosition(0, 0, iw, ih)
-                val r = ppm * 0.09f
-                node.setRenderEffect(RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP))
-                blurNode = node
+            var heavy = heavyNode as RenderNode?
+            var light = lightNode as RenderNode?
+            if (heavy == null || light == null || blurW != iw || blurH != ih) {
+                heavy = RenderNode("far")
+                heavy.setPosition(0, 0, iw, ih)
+                heavy.setRenderEffect(RenderEffect.createBlurEffect(ppm * 0.16f, ppm * 0.16f, Shader.TileMode.CLAMP))
+                light = RenderNode("mid")
+                light.setPosition(0, 0, iw, ih)
+                light.setRenderEffect(RenderEffect.createBlurEffect(ppm * 0.055f, ppm * 0.055f, Shader.TileMode.CLAMP))
+                heavyNode = heavy
+                lightNode = light
                 blurW = iw; blurH = ih
             }
-            val rc = node.beginRecording(iw, ih)
-            applyCam(rc, view)
-            drawWorld(rc, w, false)
-            node.endRecording()
-            c.drawRenderNode(node)
+            for (node in arrayOf(heavy, light)) {
+                val rc = node.beginRecording(iw, ih)
+                applyCam(rc, view)
+                drawWorld(rc, w, false)
+                node.endRecording()
+            }
+            c.drawRenderNode(heavy)
+            c.saveLayer(view, null)
+            c.drawRenderNode(light)
+            c.save()
+            applyCam(c, view)
+            coneMatrix(midShader, pl.x, pl.y, pl.facing)
+            c.drawPaint(midPaint)
+            c.restore()
+            c.restore()
         } else {
             c.save()
             applyCam(c, view)
@@ -185,7 +207,7 @@ class Renderer(private val density: Float) {
             c.restore()
         }
 
-        // 2. Sharp centre of vision.
+        // 3. Sharp centre of vision.
         c.saveLayer(view, null)
         applyCam(c, view)
         c.save()
@@ -196,15 +218,13 @@ class Renderer(private val density: Float) {
         c.restore()
         c.restore()
 
-        // 3. Darkness. Explored rooms stay faintly visible; unexplored ones are black.
+        // 4. Darkness only behind walls. Explored rooms stay faintly visible; unexplored ones are black.
         c.saveLayer(view, null)
         applyCam(c, view)
-        c.drawColor(0xE0050709.toInt())
+        c.drawColor(0xC8050709.toInt())
         c.drawBitmap(fogBmp!!, null, mapRect, bmpPaint)
-        coneMatrix(fogShader, pl.x, pl.y, pl.facing)
+        at(rangeShader, pl.x, pl.y)
         c.drawPath(visPath, fogCut)
-        at(nearShader, pl.x, pl.y)
-        c.drawPath(nearPath, nearCut)
         if (w.lightActive) {
             at(lightShader, pl.x, pl.y)
             lightCut.alpha = (255 * min(1f, pl.muzzleFlash / 0.06f)).toInt()
@@ -214,6 +234,11 @@ class Renderer(private val density: Float) {
 
         c.save()
         applyCam(c, view)
+        c.save()
+        c.clipPath(visPath)
+        coneMatrix(behindShader, pl.x, pl.y, pl.facing)
+        c.drawPaint(behindPaint)
+        c.restore()
         if (w.lightActive) {
             at(glowShader, pl.x + cos(pl.facing) * 0.6f, pl.y + sin(pl.facing) * 0.6f)
             c.save(); c.clipPath(lightPath); c.drawPaint(glowPaint); c.restore()
@@ -248,21 +273,15 @@ class Renderer(private val density: Float) {
     private fun buildPolys(w: World) {
         visPath.rewind()
         val v = w.visPoly
-        visPath.moveTo(v[0], v[1])
-        var i = 2
+        visPath.moveTo(v[2], v[3])
+        var i = 4
         while (i < v.size) { visPath.lineTo(v[i], v[i + 1]); i += 2 }
         visPath.close()
-        nearPath.rewind()
-        val n = w.nearPoly
-        nearPath.moveTo(n[0], n[1])
-        i = 2
-        while (i < n.size) { nearPath.lineTo(n[i], n[i + 1]); i += 2 }
-        nearPath.close()
         lightPath.rewind()
         if (w.lightActive) {
             val l = w.lightPoly
             lightPath.moveTo(l[0], l[1])
-            i = 2
+            var i = 2
             while (i < l.size) { lightPath.lineTo(l[i], l[i + 1]); i += 2 }
             lightPath.close()
         }
@@ -281,14 +300,21 @@ class Renderer(private val density: Float) {
         if (!w.intelTaken) drawIntel(c, w)
         else drawExtractGlow(c, w)
         for (g in w.grenades) {
-            p.color = 0xFF2B2F25.toInt()
-            c.drawCircle(g.x, g.y, 0.09f, p)
-            p.color = 0xFF9AA08A.toInt()
-            c.drawCircle(g.x + cos(g.spin) * 0.04f, g.y + sin(g.spin) * 0.04f, 0.03f, p)
+            if (g.kind == GrenadeKind.FRAG) {
+                p.color = 0xFF3B4A2C.toInt()
+                c.drawCircle(g.x, g.y, 0.1f, p)
+                p.color = 0xFF222820.toInt()
+                c.drawCircle(g.x + cos(g.spin) * 0.05f, g.y + sin(g.spin) * 0.05f, 0.035f, p)
+            } else {
+                p.color = 0xFF8E948A.toInt()
+                c.save(); c.translate(g.x, g.y); c.rotate(deg(g.spin))
+                c.drawRoundRect(-0.12f, -0.06f, 0.12f, 0.06f, 0.04f, 0.04f, p)
+                c.restore()
+            }
         }
         for (a in w.actors) {
             if (!a.alive || a.x !in l..r || a.y !in t..b) continue
-            val alpha = if (a.team == Team.HOSTILE) a.seen else 1f
+            val alpha = if (a.team == Team.RED) a.seen else 1f
             if (alpha < 0.02f) continue
             drawActor(c, a, alpha)
         }
@@ -296,7 +322,7 @@ class Renderer(private val density: Float) {
         p.strokeCap = Paint.Cap.ROUND
         for (tr in w.tracers) {
             val k = tr.life / tr.maxLife
-            p.color = if (tr.team == Team.HOSTILE) 0xFFFFC27A.toInt() else 0xFFFFF0C0.toInt()
+            p.color = if (tr.team == Team.RED) 0xFFFFC27A.toInt() else 0xFFFFF0C0.toInt()
             p.alpha = (230 * k).toInt()
             p.strokeWidth = 0.035f
             c.drawLine(lerp(tr.x2, tr.x1, k * 0.9f + 0.1f), lerp(tr.y2, tr.y1, k * 0.9f + 0.1f), tr.x2, tr.y2, p)
@@ -386,15 +412,11 @@ class Renderer(private val density: Float) {
         }
     }
 
-    private fun colors(role: Role): IntArray = when (role) {
-        Role.PLAYER -> intArrayOf(0xFF6B7A4A.toInt(), 0xFF4D5835.toInt(), 0xFF3C4429.toInt())
-        Role.TEAMMATE -> intArrayOf(0xFF52697C.toInt(), 0xFF3C4E5E.toInt(), 0xFF2F3D4A.toInt())
-        Role.RIFLEMAN -> intArrayOf(0xFF4E3E38.toInt(), 0xFF3A2D29.toInt(), 0xFF221A18.toInt())
-        Role.SHOTGUNNER -> intArrayOf(0xFF5E322C.toInt(), 0xFF45241F.toInt(), 0xFF241715.toInt())
-    }
+    private fun teamColor(t: Team) = if (t == Team.BLUE) 0xFF3D8BFF.toInt() else 0xFFE5483B.toInt()
 
     private fun drawCorpse(c: Canvas, d: Decal) {
-        val col = colors(d.role ?: Role.RIFLEMAN)
+        val a = d.actor ?: return
+        val col = intArrayOf(a.look.uniform, a.look.vest, if (a.look.headgear == 3) a.look.skin else a.look.helmet)
         c.save()
         c.translate(d.x, d.y)
         c.rotate(deg(d.rot))
@@ -407,6 +429,8 @@ class Renderer(private val density: Float) {
         c.drawRoundRect(-0.1f, 0.18f, 0.12f, 0.36f, 0.06f, 0.06f, p)
         p.color = shade(col[2], -10)
         c.drawCircle(0.3f, 0.02f, 0.14f, p)
+        p.color = shade(teamColor(a.team), -40)
+        c.drawRect(-0.12f, -0.27f, -0.02f, -0.2f, p)
         c.restore()
     }
 
@@ -418,20 +442,21 @@ class Renderer(private val density: Float) {
     }
 
     private fun drawActor(c: Canvas, a: Actor, alpha: Float) {
-        val col = colors(a.role)
+        val lk = a.look
+        val team = teamColor(a.team)
         val al = (255 * alpha).toInt()
         c.save()
         c.translate(a.x, a.y)
         p.color = 0x55000000
         p.alpha = (85 * alpha).toInt()
         c.drawOval(-0.3f, -0.26f, 0.38f, 0.38f, p)
-        if (a.role == Role.TEAMMATE) {
-            p.style = Paint.Style.STROKE
-            p.strokeWidth = 0.035f
-            p.color = 0x806AB8FF.toInt()
-            c.drawCircle(0f, 0f, 0.42f, p)
-            p.style = Paint.Style.FILL
-        }
+        // Team ring under the feet; the player's is brighter.
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = if (a.role == Role.PLAYER) 0.045f else 0.032f
+        p.color = team
+        p.alpha = ((if (a.role == Role.PLAYER) 220 else 140) * alpha).toInt()
+        c.drawCircle(0f, 0f, 0.42f, p)
+        p.style = Paint.Style.FILL
         c.rotate(deg(a.facing))
         val sway = sin(a.walkPhase) * min(1f, a.speed / 3f) * 7f
         val crouch = if (a.crouching) 0.85f else 1f
@@ -450,7 +475,7 @@ class Renderer(private val density: Float) {
         c.rotate(reloadDip * 57f)
         p.color = 0xFF1C1E21.toInt(); p.alpha = al
         c.drawRect(0.12f, 0.02f - thick, len, 0.02f + thick, p)
-        p.color = 0xFFC99A76.toInt(); p.alpha = al
+        p.color = lk.skin; p.alpha = al
         c.drawCircle(0.2f, 0.08f, 0.055f, p)
         c.drawCircle(len * 0.7f, 0.03f, 0.05f, p)
         if (a.muzzleFlash > 0f) {
@@ -464,22 +489,51 @@ class Renderer(private val density: Float) {
         // Shoulders, swaying as they walk.
         c.save()
         c.rotate(sway)
-        p.color = if (hit) Color.WHITE else col[0]; p.alpha = al
         val sw = if (a.role == Role.SHOTGUNNER) 0.34f else 0.3f
+        if (lk.backpack) {
+            p.color = if (hit) Color.WHITE else shade(lk.vest, -12); p.alpha = al
+            c.drawRoundRect(-0.3f, -0.17f, -0.1f, 0.17f, 0.06f, 0.06f, p)
+        }
+        p.color = if (hit) Color.WHITE else lk.uniform; p.alpha = al
         c.drawRoundRect(-0.17f * crouch, -sw * crouch, 0.13f * crouch, sw * crouch, 0.12f, 0.12f, p)
-        p.color = if (hit) Color.WHITE else col[1]; p.alpha = al
+        p.color = if (hit) Color.WHITE else lk.vest; p.alpha = al
         c.drawRoundRect(-0.12f, -0.17f, 0.1f, 0.17f, 0.06f, 0.06f, p)
+        // Team armbands on both shoulders.
+        p.color = team; p.alpha = al
+        c.drawRect(-0.07f, -sw * crouch, 0.05f, -sw * crouch + 0.08f, p)
+        c.drawRect(-0.07f, sw * crouch - 0.08f, 0.05f, sw * crouch, p)
         c.restore()
 
-        // Helmet / head.
-        p.color = if (hit) Color.WHITE else col[2]; p.alpha = al
-        c.drawCircle(0f, 0f, 0.155f, p)
+        // Head and headgear.
+        when (lk.headgear) {
+            0 -> { // helmet
+                p.color = if (hit) Color.WHITE else lk.helmet; p.alpha = al
+                c.drawCircle(0f, 0f, 0.16f, p)
+                p.color = shade(lk.helmet, -18); p.alpha = al
+                c.drawRect(-0.02f, -0.15f, 0.02f, 0.15f, p)
+            }
+            1 -> { // cap with a brim facing forward
+                p.color = lk.skin; p.alpha = al
+                c.drawCircle(0f, 0f, 0.14f, p)
+                p.color = if (hit) Color.WHITE else lk.helmet; p.alpha = al
+                c.drawCircle(-0.01f, 0f, 0.13f, p)
+                c.drawRoundRect(0.06f, -0.09f, 0.21f, 0.09f, 0.05f, 0.05f, p)
+            }
+            2 -> { // beanie
+                p.color = if (hit) Color.WHITE else shade(lk.uniform, -25); p.alpha = al
+                c.drawCircle(0f, 0f, 0.145f, p)
+                p.color = shade(lk.uniform, -10); p.alpha = al
+                c.drawCircle(-0.02f, 0f, 0.05f, p)
+            }
+            else -> { // bare head, short dark hair
+                p.color = lk.skin; p.alpha = al
+                c.drawCircle(0f, 0f, 0.14f, p)
+                p.color = 0xFF2A211B.toInt(); p.alpha = al
+                c.drawCircle(-0.03f, 0f, 0.115f, p)
+            }
+        }
         p.color = 0x30FFFFFF; p.alpha = (48 * alpha).toInt()
         c.drawCircle(-0.04f, -0.04f, 0.07f, p)
-        if (a.team == Team.HOSTILE) {
-            p.color = 0xFFB0322A.toInt(); p.alpha = al
-            c.drawRect(-0.05f, 0.2f, 0.05f, 0.28f, p)
-        }
         c.restore()
         p.alpha = 255
     }
@@ -503,6 +557,12 @@ class Renderer(private val density: Float) {
                 }
                 PKind.SMOKE -> { p.color = 0xFFD8D8D8.toInt(); p.alpha = (90 * k).toInt(); c.drawCircle(pt.x, pt.y, pt.size, p) }
                 PKind.FLASH -> { p.color = Color.WHITE; p.alpha = (230 * k).toInt(); c.drawCircle(pt.x, pt.y, pt.size * (1.2f - k * 0.6f), p) }
+                PKind.FIRE -> {
+                    p.color = 0xFFFF9A3C.toInt(); p.alpha = (220 * k).toInt()
+                    c.drawCircle(pt.x, pt.y, pt.size * (1.1f - k * 0.6f), p)
+                    p.color = 0xFFFFE6A0.toInt(); p.alpha = (255 * k).toInt()
+                    c.drawCircle(pt.x, pt.y, pt.size * 0.5f * (1.1f - k * 0.6f), p)
+                }
             }
         }
         p.alpha = 255
@@ -517,8 +577,8 @@ class Renderer(private val density: Float) {
         for (rp in w.ripples) {
             val k = 1f - rp.life / rp.maxLife
             p.color = when (rp.team) {
-                Team.HOSTILE -> 0xFFFF6A5A.toInt()
-                Team.SQUAD -> 0xFF6AB8FF.toInt()
+                Team.RED -> 0xFFFF6A5A.toInt()
+                Team.BLUE -> 0xFF6AB8FF.toInt()
                 null -> Color.WHITE
             }
             val a = (1f - k)
@@ -531,6 +591,18 @@ class Renderer(private val density: Float) {
             }
         }
         p.style = Paint.Style.FILL
+
+        // Grenade warning: you'd hear it land, so show it even through the fog.
+        for (g in w.grenades) {
+            if (g.kind != GrenadeKind.FRAG || dist(g.x, g.y, pl.x, pl.y) > 9f) continue
+            val blink = 0.5f + 0.5f * sin(w.time * 18f)
+            p.color = 0xFFFF3A2A.toInt(); p.alpha = (40 + 40 * blink).toInt()
+            c.drawCircle(g.x, g.y, World.FRAG_RADIUS, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = 0.05f; p.alpha = 200
+            c.drawCircle(g.x, g.y, 0.3f, p)
+            p.style = Paint.Style.FILL; p.alpha = 255
+            c.drawCircle(g.x, g.y, 0.1f, p)
+        }
 
         // Aim laser while aiming.
         if (aiming && pl.alive) {
@@ -549,7 +621,7 @@ class Renderer(private val density: Float) {
         // Hostile alertness markers.
         hud.textAlign = Paint.Align.CENTER
         for (a in w.actors) {
-            if (!a.alive || a.team != Team.HOSTILE || a.seen < 0.3f) continue
+            if (!a.alive || a.team != Team.RED || a.seen < 0.3f) continue
             val br = a.brain as? EnemyBrain ?: continue
             if (br.alerted) {
                 p.color = 0xFFFF4A3A.toInt(); p.alpha = (230 * a.seen).toInt()

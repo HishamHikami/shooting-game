@@ -7,6 +7,7 @@ import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -25,11 +26,13 @@ class Input {
     var reload = false
     var switchWeapon = false
     var flash = false
+    var frag = false
 
     fun clearEdges() {
         reload = false
         switchWeapon = false
         flash = false
+        frag = false
     }
 }
 
@@ -47,13 +50,13 @@ class World(seed: Long = System.nanoTime()) {
     val paths = Pathfinder(map)
     val actors = ArrayList<Actor>()
     val player: Actor
+    val playerTeam = Team.BLUE
     val stats = Stats()
 
     var time = 0f
     var phase = Phase.PLAYING
     var phaseTime = 0f
     var intelTaken = false
-    var flashbangs = 2
 
     // Feedback for the renderer / HUD.
     var shake = 0f
@@ -63,38 +66,49 @@ class World(seed: Long = System.nanoTime()) {
     var hitMarker = 0f
 
     val sounds = ArrayList<SoundEvent>()
+    val voices = ArrayList<VoiceEvent>()
     val tracers = ArrayList<Tracer>()
     val particles = ArrayList<Particle>()
     val ripples = ArrayList<Ripple>()
     val decals = ArrayList<Decal>()
-    val grenades = ArrayList<Flashbang>()
+    val grenades = ArrayList<Grenade>()
     val toasts = ArrayList<Toast>()
 
-    // Player vision.
+    // Player vision: a full circle of line of sight.
     val visPoly = FloatArray((VIS_RAYS + 1) * 2)
-    val nearPoly = FloatArray(NEAR_RAYS * 2)
     val lightPoly = FloatArray(LIGHT_RAYS * 2)
     var lightActive = false
 
-    private val lastCallout = HashMap<Int, Float>()
+    private val lastLine = HashMap<VoiceLine, Float>()
+    private var lastVoiceTime = -99f
+    private var anyAlerted = false
+    private var lastSquadContact = -99f
+    private var clearPending = false
+    private var saidMoving = false
     private var nextId = 0
 
     init {
-        player = Actor(nextId++, Role.PLAYER, map.playerX, map.playerY, "GHOST")
+        val femaleNames = mutableListOf("VEGA", "NOVA", "SABLE", "WREN", "ECHO").apply { shuffle(rnd) }
+        val maleNames = mutableListOf("ROOK", "BISHOP", "KNOX", "DRAKE", "HAWK").apply { shuffle(rnd) }
+        player = Actor(nextId++, Role.PLAYER, playerTeam, map.playerX, map.playerY, "GHOST", rnd.nextBoolean(), Look.random(rnd))
         Arsenal.playerLoadout.forEach { player.weapons.add(WeaponState(it)) }
+        player.frags = 2
         actors.add(player)
-        val names = listOf("ROOK", "VEGA")
-        map.teammateSpawns.forEachIndexed { i, (x, y) ->
-            val t = Actor(nextId++, Role.TEAMMATE, x, y, names.getOrElse(i) { "SQUAD-$i" })
+        map.teammateSpawns.forEach { (x, y) ->
+            val female = rnd.nextBoolean()
+            val name = if (female) femaleNames.removeAt(0) else maleNames.removeAt(0)
+            val t = Actor(nextId++, Role.TEAMMATE, playerTeam, x, y, name, female, Look.random(rnd))
             t.weapons.add(WeaponState(Arsenal.KESTREL_AR))
-            t.brain = TeammateBrain(i)
+            t.brain = TeammateBrain(actors.size - 1)
             actors.add(t)
         }
+        val enemyTeam = if (playerTeam == Team.BLUE) Team.RED else Team.BLUE
         map.enemySpawns.forEachIndexed { i, s ->
             val role = if (s.kind == SpawnKind.SHOTGUNNER) Role.SHOTGUNNER else Role.RIFLEMAN
-            val e = Actor(nextId++, role, s.x, s.y, "HOSTILE")
+            val e = Actor(nextId++, role, enemyTeam, s.x, s.y, "HOSTILE", rnd.nextFloat() < 0.35f, Look.random(rnd))
             e.weapons.add(WeaponState(if (role == Role.SHOTGUNNER) Arsenal.MAUL_8 else Arsenal.KESTREL_AR))
             e.facing = rnd.nextFloat() * TAU
+            if (role == Role.RIFLEMAN) e.frags = 1
             e.brain = EnemyBrain(s.x, s.y, patrols = i % 2 == 0)
             actors.add(e)
         }
@@ -102,23 +116,44 @@ class World(seed: Long = System.nanoTime()) {
         computeVisibility()
     }
 
-    val hostilesLeft get() = actors.count { it.alive && it.team == Team.HOSTILE }
+    val hostilesLeft get() = actors.count { it.alive && it.team != playerTeam }
+    val flashbangs get() = flashLeft
+    private var flashLeft = 2
 
     fun toast(text: String) {
         toasts.add(Toast(text))
         if (toasts.size > 3) toasts.removeAt(0)
     }
 
-    fun callout(a: Actor, text: String, minGap: Float = 5f) {
-        val last = lastCallout[a.id] ?: -99f
-        if (time - last < minGap) return
-        lastCallout[a.id] = time
-        toast("${a.callsign}: $text")
+    /**
+     * Speaks a voice line. Squad lines are radio calls (heard anywhere, shown as text);
+     * hostile lines are heard from where they're standing.
+     */
+    fun say(a: Actor, line: VoiceLine, chance: Float = 1f, minGap: Float = 3f): Boolean {
+        val okWhileDead = line == VoiceLine.HIT || line == VoiceLine.H_HIT
+        if (!a.alive && !okWhileDead) return false
+        if (time - a.lastSpoke < minGap) return false
+        if (time - (lastLine[line] ?: -99f) < 3f) return false
+        if (time - lastVoiceTime < 0.7f && !line.hostile) return false
+        if (chance < 1f && rnd.nextFloat() > chance) return false
+        a.lastSpoke = time
+        lastLine[line] = time
+        if (!line.hostile) lastVoiceTime = time
+        voices.add(VoiceEvent(a, line))
+        if (!line.hostile && a !== player) toast("${a.callsign}: ${line.text}")
+        return true
     }
 
     fun sound(id: SoundId, x: Float, y: Float, volume: Float = 1f) {
         sounds.add(SoundEvent(id, x, y, volume))
     }
+
+    fun squadmates(): List<Actor> = actors.filter { it.alive && it.role == Role.TEAMMATE }
+
+    private fun randomTeammate(): Actor? = squadmates().let { if (it.isEmpty()) null else it[rnd.nextInt(it.size)] }
+
+    private fun nearestTeammate(x: Float, y: Float): Actor? =
+        squadmates().minByOrNull { dist2(it.x, it.y, x, y) }
 
     // ------------------------------------------------------------------ update
 
@@ -145,7 +180,19 @@ class World(seed: Long = System.nanoTime()) {
         updateGrenades(dt)
         computeVisibility()
         updateSeen(dt)
+        squadChatter()
         checkObjectives()
+    }
+
+    private fun squadChatter() {
+        if (!saidMoving && dist(player.x, player.y, map.playerX, map.playerY) > 3f) {
+            randomTeammate()?.let { if (say(it, VoiceLine.MOVING)) saidMoving = true }
+        }
+        if (squadmates().any { (it.brain as? TeammateBrain)?.engaged == true }) lastSquadContact = time
+        if (clearPending && time - lastSquadContact > 4f) {
+            val nobodyHunting = actors.none { it.alive && it.team != playerTeam && it.brain?.alerted == true && it.seen > 0.3f }
+            if (nobodyHunting) randomTeammate()?.let { if (say(it, VoiceLine.CLEAR)) clearPending = false }
+        }
     }
 
     private fun updatePlayer(dt: Float, input: Input) {
@@ -173,7 +220,14 @@ class World(seed: Long = System.nanoTime()) {
         }
         if (input.reload) startReload(p)
         if (input.switchWeapon) switchWeapon(p)
-        if (input.flash) throwFlash(p)
+        if (input.flash && flashLeft > 0 && p.cooldown <= 0f) {
+            flashLeft--
+            throwGrenade(p, GrenadeKind.FLASH, 7f)
+        }
+        if (input.frag && p.frags > 0 && p.cooldown <= 0f) {
+            p.frags--
+            throwGrenade(p, GrenadeKind.FRAG, 7.5f)
+        }
     }
 
     private fun aimAssist(p: Actor, aim: Float): Float {
@@ -201,15 +255,10 @@ class World(seed: Long = System.nanoTime()) {
         if (!a.alive) return
         a.stunTimer = max(0f, a.stunTimer - dt)
         a.timeSinceHit += dt
-        if (a.team == Team.SQUAD && a.timeSinceHit > 4f) a.hp = min(a.maxHp, a.hp + 18f * dt)
+        if (a.team == playerTeam && a.timeSinceHit > 4f) a.hp = min(a.maxHp, a.hp + 18f * dt)
         if (a.reloadTimer > 0f) {
             a.reloadTimer -= dt
-            if (a.reloadTimer <= 0f) {
-                val ws = a.weapon
-                val take = min(ws.spec.magSize - ws.mag, ws.reserve)
-                ws.mag += take
-                ws.reserve -= take
-            }
+            if (a.reloadTimer <= 0f) finishReloadStep(a)
         }
         val moved = dist(a.lastX, a.lastY, a.x, a.y)
         a.lastX = a.x
@@ -349,9 +398,13 @@ class World(seed: Long = System.nanoTime()) {
     }
 
     fun tryFire(a: Actor, extraSpread: Float = 0f): Boolean {
-        if (!a.alive || a.cooldown > 0f || a.reloading || a.stunTimer > 0f) return false
+        if (!a.alive || a.cooldown > 0f || a.stunTimer > 0f) return false
         val ws = a.weapon
         val spec = ws.spec
+        if (a.reloading) {
+            // A shotgun can stop loading shells and fire what it has.
+            if (spec.perShell && ws.mag > 0) a.reloadTimer = 0f else return false
+        }
         if (ws.mag <= 0) {
             if (ws.reserve > 0) startReload(a)
             else if (a === player) { sound(SoundId.EMPTY, a.x, a.y, 0.6f); a.cooldown = 0.3f }
@@ -382,6 +435,7 @@ class World(seed: Long = System.nanoTime()) {
             WeaponClass.RIFLE -> SoundId.SHOT_RIFLE
         }
         sound(sid, a.x, a.y)
+        if (spec.cls == WeaponClass.SHOTGUN) sound(SoundId.PUMP, a.x, a.y, 0.5f)
         emitNoise(a.x, a.y, spec.noise, NoiseKind.SHOT, a)
         if (a === player) {
             stats.shots++
@@ -412,6 +466,15 @@ class World(seed: Long = System.nanoTime()) {
             if (hitT < bestT) {
                 bestT = max(0f, hitT)
                 victim = t
+            }
+        }
+        // A near miss cracks past your head.
+        if (a.team != player.team && victim !== player && player.alive) {
+            val fx = player.x - a.x
+            val fy = player.y - a.y
+            val along = fx * dx + fy * dy
+            if (along in 0f..bestT && fx * fx + fy * fy - along * along < 1.1f * 1.1f) {
+                sound(SoundId.WHIZ, player.x, player.y, 0.55f)
             }
         }
         val mx = a.x + dx * 0.55f
@@ -451,19 +514,22 @@ class World(seed: Long = System.nanoTime()) {
         pushOut(v)
         if (v === player) {
             shake = min(0.6f, shake + 0.25f)
-            if (src != null) {
+            if (src != null && src !== v) {
                 damageDir = atan2(src.y - v.y, src.x - v.x)
                 damageDirTimer = 1f
             }
             sound(SoundId.HURT, v.x, v.y)
         } else {
             sound(SoundId.HIT, v.x, v.y, 0.7f)
+            if (v.hp > 0f) {
+                if (v.team == playerTeam) say(v, VoiceLine.HIT, 0.35f, 5f) else say(v, VoiceLine.H_HIT, 0.3f, 4f)
+            }
         }
-        if (src === player) {
+        if (src === player && v.team != playerTeam) {
             hitMarker = 0.15f
             sound(SoundId.HITMARK, v.x, v.y, 0.5f)
         }
-        if (src != null) v.brain?.onDamaged(this, v, src)
+        if (src != null && src !== v) v.brain?.onDamaged(this, v, src)
         if (v.hp <= 0f) kill(v, src, dx, dy)
     }
 
@@ -473,15 +539,25 @@ class World(seed: Long = System.nanoTime()) {
         v.deathTime = time
         val rot = atan2(dy, dx)
         decals.add(Decal(v.x + dx * 0.2f, v.y + dy * 0.2f, rnd.nextFloat() * TAU, DecalKind.BLOOD, 0.45f + rnd.nextFloat() * 0.2f))
-        decals.add(Decal(v.x + dx * 0.25f, v.y + dy * 0.25f, rot, DecalKind.CORPSE, 1f, v.role))
+        decals.add(Decal(v.x + dx * 0.25f, v.y + dy * 0.25f, rot, DecalKind.CORPSE, 1f, v))
         sound(SoundId.DEATH, v.x, v.y, 0.8f)
-        if (v.team == Team.HOSTILE && src != null) {
-            if (src === player) stats.kills++ else stats.squadKills++
-            if (src.role == Role.TEAMMATE) callout(src, "Tango down.", 3f)
-            else nearestTeammate()?.let { if (rnd.nextFloat() < 0.4f) callout(it, "Good kill.", 6f) }
+        if (v.team != playerTeam) {
+            if (src === player) stats.kills++ else if (src?.team == playerTeam) stats.squadKills++
+            clearPending = true
+            when {
+                src?.role == Role.TEAMMATE -> say(src, VoiceLine.TANGO_DOWN, 0.8f)
+                src === player -> randomTeammate()?.let { say(it, VoiceLine.NICE_SHOT, 0.35f, 6f) }
+            }
+            // A nearby hostile who saw it shouts to the others.
+            actors.filter { it.alive && it.team == v.team && dist(it.x, it.y, v.x, v.y) < 10f &&
+                map.lineClear(it.x, it.y, v.x, v.y, Block.SIGHT) }
+                .minByOrNull { dist2(it.x, it.y, v.x, v.y) }
+                ?.let { say(it, VoiceLine.H_MAN_DOWN, 0.6f) }
             if (hostilesLeft == 0) toast("Building clear")
+        } else {
+            nearestTeammate(v.x, v.y)?.let { say(it, VoiceLine.MAN_DOWN, 1f, 0f) }
+            if (v.role == Role.TEAMMATE) toast("${v.callsign} is down!")
         }
-        if (v.role == Role.TEAMMATE) toast("${v.callsign} is down!")
         if (v === player) {
             phase = Phase.LOST
             phaseTime = 0f
@@ -489,14 +565,51 @@ class World(seed: Long = System.nanoTime()) {
         if (decals.size > 400) decals.removeAt(0)
     }
 
-    private fun nearestTeammate(): Actor? =
-        actors.filter { it.alive && it.role == Role.TEAMMATE }.minByOrNull { dist2(it.x, it.y, player.x, player.y) }
-
     fun startReload(a: Actor) {
         val ws = a.weapon
-        if (a.reloading || ws.mag >= ws.spec.magSize || ws.reserve <= 0) return
-        a.reloadTimer = ws.spec.reloadTime
-        sound(SoundId.RELOAD, a.x, a.y, if (a === player) 0.8f else 0.4f)
+        val spec = ws.spec
+        if (a.reloading || ws.mag >= spec.magSize || ws.reserve <= 0) return
+        val t = when {
+            spec.perShell -> spec.emptyReloadTime + spec.reloadTime
+            ws.mag == 0 -> spec.emptyReloadTime
+            else -> spec.reloadTime
+        }
+        a.reloadTimer = t
+        a.reloadTotal = t
+        val sid = when (spec.cls) {
+            WeaponClass.PISTOL -> SoundId.RELOAD_PISTOL
+            WeaponClass.SMG -> SoundId.RELOAD_SMG
+            WeaponClass.RIFLE -> SoundId.RELOAD_RIFLE
+            WeaponClass.SHOTGUN -> null
+        }
+        if (sid != null) sound(sid, a.x, a.y, if (a === player) 0.8f else 0.4f)
+        when {
+            a === player -> if (say(a, VoiceLine.RELOADING, 0.5f, 6f)) randomTeammate()?.let { say(it, VoiceLine.COVERING, 0.6f) }
+            a.team == playerTeam -> say(a, VoiceLine.RELOADING, 0.6f, 6f)
+            else -> if (!say(a, VoiceLine.H_RELOADING, 0.5f, 6f)) say(a, VoiceLine.COVER_ME, 0.3f, 6f)
+        }
+    }
+
+    private fun finishReloadStep(a: Actor) {
+        val ws = a.weapon
+        val spec = ws.spec
+        if (spec.perShell) {
+            if (ws.reserve > 0 && ws.mag < spec.magSize) {
+                ws.mag++
+                ws.reserve--
+                sound(SoundId.SHELL_IN, a.x, a.y, if (a === player) 0.7f else 0.35f)
+            }
+            if (ws.mag < spec.magSize && ws.reserve > 0) {
+                a.reloadTimer = spec.reloadTime
+                a.reloadTotal = spec.reloadTime
+            } else {
+                sound(SoundId.PUMP, a.x, a.y, if (a === player) 0.7f else 0.35f)
+            }
+        } else {
+            val take = min(spec.magSize - ws.mag, ws.reserve)
+            ws.mag += take
+            ws.reserve -= take
+        }
     }
 
     fun switchWeapon(a: Actor) {
@@ -508,15 +621,18 @@ class World(seed: Long = System.nanoTime()) {
         sound(SoundId.SWITCH, a.x, a.y, 0.6f)
     }
 
-    private fun throwFlash(a: Actor) {
-        if (flashbangs <= 0 || a.cooldown > 0f) return
-        flashbangs--
-        val dx = cos(a.facing)
-        val dy = sin(a.facing)
-        grenades.add(Flashbang(a.x + dx * 0.4f, a.y + dy * 0.4f, dx * 10f, dy * 10f, a))
-        a.cooldown = 0.4f
+    // ------------------------------------------------------------------ grenades
+
+    /** Throws so the grenade comes to rest roughly [distance] metres away (unless it hits a wall). */
+    fun throwGrenade(a: Actor, kind: GrenadeKind, distance: Float, angle: Float = a.facing) {
+        val dx = cos(angle)
+        val dy = sin(angle)
+        val v = distance * GRENADE_DRAG
+        grenades.add(Grenade(a.x + dx * 0.4f, a.y + dy * 0.4f, dx * v, dy * v, a, kind))
+        a.cooldown = 0.5f
+        sound(SoundId.PIN, a.x, a.y, if (a === player) 0.7f else 0.4f)
         sound(SoundId.THROW, a.x, a.y, 0.6f)
-        nearestTeammate()?.let { callout(it, "Flash out!", 2f) }
+        if (a.team == playerTeam) say(a, if (kind == GrenadeKind.FRAG) VoiceLine.FRAG_OUT else VoiceLine.FLASH_OUT, 1f, 1f)
     }
 
     private fun updateGrenades(dt: Float) {
@@ -524,22 +640,58 @@ class World(seed: Long = System.nanoTime()) {
         while (it.hasNext()) {
             val g = it.next()
             g.fuse -= dt
+            g.bounceCooldown -= dt
             g.spin += hypot(g.vx, g.vy) * dt * 3f
+            var bounced = false
             val nx = g.x + g.vx * dt
-            if (map.blocks(floor(nx).toInt(), floor(g.y).toInt(), Block.THROWN)) g.vx = -g.vx * 0.45f else g.x = nx
+            if (map.blocks(floor(nx).toInt(), floor(g.y).toInt(), Block.THROWN)) { g.vx = -g.vx * 0.45f; bounced = true } else g.x = nx
             val ny = g.y + g.vy * dt
-            if (map.blocks(floor(g.x).toInt(), floor(ny).toInt(), Block.THROWN)) g.vy = -g.vy * 0.45f else g.y = ny
-            val f = 1f - min(1f, 2.4f * dt)
+            if (map.blocks(floor(g.x).toInt(), floor(ny).toInt(), Block.THROWN)) { g.vy = -g.vy * 0.45f; bounced = true } else g.y = ny
+            if (bounced && g.bounceCooldown <= 0f && hypot(g.vx, g.vy) > 1f) {
+                sound(SoundId.BOUNCE, g.x, g.y, 0.5f)
+                g.bounceCooldown = 0.15f
+            }
+            val f = 1f - min(1f, GRENADE_DRAG * dt)
             g.vx *= f
             g.vy *= f
             if (g.fuse <= 0f) {
-                explode(g)
+                if (g.kind == GrenadeKind.FRAG) explodeFrag(g) else explodeFlash(g)
                 it.remove()
             }
         }
     }
 
-    private fun explode(g: Flashbang) {
+    private fun explodeFrag(g: Grenade) {
+        sound(SoundId.EXPLOSION, g.x, g.y)
+        emitNoise(g.x, g.y, 35f, NoiseKind.FLASH, g.owner)
+        particles.add(Particle(g.x, g.y, 0f, 0f, 0.35f, PKind.FIRE, 2.6f))
+        repeat(16) {
+            val a = rnd.nextFloat() * TAU
+            val s = 4f + rnd.nextFloat() * 6f
+            particles.add(Particle(g.x, g.y, cos(a) * s, sin(a) * s, 0.25f + rnd.nextFloat() * 0.2f, PKind.SPARK, 0.12f))
+        }
+        repeat(9) {
+            particles.add(Particle(g.x + (rnd.nextFloat() - 0.5f), g.y + (rnd.nextFloat() - 0.5f),
+                (rnd.nextFloat() - 0.5f) * 1.5f, (rnd.nextFloat() - 0.5f) * 1.5f,
+                2f + rnd.nextFloat() * 1.5f, PKind.SMOKE, 0.6f + rnd.nextFloat() * 0.5f))
+        }
+        repeat(8) {
+            val a = rnd.nextFloat() * TAU
+            particles.add(Particle(g.x, g.y, cos(a) * 3f, sin(a) * 3f, 0.8f, PKind.DUST, 0.2f))
+        }
+        decals.add(Decal(g.x, g.y, rnd.nextFloat() * TAU, DecalKind.SCORCH, 1.1f))
+        shakeIfNear(g.x, g.y, 0.6f)
+        for (a in actors.toList()) {
+            if (!a.alive) continue
+            val d = dist(a.x, a.y, g.x, g.y)
+            if (d > FRAG_RADIUS || !map.lineClear(g.x, g.y, a.x, a.y, Block.BULLET)) continue
+            val dmg = 170f * (1f - d / FRAG_RADIUS).pow(1.2f)
+            val len = max(d, 0.01f)
+            applyDamage(a, dmg, g.owner, (a.x - g.x) / len, (a.y - g.y) / len)
+        }
+    }
+
+    private fun explodeFlash(g: Grenade) {
         sound(SoundId.FLASH_BANG, g.x, g.y)
         emitNoise(g.x, g.y, 30f, NoiseKind.FLASH, g.owner)
         particles.add(Particle(g.x, g.y, 0f, 0f, 0.5f, PKind.FLASH, 5f))
@@ -555,7 +707,7 @@ class World(seed: Long = System.nanoTime()) {
             if (d > 11f || !map.lineClear(g.x, g.y, a.x, a.y, Block.SIGHT)) continue
             val k = 1f - d / 11f
             when {
-                a.team == Team.HOSTILE -> {
+                a.team != g.owner.team -> {
                     a.stunTimer = max(a.stunTimer, 1f + 3.2f * k)
                     a.revealTimer = 3f
                     a.brain?.onDamaged(this, a, g.owner)
@@ -569,9 +721,14 @@ class World(seed: Long = System.nanoTime()) {
         }
     }
 
+    /** A live frag close enough to be scary, if there is one. */
+    fun dangerousGrenade(x: Float, y: Float, radius: Float = FRAG_RADIUS + 0.5f): Grenade? =
+        grenades.firstOrNull { it.kind == GrenadeKind.FRAG && dist(it.x, it.y, x, y) < radius &&
+            map.lineClear(it.x, it.y, x, y, Block.BULLET) }
+
     private fun shakeIfNear(x: Float, y: Float, amount: Float) {
         val d = dist(x, y, player.x, player.y)
-        if (d < 12f) shake = min(0.6f, shake + amount * (1f - d / 12f))
+        if (d < 14f) shake = min(0.7f, shake + amount * (1f - d / 14f))
     }
 
     // ------------------------------------------------------------------ noise
@@ -588,11 +745,11 @@ class World(seed: Long = System.nanoTime()) {
         // Sounds the player can hear but not see become ripples.
         if (source === player || !player.alive) return
         val team = source?.team
-        if (kind == NoiseKind.STEP && team == Team.SQUAD) return
+        if (kind == NoiseKind.STEP && team == playerTeam) return
         if (source != null && source.seen > 0.5f && kind != NoiseKind.FLASH) return
         val dp = dist(player.x, player.y, x, y)
         // You know where your own squad is when they're right behind you.
-        if (team == Team.SQUAD && dp < 5f) return
+        if (team == playerTeam && dp < 5f) return
         val eff = if (map.lineClear(x, y, player.x, player.y, Block.SIGHT)) radius else radius * 0.6f
         if (dp > eff * 1.2f) return
         val strong = kind == NoiseKind.SHOT || kind == NoiseKind.KICK || kind == NoiseKind.FLASH
@@ -607,25 +764,15 @@ class World(seed: Long = System.nanoTime()) {
         val ey = p.y
         visPoly[0] = ex
         visPoly[1] = ey
-        val start = p.facing - FADE_HALF
-        val step = (FADE_HALF * 2f) / (VIS_RAYS - 1)
+        val step = TAU / VIS_RAYS
         for (i in 0 until VIS_RAYS) {
-            val a = start + i * step
+            val a = p.facing + i * step
             val c = cos(a)
             val s = sin(a)
             var d = map.castRay(ex, ey, c, s, VIEW_RANGE, Block.SIGHT, mark = true)
             if (d < VIEW_RANGE) d = min(d + 0.45f, VIEW_RANGE)
             visPoly[2 + i * 2] = ex + c * d
             visPoly[3 + i * 2] = ey + s * d
-        }
-        for (i in 0 until NEAR_RAYS) {
-            val a = i * TAU / NEAR_RAYS
-            val c = cos(a)
-            val s = sin(a)
-            var d = map.castRay(ex, ey, c, s, NEAR_R, Block.SIGHT, mark = true)
-            if (d < NEAR_R) d = min(d + 0.3f, NEAR_R)
-            nearPoly[i * 2] = ex + c * d
-            nearPoly[i * 2 + 1] = ey + s * d
         }
         lightActive = p.muzzleFlash > 0f
         if (lightActive) {
@@ -641,7 +788,7 @@ class World(seed: Long = System.nanoTime()) {
         }
     }
 
-    /** How visible a point is in the player's vision cone, ignoring walls. */
+    /** How sharply a point is seen: 1 in the centre of view, fading towards the sides (ignores walls). */
     fun coneFactor(x: Float, y: Float): Float {
         val p = player
         val d = dist(p.x, p.y, x, y)
@@ -664,8 +811,9 @@ class World(seed: Long = System.nanoTime()) {
             var target = 0f
             val d = dist(p.x, p.y, a.x, a.y)
             if (d < VIEW_RANGE && map.lineClear(p.x, p.y, a.x, a.y, Block.SIGHT)) {
-                target = coneFactor(a.x, a.y)
-                if (d < NEAR_R + 0.3f) target = max(target, 0.7f)
+                // Anything in line of sight is at least faintly visible, blurred at the edges of view.
+                val far = clamp((VIEW_RANGE - d) / (VIEW_RANGE * 0.3f), 0f, 1f)
+                target = max(coneFactor(a.x, a.y), PERIPHERAL_SEEN * far)
                 if (lightActive && d < LIGHT_R) target = max(target, 0.8f)
             }
             if (a.revealTimer > 0f) target = max(target, 0.9f)
@@ -679,13 +827,19 @@ class World(seed: Long = System.nanoTime()) {
             intelTaken = true
             toast("Intel secured. Extract at the van")
             sound(SoundId.PICKUP, p.x, p.y)
-            nearestTeammate()?.let { callout(it, "Got it. Let's move!", 0f) }
+            randomTeammate()?.let { say(it, VoiceLine.INTEL, 1f, 0f) }
         }
         if (intelTaken && map.tile(floor(p.x).toInt(), floor(p.y).toInt()) == Tile.EXTRACT) {
             phase = Phase.WON
             phaseTime = 0f
             toast("Mission complete")
         }
+    }
+
+    fun noteFirstAlert(): Boolean {
+        val first = !anyAlerted
+        anyAlerted = true
+        return first
     }
 
     // ------------------------------------------------------------------ fx
@@ -728,13 +882,17 @@ class World(seed: Long = System.nanoTime()) {
 
     companion object {
         const val VIEW_RANGE = 17f
-        val SHARP_HALF = rad(45f)
-        val FADE_HALF = rad(80f)
-        const val VIS_RAYS = 320
-        const val NEAR_R = 1.7f
-        const val NEAR_RAYS = 48
+        /** Sharp centre of vision, each side. */
+        val SHARP_HALF = rad(60f)
+        /** Beyond this, things are only seen blurred. */
+        val FADE_HALF = rad(100f)
+        /** How visible something in line of sight is when it's only in the blurred periphery. */
+        const val PERIPHERAL_SEEN = 0.38f
+        const val VIS_RAYS = 400
         const val LIGHT_R = 6f
         const val LIGHT_RAYS = 96
         const val FIRE_THRESHOLD = 0.72f
+        const val GRENADE_DRAG = 2.4f
+        const val FRAG_RADIUS = 5f
     }
 }

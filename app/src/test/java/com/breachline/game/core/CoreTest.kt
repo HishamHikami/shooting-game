@@ -20,7 +20,7 @@ class CoreTest {
 
     @Test
     fun mapHasEverythingTheMissionNeeds() {
-        assertEquals(2, map.teammateSpawns.size)
+        assertEquals(3, map.teammateSpawns.size)
         assertTrue(map.enemySpawns.size >= 10)
         assertTrue(map.doors.isNotEmpty())
         assertTrue(map.tiles.any { it == Tile.EXTRACT })
@@ -66,7 +66,7 @@ class CoreTest {
             input.moveY = -1f
             input.aimX = 0f
             input.aimY = -1f
-            input.aimLen = if (w.actors.any { it.team == Team.HOSTILE && it.alive && it.seen > 0.5f }) 1f else 0f
+            input.aimLen = if (w.actors.any { it.team == Team.RED && it.alive && it.seen > 0.5f }) 1f else 0f
             if (w.player.weapon.mag == 0) input.reload = true
             w.update(1f / 60f, input)
             t += 1f / 60f
@@ -81,8 +81,63 @@ class CoreTest {
         val p = w.player
         p.facing = 0f
         assertEquals(1f, w.coneFactor(p.x + 3f, p.y), 1e-3f)
-        val side = w.coneFactor(p.x + 3f * kotlin.math.cos(rad(62f)), p.y + 3f * kotlin.math.sin(rad(62f)))
+        assertEquals(1f, w.coneFactor(p.x + 3f * kotlin.math.cos(rad(58f)), p.y + 3f * kotlin.math.sin(rad(58f))), 1e-3f)
+        val side = w.coneFactor(p.x + 3f * kotlin.math.cos(rad(80f)), p.y + 3f * kotlin.math.sin(rad(80f)))
         assertTrue(side in 0.1f..0.9f)
         assertEquals(0f, w.coneFactor(p.x - 3f, p.y), 1e-3f)
+    }
+
+    private fun duel(): Pair<World, Actor> {
+        val w = World(seed = 9)
+        val p = w.player
+        val e = w.actors.first { it.team != w.playerTeam }
+        w.actors.filter { it !== p && it !== e }.forEach { it.alive = false }
+        e.x = p.x; e.y = p.y - 4f
+        e.brain = null
+        p.facing = -PI_F / 2f
+        return w to e
+    }
+
+    @Test
+    fun enemiesInLineOfSightAreFaintlyVisibleEvenBehindYou() {
+        val (w, e) = duel()
+        w.player.facing = PI_F / 2f // looking away
+        repeat(30) { w.update(1f / 60f, Input()) }
+        assertTrue("seen=${e.seen}", e.seen in 0.2f..0.6f)
+    }
+
+    @Test
+    fun fragGrenadeKillsAnEnemyNextToIt() {
+        val (w, e) = duel()
+        e.y = w.player.y - 7.5f
+        val input = Input().apply { frag = true }
+        w.update(1f / 60f, input)
+        assertEquals(1, w.player.frags)
+        repeat(200) { w.update(1f / 60f, Input()) }
+        assertTrue("enemy hp=${e.hp}", !e.alive)
+        assertTrue(w.player.alive)
+    }
+
+    @Test
+    fun shotgunLoadsOneShellAtATimeAndPistolHasItsOwnTime() {
+        val (w, _) = duel()
+        val p = w.player
+        p.weaponIndex = p.weapons.indexOfFirst { it.spec === Arsenal.BREAKER_12 }
+        p.weapon.mag = 3
+        w.startReload(p)
+        repeat((1.0f * 60).toInt()) { w.update(1f / 60f, Input()) }
+        assertEquals(4, p.weapon.mag) // 0.45 s start + 0.5 s per shell
+        while (p.weapon.spec !== Arsenal.VIPER_9) w.switchWeapon(p)
+        p.weapon.mag = 0
+        w.startReload(p)
+        assertEquals(Arsenal.VIPER_9.emptyReloadTime, p.reloadTotal, 1e-4f)
+    }
+
+    @Test
+    fun everyVoiceLineHasARecording() {
+        val dir = java.io.File("src/main/assets/voice")
+        for (line in VoiceLine.values()) for (f in listOf(false, true)) {
+            assertTrue("missing ${line.file(f)}", java.io.File(dir, line.file(f) + ".ogg").exists())
+        }
     }
 }

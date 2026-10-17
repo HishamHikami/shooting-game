@@ -14,12 +14,14 @@ Status: **v0.1, playable.** Every push builds an APK (see README).
 - One location, seen from above: the **Kestrel Embassy**. You start at the van
   on the street, cross the garden, then fight up through the lobby, the
   offices and the corridors to the top floor.
-- **Natural field of view:**
-  - About **45° each side** of where you look is sharp and clear.
-  - From 45° to about **80°** the picture becomes **blurred** and darker, like
-    peripheral vision.
-  - Beyond that, and anything behind a wall, is dark.
-  - The view cone turns with your aim.
+- **Natural field of view (no dark sides):**
+  - About **60° each side** of where you look, and close to you, is sharp.
+  - Further to the side, and further away, things get **more and more
+    blurred**, like real peripheral vision. Blur increases with distance.
+  - Enemies in your line of sight are always faintly visible as blurry
+    shapes, even at the edge of your view. Behind you is only lightly dimmed.
+  - Only what's **behind walls** is dark. The vision turns with your aim.
+  - Blur needs Android 12+; older phones see the same thing without blur.
 - **Rooms you haven't looked into are black.** Rooms you have seen stay faintly
   visible, like a memory of the layout, but you can't see enemies in them.
 - **Sound shows what you can't see.** An unseen gunshot, kicked door or
@@ -56,12 +58,39 @@ in `core/Weapons.kt`.
 | SMG     | **HORNET MX**  | fast fire, 30 rounds (you start with it) |
 | Shotgun | **BREAKER-12** | 8 pellets, deadly up close               |
 
+Each weapon reloads at its own speed:
+
+| Weapon     | Reload (rounds left) | Reload (empty)  |
+|------------|----------------------|-----------------|
+| VIPER-9    | 1.3 s                | 1.75 s          |
+| HORNET MX  | 2.0 s                | 2.7 s           |
+| BREAKER-12 | 0.5 s per shell, one at a time; fire to stop loading | |
+
+**Grenades:** 2 **frag grenades** (they damage everyone within 5 m, you
+included; crates and walls protect) and 2 **flashbangs**. Hostile riflemen
+carry a frag each and will throw it at you if you hide behind cover. A red
+warning circle shows any live frag near you.
+
 The bots use their own named weapons: the **KESTREL AR** rifle and the
 **MAUL-8** shotgun.
 
-## 4. Bots (no real players yet)
+## 4. Teams, characters and voices
 
-- **Squad:** two AI teammates, ROOK and VEGA. They follow you in formation,
+- **Blue team vs red team.** The player is on blue for now; later, in
+  multiplayer, players could choose blue or red. Each soldier's uniform,
+  vest, headgear, backpack and skin tone is **randomly mixed**. The team
+  shows only as a coloured **armband** and a ring under the feet.
+- **Voices:** 46 recorded voice lines (generated with Higgsfield): squad lines
+  in a male and a female voice ("Contact!", "Roger that", "Reloading! Cover
+  me!", "Tango down", "Frag out!", "Grenade!", "Man down!", "Room clear",
+  "Nice shot", ...), and hostile lines in a male and a female voice ("There
+  they are! Open fire!", "Intruders!", "Where did they go?", "I heard
+  something", ...). Squad calls come over the radio; hostile voices are heard
+  from where they stand, so they also give away positions.
+
+## 5. Bots (no real players yet)
+
+- **Squad:** three AI teammates with random names and genders. They follow you in formation,
   cover your flanks, call out contacts and shoot hostiles they can see.
 - **Hostiles:** 12 bots, riflemen and shotgunners.
   - They patrol or stand guard.
@@ -71,7 +100,7 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
   - In a fight they strafe, and shotgunners rush you.
   - A flashbang stuns them.
 
-## 5. Mission flow
+## 6. Mission flow
 
 1. Deploy at the van.
 2. Find and grab the intel on the top floor.
@@ -79,10 +108,11 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
 4. The results screen shows time, kills, accuracy, how often you were spotted,
    and squad survivors, with up to 3 stars.
 
-## 6. Technology
+## 7. Technology
 
-- Kotlin with the plain Android `Canvas`. No game engine and no image or sound
-  files: everything is drawn and synthesised in code. The APK is under 100 KB.
+- Kotlin with the plain Android `Canvas`. No game engine. Graphics and sound
+  effects are drawn and synthesised in code; only the voice lines are audio
+  files (`assets/voice`). The APK is about 0.6 MB.
 - `core/` holds the pure game logic: map, line of sight, A* pathfinding, AI,
   weapons. It's unit-tested on the JVM.
 - The blurred periphery uses `RenderEffect` on Android 12+. Older phones get
@@ -90,7 +120,7 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
 - GitHub Actions runs the tests, builds the signed APK, uploads it as a build
   artifact, and renders screenshots of real frames for review.
 
-## 7. Future (not in this version)
+## 8. Future (not in this version)
 
 - Online multiplayer: a small authoritative game server (for example on a
   DigitalOcean droplet). Phones would send their input and receive the world

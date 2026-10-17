@@ -3,8 +3,10 @@ package com.breachline.game.core
 enum class NoiseKind { STEP, SHOT, DOOR, KICK, SHOUT, FLASH }
 
 enum class SoundId {
-    SHOT_PISTOL, SHOT_SMG, SHOT_SHOTGUN, SHOT_RIFLE, RELOAD, EMPTY, STEP,
-    DOOR_OPEN, DOOR_KICK, HIT, HITMARK, HURT, FLASH_BANG, PICKUP, SWITCH, THROW, DEATH,
+    SHOT_PISTOL, SHOT_SMG, SHOT_SHOTGUN, SHOT_RIFLE,
+    RELOAD_PISTOL, RELOAD_SMG, RELOAD_RIFLE, SHELL_IN, PUMP, EMPTY, STEP,
+    DOOR_OPEN, DOOR_KICK, HIT, HITMARK, HURT, FLASH_BANG, EXPLOSION, PIN, BOUNCE, WHIZ,
+    PICKUP, SWITCH, THROW, DEATH,
 }
 
 class SoundEvent(val id: SoundId, val x: Float, val y: Float, val volume: Float)
@@ -14,7 +16,7 @@ class Tracer(val x1: Float, val y1: Float, val x2: Float, val y2: Float, val tea
     val maxLife = 0.07f
 }
 
-enum class PKind { BLOOD, SPARK, DUST, CASING, SMOKE, FLASH }
+enum class PKind { BLOOD, SPARK, DUST, CASING, SMOKE, FLASH, FIRE }
 
 class Particle(
     var x: Float, var y: Float, var vx: Float, var vy: Float,
@@ -31,13 +33,16 @@ class Ripple(val x: Float, val y: Float, val maxR: Float, val team: Team?, val s
 
 enum class DecalKind { BLOOD, CORPSE, CASING, SCORCH }
 
-class Decal(val x: Float, val y: Float, val rot: Float, val kind: DecalKind, val size: Float, val role: Role? = null) {
+class Decal(val x: Float, val y: Float, val rot: Float, val kind: DecalKind, val size: Float, val actor: Actor? = null) {
     var age = 0f
 }
 
-class Flashbang(var x: Float, var y: Float, var vx: Float, var vy: Float, val owner: Actor) {
-    var fuse = 1.3f
+enum class GrenadeKind { FRAG, FLASH }
+
+class Grenade(var x: Float, var y: Float, var vx: Float, var vy: Float, val owner: Actor, val kind: GrenadeKind) {
+    var fuse = if (kind == GrenadeKind.FRAG) 2.2f else 1.4f
     var spin = 0f
+    var bounceCooldown = 0f
 }
 
 class Toast(val text: String, var life: Float = 2.8f)

@@ -24,7 +24,7 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
   a door kicks it open, which is loud.
 - **Right thumb:** aim. Push past the dashed ring to fire.
 - **CROUCH:** move slowly and quietly, with tighter aim.
-- **RELOAD**, **FLASH** (flashbang), and tap the weapon name to switch weapons.
+- **RELOAD**, **FLASH** (flashbang), **FRAG** (grenade), and tap the weapon name to switch weapons.
 
 ## Build locally
 

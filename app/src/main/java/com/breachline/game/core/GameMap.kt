@@ -231,7 +231,7 @@ class GameMap(rows: List<String>) {
         /** The one location: the Kestrel Embassy, seen from above. North (row 0) is the top floor. */
         val KESTREL_EMBASSY = listOf(
             "##########################",
-            "#:::::::#,,,,,,,,#:::::::#",
+            "#:::::::#,,,S,,,,#:::::::#",
             "#:cc::::#,,,,,,,,#:c:c:c:#",
             "#:::I:::#,,cccc,,#:::::::#",
             "#:cc::E:#,,,,,,E,#:c:c:c:#",
@@ -242,7 +242,7 @@ class GameMap(rows: List<String>) {
             "#..E.....................#",
             "#........................#",
             "######D####.....####D#####",
-            "#,,,,,,,,,#.....#::::::::#",
+            "#,,,,,,,,,#.....#:::::E::#",
             "#,cc,,cc,,#.....#::::c:::#",
             "#,cc,,cc,,D..E..D::::c:::#",
             "#,,,,,,,,,#.....#:E::::::#",
@@ -271,7 +271,7 @@ class GameMap(rows: List<String>) {
             "###########g__g###########",
             "#aaaaaaaaaaa__aaaaaaaaaaa#",
             "#aaaaaaaaaaaaaaaaaaaaaaaa#",
-            "#aaavvvvaaaaPaTaaaaaaaaaa#",
+            "#aaavvvvaaTaPaTaaaaaaaaaa#",
             "#aaavvvvaaaXXXXaaTaaaaaaa#",
             "#aaaaaaaaaaaaaaaaaaaaaaaa#",
             "##########################",

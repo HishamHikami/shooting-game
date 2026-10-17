@@ -1,11 +1,60 @@
 package com.breachline.game.core
 
-enum class Team { SQUAD, HOSTILE }
+import kotlin.random.Random
+
+/** Blue and red. The player's side is blue for now; later a player could pick either. */
+enum class Team { BLUE, RED }
 
 enum class Role { PLAYER, TEAMMATE, RIFLEMAN, SHOTGUNNER }
 
-class Actor(val id: Int, val role: Role, var x: Float, var y: Float, val callsign: String) {
-    val team = if (role == Role.PLAYER || role == Role.TEAMMATE) Team.SQUAD else Team.HOSTILE
+/** How a soldier looks: a random mix of gear. The team shows as an armband and a ring, not the uniform. */
+class Look(
+    val uniform: Int,
+    val vest: Int,
+    val helmet: Int,
+    val skin: Int,
+    /** 0 helmet, 1 cap, 2 beanie, 3 bare head. */
+    val headgear: Int,
+    val backpack: Boolean,
+) {
+    companion object {
+        private val UNIFORMS = intArrayOf(
+            0xFF6B7A4A.toInt(), 0xFF8C7B5A.toInt(), 0xFF5A5F66.toInt(), 0xFF3A3D42.toInt(),
+            0xFF7D6E52.toInt(), 0xFF4F5B47.toInt(), 0xFF6E6A5E.toInt(), 0xFF52606E.toInt(),
+        )
+        private val VESTS = intArrayOf(
+            0xFF4D5835.toInt(), 0xFF5E5240.toInt(), 0xFF2E3136.toInt(), 0xFF3F4A35.toInt(),
+            0xFF6A5A3E.toInt(), 0xFF3C4148.toInt(),
+        )
+        private val HELMETS = intArrayOf(
+            0xFF3C4429.toInt(), 0xFF4A4036.toInt(), 0xFF2A2C30.toInt(), 0xFF5B5446.toInt(),
+            0xFF3D4650.toInt(), 0xFF6B5D45.toInt(),
+        )
+        private val SKINS = intArrayOf(
+            0xFFE0B18E.toInt(), 0xFFC99A76.toInt(), 0xFFA87856.toInt(), 0xFF7A5238.toInt(), 0xFF5C3B27.toInt(),
+        )
+
+        fun random(rnd: Random) = Look(
+            UNIFORMS[rnd.nextInt(UNIFORMS.size)],
+            VESTS[rnd.nextInt(VESTS.size)],
+            HELMETS[rnd.nextInt(HELMETS.size)],
+            SKINS[rnd.nextInt(SKINS.size)],
+            if (rnd.nextFloat() < 0.6f) 0 else rnd.nextInt(1, 4),
+            rnd.nextFloat() < 0.45f,
+        )
+    }
+}
+
+class Actor(
+    val id: Int,
+    val role: Role,
+    val team: Team,
+    var x: Float,
+    var y: Float,
+    val callsign: String,
+    val female: Boolean,
+    val look: Look,
+) {
     val radius = 0.3f
     val maxHp = 100f
     var hp = maxHp
@@ -18,11 +67,14 @@ class Actor(val id: Int, val role: Role, var x: Float, var y: Float, val callsig
 
     var cooldown = 0f
     var reloadTimer = 0f
+    /** Length of the current reload step, for the progress ring. */
+    var reloadTotal = 1f
     val reloading get() = reloadTimer > 0f
     var bloom = 0f
     var timeSinceHit = 99f
     var hitFlash = 0f
     var muzzleFlash = 0f
+    var frags = 0
 
     var crouching = false
     var sprinting = false
@@ -42,4 +94,5 @@ class Actor(val id: Int, val role: Role, var x: Float, var y: Float, val callsig
 
     var brain: Brain? = null
     var deathTime = 0f
+    var lastSpoke = -99f
 }

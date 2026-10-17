@@ -61,7 +61,7 @@ class Controls(private val density: Float) {
         }
     }
 
-    enum class Btn { SWITCH, RELOAD, CROUCH, FLASH }
+    enum class Btn { SWITCH, RELOAD, CROUCH, FLASH, FRAG }
 
     class Button(val id: Btn) {
         var cx = 0f
@@ -81,6 +81,7 @@ class Controls(private val density: Float) {
     private var wantReload = false
     private var wantSwitch = false
     private var wantFlash = false
+    private var wantFrag = false
 
     private var width = 1f
     private var panelTop = 0f
@@ -115,7 +116,8 @@ class Controls(private val density: Float) {
         place(Btn.SWITCH, width * 0.5f, top + ph * 0.13f, width * 0.36f)
         place(Btn.RELOAD, width * 0.92f, top + ph * 0.24f)
         place(Btn.CROUCH, width * 0.08f, top + ph * 0.24f)
-        place(Btn.FLASH, width * 0.5f, top + ph * 0.80f)
+        place(Btn.FLASH, width * 0.5f, top + ph * 0.55f)
+        place(Btn.FRAG, width * 0.5f, top + ph * 0.84f)
         panelPaint.shader = LinearGradient(0f, top, 0f, height, 0xFF10141A.toInt(), 0xFF07090C.toInt(), Shader.TileMode.CLAMP)
         dashed.pathEffect = DashPathEffect(floatArrayOf(6f * density, 6f * density), 0f)
     }
@@ -147,6 +149,7 @@ class Controls(private val density: Float) {
                 Btn.SWITCH -> wantSwitch = true
                 Btn.RELOAD -> wantReload = true
                 Btn.FLASH -> wantFlash = true
+                Btn.FRAG -> wantFrag = true
                 Btn.CROUCH -> crouch = !crouch
             }
             return
@@ -171,7 +174,8 @@ class Controls(private val density: Float) {
         if (wantReload) input.reload = true
         if (wantSwitch) input.switchWeapon = true
         if (wantFlash) input.flash = true
-        wantReload = false; wantSwitch = false; wantFlash = false
+        if (wantFrag) input.frag = true
+        wantReload = false; wantSwitch = false; wantFlash = false; wantFrag = false
     }
 
     fun reset() {
@@ -214,6 +218,7 @@ class Controls(private val density: Float) {
                 }
                 else -> {
                     val on = (b.id == Btn.CROUCH && crouch)
+                    val empty = (b.id == Btn.FRAG && p.frags == 0) || (b.id == Btn.FLASH && w.flashbangs == 0)
                     fill.color = when {
                         b.pressed > 0f -> 0x40FFFFFF
                         on -> 0x40E8D9A8
@@ -225,16 +230,17 @@ class Controls(private val density: Float) {
                     c.drawCircle(b.cx, b.cy, b.r, stroke)
                     if (b.id == Btn.RELOAD && p.reloading) {
                         stroke.color = 0xFFE8D9A8.toInt(); stroke.strokeWidth = 3f * density
-                        val k = 1f - p.reloadTimer / ws.spec.reloadTime
+                        val k = 1f - p.reloadTimer / p.reloadTotal
                         tmpRect.set(b.cx - b.r, b.cy - b.r, b.cx + b.r, b.cy + b.r)
                         c.drawArc(tmpRect, -90f, 360f * k, false, stroke)
                     }
                     text.textSize = b.r * 0.38f
-                    text.color = 0xCCFFFFFF.toInt()
+                    text.color = if (empty) 0x50FFFFFF else 0xCCFFFFFF.toInt()
                     val label = when (b.id) {
                         Btn.RELOAD -> "RELOAD"
                         Btn.CROUCH -> if (crouch) "CROUCHED" else "CROUCH"
                         Btn.FLASH -> "FLASH ${w.flashbangs}"
+                        Btn.FRAG -> "FRAG ${p.frags}"
                         else -> ""
                     }
                     c.drawText(label, b.cx, b.cy + text.textSize * 0.35f, text)

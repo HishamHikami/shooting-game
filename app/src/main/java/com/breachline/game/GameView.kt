@@ -121,7 +121,9 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         for (s in w.sounds) if (s.id == SoundId.HURT || s.id == SoundId.FLASH_BANG) buzz = true
         if (buzz) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         audio.play(w.sounds, w.player)
+        audio.playVoices(w.voices, w.player, w.playerTeam)
         w.sounds.clear()
+        w.voices.clear()
         if (screen == Screen.PLAYING && w.phase != Phase.PLAYING && w.phaseTime > 1.6f) {
             screen = Screen.END
             screenTime = 0f
@@ -191,6 +193,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             "You only see what your soldier sees.",
             "Rings show what you hear through the walls.",
             "Crouch to move quietly. Sprint to kick doors.",
+            "FRAG grenades hurt everyone nearby. Even you.",
         )
         plain.textSize = 14f * d
         plain.letterSpacing = 0.02f
@@ -233,7 +236,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             "SQUAD KILLS" to "${w.stats.squadKills}",
             "ACCURACY" to "$acc%",
             "TIMES SPOTTED" to "${w.stats.alerts}",
-            "SQUAD ALIVE" to "$squad / 2",
+            "SQUAD ALIVE" to "$squad / ${w.actors.count { it.role == com.breachline.game.core.Role.TEAMMATE }}",
             "INTEL" to if (w.intelTaken) "SECURED" else "LOST",
         )
         plain.textSize = 16f * d
@@ -250,7 +253,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         plain.textAlign = Paint.Align.CENTER
         if (won) {
-            val stars = 1 + (if (w.stats.alerts <= 4) 1 else 0) + (if (squad == 2 && w.time < 300f) 1 else 0)
+            val fullSquad = w.actors.count { it.role == com.breachline.game.core.Role.TEAMMATE }
+            val stars = 1 + (if (w.stats.alerts <= 4) 1 else 0) + (if (squad == fullSquad && w.time < 300f) 1 else 0)
             text.textSize = 30f * d
             text.color = 0xFFE8C547.toInt()
             c.drawText("★".repeat(stars) + "☆".repeat(3 - stars), cx, y + 30f * d, text)
