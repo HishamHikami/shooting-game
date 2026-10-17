@@ -41,7 +41,8 @@ Status: **v0.1, playable.** Every push builds an APK (see README).
 │ [CROUCH] [HORNET MX 24/120] [RELOAD]
 │                         │
 │  ( MOVE )      ( AIM )  │  floating thumb sticks
-│        [FLASH 2]        │  aim stick: push past the ring = fire
+│        [FLASH 2]        │  aim stick: auto-fires when the laser is on
+│                         │  an enemy; push past the ring or tap = fire
 └─────────────────────────┘
 ```
 

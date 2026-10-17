@@ -537,9 +537,10 @@ class Renderer(private val density: Float) {
             val dx = cos(pl.facing)
             val dy = sin(pl.facing)
             val d = w.map.castRay(pl.x, pl.y, dx, dy, pl.weapon.spec.range, Block.BULLET)
-            p.color = 0xFFFF4A3A.toInt()
-            p.strokeWidth = 0.022f
-            p.alpha = 90
+            // Pale while searching, bright red when it's on a hostile (and auto-firing).
+            p.color = if (w.onTarget) 0xFFFF3A2A.toInt() else 0xFFFFD9A0.toInt()
+            p.strokeWidth = if (w.onTarget) 0.035f else 0.022f
+            p.alpha = if (w.onTarget) 170 else 70
             c.drawLine(pl.x + dx * 0.6f, pl.y + dy * 0.6f, pl.x + dx * d, pl.y + dy * d, p)
             p.alpha = 200
             c.drawCircle(pl.x + dx * d, pl.y + dy * d, 0.05f, p)

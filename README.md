@@ -22,7 +22,9 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
 
 - **Left thumb:** move. Push the stick all the way to sprint. Sprinting into
   a door kicks it open, which is loud.
-- **Right thumb:** aim. Push past the dashed ring to fire.
+- **Right thumb:** aim. When the laser turns red on an enemy, you fire automatically.
+  You can also push past the dashed ring to fire anywhere (for example at a doorway),
+  or quickly tap the right side to fire a single shot.
 - **CROUCH:** move slowly and quietly, with tighter aim.
 - **RELOAD**, **FLASH** (flashbang), and tap the weapon name to switch weapons.
 

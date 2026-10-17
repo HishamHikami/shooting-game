@@ -202,7 +202,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         plain.color = 0x80FFFFFF.toInt()
         plain.textSize = 12f * d
-        c.drawText("LEFT THUMB: MOVE  ·  RIGHT THUMB: AIM, PUSH TO FIRE", cx, h * 0.84f, plain)
+        c.drawText("LEFT: MOVE  ·  RIGHT: AIM, FIRES ON TARGET  ·  TAP: SHOOT", cx, h * 0.84f, plain)
         val blink = 0.55f + 0.45f * sin(screenTime * 3.5f)
         text.textSize = 20f * d
         text.letterSpacing = 0.25f
