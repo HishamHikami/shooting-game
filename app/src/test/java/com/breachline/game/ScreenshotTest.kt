@@ -1,66 +1,58 @@
 package com.breachline.game
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.RectF
-import com.breachline.game.core.Input
-import com.breachline.game.core.World
+import android.graphics.Rect
+import android.view.View
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.FileOutputStream
 
 /**
- * Renders real frames with Skia and saves them as PNGs, so the look can be checked without a phone.
- * Only runs when SCREENSHOTS=1 is set.
+ * Draws the HUD and controls over a 3D frame rendered by Render3DTest, to check the whole screen.
+ * Only runs when SCREENSHOTS=1 is set (run Render3DTest first for the background).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
 class ScreenshotTest {
-    private val w = 1080
-    private val h = 2340
-    private val density = 2.75f
-
-    private fun shot(world: World, name: String, controls: Controls, aiming: Boolean) {
+    @Test
+    fun fullScreen() {
+        assumeTrue(System.getenv("SCREENSHOTS") == "1")
+        val dir = File(System.getenv("SCREENSHOT_DIR") ?: "build/screenshots")
+        val w = 1080
+        val h = 2340
+        val split = (h * 0.665f).toInt()
+        val snap = HudSnapshot(
+            screen = Screen.PLAYING, screenTime = 10f, won = false, time = 74f, intelTaken = false, hostilesLeft = 11,
+            hp = 72f, timeSinceHit = 2f, damageAngle = -1.2f, damageTimer = 0.6f, hitMarker = 0.1f, whiteout = 0f,
+            alive = true, deathTime = 0f, weaponName = "HORNET MX", mag = 24, reserve = 120, mode = "BURST",
+            canSwitchMode = true, reloading = false, reloadProgress = 0f, frags = 2, flashes = 1, crouch = false, ads = false,
+            crosshairGap = 26f, objectiveAngle = 0.4f, objectiveDist = 31f,
+            squad = listOf(HudSquad("ROOK", 100, true), HudSquad("NOVA", 64, true), HudSquad("KNOX", 0, false)),
+            toasts = listOf("NOVA: Contact! Enemy spotted!" to 2f),
+            markers = listOf(HudMarker(380f, 600f, true, "", 9f), HudMarker(820f, 900f, false, "ROOK", 3f)),
+            indicators = listOf(HudIndicator(1.9f, HudIndicator.ENEMY, 0.9f), HudIndicator(-2.4f, HudIndicator.GRENADE, 1f)),
+            kills = 3, squadKills = 2, accuracy = 41, alerts = 2, squadAlive = 2, squadTotal = 3,
+        )
+        val ctx = RuntimeEnvironment.getApplication()
+        val overlay = Overlay(ctx, SharedInput(), { snap }, {})
+        overlay.animate = false
+        overlay.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        overlay.layout(0, 0, w, h)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        val r = Renderer(density)
-        val view = RectF(0f, 0f, w.toFloat(), h * 0.665f)
-        // Let the camera settle.
-        repeat(60) { r.draw(c, world, view, 1f / 60f, aiming) }
-        controls.draw(c, world, 1f / 60f)
-        val dir = File(System.getenv("SCREENSHOT_DIR") ?: "build/screenshots").apply { mkdirs() }
-        FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
-
-    private fun run(world: World, input: Input, seconds: Float) {
-        var t = 0f
-        while (t < seconds) { world.update(1f / 60f, input); t += 1f / 60f }
-    }
-
-    @Test
-    fun frames() {
-        assumeTrue(System.getenv("SCREENSHOTS") == "1")
-        val controls = Controls(density).apply { layout(w, h, h * 0.665f) }
-
-        val start = World(seed = 3)
-        shot(start, "01_start", controls, false)
-
-        // Walk up the garden path to the front doors and into the lobby.
-        val world = World(seed = 3)
-        val input = Input()
-        input.moveY = -0.7f
-        run(world, input, 4.2f)
-        shot(world, "02_courtyard", controls, false)
-        input.moveY = -0.6f
-        run(world, input, 2.5f)
-        input.aimX = 0.2f; input.aimY = -0.6f; input.aimLen = 0.6f
-        run(world, input, 0.3f)
-        shot(world, "03_lobby_aiming", controls, true)
+        val bg = File(dir, "3d_02_courtyard.png")
+        if (bg.exists()) BitmapFactory.decodeFile(bg.path)?.let { c.drawBitmap(it, null, Rect(0, 0, w, split), null) }
+        overlay.draw(c)
+        dir.mkdirs()
+        FileOutputStream(File(dir, "full_hud.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

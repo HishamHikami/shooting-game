@@ -1,7 +1,8 @@
 # Breach Line
 
-A portrait, top-down 2D tactical shooter for Android. You only see what your
-soldier sees, so enemies in rooms you haven't looked into stay hidden. See
+A portrait, first-person tactical shooter for Android. Fight through an
+embassy with your bot squad, take the intel, get out. Wear headphones:
+footsteps and gunfire tell you where the enemy is. See
 [GAME_PLAN.md](GAME_PLAN.md) for the full design.
 
 ## Get the APK
@@ -20,11 +21,15 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
 
 ## Controls
 
-- **Left thumb:** move. Push the stick all the way to sprint. Sprinting into
-  a door kicks it open, which is loud.
-- **Right thumb:** aim. Push past the dashed ring to fire.
-- **CROUCH:** move slowly and quietly, with tighter aim.
-- **RELOAD**, **FLASH** (flashbang), **FRAG** (grenade), and tap the weapon name to switch weapons.
+- **Left thumb:** move stick (relative to where you look). Push it all the
+  way forward to sprint; sprinting into a door kicks it open, which is loud.
+- **Right thumb:** drag anywhere on the right side (or on the 3D view) to
+  look around. Hold **FIRE** and keep dragging to aim while shooting.
+- **AIM:** aim down sights (zoom, steadier, slower).
+- **MODE:** switch fire mode (full auto / 3-round burst / single) on weapons
+  that have them.
+- **CROUCH**, **RELOAD**, **FRAG**, **FLASH**, and tap the weapon name to switch
+  weapons.
 
 ## Build locally
 
@@ -32,6 +37,8 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
 ./gradlew :app:testDebugUnitTest :app:assembleRelease
 # APK: app/build/outputs/apk/release/app-release.apk
 
+# Render real 3D frames (needs a display; Linux: apt install xvfb libgles2 libegl1)
+SCREENSHOTS=1 xvfb-run -a ./gradlew :app:testDebugUnitTest --tests '*Render3DTest*'
 SCREENSHOTS=1 ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*'
-# rendered frames: build/screenshots/*.png
+# frames: build/screenshots/*.png
 ```

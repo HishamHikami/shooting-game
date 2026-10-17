@@ -4,6 +4,10 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
 import com.breachline.game.core.Actor
+import com.breachline.game.core.Block
+import com.breachline.game.core.GameMap
+import com.breachline.game.core.Hearing
+import com.breachline.game.core.angleDiff
 import com.breachline.game.core.SoundEvent
 import com.breachline.game.core.SoundId
 import com.breachline.game.core.Team
@@ -19,13 +23,21 @@ import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 
-/** Every sound is synthesised at start-up, written as a small WAV and played through SoundPool. */
+/**
+ * 3D-ish sound. Effects are synthesised at start-up (each in a clear and a muffled version) and
+ * voices come from assets. Everything is panned by where it is relative to where you're looking,
+ * so on headphones footsteps on your left are in your left ear. Sounds behind you or behind a wall
+ * play muffled, and louder actions (running, gunfire) carry further.
+ */
 class Audio(context: Context) {
     private val pool = SoundPool.Builder()
-        .setMaxStreams(16)
+        .setMaxStreams(20)
         .setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
@@ -33,7 +45,8 @@ class Audio(context: Context) {
                 .build()
         )
         .build()
-    private val ids = IntArray(SoundId.values().size)
+    private val clear = IntArray(SoundId.values().size)
+    private val muffled = IntArray(SoundId.values().size)
     private val voiceIds = HashMap<String, Int>()
     @Volatile private var ready = false
     private val rnd = Random(3)
@@ -43,9 +56,13 @@ class Audio(context: Context) {
         val assets = context.assets
         Thread {
             for (s in SoundId.values()) {
-                val f = File(dir, "sfx_v2_${s.name.lowercase()}.wav")
-                if (!f.exists()) writeWav(f, Synth.make(s))
-                ids[s.ordinal] = pool.load(f.path, 1)
+                val pcm = Synth.make(s)
+                val f = File(dir, "sfx_v3_${s.name.lowercase()}.wav")
+                if (!f.exists()) writeWav(f, pcm)
+                clear[s.ordinal] = pool.load(f.path, 1)
+                val m = File(dir, "sfx_v3_${s.name.lowercase()}_m.wav")
+                if (!m.exists()) writeWav(m, Synth.muffle(pcm))
+                muffled[s.ordinal] = pool.load(m.path, 1)
             }
             for (line in VoiceLine.values()) for (female in booleanArrayOf(false, true)) {
                 val name = line.file(female)
@@ -60,35 +77,43 @@ class Audio(context: Context) {
         }.start()
     }
 
-    /** Squad lines come over the radio (always clear); hostile lines are heard from where they stand. */
-    fun playVoices(events: List<VoiceEvent>, listener: Actor, playerTeam: Team) {
+    /** How far each kind of sound carries, in metres. */
+    private fun range(id: SoundId): Float = when (id) {
+        SoundId.STEP_CONCRETE, SoundId.STEP_WOOD, SoundId.STEP_CARPET, SoundId.STEP_MARBLE, SoundId.STEP_GRASS -> 18f
+        SoundId.SHOT_PISTOL, SoundId.SHOT_SMG, SoundId.SHOT_RIFLE, SoundId.SHOT_SHOTGUN -> 45f
+        SoundId.EXPLOSION, SoundId.FLASH_BANG -> 60f
+        SoundId.DOOR_KICK -> 30f
+        SoundId.DOOR_OPEN, SoundId.RELOAD_PISTOL, SoundId.RELOAD_SMG, SoundId.RELOAD_RIFLE, SoundId.SHELL_IN,
+        SoundId.PUMP, SoundId.PIN, SoundId.BOUNCE -> 14f
+        else -> 22f
+    }
+
+    private fun place(x: Float, y: Float, volume: Float, maxRange: Float, listener: Actor, map: GameMap) =
+        Hearing.place(listener.x, listener.y, listener.facing, x, y, volume, maxRange, map)
+
+    fun play(events: List<SoundEvent>, listener: Actor, map: GameMap) {
+        if (!ready) return
+        for (e in events) {
+            val pl = place(e.x, e.y, e.volume, range(e.id), listener, map) ?: continue
+            val far = dist(listener.x, listener.y, e.x, e.y) > 15f
+            val rate = (if (far) 0.9f else 1f) * (0.95f + rnd.nextFloat() * 0.1f)
+            val id = if (pl.muffled) muffled[e.id.ordinal] else clear[e.id.ordinal]
+            val priority = if (e.id.name.startsWith("STEP")) 0 else 1
+            pool.play(id, pl.left, pl.right, priority, 0, rate)
+        }
+    }
+
+    /** Squad lines come over the radio (always clear); hostile voices come from where they stand. */
+    fun playVoices(events: List<VoiceEvent>, listener: Actor, playerTeam: Team, map: GameMap) {
         if (!ready) return
         for (e in events) {
             val id = voiceIds[e.line.file(e.speaker.female)] ?: continue
             if (e.speaker.team == playerTeam) {
                 pool.play(id, 0.95f, 0.95f, 3, 0, 1f)
             } else {
-                val d = dist(listener.x, listener.y, e.speaker.x, e.speaker.y)
-                val vol = clamp(1f - d / 24f, 0f, 1f) * 0.9f
-                if (vol < 0.05f) continue
-                val pan = clamp((e.speaker.x - listener.x) / 14f, -1f, 1f)
-                pool.play(id, vol * min(1f, 1f - pan), vol * min(1f, 1f + pan), 2, 0, 1f)
+                val pl = place(e.speaker.x, e.speaker.y, 1f, 26f, listener, map) ?: continue
+                pool.play(id, pl.left, pl.right, 2, 0, 1f)
             }
-        }
-    }
-
-    fun play(events: List<SoundEvent>, listener: Actor) {
-        if (!ready) return
-        for (e in events) {
-            val d = dist(listener.x, listener.y, e.x, e.y)
-            val vol = e.volume * clamp(1f - d / 38f, 0f, 1f)
-            if (vol < 0.02f) continue
-            val pan = clamp((e.x - listener.x) / 14f, -1f, 1f)
-            val l = vol * min(1f, 1f - pan)
-            val r = vol * min(1f, 1f + pan)
-            // Far-off sounds come out lower and duller.
-            val rate = (if (d > 12f) 0.86f else 1f) * (0.95f + rnd.nextFloat() * 0.1f)
-            pool.play(ids[e.id.ordinal], l, r, 1, 0, rate)
         }
     }
 
@@ -110,6 +135,19 @@ private object Synth {
     const val RATE = 22050
     private val rnd = Random(11)
 
+    /** The same sound heard through a wall or from behind: high frequencies rolled off. */
+    fun muffle(pcm: ShortArray): ShortArray {
+        val out = ShortArray(pcm.size)
+        var y1 = 0f
+        var y2 = 0f
+        for (i in pcm.indices) {
+            y1 += 0.16f * (pcm[i] - y1)
+            y2 += 0.16f * (y1 - y2)
+            out[i] = (y2 * 0.95f).toInt().coerceIn(-32768, 32767).toShort()
+        }
+        return out
+    }
+
     fun make(id: SoundId): ShortArray = when (id) {
         SoundId.SHOT_PISTOL -> shot(0.35f, 0.045f, 0.5f, 150f, 0.6f, 0.9f)
         SoundId.SHOT_SMG -> shot(0.25f, 0.03f, 0.55f, 170f, 0.45f, 0.75f)
@@ -125,7 +163,12 @@ private object Synth {
         SoundId.BOUNCE -> mix(0.5f, tone(0.12f, 1500f, 0.03f, 0.35f), tone(0.12f, 2300f, 0.02f, 0.2f))
         SoundId.WHIZ -> whiz()
         SoundId.EMPTY -> mix(0.1f, click(0.015f, 0.5f, 0f))
-        SoundId.STEP -> noise(0.09f, 0.025f, 0.12f, 0.35f)
+        SoundId.STEP_CONCRETE -> step(0.22f, 0.018f, 0.9f)
+        SoundId.STEP_WOOD -> step(0.12f, 0.03f, 1f)
+        SoundId.STEP_CARPET -> step(0.05f, 0.02f, 0.55f)
+        SoundId.STEP_MARBLE -> step(0.35f, 0.014f, 0.95f)
+        SoundId.STEP_GRASS -> step(0.45f, 0.04f, 0.5f, grass = true)
+        SoundId.MODE_CLICK -> mix(0.4f, click(0.015f, 0.6f, 0f), click(0.012f, 0.4f, 0.05f))
         SoundId.DOOR_OPEN -> creak()
         SoundId.DOOR_KICK -> shot(0.4f, 0.07f, 0.25f, 65f, 1f, 0.9f)
         SoundId.HIT -> shot(0.12f, 0.025f, 0.3f, 220f, 0.7f, 0.5f)
@@ -151,6 +194,24 @@ private object Synth {
             val tail = exp(-t / (decay * 4f)) * 0.25f
             val body = sin(2.0 * PI * thumpHz * t * (1f - t)).toFloat() * exp(-t / (decay * 1.6f)) * thump
             b[i] = (y * (env + tail) * 1.6f + body) * gain
+        }
+        return pcm(b)
+    }
+
+    /** A footstep: heel thud plus a surface texture (bright click on hard floors, rustle on grass). */
+    private fun step(bright: Float, decay: Float, gain: Float, grass: Boolean = false): ShortArray {
+        val b = buf(0.16f)
+        var y = 0f
+        var hp = 0f
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            val n = rnd.nextFloat() * 2f - 1f
+            y += 0.08f * (n - y)
+            hp = n - hp * 0.5f
+            val thud = sin(2.0 * PI * 85.0 * t).toFloat() * exp(-t / 0.03f) * 0.9f + y * 2.5f * exp(-t / 0.04f)
+            val surface = if (grass) n * 0.35f * exp(-t / 0.06f) * (0.5f + 0.5f * sin(2.0 * PI * 31.0 * t).toFloat())
+            else hp * bright * exp(-t / decay)
+            b[i] = (thud + surface) * gain
         }
         return pcm(b)
     }

@@ -64,9 +64,7 @@ class CoreTest {
         while (t < 90f && w.phase == Phase.PLAYING) {
             input.moveX = 0f
             input.moveY = -1f
-            input.aimX = 0f
-            input.aimY = -1f
-            input.aimLen = if (w.actors.any { it.team == Team.RED && it.alive && it.seen > 0.5f }) 1f else 0f
+            input.fireHeld = w.actors.any { it.team == Team.RED && it.alive && it.seen > 0.5f }
             if (w.player.weapon.mag == 0) input.reload = true
             w.update(1f / 60f, input)
             t += 1f / 60f
@@ -76,14 +74,13 @@ class CoreTest {
     }
 
     @Test
-    fun visionConeFadesToTheSides() {
+    fun onlyWhatIsOnScreenCountsAsSeen() {
         val w = World(seed = 1)
         val p = w.player
         p.facing = 0f
         assertEquals(1f, w.coneFactor(p.x + 3f, p.y), 1e-3f)
-        assertEquals(1f, w.coneFactor(p.x + 3f * kotlin.math.cos(rad(58f)), p.y + 3f * kotlin.math.sin(rad(58f))), 1e-3f)
-        val side = w.coneFactor(p.x + 3f * kotlin.math.cos(rad(80f)), p.y + 3f * kotlin.math.sin(rad(80f)))
-        assertTrue(side in 0.1f..0.9f)
+        assertEquals(1f, w.coneFactor(p.x + 3f * kotlin.math.cos(rad(30f)), p.y + 3f * kotlin.math.sin(rad(30f))), 1e-3f)
+        assertEquals(0f, w.coneFactor(p.x + 3f * kotlin.math.cos(rad(60f)), p.y + 3f * kotlin.math.sin(rad(60f))), 1e-3f)
         assertEquals(0f, w.coneFactor(p.x - 3f, p.y), 1e-3f)
     }
 
@@ -99,11 +96,14 @@ class CoreTest {
     }
 
     @Test
-    fun enemiesInLineOfSightAreFaintlyVisibleEvenBehindYou() {
+    fun anEnemyBehindYouIsNotMarkedButOneInFrontIs() {
         val (w, e) = duel()
         w.player.facing = PI_F / 2f // looking away
         repeat(30) { w.update(1f / 60f, Input()) }
-        assertTrue("seen=${e.seen}", e.seen in 0.2f..0.6f)
+        assertEquals(0f, e.seen, 1e-3f)
+        w.player.facing = -PI_F / 2f
+        repeat(30) { w.update(1f / 60f, Input()) }
+        assertTrue(e.seen > 0.9f)
     }
 
     @Test
@@ -139,5 +139,70 @@ class CoreTest {
         for (line in VoiceLine.values()) for (f in listOf(false, true)) {
             assertTrue("missing ${line.file(f)}", java.io.File(dir, line.file(f) + ".ogg").exists())
         }
+    }
+
+    @Test
+    fun footstepsOnYourRightAreLouderInYourRightEar() {
+        // Standing on the street looking north (up the map); someone running to the east.
+        val lx = 12.5f; val ly = 41.5f; val north = -PI_F / 2f
+        val h = Hearing.place(lx, ly, north, lx + 5f, ly, 1f, 18f, map)!!
+        assertTrue("left=${h.left} right=${h.right}", h.right > h.left * 3f)
+        assertTrue(!h.muffled)
+        // Turn around (face south): now the same steps are in the left ear.
+        val turned = Hearing.place(lx, ly, PI_F / 2f, lx + 5f, ly, 1f, 18f, map)!!
+        assertTrue(turned.left > turned.right * 3f)
+    }
+
+    @Test
+    fun soundsGetQuieterWithDistanceAndMuffledBehindOrThroughWalls() {
+        val lx = 12.5f; val ly = 41.5f; val north = -PI_F / 2f
+        val near = Hearing.place(lx, ly, north, lx, ly - 3f, 1f, 18f, map)!!
+        val far = Hearing.place(lx, ly, north, lx, ly - 9f, 1f, 18f, map)!!
+        assertTrue(near.left > far.left)
+        assertTrue(Hearing.place(lx, ly, north, lx, ly + 3f, 1f, 18f, map)!!.muffled) // behind you
+        // Inside the lobby, through the closed front doors.
+        assertTrue(Hearing.place(lx, ly - 5f, north, 12.5f, 30.5f, 1f, 30f, map)!!.muffled)
+    }
+
+    @Test
+    fun fireModesDependOnTheWeapon() {
+        assertEquals(listOf(FireMode.AUTO, FireMode.BURST, FireMode.SINGLE), Arsenal.HORNET_MX.modes)
+        assertEquals(listOf(FireMode.SINGLE), Arsenal.VIPER_9.modes)
+        assertEquals(listOf(FireMode.SINGLE), Arsenal.BREAKER_12.modes)
+        val pistol = WeaponState(Arsenal.VIPER_9)
+        assertTrue(!pistol.cycleMode())
+        val smg = WeaponState(Arsenal.HORNET_MX)
+        assertTrue(smg.cycleMode()); assertEquals(FireMode.BURST, smg.mode)
+        assertTrue(smg.cycleMode()); assertEquals(FireMode.SINGLE, smg.mode)
+    }
+
+    @Test
+    fun burstFiresThreeRoundsPerTapAndSingleFiresOne() {
+        val (w, e) = duel()
+        e.alive = false
+        val p = w.player
+        val smg = p.weapon
+        smg.cycleMode() // BURST
+        w.update(1f / 60f, Input().apply { firePressed = true; fireHeld = true })
+        repeat(40) { w.update(1f / 60f, Input().apply { fireHeld = true }) }
+        assertEquals(27, smg.mag)
+        smg.cycleMode() // SINGLE
+        w.update(1f / 60f, Input().apply { firePressed = true; fireHeld = true })
+        repeat(40) { w.update(1f / 60f, Input().apply { fireHeld = true }) }
+        assertEquals(26, smg.mag)
+        smg.cycleMode() // AUTO
+        repeat(40) { w.update(1f / 60f, Input().apply { fireHeld = true }) }
+        assertTrue(smg.mag < 20)
+    }
+
+    @Test
+    fun lookingTurnsYouAndTheStickMovesRelativeToYourView() {
+        val (w, e) = duel()
+        e.alive = false
+        val p = w.player
+        val x0 = p.x
+        w.update(1f / 60f, Input().apply { lookDelta = PI_F / 2f }) // turn right: now facing east
+        repeat(30) { w.update(1f / 60f, Input().apply { moveY = -1f }) } // stick forward
+        assertTrue("moved east: ${p.x - x0}", p.x - x0 > 0.5f)
     }
 }

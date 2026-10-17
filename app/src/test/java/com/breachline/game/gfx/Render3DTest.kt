@@ -1,0 +1,132 @@
+package com.breachline.game.gfx
+
+import com.breachline.game.core.Input
+import com.breachline.game.core.PI_F
+import com.breachline.game.core.World
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.lwjgl.glfw.GLFW
+import org.lwjgl.opengles.GLES
+import org.lwjgl.opengles.GLES20
+import org.lwjgl.opengles.GLES30
+import org.lwjgl.system.MemoryUtil
+import java.io.File
+
+/**
+ * Renders real first-person frames with OpenGL ES (Mesa) and saves PNGs, so the 3D look can be
+ * checked without a phone. Run under a display, e.g.:  SCREENSHOTS=1 xvfb-run ./gradlew ... --tests '*Render3DTest*'
+ */
+class Render3DTest {
+    private val w = 720
+    private val h = 1040
+
+    @Test
+    fun frames() {
+        assumeTrue(System.getenv("SCREENSHOTS") == "1" && !System.getenv("DISPLAY").isNullOrEmpty())
+        check(GLFW.glfwInit()) { "GLFW init failed" }
+        GLFW.glfwDefaultWindowHints()
+        GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE)
+        GLFW.glfwWindowHint(GLFW.GLFW_CLIENT_API, GLFW.GLFW_OPENGL_ES_API)
+        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_CREATION_API, GLFW.GLFW_EGL_CONTEXT_API)
+        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, 3)
+        GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, 0)
+        val win = GLFW.glfwCreateWindow(w, h, "render", 0, 0)
+        check(win != 0L) { "No GL ES context" }
+        GLFW.glfwMakeContextCurrent(win)
+        GLES.createCapabilities()
+
+        val fbo = GLES20.glGenFramebuffers()
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo)
+        val color = GLES20.glGenRenderbuffers()
+        GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, color)
+        GLES20.glRenderbufferStorage(GLES20.GL_RENDERBUFFER, GLES30.GL_RGBA8, w, h)
+        GLES20.glFramebufferRenderbuffer(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_RENDERBUFFER, color)
+        val depth = GLES20.glGenRenderbuffers()
+        GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, depth)
+        GLES20.glRenderbufferStorage(GLES20.GL_RENDERBUFFER, GLES30.GL_DEPTH_COMPONENT24, w, h)
+        GLES20.glFramebufferRenderbuffer(GLES20.GL_FRAMEBUFFER, GLES20.GL_DEPTH_ATTACHMENT, GLES20.GL_RENDERBUFFER, depth)
+
+        val world = World(seed = 3)
+        val r = Renderer3D(LwjglGl(), world.map)
+        r.init()
+        r.resize(w, h)
+        val cam = Camera()
+        val dir = File(System.getenv("SCREENSHOT_DIR") ?: "build/screenshots").apply { mkdirs() }
+
+        fun shot(name: String) {
+            r.playerCamera(world, cam, 1f / 60f)
+            repeat(20) { r.playerCamera(world, cam, 1f / 60f) }
+            r.render(world, cam, true)
+            save(File(dir, "$name.png"))
+        }
+
+        val input = Input()
+        // The test player walks in without shooting back, so keep them alive.
+        fun run(frames: Int) = repeat(frames) { world.player.hp = 100f; world.update(1f / 60f, input) }
+        shot("3d_01_street")
+        // Walk up the garden path towards the embassy.
+        input.moveY = -0.7f
+        run((3.6f * 60).toInt())
+        shot("3d_02_courtyard")
+        input.moveY = 0f
+        input.lookDelta = -0.6f
+        run(1)
+        input.lookDelta = 0f
+        shot("3d_03_look_left")
+        input.lookDelta = 0.6f
+        run(1)
+        input.lookDelta = 0f
+        input.moveY = -0.6f
+        run((2.2f * 60).toInt())
+        input.moveY = 0f
+        input.ads = true
+        run(20)
+        shot("3d_04_lobby_ads")
+        // An office from the inside.
+        val p = world.player
+        p.x = 4.5f; p.y = 18.3f; p.facing = -PI_F * 0.35f
+        input.ads = false
+        run(1)
+        shot("3d_05_office")
+        GLFW.glfwDestroyWindow(win)
+        GLFW.glfwTerminate()
+    }
+
+    private fun save(f: File) {
+        val buf = MemoryUtil.memAlloc(w * h * 4)
+        GLES20.glReadPixels(0, 0, w, h, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buf)
+        val rgb = ByteArray(w * h * 3)
+        for (y in 0 until h) for (x in 0 until w) {
+            val i = ((h - 1 - y) * w + x) * 4
+            val o = (y * w + x) * 3
+            rgb[o] = buf.get(i); rgb[o + 1] = buf.get(i + 1); rgb[o + 2] = buf.get(i + 2)
+        }
+        MemoryUtil.memFree(buf)
+        f.writeBytes(Png.encode(w, h, rgb))
+    }
+}
+
+/** Minimal PNG writer (RGB, 8-bit), since java.awt isn't on the Android test classpath. */
+object Png {
+    fun encode(w: Int, h: Int, rgb: ByteArray): ByteArray {
+        val raw = java.io.ByteArrayOutputStream()
+        for (y in 0 until h) { raw.write(0); raw.write(rgb, y * w * 3, w * 3) }
+        val z = java.io.ByteArrayOutputStream()
+        java.util.zip.DeflaterOutputStream(z).use { it.write(raw.toByteArray()) }
+        val out = java.io.ByteArrayOutputStream()
+        out.write(byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 13, 10, 26, 10))
+        fun chunk(type: String, data: ByteArray) {
+            val d = java.io.DataOutputStream(out)
+            d.writeInt(data.size)
+            val td = type.toByteArray() + data
+            d.write(td)
+            val crc = java.util.zip.CRC32(); crc.update(td)
+            d.writeInt(crc.value.toInt())
+        }
+        val ihdr = java.nio.ByteBuffer.allocate(13).putInt(w).putInt(h).put(8).put(2).put(0).put(0).put(0).array()
+        chunk("IHDR", ihdr)
+        chunk("IDAT", z.toByteArray())
+        chunk("IEND", ByteArray(0))
+        return out.toByteArray()
+    }
+}

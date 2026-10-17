@@ -16,23 +16,37 @@ enum class Phase { PLAYING, WON, LOST }
 
 /** What the touch controls ask for this frame. */
 class Input {
+    /** Move stick: x = strafe right, y = back (screen down). Both -1..1. */
     var moveX = 0f
     var moveY = 0f
-    var aimX = 0f
-    var aimY = 0f
-    /** 0..1 how far the aim stick is pushed. */
-    var aimLen = 0f
+    /** Turn since last frame, radians (positive = turn right). */
+    var lookDelta = 0f
+    var fireHeld = false
+    /** The FIRE button went down this frame. */
+    var firePressed = false
+    var ads = false
     var crouch = false
     var reload = false
     var switchWeapon = false
+    var cycleMode = false
     var flash = false
     var frag = false
 
     fun clearEdges() {
+        lookDelta = 0f
+        firePressed = false
         reload = false
         switchWeapon = false
+        cycleMode = false
         flash = false
         frag = false
+    }
+
+    fun copyFrom(o: Input) {
+        moveX = o.moveX; moveY = o.moveY; lookDelta = o.lookDelta
+        fireHeld = o.fireHeld; firePressed = o.firePressed; ads = o.ads; crouch = o.crouch
+        reload = o.reload; switchWeapon = o.switchWeapon; cycleMode = o.cycleMode
+        flash = o.flash; frag = o.frag
     }
 }
 
@@ -74,10 +88,8 @@ class World(seed: Long = System.nanoTime()) {
     val grenades = ArrayList<Grenade>()
     val toasts = ArrayList<Toast>()
 
-    // Player vision: a full circle of line of sight.
-    val visPoly = FloatArray((VIS_RAYS + 1) * 2)
-    val lightPoly = FloatArray(LIGHT_RAYS * 2)
-    var lightActive = false
+    /** A tap of FIRE that arrived while the weapon was still cycling; fired as soon as it can. */
+    private var queuedShot = 0f
 
     private val lastLine = HashMap<VoiceLine, Float>()
     private var lastVoiceTime = -99f
@@ -113,7 +125,6 @@ class World(seed: Long = System.nanoTime()) {
             actors.add(e)
         }
         toast("Secure the intel on the top floor")
-        computeVisibility()
     }
 
     val hostilesLeft get() = actors.count { it.alive && it.team != playerTeam }
@@ -178,7 +189,6 @@ class World(seed: Long = System.nanoTime()) {
             if (d.open >= 1f) d.opening = false
         }
         updateGrenades(dt)
-        computeVisibility()
         updateSeen(dt)
         squadChatter()
         checkObjectives()
@@ -198,26 +208,26 @@ class World(seed: Long = System.nanoTime()) {
     private fun updatePlayer(dt: Float, input: Input) {
         val p = player
         if (!p.alive) return
-        var mx = input.moveX
-        var my = input.moveY
-        val mlen = hypot(mx, my)
-        if (mlen > 1f) { mx /= mlen; my /= mlen }
-        val aiming = input.aimLen > 0.15f
+        p.facing += input.lookDelta
+        p.ads = input.ads && !p.reloading
+        // Stick up = forward, sideways = strafe, all relative to where you look.
+        var fwd = -input.moveY
+        var side = input.moveX
+        val mlen = hypot(fwd, side)
+        if (mlen > 1f) { fwd /= mlen; side /= mlen }
         p.crouching = input.crouch
-        p.sprinting = mlen > 0.9f && !aiming && !p.crouching
+        p.sprinting = fwd > 0.85f && !p.ads && !p.crouching && !input.fireHeld
         var spd = 3.1f * p.weapon.spec.moveMul
         if (p.crouching) spd *= 0.5f else if (p.sprinting) spd *= 1.45f
-        if (aiming && !p.crouching) spd *= 0.85f
-        moveActor(p, mx * spd * dt, my * spd * dt)
+        if (p.ads) spd *= 0.6f
+        val fx = cos(p.facing)
+        val fy = sin(p.facing)
+        moveActor(p, (fx * fwd - fy * side) * spd * dt, (fy * fwd + fx * side) * spd * dt)
 
-        if (aiming) {
-            var target = atan2(input.aimY, input.aimX)
-            target += aimAssist(p, target)
-            p.facing = turnTowards(p.facing, target, 16f * dt)
-            if (input.aimLen >= FIRE_THRESHOLD && abs(angleDiff(p.facing, target)) < 0.3f) tryFire(p)
-        } else if (mlen > 0.2f) {
-            p.facing = turnTowards(p.facing, atan2(my, mx), 9f * dt)
-        }
+        p.facing += aimAssist(p, dt, input.lookDelta != 0f)
+
+        if (input.cycleMode && p.weapon.cycleMode()) sound(SoundId.MODE_CLICK, p.x, p.y, 0.6f)
+        firePlayerWeapon(input, dt)
         if (input.reload) startReload(p)
         if (input.switchWeapon) switchWeapon(p)
         if (input.flash && flashLeft > 0 && p.cooldown <= 0f) {
@@ -230,20 +240,47 @@ class World(seed: Long = System.nanoTime()) {
         }
     }
 
-    private fun aimAssist(p: Actor, aim: Float): Float {
+    /** Single: one shot per tap. Burst: three rounds per tap. Auto: fires while held. */
+    private fun firePlayerWeapon(input: Input, dt: Float) {
+        val p = player
+        val ws = p.weapon
+        queuedShot = max(0f, queuedShot - dt)
+        if (input.firePressed) queuedShot = 0.2f
+        when (ws.mode) {
+            FireMode.AUTO -> if (input.fireHeld) tryFire(p)
+            FireMode.SINGLE -> if (queuedShot > 0f && tryFire(p)) queuedShot = 0f
+            FireMode.BURST -> {
+                if (ws.burstLeft == 0 && queuedShot > 0f && p.cooldown <= 0f) {
+                    ws.burstLeft = 3
+                    queuedShot = 0f
+                }
+                if (ws.burstLeft > 0) {
+                    if (ws.mag == 0 || p.reloading) ws.burstLeft = 0
+                    else if (tryFire(p)) {
+                        ws.burstLeft--
+                        if (ws.burstLeft == 0) p.cooldown = max(p.cooldown, 0.22f)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Gentle pull towards an enemy close to the crosshair, stronger when aiming down sights. */
+    private fun aimAssist(p: Actor, dt: Float, looking: Boolean): Float {
         var best = 0f
-        var bestAbs = rad(9f)
+        var bestAbs = rad(if (p.ads) 6f else 4f)
         for (e in actors) {
             if (!e.alive || e.team == p.team || e.seen < 0.5f) continue
             val d = dist(p.x, p.y, e.x, e.y)
             if (d > p.weapon.spec.range) continue
-            val diff = angleDiff(aim, atan2(e.y - p.y, e.x - p.x))
+            val diff = angleDiff(p.facing, atan2(e.y - p.y, e.x - p.x))
             if (abs(diff) < bestAbs) {
                 bestAbs = abs(diff)
                 best = diff
             }
         }
-        return best * 0.55f
+        val strength = (if (p.ads) 5f else 2.5f) * (if (looking) 1f else 0.5f)
+        return best * min(1f, strength * dt)
     }
 
     private fun updateActor(a: Actor, dt: Float) {
@@ -277,7 +314,25 @@ class World(seed: Long = System.nanoTime()) {
                 else -> 4.5f
             }
             emitNoise(a.x, a.y, radius, NoiseKind.STEP, a)
-            if (a === player && !a.crouching) sound(SoundId.STEP, a.x, a.y, if (a.sprinting) 0.5f else 0.3f)
+            val loud = when {
+                a.crouching -> 0.12f
+                a.sprinting -> 1f
+                a.speed < 1.8f -> 0.4f
+                else -> 0.6f
+            } * (if (a === player) 0.45f else if (a.team == playerTeam) 0.55f else 1f)
+            sound(stepSound(a), a.x, a.y, loud)
+        }
+    }
+
+    private fun stepSound(a: Actor): SoundId {
+        val tx = floor(a.x).toInt()
+        val ty = floor(a.y).toInt()
+        return when (if (map.inBounds(tx, ty)) map.underlay[ty * map.w + tx] else Tile.CONCRETE) {
+            Tile.WOOD -> SoundId.STEP_WOOD
+            Tile.CARPET -> SoundId.STEP_CARPET
+            Tile.MARBLE -> SoundId.STEP_MARBLE
+            Tile.GRASS -> SoundId.STEP_GRASS
+            else -> SoundId.STEP_CONCRETE
         }
     }
 
@@ -414,13 +469,14 @@ class World(seed: Long = System.nanoTime()) {
         a.cooldown = spec.interval
         var spread = spec.spread + a.bloom + extraSpread + rad(2.5f) * min(1f, a.speed / 4f)
         if (a.crouching) spread *= 0.7f
+        if (a.ads) spread *= 0.45f
         var anyHit = false
         repeat(spec.pellets) {
             val off = if (spec.pellets > 1) (rnd.nextFloat() * 2f - 1f) * spread
             else (rnd.nextFloat() - rnd.nextFloat()) * spread
             if (fireRay(a, a.facing + off, spec)) anyHit = true
         }
-        a.bloom = min(a.bloom + spec.kick, rad(9f))
+        a.bloom = min(a.bloom + spec.kick * (if (ws.mode == FireMode.BURST) 0.6f else 1f), rad(9f))
         a.muzzleFlash = 0.06f
         // Brass ejects to the right of the weapon.
         val ex = cos(a.facing + PI_F / 2f)
@@ -618,6 +674,8 @@ class World(seed: Long = System.nanoTime()) {
         a.reloadTimer = 0f
         a.cooldown = 0.35f
         a.bloom = 0f
+        a.weapon.burstLeft = 0
+        a.switchTime = time
         sound(SoundId.SWITCH, a.x, a.y, 0.6f)
     }
 
@@ -758,51 +816,20 @@ class World(seed: Long = System.nanoTime()) {
 
     // ------------------------------------------------------------------ vision
 
-    fun computeVisibility() {
-        val p = player
-        val ex = p.x
-        val ey = p.y
-        visPoly[0] = ex
-        visPoly[1] = ey
-        val step = TAU / VIS_RAYS
-        for (i in 0 until VIS_RAYS) {
-            val a = p.facing + i * step
-            val c = cos(a)
-            val s = sin(a)
-            var d = map.castRay(ex, ey, c, s, VIEW_RANGE, Block.SIGHT, mark = true)
-            if (d < VIEW_RANGE) d = min(d + 0.45f, VIEW_RANGE)
-            visPoly[2 + i * 2] = ex + c * d
-            visPoly[3 + i * 2] = ey + s * d
-        }
-        lightActive = p.muzzleFlash > 0f
-        if (lightActive) {
-            for (i in 0 until LIGHT_RAYS) {
-                val a = i * TAU / LIGHT_RAYS
-                val c = cos(a)
-                val s = sin(a)
-                var d = map.castRay(ex, ey, c, s, LIGHT_R, Block.SIGHT)
-                if (d < LIGHT_R) d = min(d + 0.35f, LIGHT_R)
-                lightPoly[i * 2] = ex + c * d
-                lightPoly[i * 2 + 1] = ey + s * d
-            }
-        }
-    }
-
-    /** How sharply a point is seen: 1 in the centre of view, fading towards the sides (ignores walls). */
+    /** How directly a point is in front of the player: 1 on screen, fading just past the edges. */
     fun coneFactor(x: Float, y: Float): Float {
         val p = player
         val d = dist(p.x, p.y, x, y)
         if (d > VIEW_RANGE) return 0f
         val diff = abs(angleDiff(p.facing, atan2(y - p.y, x - p.x)))
-        var v = when {
+        return when {
             diff <= SHARP_HALF -> 1f
             diff >= FADE_HALF -> 0f
             else -> (FADE_HALF - diff) / (FADE_HALF - SHARP_HALF)
         }
-        if (d > VIEW_RANGE * 0.75f) v *= (VIEW_RANGE - d) / (VIEW_RANGE * 0.25f)
-        return v
     }
 
+    /** "Seen" = on the player's screen with a clear line of sight (drives markers and aim assist). */
     private fun updateSeen(dt: Float) {
         val p = player
         for (a in actors) {
@@ -810,12 +837,7 @@ class World(seed: Long = System.nanoTime()) {
             if (!a.alive) { a.seen = 0f; continue }
             var target = 0f
             val d = dist(p.x, p.y, a.x, a.y)
-            if (d < VIEW_RANGE && map.lineClear(p.x, p.y, a.x, a.y, Block.SIGHT)) {
-                // Anything in line of sight is at least faintly visible, blurred at the edges of view.
-                val far = clamp((VIEW_RANGE - d) / (VIEW_RANGE * 0.3f), 0f, 1f)
-                target = max(coneFactor(a.x, a.y), PERIPHERAL_SEEN * far)
-                if (lightActive && d < LIGHT_R) target = max(target, 0.8f)
-            }
+            if (d < VIEW_RANGE && map.lineClear(p.x, p.y, a.x, a.y, Block.SIGHT)) target = coneFactor(a.x, a.y)
             if (a.revealTimer > 0f) target = max(target, 0.9f)
             a.seen = if (target > a.seen) min(target, a.seen + dt * 10f) else max(target, a.seen - dt * 3f)
         }
@@ -882,16 +904,9 @@ class World(seed: Long = System.nanoTime()) {
 
     companion object {
         const val VIEW_RANGE = 17f
-        /** Sharp centre of vision, each side. */
-        val SHARP_HALF = rad(60f)
-        /** Beyond this, things are only seen blurred. */
-        val FADE_HALF = rad(100f)
-        /** How visible something in line of sight is when it's only in the blurred periphery. */
-        const val PERIPHERAL_SEEN = 0.38f
-        const val VIS_RAYS = 400
-        const val LIGHT_R = 6f
-        const val LIGHT_RAYS = 96
-        const val FIRE_THRESHOLD = 0.72f
+        /** Half the horizontal field of view in first person. */
+        val SHARP_HALF = rad(36f)
+        val FADE_HALF = rad(44f)
         const val GRENADE_DRAG = 2.4f
         const val FRAG_RADIUS = 5f
     }

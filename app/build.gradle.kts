@@ -51,7 +51,11 @@ android {
         unitTests.all {
             it.environment("SCREENSHOT_DIR", rootProject.file("build/screenshots").absolutePath)
             // Rendering screenshots needs a large Robolectric download; only do it when asked.
-            if (System.getenv("SCREENSHOTS") != "1") it.exclude("**/ScreenshotTest*")
+            if (System.getenv("SCREENSHOTS") != "1") {
+                it.exclude("**/ScreenshotTest*")
+                it.exclude("**/Render3DTest*")
+            }
+            it.environment("DISPLAY", System.getenv("DISPLAY") ?: "")
         }
     }
 }
@@ -59,4 +63,10 @@ android {
 dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.13")
+    // Desktop OpenGL ES (via Mesa) so tests can render real 3D frames to PNG.
+    for (m in listOf("lwjgl", "lwjgl-glfw", "lwjgl-opengles")) {
+        testImplementation("org.lwjgl:$m:3.3.4")
+        testRuntimeOnly("org.lwjgl:$m:3.3.4:natives-linux")
+    }
+    testImplementation("org.lwjgl:lwjgl-egl:3.3.4")
 }

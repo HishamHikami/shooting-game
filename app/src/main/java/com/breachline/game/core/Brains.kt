@@ -107,6 +107,22 @@ abstract class Brain {
         return true
     }
 
+    /** Bots pick a fire mode like a person would: single far away, bursts at mid range, auto up close. */
+    protected fun shotsFor(w: World, a: Actor, d: Float): Int {
+        val ws = a.weapon
+        if (ws.spec.modes.size < 2) return 1
+        ws.mode = when {
+            d > 11f -> FireMode.SINGLE
+            d > 6f -> FireMode.BURST
+            else -> FireMode.AUTO
+        }
+        return when (ws.mode) {
+            FireMode.SINGLE -> 1
+            FireMode.BURST -> 3
+            FireMode.AUTO -> 5 + w.rnd.nextInt(4)
+        }
+    }
+
     protected fun stunnedWobble(w: World, a: Actor, dt: Float) {
         a.facing += (w.rnd.nextFloat() - 0.5f) * 6f * dt
         w.moveActor(a, cos(a.facing) * 0.4f * dt, sin(a.facing) * 0.4f * dt)
@@ -273,7 +289,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
                 } else {
                     burstPause -= dt
                     if (burstPause <= 0f) {
-                        burstLeft = if (a.role == Role.SHOTGUNNER) 1 else 3 + w.rnd.nextInt(3)
+                        burstLeft = shotsFor(w, a, d)
                         burstPause = 0.35f + w.rnd.nextFloat() * 0.45f
                     }
                 }
@@ -443,7 +459,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
                 } else {
                     burstPause -= dt
                     if (burstPause <= 0f) {
-                        burstLeft = 3 + w.rnd.nextInt(2)
+                        burstLeft = shotsFor(w, a, dist(a.x, a.y, t.x, t.y))
                         burstPause = 0.3f + w.rnd.nextFloat() * 0.3f
                     }
                 }

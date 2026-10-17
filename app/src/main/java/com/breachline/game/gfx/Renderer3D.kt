@@ -1,0 +1,748 @@
+package com.breachline.game.gfx
+
+import com.breachline.game.core.Actor
+import com.breachline.game.core.DecalKind
+import com.breachline.game.core.Door
+import com.breachline.game.core.GameMap
+import com.breachline.game.core.GrenadeKind
+import com.breachline.game.core.PKind
+import com.breachline.game.core.Role
+import com.breachline.game.core.Team
+import com.breachline.game.core.Tile
+import com.breachline.game.core.WeaponClass
+import com.breachline.game.core.World
+import com.breachline.game.core.clamp
+import com.breachline.game.core.dist
+import com.breachline.game.core.lerp
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.tan
+
+/** Where the eye is. x/z are map x/y in metres, y is height. Yaw follows the map's facing angle. */
+class Camera {
+    var x = 0f
+    var y = 1.6f
+    var z = 0f
+    var yaw = 0f
+    var pitch = 0f
+    var fovH = DEFAULT_FOV
+
+    companion object {
+        val DEFAULT_FOV = (72 * PI / 180).toFloat()
+        val ADS_FOV = (48 * PI / 180).toFloat()
+    }
+}
+
+/** A point of interest projected onto the screen, for the 2D HUD. */
+class ScreenMarker(val x: Float, val y: Float, val actor: Actor, val distance: Float)
+
+/**
+ * First-person renderer: the level with baked light, low-poly soldiers, doors, effects, and the
+ * weapon in your hands. Draws through [Gl], so it runs on Android and in desktop tests alike.
+ */
+class Renderer3D(private val gl: Gl, private val map: GameMap) {
+    lateinit var level: LevelMesh
+        private set
+
+    private var lit = 0
+    private var fx = 0
+    private val u = HashMap<String, Int>()
+    private val uf = HashMap<String, Int>()
+
+    private var levelVao = 0
+    private var levelCount = 0
+    private var glassVao = 0
+    private var glassCount = 0
+    private var cubeVao = 0
+    private var cubeCount = 0
+    private var fxVao = 0
+    private var fxVbo = 0
+    private var texture = 0
+
+    private val proj = FloatArray(16)
+    private val view = FloatArray(16)
+    val viewProj = FloatArray(16)
+    private val identity = Mat4.identity()
+    private val x = Xform()
+    private val lightPos = FloatArray(32)
+    private val lightCol = FloatArray(32)
+    private var lightCount = 0
+    private val amb = FloatArray(3)
+
+    private var fxData = FloatArray(9 * 6 * 2048)
+    private var fxFloats = 0
+    private var fxBuffer: FloatBuffer = floatBuffer(fxData.size)
+
+    private var width = 1
+    private var height = 1
+    private var adsT = 0f
+    private var lastTime = 0f
+    private var camRightX = 1f
+    private var camRightZ = 0f
+    val markers = ArrayList<ScreenMarker>()
+
+    // ---------------------------------------------------------------- setup
+
+    fun init() {
+        level = LevelMesh(map)
+        lit = program(Shaders.LIT_VS, Shaders.LIT_FS)
+        fx = program(Shaders.FX_VS, Shaders.FX_FS)
+        for (n in listOf("uViewProj", "uModel", "uLayer", "uTex", "uTint", "uAmbient", "uShade", "uEmissive", "uEye",
+            "uFogColor", "uFogDensity", "uLightCount", "uLightPos", "uLightColor")) u[n] = gl.uniformLocation(lit, n)
+        uf["uViewProj"] = gl.uniformLocation(fx, "uViewProj")
+
+        levelVao = litVao(level.opaque).also { levelCount = level.opaque.size / MeshBuilder.STRIDE }
+        glassVao = litVao(level.glass).also { glassCount = level.glass.size / MeshBuilder.STRIDE }
+        val cube = MeshBuilder.unitCube()
+        cubeVao = litVao(cube).also { cubeCount = cube.size / MeshBuilder.STRIDE }
+
+        fxVao = gl.genVertexArray()
+        gl.bindVertexArray(fxVao)
+        fxVbo = gl.genBuffer()
+        gl.bindBuffer(GL.ARRAY_BUFFER, fxVbo)
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, GL.FLOAT, false, 36, 0)
+        gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, GL.FLOAT, false, 36, 12)
+        gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, GL.FLOAT, false, 36, 28)
+        gl.bindVertexArray(0)
+
+        val layers = Textures.build()
+        val n = Textures.SIZE
+        val bytes = ByteBuffer.allocateDirect(n * n * 4 * layers.size).order(ByteOrder.nativeOrder())
+        for (layer in layers) for (c in layer) {
+            bytes.put(((c shr 16) and 255).toByte()); bytes.put(((c shr 8) and 255).toByte())
+            bytes.put((c and 255).toByte()); bytes.put(((c ushr 24) and 255).toByte())
+        }
+        bytes.position(0)
+        texture = gl.genTexture()
+        gl.activeTexture(GL.TEXTURE0)
+        gl.bindTexture(GL.TEXTURE_2D_ARRAY, texture)
+        gl.texImage3D(GL.TEXTURE_2D_ARRAY, GL.RGBA8, n, n, layers.size, GL.RGBA, GL.UNSIGNED_BYTE, bytes)
+        gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_MIN_FILTER, GL.LINEAR_MIPMAP_LINEAR)
+        gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_MAG_FILTER, GL.LINEAR)
+        gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_WRAP_S, GL.REPEAT)
+        gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_WRAP_T, GL.REPEAT)
+        gl.generateMipmap(GL.TEXTURE_2D_ARRAY)
+    }
+
+    private fun program(vs: String, fs: String): Int {
+        fun compile(type: Int, src: String): Int {
+            val s = gl.createShader(type)
+            gl.shaderSource(s, src)
+            gl.compileShader(s)
+            check(gl.shaderCompiled(s)) { "Shader compile failed: " + gl.shaderLog(s) }
+            return s
+        }
+        val p = gl.createProgram()
+        gl.attachShader(p, compile(GL.VERTEX_SHADER, vs))
+        gl.attachShader(p, compile(GL.FRAGMENT_SHADER, fs))
+        gl.linkProgram(p)
+        check(gl.programLinked(p)) { "Program link failed: " + gl.programLog(p) }
+        return p
+    }
+
+    private fun floatBuffer(n: Int): FloatBuffer =
+        ByteBuffer.allocateDirect(n * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+
+    private fun litVao(data: FloatArray): Int {
+        val vao = gl.genVertexArray()
+        gl.bindVertexArray(vao)
+        val vbo = gl.genBuffer()
+        gl.bindBuffer(GL.ARRAY_BUFFER, vbo)
+        val fb = floatBuffer(data.size)
+        fb.put(data).position(0)
+        gl.bufferData(GL.ARRAY_BUFFER, fb, GL.STATIC_DRAW)
+        val stride = MeshBuilder.STRIDE * 4
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, GL.FLOAT, false, stride, 0)
+        gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, GL.FLOAT, false, stride, 12)
+        gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, GL.FLOAT, false, stride, 24)
+        gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 3, GL.FLOAT, false, stride, 36)
+        gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 3, GL.FLOAT, false, stride, 48)
+        gl.bindVertexArray(0)
+        return vao
+    }
+
+    fun resize(w: Int, h: Int) {
+        width = max(1, w)
+        height = max(1, h)
+    }
+
+    // ---------------------------------------------------------------- camera
+
+    /** Puts the camera in the player's eyes, with head bob, aim-down-sights zoom and recoil. */
+    fun playerCamera(w: World, cam: Camera, dt: Float) {
+        val p = w.player
+        adsT = lerp(adsT, if (p.ads) 1f else 0f, min(1f, dt * 12f))
+        val move = min(1f, p.speed / 3.5f)
+        cam.x = p.x
+        cam.z = p.y
+        cam.y = (if (p.crouching) 1.12f else 1.62f) + sin(p.walkPhase * 1f) * 0.035f * move * (1f - adsT * 0.7f)
+        if (!p.alive) cam.y = lerp(1.62f, 0.35f, min(1f, (w.time - p.deathTime) / 0.8f))
+        cam.yaw = p.facing
+        cam.pitch = -0.035f + p.bloom * 0.25f
+        cam.fovH = lerp(Camera.DEFAULT_FOV, Camera.ADS_FOV, adsT)
+    }
+
+    private fun setupCamera(cam: Camera, near: Float = 0.05f) {
+        val aspect = width / height.toFloat()
+        val fovY = 2f * atan(tan(cam.fovH / 2f) / aspect)
+        Mat4.perspective(proj, fovY, aspect, near, 80f)
+        val cp = cos(cam.pitch)
+        Mat4.lookAt(view, cam.x, cam.y, cam.z,
+            cam.x + cos(cam.yaw) * cp, cam.y + sin(cam.pitch), cam.z + sin(cam.yaw) * cp, 0f, 1f, 0f)
+        Mat4.mul(viewProj, proj, view)
+        camRightX = -sin(cam.yaw)
+        camRightZ = cos(cam.yaw)
+    }
+
+    /** Projects a world point to screen pixels; returns false if it's behind the camera. */
+    fun project(px: Float, py: Float, pz: Float, out: FloatArray): Boolean {
+        val m = viewProj
+        val cx = m[0] * px + m[4] * py + m[8] * pz + m[12]
+        val cy = m[1] * px + m[5] * py + m[9] * pz + m[13]
+        val cw = m[3] * px + m[7] * py + m[11] * pz + m[15]
+        if (cw <= 0.05f) return false
+        out[0] = (cx / cw * 0.5f + 0.5f) * width
+        out[1] = (1f - (cy / cw * 0.5f + 0.5f)) * height
+        return true
+    }
+
+    // ---------------------------------------------------------------- frame
+
+    fun render(w: World, cam: Camera, showViewmodel: Boolean) {
+        val dt = (w.time - lastTime).coerceIn(0f, 0.1f)
+        lastTime = w.time
+        gl.viewport(0, 0, width, height)
+        val outdoor = level.lightGrid.let { lg ->
+            val tx = cam.x.toInt().coerceIn(0, map.w - 1); val tz = cam.z.toInt().coerceIn(0, map.h - 1)
+            lg[(tz * map.w + tx) * 3 + 2] > 0.7f
+        }
+        gl.clearColor(0.66f, 0.74f, 0.82f, 1f)
+        gl.clear(GL.COLOR_BUFFER_BIT or GL.DEPTH_BUFFER_BIT)
+        gl.enable(GL.DEPTH_TEST)
+        gl.enable(GL.CULL_FACE)
+        gl.cullFace(GL.BACK)
+        gl.disable(GL.BLEND)
+        gl.depthMask(true)
+        setupCamera(cam)
+        gatherLights(w, cam)
+
+        gl.useProgram(lit)
+        gl.uniformMatrix4fv(u["uViewProj"]!!, viewProj)
+        gl.uniform1i(u["uTex"]!!, 0)
+        gl.uniform3f(u["uEye"]!!, cam.x, cam.y, cam.z)
+        if (outdoor) gl.uniform3f(u["uFogColor"]!!, 0.66f, 0.74f, 0.82f) else gl.uniform3f(u["uFogColor"]!!, 0.1f, 0.1f, 0.12f)
+        gl.uniform1f(u["uFogDensity"]!!, if (outdoor) 0.012f else 0.03f)
+        gl.uniform1i(u["uLightCount"]!!, lightCount)
+        gl.uniform4fv(u["uLightPos"]!!, 8, lightPos)
+        gl.uniform4fv(u["uLightColor"]!!, 8, lightCol)
+        gl.activeTexture(GL.TEXTURE0)
+        gl.bindTexture(GL.TEXTURE_2D_ARRAY, texture)
+
+        // Static level.
+        gl.uniformMatrix4fv(u["uModel"]!!, identity)
+        gl.uniform1f(u["uLayer"]!!, -1f)
+        gl.uniform4f(u["uTint"]!!, 1f, 1f, 1f, 1f)
+        gl.uniform3f(u["uAmbient"]!!, 0f, 0f, 0f)
+        gl.uniform1f(u["uShade"]!!, 0f)
+        gl.uniform1f(u["uEmissive"]!!, 0f)
+        gl.bindVertexArray(levelVao)
+        gl.drawArrays(GL.TRIANGLES, 0, levelCount)
+
+        // Moving things, all made of boxes.
+        gl.bindVertexArray(cubeVao)
+        gl.uniform1f(u["uShade"]!!, 1f)
+        for (d in map.doors) drawDoor(d)
+        drawIntel(w)
+        for (g in w.grenades) {
+            level.lightAt(g.x, g.y, amb); setAmbient()
+            val speed = hypot(g.vx, g.vy)
+            val h = 0.08f + min(1.2f, speed * 0.09f)
+            x.reset().translate(g.x, h, g.y).rotY(g.spin).rotX(g.spin * 0.7f)
+            if (g.kind == GrenadeKind.FRAG) {
+                x.scale(0.12f, 0.12f, 0.12f); cube(0xFF3B4A2C.toInt())
+            } else {
+                x.scale(0.16f, 0.09f, 0.09f); cube(0xFF8E948A.toInt())
+            }
+        }
+        for (d in w.decals) if (d.kind == DecalKind.CASING && near(cam, d.x, d.y, 14f)) {
+            level.lightAt(d.x, d.y, amb); setAmbient()
+            x.reset().translate(d.x, 0.015f, d.y).rotY(d.rot).scale(0.06f, 0.025f, 0.025f)
+            cube(0xFFB08A3E.toInt())
+        }
+        for (a in w.actors) {
+            if (a === w.player || !near(cam, a.x, a.y, 40f)) continue
+            if (a.alive && dist(a.x, a.y, cam.x, cam.z) < 0.55f) continue // standing in your face
+            drawSoldier(a, w.time)
+        }
+
+        // Glass.
+        gl.enable(GL.BLEND)
+        gl.blendFunc(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
+        gl.depthMask(false)
+        gl.uniformMatrix4fv(u["uModel"]!!, identity)
+        gl.uniform1f(u["uLayer"]!!, -1f)
+        gl.uniform4f(u["uTint"]!!, 1f, 1f, 1f, 1f)
+        gl.uniform3f(u["uAmbient"]!!, 0f, 0f, 0f)
+        gl.uniform1f(u["uShade"]!!, 0f)
+        gl.disable(GL.CULL_FACE)
+        gl.bindVertexArray(glassVao)
+        gl.drawArrays(GL.TRIANGLES, 0, glassCount)
+        gl.enable(GL.CULL_FACE)
+
+        drawEffects(w, cam)
+        gl.depthMask(true)
+        gl.disable(GL.BLEND)
+
+        collectMarkers(w)
+
+        if (showViewmodel && w.player.alive) {
+            gl.clear(GL.DEPTH_BUFFER_BIT)
+            drawViewmodel(w, cam, dt)
+        }
+        gl.bindVertexArray(0)
+    }
+
+    private fun near(cam: Camera, px: Float, pz: Float, r: Float) = abs(px - cam.x) < r && abs(pz - cam.z) < r
+
+    private fun setAmbient() = gl.uniform3f(u["uAmbient"]!!, amb[0], amb[1], amb[2])
+
+    private fun cube(color: Int, layer: Tex = Tex.WHITE, emissive: Float = 0f, alpha: Float = 1f) {
+        gl.uniformMatrix4fv(u["uModel"]!!, x.m)
+        gl.uniform4f(u["uTint"]!!, ((color shr 16) and 255) / 255f, ((color shr 8) and 255) / 255f, (color and 255) / 255f, alpha)
+        gl.uniform1f(u["uLayer"]!!, layer.ordinal.toFloat())
+        gl.uniform1f(u["uEmissive"]!!, emissive)
+        gl.drawArrays(GL.TRIANGLES, 0, cubeCount)
+    }
+
+    private fun gatherLights(w: World, cam: Camera) {
+        lightCount = 0
+        fun add(px: Float, py: Float, pz: Float, r: Float, cr: Float, cg: Float, cb: Float) {
+            if (lightCount >= 8) return
+            val i = lightCount * 4
+            lightPos[i] = px; lightPos[i + 1] = py; lightPos[i + 2] = pz; lightPos[i + 3] = r
+            lightCol[i] = cr; lightCol[i + 1] = cg; lightCol[i + 2] = cb; lightCol[i + 3] = 1f
+            lightCount++
+        }
+        val p = w.player
+        if (p.muzzleFlash > 0f) add(p.x + cos(p.facing) * 0.8f, 1.4f, p.y + sin(p.facing) * 0.8f, 7f, 1.6f, 1.2f, 0.7f)
+        for (pt in w.particles) {
+            when (pt.kind) {
+                PKind.FIRE -> add(pt.x, 1f, pt.y, 10f, 3f * pt.life / pt.maxLife, 1.8f * pt.life / pt.maxLife, 0.6f * pt.life / pt.maxLife)
+                PKind.FLASH -> add(pt.x, 1f, pt.y, 12f, 4f * pt.life / pt.maxLife, 4f * pt.life / pt.maxLife, 4f * pt.life / pt.maxLife)
+                else -> {}
+            }
+        }
+        val others = w.actors.filter { it !== p && it.muzzleFlash > 0f && near(cam, it.x, it.y, 20f) }
+            .sortedBy { dist(it.x, it.y, cam.x, cam.z) }
+        for (a in others) add(a.x + cos(a.facing) * 0.8f, 1.3f, a.y + sin(a.facing) * 0.8f, 6f, 1.4f, 1.05f, 0.6f)
+        if (!w.intelTaken) add(map.intelX, 1.1f, map.intelY, 2.5f, 0.3f, 0.5f, 0.9f)
+    }
+
+    // ---------------------------------------------------------------- props
+
+    private fun drawDoor(d: Door) {
+        val ang = (d.swing * d.open * PI / 2).toFloat()
+        level.lightAt(d.x + 0.5f, d.y + 0.5f, amb); setAmbient()
+        if (d.horizontal) {
+            x.reset().translate(d.x.toFloat(), 0f, d.y + 0.5f).rotY(-ang).translate(0.49f, LevelMesh.DOOR_H / 2f, 0f)
+                .scale(0.97f, LevelMesh.DOOR_H - 0.02f, 0.07f)
+        } else {
+            x.reset().translate(d.x + 0.5f, 0f, d.y.toFloat()).rotY(-ang).translate(0f, LevelMesh.DOOR_H / 2f, 0.49f)
+                .scale(0.07f, LevelMesh.DOOR_H - 0.02f, 0.97f)
+        }
+        cube(-1, Tex.DOOR)
+        // Handle.
+        if (d.horizontal) x.reset().translate(d.x.toFloat(), 0f, d.y + 0.5f).rotY(-ang).translate(0.85f, 1.0f, 0f).scale(0.1f, 0.03f, 0.12f)
+        else x.reset().translate(d.x + 0.5f, 0f, d.y.toFloat()).rotY(-ang).translate(0f, 1.0f, 0.85f).scale(0.12f, 0.03f, 0.1f)
+        cube(0xFFC9B38A.toInt())
+    }
+
+    private fun drawIntel(w: World) {
+        if (w.intelTaken) return
+        val ix = map.intelX
+        val iz = map.intelY
+        level.lightAt(ix, iz, amb); setAmbient()
+        x.reset().translate(ix, 0.37f, iz).scale(0.6f, 0.74f, 0.5f); cube(0xFF3A3632.toInt(), Tex.DESK)
+        x.reset().translate(ix, 0.76f, iz).scale(0.36f, 0.025f, 0.26f); cube(0xFF1E1E22.toInt())
+        x.reset().translate(ix - 0.12f, 0.88f, iz).rotZ(-0.25f).scale(0.02f, 0.24f, 0.34f); cube(0xFF1E1E22.toInt())
+        val pulse = 0.6f + 0.4f * sin(w.time * 4f)
+        x.reset().translate(ix - 0.11f, 0.88f, iz).rotZ(-0.25f).scale(0.022f, 0.2f, 0.3f)
+        cube(0xFF5AA0FF.toInt(), emissive = pulse)
+    }
+
+    // ---------------------------------------------------------------- soldiers
+
+    private fun drawSoldier(a: Actor, time: Float) {
+        val lk = a.look
+        level.lightAt(a.x, a.y, amb)
+        if (a.muzzleFlash > 0f) { amb[0] += 0.5f; amb[1] += 0.4f; amb[2] += 0.2f }
+        setAmbient()
+        val hit = a.hitFlash > 0f
+        fun c(col: Int) = if (hit) -1 else col
+        val team = if (a.team == Team.BLUE) 0xFF3D8BFF.toInt() else 0xFFE5483B.toInt()
+        val crouch = a.crouching && a.alive
+        val move = if (a.alive) min(1f, a.speed / 3.5f) else 0f
+        val hip = if (crouch) 0.58f else 0.9f
+        val bulk = if (a.role == Role.SHOTGUNNER) 1.12f else 1f
+
+        x.reset().translate(a.x, 0f, a.y).rotY(-a.facing)
+        if (!a.alive) {
+            val t = clamp((time - a.deathTime) / 0.55f, 0f, 1f)
+            x.translate(-0.1f * t, 0.12f * t, 0f).rotZ(t * t * (PI / 2).toFloat())
+        }
+
+        // Legs: thigh + shin, swinging as they walk; folded when crouching.
+        for (side in intArrayOf(-1, 1)) {
+            val phase = a.walkPhase + if (side < 0) 0f else PI.toFloat()
+            val thigh = if (crouch) 1.15f else sin(phase) * 0.55f * move
+            val knee = if (crouch) 1.75f else max(0f, -cos(phase)) * 0.9f * move
+            x.push().translate(0f, hip, side * 0.11f).rotZ(thigh)
+            x.push().translate(0f, -0.22f, 0f).scale(0.17f, 0.46f, 0.17f); cube(c(lk.uniform)); x.pop()
+            x.translate(0f, -0.44f, 0f).rotZ(-knee)
+            x.push().translate(0f, -0.22f, 0f).scale(0.15f, 0.46f, 0.15f); cube(c(shade(lk.uniform, 0.9f))); x.pop()
+            x.push().translate(0.05f, -0.45f, 0f).scale(0.27f, 0.09f, 0.15f); cube(c(0xFF2A2622.toInt())); x.pop()
+            x.pop()
+        }
+        // Torso, vest, backpack.
+        x.push().translate(0f, hip + 0.3f, 0f).scale(0.25f, 0.62f, 0.44f * bulk); cube(c(lk.uniform)); x.pop()
+        x.push().translate(0.02f, hip + 0.36f, 0f).scale(0.3f, 0.44f, 0.46f * bulk); cube(c(lk.vest)); x.pop()
+        if (lk.backpack) { x.push().translate(-0.22f, hip + 0.38f, 0f).scale(0.18f, 0.44f, 0.36f); cube(c(shade(lk.vest, 0.85f))); x.pop() }
+        // Head and headgear.
+        val headY = hip + 0.76f
+        x.push().translate(0f, hip + 0.64f, 0f).scale(0.1f, 0.08f, 0.1f); cube(c(lk.skin)); x.pop()
+        x.push().translate(0.01f, headY, 0f).scale(0.22f, 0.24f, 0.21f); cube(c(lk.skin)); x.pop()
+        x.push().translate(0.115f, headY + 0.02f, 0f).scale(0.01f, 0.035f, 0.14f); cube(0xFF1A1A1A.toInt()); x.pop()
+        when (lk.headgear) {
+            0 -> {
+                x.push().translate(0f, headY + 0.1f, 0f).scale(0.28f, 0.14f, 0.27f); cube(c(lk.helmet)); x.pop()
+                x.push().translate(0f, headY + 0.04f, 0f).scale(0.3f, 0.03f, 0.29f); cube(c(shade(lk.helmet, 0.85f))); x.pop()
+            }
+            1 -> {
+                x.push().translate(0f, headY + 0.12f, 0f).scale(0.24f, 0.08f, 0.23f); cube(c(lk.helmet)); x.pop()
+                x.push().translate(0.17f, headY + 0.09f, 0f).scale(0.14f, 0.02f, 0.2f); cube(c(lk.helmet)); x.pop()
+            }
+            2 -> { x.push().translate(0f, headY + 0.11f, 0f).scale(0.24f, 0.11f, 0.23f); cube(c(shade(lk.uniform, 0.7f))); x.pop() }
+            else -> {
+                x.push().translate(-0.01f, headY + 0.13f, 0f).scale(0.23f, 0.04f, 0.22f); cube(0xFF2A211B.toInt()); x.pop()
+                x.push().translate(-0.1f, headY + 0.03f, 0f).scale(0.04f, 0.18f, 0.22f); cube(0xFF2A211B.toInt()); x.pop()
+            }
+        }
+        // Weapon held at the chest; dips while reloading.
+        val gunY = hip + 0.38f
+        val len = when (a.weapon.spec.cls) {
+            WeaponClass.PISTOL -> 0.25f
+            WeaponClass.SMG -> 0.5f
+            WeaponClass.SHOTGUN -> 0.75f
+            WeaponClass.RIFLE -> 0.8f
+        }
+        x.push().translate(0.18f, gunY, 0.07f)
+        if (a.reloading) x.rotZ(-0.6f)
+        if (!a.alive) x.rotZ(-0.9f)
+        x.push().translate(len / 2f, 0f, 0f).scale(len, 0.08f, 0.06f); cube(0xFF1C1E21.toInt()); x.pop()
+        x.push().translate(len * 0.3f, -0.08f, 0f).scale(0.06f, 0.14f, 0.04f); cube(0xFF26282B.toInt()); x.pop()
+        x.pop()
+        // Arms from the shoulders to the gun, with team armbands.
+        limb(-0.0f, hip + 0.55f, 0.24f * bulk, 0.22f, gunY - 0.02f, 0.1f, lk.uniform, team, hit)
+        limb(-0.0f, hip + 0.55f, -0.24f * bulk, 0.18f + len * 0.6f, gunY, 0.02f, lk.uniform, team, hit)
+    }
+
+    private fun limb(ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float, color: Int, band: Int, hit: Boolean) {
+        val dx = bx - ax; val dy = by - ay; val dz = bz - az
+        val hlen = hypot(dx, dz)
+        val len = sqrt(dx * dx + dy * dy + dz * dz)
+        x.push().translate(ax, ay, az).rotY(-atan2(dz, dx)).rotZ(atan2(dy, hlen))
+        x.push().translate(len / 2f, 0f, 0f).scale(len, 0.11f, 0.11f); cube(if (hit) -1 else color); x.pop()
+        x.push().translate(len * 0.18f, 0f, 0f).scale(0.1f, 0.125f, 0.125f); cube(band); x.pop()
+        x.push().translate(len, 0f, 0f).scale(0.08f, 0.08f, 0.08f); cube(0xFF2E2A26.toInt()); x.pop()
+        x.pop()
+    }
+
+    private fun shade(c: Int, k: Float): Int {
+        val r = (((c shr 16) and 255) * k).toInt().coerceIn(0, 255)
+        val g = (((c shr 8) and 255) * k).toInt().coerceIn(0, 255)
+        val b = ((c and 255) * k).toInt().coerceIn(0, 255)
+        return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+    }
+
+    // ---------------------------------------------------------------- first-person weapon
+
+    private fun drawViewmodel(w: World, cam: Camera, dt: Float) {
+        val p = w.player
+        val ws = p.weapon
+        val spec = ws.spec
+        val aspect = width / height.toFloat()
+        val fovY = 2f * atan(tan(Camera.DEFAULT_FOV * 0.85f / 2f) / aspect)
+        Mat4.perspective(proj, fovY, aspect, 0.01f, 5f)
+        gl.bindVertexArray(cubeVao)
+        gl.uniformMatrix4fv(u["uViewProj"]!!, proj)
+        gl.uniform3f(u["uEye"]!!, 0f, 0f, 0f)
+        gl.uniform1f(u["uFogDensity"]!!, 0f)
+        gl.uniform1i(u["uLightCount"]!!, 0)
+        level.lightAt(p.x, p.y, amb)
+        val flash = if (p.muzzleFlash > 0f) 0.8f else 0f
+        gl.uniform3f(u["uAmbient"]!!, amb[0] * 0.9f + 0.15f + flash, amb[1] * 0.9f + 0.15f + flash * 0.75f, amb[2] * 0.9f + 0.15f + flash * 0.4f)
+
+        val move = min(1f, p.speed / 3.5f) * (1f - adsT * 0.85f)
+        val bob = p.walkPhase
+        val kick = (p.bloom / (spec.kick * 2f + 0.001f)).coerceIn(0f, 1f) * (if (p.muzzleFlash > 0f) 1f else 0.6f)
+        val reload = if (p.reloading) sin(PI.toFloat() * (1f - p.reloadTimer / p.reloadTotal)) else 0f
+        val switching = 1f - clamp((w.time - p.switchTime) / 0.35f, 0f, 1f)
+        val sprint = if (p.sprinting) 1f else 0f
+
+        val hipX = 0.115f; val hipY = -0.15f; val hipZ = -0.42f
+        val adsX = 0f; val adsY = -0.068f; val adsZ = -0.32f
+        x.reset().translate(
+            lerp(hipX, adsX, adsT) + sin(bob * 0.5f) * 0.012f * move,
+            lerp(hipY, adsY, adsT) - abs(cos(bob * 0.5f)) * 0.012f * move - reload * 0.12f - switching * 0.25f - sprint * 0.04f,
+            lerp(hipZ, adsZ, adsT) + kick * 0.05f,
+        )
+        x.rotX(kick * 0.12f + sprint * -0.25f).rotZ(-reload * 0.8f + sprint * 0.35f).scale(0.6f, 0.6f, 0.6f)
+        // Model space for the gun: barrel points along -z.
+        val dark = 0xFF1E2023.toInt()
+        val mid = 0xFF34373C.toInt()
+        val sleeve = p.look.uniform
+        val skin = p.look.skin
+        when (spec.cls) {
+            WeaponClass.PISTOL -> {
+                part(0f, 0.02f, -0.05f, 0.04f, 0.045f, 0.19f, dark)
+                part(0f, -0.04f, 0.01f, 0.035f, 0.1f, 0.05f, mid, rx = 0.25f)
+                part(0f, 0.05f, -0.13f, 0.008f, 0.012f, 0.01f, 0xFFE8E0C0.toInt())
+                part(0.01f, -0.08f, 0.04f, 0.075f, 0.08f, 0.09f, skin)
+                part(-0.04f, -0.08f, 0.02f, 0.06f, 0.07f, 0.08f, skin)
+                part(0.045f, -0.15f, 0.15f, 0.06f, 0.065f, 0.2f, sleeve, rx = 0.6f)
+                part(-0.07f, -0.15f, 0.13f, 0.055f, 0.06f, 0.2f, sleeve, rx = 0.6f, ry = -0.4f)
+            }
+            WeaponClass.SHOTGUN -> {
+                val pump = clamp((p.cooldown / spec.interval), 0f, 1f).let { if (it > 0.4f) (1f - it) / 0.6f else it / 0.4f }
+                part(0f, 0.01f, -0.18f, 0.05f, 0.055f, 0.5f, dark)
+                part(0f, -0.025f, -0.2f, 0.035f, 0.03f, 0.42f, mid)
+                part(0f, -0.03f, -0.28f + pump * 0.06f, 0.06f, 0.05f, 0.14f, 0xFF5A3E26.toInt())
+                part(0f, -0.02f, 0.12f, 0.045f, 0.08f, 0.2f, 0xFF5A3E26.toInt(), rx = -0.15f)
+                part(0.02f, -0.05f, 0.04f, 0.07f, 0.08f, 0.09f, skin)
+                part(-0.02f, -0.06f, -0.28f + pump * 0.06f, 0.07f, 0.06f, 0.08f, skin)
+                part(0.05f, -0.12f, 0.16f, 0.06f, 0.065f, 0.22f, sleeve, rx = 0.6f)
+                part(-0.075f, -0.11f, -0.14f, 0.055f, 0.06f, 0.26f, sleeve, rx = 0.45f, ry = -0.55f)
+            }
+            else -> {
+                part(0f, 0f, -0.08f, 0.055f, 0.075f, 0.3f, dark)
+                part(0f, 0.015f, -0.3f, 0.025f, 0.025f, 0.14f, mid)
+                part(0f, -0.075f, -0.12f, 0.04f, 0.12f, 0.05f, mid, rx = -0.2f)
+                part(0f, 0.05f, -0.06f, 0.02f, 0.03f, 0.08f, mid)
+                part(0f, 0.071f, -0.02f, 0.006f, 0.01f, 0.006f, 0xFFFF5A3A.toInt(), emissive = 1f)
+                part(0f, -0.01f, 0.13f, 0.035f, 0.06f, 0.16f, mid)
+                part(0.015f, -0.06f, 0.03f, 0.07f, 0.08f, 0.09f, skin)
+                part(-0.02f, -0.045f, -0.2f, 0.07f, 0.06f, 0.08f, skin)
+                part(0.05f, -0.12f, 0.16f, 0.06f, 0.065f, 0.22f, sleeve, rx = 0.6f)
+                part(-0.075f, -0.1f, -0.06f, 0.055f, 0.06f, 0.26f, sleeve, rx = 0.45f, ry = -0.55f)
+            }
+        }
+        // Muzzle flash.
+        if (p.muzzleFlash > 0f) {
+            val tip = when (spec.cls) {
+                WeaponClass.PISTOL -> -0.16f
+                WeaponClass.SHOTGUN -> -0.45f
+                else -> -0.38f
+            }
+            gl.enable(GL.BLEND)
+            gl.blendFunc(GL.SRC_ALPHA, GL.ONE)
+            part(0f, 0.015f, tip - 0.04f, 0.09f, 0.09f, 0.1f, 0xFFFFE0A0.toInt(), emissive = 1f, alpha = 0.9f, rz = w.time * 50f)
+            part(0f, 0.015f, tip - 0.05f, 0.04f, 0.04f, 0.16f, 0xFFFFFFFF.toInt(), emissive = 1f, alpha = 0.9f)
+            gl.disable(GL.BLEND)
+        }
+    }
+
+    /** One box of the first-person weapon, relative to the current hand transform. */
+    private fun part(
+        px: Float, py: Float, pz: Float, sx: Float, sy: Float, sz: Float, color: Int,
+        rx: Float = 0f, ry: Float = 0f, rz: Float = 0f, emissive: Float = 0f, alpha: Float = 1f,
+    ) {
+        x.push().translate(px, py, pz)
+        if (ry != 0f) x.rotY(ry)
+        if (rx != 0f) x.rotX(rx)
+        if (rz != 0f) x.rotZ(rz)
+        x.scale(sx, sy, sz)
+        cube(color, emissive = emissive, alpha = alpha)
+        x.pop()
+    }
+
+    // ---------------------------------------------------------------- effects
+
+    private fun fxVertex(px: Float, py: Float, pz: Float, r: Float, g: Float, b: Float, a: Float, uu: Float, vv: Float) {
+        if (fxFloats + 9 > fxData.size) return
+        val d = fxData
+        var i = fxFloats
+        d[i++] = px; d[i++] = py; d[i++] = pz; d[i++] = r; d[i++] = g; d[i++] = b; d[i++] = a; d[i++] = uu; d[i++] = vv
+        fxFloats = i
+    }
+
+    private fun quad(
+        ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float,
+        cx: Float, cy: Float, cz: Float, dx: Float, dy: Float, dz: Float,
+        color: Int, alpha: Float, round: Boolean,
+    ) {
+        val r = ((color shr 16) and 255) / 255f
+        val g = ((color shr 8) and 255) / 255f
+        val b = (color and 255) / 255f
+        val k = if (round) 1f else 0f
+        fxVertex(ax, ay, az, r, g, b, alpha, -k, -k); fxVertex(bx, by, bz, r, g, b, alpha, k, -k); fxVertex(cx, cy, cz, r, g, b, alpha, k, k)
+        fxVertex(ax, ay, az, r, g, b, alpha, -k, -k); fxVertex(cx, cy, cz, r, g, b, alpha, k, k); fxVertex(dx, dy, dz, r, g, b, alpha, -k, k)
+    }
+
+    /** A camera-facing sprite. */
+    private fun sprite(px: Float, py: Float, pz: Float, size: Float, color: Int, alpha: Float) {
+        val rx = camRightX * size
+        val rz = camRightZ * size
+        quad(px - rx, py - size, pz - rz, px + rx, py - size, pz + rz, px + rx, py + size, pz + rz, px - rx, py + size, pz - rz, color, alpha, true)
+    }
+
+    /** A flat round mark on the floor. */
+    private fun floorMark(px: Float, pz: Float, size: Float, y: Float, color: Int, alpha: Float, round: Boolean = true) {
+        quad(px - size, y, pz - size, px - size, y, pz + size, px + size, y, pz + size, px + size, y, pz - size, color, alpha, round)
+    }
+
+    /** A thin glowing streak from a to b, turned to face the camera. */
+    private fun streak(ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float, width: Float, color: Int, alpha: Float, cam: Camera) {
+        val dx = bx - ax; val dy = by - ay; val dz = bz - az
+        val tx = (ax + bx) / 2f - cam.x; val ty = (ay + by) / 2f - cam.y; val tz = (az + bz) / 2f - cam.z
+        var sx = dy * tz - dz * ty; var sy = dz * tx - dx * tz; var sz = dx * ty - dy * tx
+        val l = sqrt(sx * sx + sy * sy + sz * sz)
+        if (l < 1e-5f) return
+        sx = sx / l * width; sy = sy / l * width; sz = sz / l * width
+        val r = ((color shr 16) and 255) / 255f
+        val g = ((color shr 8) and 255) / 255f
+        val b = (color and 255) / 255f
+        fxVertex(ax - sx, ay - sy, az - sz, r, g, b, alpha, 0f, -1f); fxVertex(bx - sx, by - sy, bz - sz, r, g, b, alpha, 0f, -1f)
+        fxVertex(bx + sx, by + sy, bz + sz, r, g, b, alpha, 0f, 1f)
+        fxVertex(ax - sx, ay - sy, az - sz, r, g, b, alpha, 0f, -1f); fxVertex(bx + sx, by + sy, bz + sz, r, g, b, alpha, 0f, 1f)
+        fxVertex(ax + sx, ay + sy, az + sz, r, g, b, alpha, 0f, 1f)
+    }
+
+    private fun flushFx() {
+        if (fxFloats == 0) return
+        if (fxBuffer.capacity() < fxFloats) fxBuffer = floatBuffer(fxData.size)
+        fxBuffer.clear()
+        fxBuffer.put(fxData, 0, fxFloats).position(0)
+        fxBuffer.limit(fxFloats)
+        gl.bindVertexArray(fxVao)
+        gl.bindBuffer(GL.ARRAY_BUFFER, fxVbo)
+        gl.bufferData(GL.ARRAY_BUFFER, fxBuffer, GL.DYNAMIC_DRAW)
+        gl.drawArrays(GL.TRIANGLES, 0, fxFloats / 9)
+        fxFloats = 0
+    }
+
+    private fun drawEffects(w: World, cam: Camera) {
+        gl.useProgram(fx)
+        gl.uniformMatrix4fv(uf["uViewProj"]!!, viewProj)
+        gl.disable(GL.CULL_FACE)
+        gl.blendFunc(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
+
+        // Normal blending: floor marks, blood, smoke, dust.
+        for (d in w.decals) {
+            if (!near(cam, d.x, d.y, 20f)) continue
+            when (d.kind) {
+                DecalKind.BLOOD -> {
+                    val grow = min(1f, 0.3f + d.age * 1.5f)
+                    floorMark(d.x, d.y, d.size * 0.55f * grow, 0.012f, 0xFF5A0F0F.toInt(), 0.85f)
+                }
+                DecalKind.SCORCH -> floorMark(d.x, d.y, d.size, 0.011f, 0xFF0A0A0A.toInt(), 0.7f)
+                else -> {}
+            }
+        }
+        if (w.intelTaken) {
+            val pulse = 0.25f + 0.2f * sin(w.time * 3f)
+            for (yy in map.h - 6 until map.h) for (xx in 0 until map.w) if (map.tile(xx, yy) == Tile.EXTRACT) {
+                floorMark(xx + 0.5f, yy + 0.5f, 0.5f, 0.015f, 0xFFFFD050.toInt(), pulse, round = false)
+            }
+        }
+        for (pt in w.particles) {
+            if (!near(cam, pt.x, pt.y, 25f)) continue
+            val k = pt.life / pt.maxLife
+            when (pt.kind) {
+                PKind.BLOOD -> sprite(pt.x, 1.1f - (1f - k) * 0.7f, pt.y, pt.size * 0.9f, 0xFF7A1010.toInt(), min(1f, k * 2f))
+                PKind.DUST -> sprite(pt.x, 1.2f + (1f - k) * 0.2f, pt.y, pt.size * (1.6f - k), 0xFFB8B2A6.toInt(), 0.45f * k)
+                PKind.SMOKE -> sprite(pt.x, 0.7f + (1f - k) * 1.3f, pt.y, pt.size * 1.2f, 0xFFC8C8C8.toInt(), 0.4f * k)
+                else -> {}
+            }
+        }
+        flushFx()
+
+        // Additive: tracers, sparks, fire, flashes.
+        gl.blendFunc(GL.SRC_ALPHA, GL.ONE)
+        val p = w.player
+        for (t in w.tracers) {
+            val k = t.life / t.maxLife
+            val fromPlayer = abs(t.x1 - (p.x + cos(p.facing) * 0.55f)) < 0.01f && abs(t.y1 - (p.y + sin(p.facing) * 0.55f)) < 0.01f
+            // Your own tracers start low and to the right, from the gun, not from your eyes.
+            val sy = if (fromPlayer) 1.4f else 1.3f
+            val sx = if (fromPlayer) t.x1 + camRightX * 0.12f else t.x1
+            val sz = if (fromPlayer) t.y1 + camRightZ * 0.12f else t.y1
+            var hx = lerp(t.x2, sx, k * 0.85f)
+            var hz = lerp(t.y2, sz, k * 0.85f)
+            // Don't draw the part of a tracer that passes right by your face.
+            val len = dist(hx, hz, t.x2, t.y2)
+            val dc = dist(hx, hz, cam.x, cam.z)
+            if (dc < 1.2f && len > 0.01f) {
+                val push = min(len, 1.2f - dc)
+                hx += (t.x2 - hx) / len * push
+                hz += (t.y2 - hz) / len * push
+            }
+            streak(hx, 1.33f, hz, t.x2, 1.33f, t.y2, 0.012f, 0xFFFFE6A0.toInt(), 0.9f * k, cam)
+            streak(sx, sy, sz, hx, 1.33f, hz, 0.006f, 0xFFFFE6A0.toInt(), 0.25f * k, cam)
+        }
+        for (pt in w.particles) {
+            if (!near(cam, pt.x, pt.y, 25f)) continue
+            val k = pt.life / pt.maxLife
+            when (pt.kind) {
+                PKind.SPARK -> streak(pt.x, 1.3f, pt.y, pt.x - pt.vx * 0.03f, 1.3f + pt.vy * 0.0f, pt.y - pt.vy * 0.03f, 0.012f, 0xFFFFD27A.toInt(), k, cam)
+                PKind.FIRE -> {
+                    sprite(pt.x, 0.9f, pt.y, pt.size * (1.1f - k * 0.5f), 0xFFFF8A2C.toInt(), k)
+                    sprite(pt.x, 0.9f, pt.y, pt.size * 0.55f * (1.1f - k * 0.5f), 0xFFFFE6A0.toInt(), k)
+                }
+                PKind.FLASH -> sprite(pt.x, 1f, pt.y, pt.size * (1.2f - k * 0.6f), -1, k)
+                else -> {}
+            }
+        }
+        for (a in w.actors) {
+            if (a === p || a.muzzleFlash <= 0f || !a.alive) continue
+            val hip = if (a.crouching) 0.58f else 0.9f
+            val len = if (a.weapon.spec.cls == WeaponClass.SHOTGUN) 0.75f else 0.8f
+            val fx0 = cos(a.facing)
+            val fz0 = sin(a.facing)
+            val mx = a.x + fx0 * (0.25f + len) - fz0 * 0.07f
+            val mz = a.y + fz0 * (0.25f + len) + fx0 * 0.07f
+            sprite(mx, hip + 0.38f, mz, 0.16f, 0xFFFFD890.toInt(), 1f)
+        }
+        flushFx()
+        gl.blendFunc(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
+        gl.enable(GL.CULL_FACE)
+        gl.useProgram(lit)
+    }
+
+    // ---------------------------------------------------------------- HUD markers
+
+    private val proj2 = FloatArray(2)
+
+    private fun collectMarkers(w: World) {
+        markers.clear()
+        val p = w.player
+        for (a in w.actors) {
+            if (a === p || !a.alive) continue
+            val friendly = a.team == p.team
+            if (!friendly && a.seen < 0.5f) continue
+            if (project(a.x, if (a.crouching) 1.55f else 2.05f, a.y, proj2)) {
+                markers.add(ScreenMarker(proj2[0], proj2[1], a, dist(p.x, p.y, a.x, a.y)))
+            }
+        }
+    }
+}

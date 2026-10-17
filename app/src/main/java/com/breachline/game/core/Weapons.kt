@@ -2,6 +2,12 @@ package com.breachline.game.core
 
 enum class WeaponClass { PISTOL, SMG, SHOTGUN, RIFLE }
 
+enum class FireMode(val label: String) { AUTO("AUTO"), BURST("BURST"), SINGLE("SINGLE") }
+
+/** Automatic weapons can switch between all three; the rest fire one shot per trigger pull. */
+val AUTOMATIC = listOf(FireMode.AUTO, FireMode.BURST, FireMode.SINGLE)
+val SEMI_ONLY = listOf(FireMode.SINGLE)
+
 /**
  * Every weapon has its own name. New weapons are added here as new specs in an existing class.
  */
@@ -28,6 +34,7 @@ class WeaponSpec(
     /** Extra spread added per shot (bloom), radians. */
     val kick: Float,
     val moveMul: Float,
+    val modes: List<FireMode> = SEMI_ONLY,
 )
 
 object Arsenal {
@@ -39,7 +46,7 @@ object Arsenal {
     val HORNET_MX = WeaponSpec(
         name = "HORNET MX", cls = WeaponClass.SMG, damage = 21f, interval = 0.075f,
         magSize = 30, reserve = 150, spread = rad(3.0f), pellets = 1, reloadTime = 2.0f, emptyReloadTime = 2.7f, perShell = false,
-        range = 17f, noise = 16f, kick = rad(1.1f), moveMul = 0.97f,
+        range = 17f, noise = 16f, kick = rad(1.1f), moveMul = 0.97f, modes = AUTOMATIC,
     )
     val BREAKER_12 = WeaponSpec(
         name = "BREAKER-12", cls = WeaponClass.SHOTGUN, damage = 15f, interval = 0.8f,
@@ -51,7 +58,7 @@ object Arsenal {
     val KESTREL_AR = WeaponSpec(
         name = "KESTREL AR", cls = WeaponClass.RIFLE, damage = 13f, interval = 0.13f,
         magSize = 30, reserve = 9999, spread = rad(3.2f), pellets = 1, reloadTime = 2.3f, emptyReloadTime = 2.9f, perShell = false,
-        range = 18f, noise = 17f, kick = rad(0.9f), moveMul = 1f,
+        range = 18f, noise = 17f, kick = rad(0.9f), moveMul = 1f, modes = AUTOMATIC,
     )
     val MAUL_8 = WeaponSpec(
         name = "MAUL-8", cls = WeaponClass.SHOTGUN, damage = 11f, interval = 0.95f,
@@ -65,4 +72,14 @@ object Arsenal {
 class WeaponState(val spec: WeaponSpec) {
     var mag = spec.magSize
     var reserve = spec.reserve
+    /** Each weapon remembers its own fire mode. */
+    var mode = spec.modes.first()
+    var burstLeft = 0
+
+    fun cycleMode(): Boolean {
+        if (spec.modes.size < 2) return false
+        mode = spec.modes[(spec.modes.indexOf(mode) + 1) % spec.modes.size]
+        burstLeft = 0
+        return true
+    }
 }

@@ -1,0 +1,213 @@
+package com.breachline.game
+
+import com.breachline.game.core.Actor
+import com.breachline.game.core.GrenadeKind
+import com.breachline.game.core.Input
+import com.breachline.game.core.Phase
+import com.breachline.game.core.Role
+import com.breachline.game.core.SoundId
+import com.breachline.game.core.Team
+import com.breachline.game.core.World
+import com.breachline.game.core.angleDiff
+import com.breachline.game.core.dist
+import com.breachline.game.gfx.Camera
+import com.breachline.game.gfx.Gl
+import com.breachline.game.gfx.Renderer3D
+import kotlin.math.atan2
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.tan
+
+enum class Screen { TITLE, PLAYING, END }
+
+/** Touch input collected on the UI thread and handed to the game thread once per frame. */
+class SharedInput {
+    private val pending = Input()
+
+    @Synchronized fun edit(block: Input.() -> Unit) = pending.block()
+
+    @Synchronized fun takeInto(dst: Input) {
+        dst.copyFrom(pending)
+        pending.clearEdges()
+    }
+}
+
+class HudMarker(val x: Float, val y: Float, val enemy: Boolean, val label: String, val distance: Float)
+class HudIndicator(val angle: Float, val kind: Int, val alpha: Float) {
+    companion object { const val ENEMY = 0; const val SQUAD = 1; const val GRENADE = 2 }
+}
+class HudSquad(val name: String, val hp: Int, val alive: Boolean)
+
+/** Everything the 2D overlay needs for one frame, copied so the UI thread never touches the live world. */
+class HudSnapshot(
+    val screen: Screen,
+    val screenTime: Float,
+    val won: Boolean,
+    val time: Float,
+    val intelTaken: Boolean,
+    val hostilesLeft: Int,
+    val hp: Float,
+    val timeSinceHit: Float,
+    val damageAngle: Float,
+    val damageTimer: Float,
+    val hitMarker: Float,
+    val whiteout: Float,
+    val alive: Boolean,
+    val deathTime: Float,
+    val weaponName: String,
+    val mag: Int,
+    val reserve: Int,
+    val mode: String,
+    val canSwitchMode: Boolean,
+    val reloading: Boolean,
+    val reloadProgress: Float,
+    val frags: Int,
+    val flashes: Int,
+    val crouch: Boolean,
+    val ads: Boolean,
+    val crosshairGap: Float,
+    val objectiveAngle: Float,
+    val objectiveDist: Float,
+    val squad: List<HudSquad>,
+    val toasts: List<Pair<String, Float>>,
+    val markers: List<HudMarker>,
+    val indicators: List<HudIndicator>,
+    val kills: Int,
+    val squadKills: Int,
+    val accuracy: Int,
+    val alerts: Int,
+    val squadAlive: Int,
+    val squadTotal: Int,
+)
+
+/** Owns the world and renderer on the GL thread. */
+class Session(private val gl: Gl, private val audio: Audio, private val shared: SharedInput) {
+    @Volatile var snapshot: HudSnapshot? = null
+        private set
+
+    private var world = World()
+    private var screen = Screen.TITLE
+    private var screenTime = 0f
+    private val input = Input()
+    private val cam = Camera()
+    private lateinit var renderer: Renderer3D
+    private var width = 1
+    private var height = 1
+    private var titleTime = 0f
+
+    @Volatile private var pendingStart = false
+    @Volatile private var pendingTitle = false
+
+    fun requestStart() { pendingStart = true }
+    fun requestTitle() { pendingTitle = true }
+
+    fun onSurfaceCreated() {
+        renderer = Renderer3D(gl, world.map)
+        renderer.init()
+    }
+
+    fun onSurfaceChanged(w: Int, h: Int) {
+        width = w
+        height = h
+        renderer.resize(w, h)
+    }
+
+    fun frame(dt: Float) {
+        if (pendingStart) {
+            pendingStart = false
+            world = World()
+            screen = Screen.PLAYING
+            screenTime = 0f
+            shared.takeInto(input) // drop anything pressed on the title screen
+        }
+        if (pendingTitle) {
+            pendingTitle = false
+            screen = Screen.TITLE
+            screenTime = 0f
+        }
+        screenTime += dt
+        when (screen) {
+            Screen.TITLE -> {
+                titleTime += dt
+                // A slow look across the garden at the embassy.
+                cam.x = 12.5f + sin(titleTime * 0.15f) * 4f
+                cam.z = 40.2f
+                cam.y = 1.7f
+                cam.yaw = -Math.PI.toFloat() / 2f + sin(titleTime * 0.2f) * 0.35f
+                cam.pitch = 0.05f
+                cam.fovH = Camera.DEFAULT_FOV
+                renderer.render(world, cam, showViewmodel = false)
+            }
+            Screen.PLAYING, Screen.END -> {
+                shared.takeInto(input)
+                if (screen == Screen.END) input.clearEdges()
+                val n = ceil(dt / (1f / 90f)).toInt().coerceAtLeast(1)
+                val sub = dt / n
+                for (i in 0 until n) {
+                    world.update(sub, input)
+                    if (i == 0) input.clearEdges()
+                }
+                audio.play(world.sounds, world.player, world.map)
+                audio.playVoices(world.voices, world.player, world.playerTeam, world.map)
+                world.sounds.clear()
+                world.voices.clear()
+                if (screen == Screen.PLAYING && world.phase != Phase.PLAYING && world.phaseTime > 1.6f) {
+                    screen = Screen.END
+                    screenTime = 0f
+                }
+                renderer.playerCamera(world, cam, dt)
+                renderer.render(world, cam, showViewmodel = screen == Screen.PLAYING)
+            }
+        }
+        snapshot = buildSnapshot()
+    }
+
+    private fun buildSnapshot(): HudSnapshot {
+        val w = world
+        val p = w.player
+        val ws = p.weapon
+        val markers = renderer.markers.map {
+            val a = it.actor
+            HudMarker(it.x, it.y, a.team != w.playerTeam, if (a.team == w.playerTeam) a.callsign else "", it.distance)
+        }
+        val ind = ArrayList<HudIndicator>()
+        for (r in w.ripples) {
+            if (!r.strong) continue
+            ind.add(HudIndicator(angleDiff(p.facing, atan2(r.y - p.y, r.x - p.x)),
+                if (r.team == w.playerTeam) HudIndicator.SQUAD else HudIndicator.ENEMY, r.life / r.maxLife))
+        }
+        for (g in w.grenades) {
+            if (g.kind != GrenadeKind.FRAG || dist(g.x, g.y, p.x, p.y) > 9f) continue
+            ind.add(HudIndicator(angleDiff(p.facing, atan2(g.y - p.y, g.x - p.x)), HudIndicator.GRENADE, 1f))
+        }
+        val gx: Float
+        val gy: Float
+        if (!w.intelTaken) { gx = w.map.intelX; gy = w.map.intelY } else { gx = 12.5f; gy = w.map.h - 2.5f }
+        // Crosshair gap in pixels from the current spread.
+        val spread = ws.spec.spread + p.bloom + 0.044f * min(1f, p.speed / 4f)
+        val k = (if (p.crouching) 0.7f else 1f) * (if (p.ads) 0.45f else 1f)
+        val gap = tan(spread * k) / tan(cam.fovH / 2f) * width / 2f
+        val squad = w.actors.filter { it.role == Role.TEAMMATE }
+        return HudSnapshot(
+            screen = screen, screenTime = screenTime, won = w.phase == Phase.WON, time = w.time,
+            intelTaken = w.intelTaken, hostilesLeft = w.hostilesLeft,
+            hp = p.hp, timeSinceHit = p.timeSinceHit,
+            damageAngle = angleDiff(p.facing, w.damageDir), damageTimer = w.damageDirTimer,
+            hitMarker = w.hitMarker, whiteout = w.whiteout, alive = p.alive, deathTime = w.time - p.deathTime,
+            weaponName = ws.spec.name, mag = ws.mag, reserve = ws.reserve, mode = ws.mode.label,
+            canSwitchMode = ws.spec.modes.size > 1, reloading = p.reloading,
+            reloadProgress = if (p.reloading) 1f - p.reloadTimer / p.reloadTotal else 0f,
+            frags = p.frags, flashes = w.flashbangs, crouch = p.crouching, ads = p.ads,
+            crosshairGap = gap,
+            objectiveAngle = angleDiff(p.facing, atan2(gy - p.y, gx - p.x)), objectiveDist = dist(p.x, p.y, gx, gy),
+            squad = squad.map { HudSquad(it.callsign, it.hp.toInt(), it.alive) },
+            toasts = w.toasts.map { it.text to it.life },
+            markers = markers, indicators = ind,
+            kills = w.stats.kills, squadKills = w.stats.squadKills,
+            accuracy = if (w.stats.shots > 0) w.stats.hits * 100 / w.stats.shots else 0,
+            alerts = w.stats.alerts, squadAlive = squad.count { it.alive }, squadTotal = squad.size,
+        )
+    }
+}

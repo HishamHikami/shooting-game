@@ -1,37 +1,72 @@
 package com.breachline.game
 
 import android.app.Activity
+import android.content.Context
+import android.opengl.GLSurfaceView
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import javax.microedition.khronos.egl.EGL10
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.egl.EGLDisplay
+import javax.microedition.khronos.opengles.GL10
 
 class MainActivity : Activity() {
-    private lateinit var game: GameView
+    private lateinit var glView: GLSurfaceView
+    private lateinit var overlay: Overlay
+    private lateinit var audio: Audio
+    @Volatile private var session: Session? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        game = GameView(this)
-        setContentView(game)
+        audio = Audio(this)
+        val shared = SharedInput()
+        glView = GLSurfaceView(this).apply {
+            setEGLContextClientVersion(3)
+            setEGLConfigChooser(MultisampleChooser())
+            preserveEGLContextOnPause = true
+            setRenderer(object : GLSurfaceView.Renderer {
+                private var last = 0L
+                override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+                    val s = session ?: Session(AndroidGl(), audio, shared).also { session = it }
+                    s.onSurfaceCreated()
+                    last = 0L
+                }
+                override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
+                    session?.onSurfaceChanged(width, height)
+                }
+                override fun onDrawFrame(gl: GL10?) {
+                    val now = System.nanoTime()
+                    val dt = if (last == 0L) 1f / 60f else ((now - last) / 1e9f).coerceIn(0f, 0.05f)
+                    last = now
+                    session?.frame(dt)
+                }
+            })
+        }
+        overlay = Overlay(this, shared, { session?.snapshot }, { session?.requestStart() })
+        setContentView(Root(this, glView, overlay))
         hideSystemBars()
     }
 
     override fun onResume() {
         super.onResume()
         hideSystemBars()
-        game.resume()
+        glView.onResume()
     }
 
     override fun onPause() {
-        game.pause()
+        glView.onPause()
+        overlay.resetControls()
         super.onPause()
     }
 
     override fun onDestroy() {
-        game.release()
+        audio.release()
         super.onDestroy()
     }
 
@@ -42,7 +77,11 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (!game.onBack()) {
+        val s = session
+        if (s != null && s.snapshot?.screen != Screen.TITLE) {
+            overlay.resetControls()
+            s.requestTitle()
+        } else {
             @Suppress("DEPRECATION")
             super.onBackPressed()
         }
@@ -63,6 +102,52 @@ class MainActivity : Activity() {
                 or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
                 or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN)
+        }
+    }
+
+    /** 3D view in the top two thirds; the overlay (HUD + controls) covers the whole screen. */
+    private class Root(context: Context, private val gl: View, private val overlay: Overlay) : ViewGroup(context) {
+        init {
+            addView(gl)
+            addView(overlay)
+        }
+
+        override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
+            overlay.topInset = if (Build.VERSION.SDK_INT >= 28) (insets.displayCutout?.safeInsetTop ?: 0).toFloat() else 0f
+            return super.onApplyWindowInsets(insets)
+        }
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val w = MeasureSpec.getSize(widthMeasureSpec)
+            val h = MeasureSpec.getSize(heightMeasureSpec)
+            setMeasuredDimension(w, h)
+            gl.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec((h * 0.665f).toInt(), MeasureSpec.EXACTLY))
+            overlay.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
+        }
+
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            val h = b - t
+            gl.layout(0, 0, r - l, (h * 0.665f).toInt())
+            overlay.layout(0, 0, r - l, h)
+        }
+    }
+
+    /** Asks for 4x anti-aliasing, falling back to a plain config on phones that don't offer it. */
+    private class MultisampleChooser : GLSurfaceView.EGLConfigChooser {
+        override fun chooseConfig(egl: EGL10, display: EGLDisplay): EGLConfig {
+            val esBit = 0x40 // EGL_OPENGL_ES3_BIT_KHR
+            fun pick(samples: Int): EGLConfig? {
+                val attrs = intArrayOf(
+                    EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8,
+                    EGL10.EGL_DEPTH_SIZE, 16, EGL10.EGL_RENDERABLE_TYPE, esBit,
+                    EGL10.EGL_SAMPLE_BUFFERS, if (samples > 0) 1 else 0, EGL10.EGL_SAMPLES, samples,
+                    EGL10.EGL_NONE,
+                )
+                val count = IntArray(1)
+                val configs = arrayOfNulls<EGLConfig>(1)
+                return if (egl.eglChooseConfig(display, attrs, configs, 1, count) && count[0] > 0) configs[0] else null
+            }
+            return pick(4) ?: pick(0) ?: error("No OpenGL ES 3 config available")
         }
     }
 }

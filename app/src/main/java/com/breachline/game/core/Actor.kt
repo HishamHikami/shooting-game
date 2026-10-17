@@ -77,6 +77,9 @@ class Actor(
     var frags = 0
 
     var crouching = false
+    /** Aiming down sights (player only). */
+    var ads = false
+    var switchTime = -9f
     var sprinting = false
     var stunTimer = 0f
     /** Revealed to the player by a flashbang even when out of sight. */
