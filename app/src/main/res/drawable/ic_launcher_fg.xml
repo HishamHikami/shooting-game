@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A vision cone sweeping out of a doorway. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#33E8D9A8" android:pathData="M54,70 L30,34 A30,30 0 0,1 78,34 Z" />
+    <path android:fillColor="#88E8D9A8" android:pathData="M54,70 L38,40 A20,20 0 0,1 70,40 Z" />
+    <path android:fillColor="#2B3038" android:pathData="M26,74 h22 v6 h-22 z M60,74 h22 v6 h-22 z" />
+    <path android:fillColor="#E8D9A8" android:pathData="M54,64 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <path android:fillColor="#FF6A5A" android:pathData="M52.5,48 h3 v12 h-3 z" />
+</vector>

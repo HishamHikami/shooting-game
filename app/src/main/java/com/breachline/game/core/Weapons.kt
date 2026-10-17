@@ -1,0 +1,63 @@
+package com.breachline.game.core
+
+enum class WeaponClass { PISTOL, SMG, SHOTGUN, RIFLE }
+
+/**
+ * Every weapon has its own name. New weapons are added here as new specs in an existing class.
+ */
+class WeaponSpec(
+    val name: String,
+    val cls: WeaponClass,
+    val damage: Float,
+    /** Seconds between shots. */
+    val interval: Float,
+    val magSize: Int,
+    val reserve: Int,
+    /** Base cone half-width in radians. */
+    val spread: Float,
+    val pellets: Int,
+    val reloadTime: Float,
+    val range: Float,
+    /** How far away the shot can be heard, in metres. */
+    val noise: Float,
+    /** Extra spread added per shot (bloom), radians. */
+    val kick: Float,
+    val moveMul: Float,
+)
+
+object Arsenal {
+    val VIPER_9 = WeaponSpec(
+        name = "VIPER-9", cls = WeaponClass.PISTOL, damage = 34f, interval = 0.22f,
+        magSize = 12, reserve = 72, spread = rad(1.6f), pellets = 1, reloadTime = 1.25f,
+        range = 20f, noise = 13f, kick = rad(2.6f), moveMul = 1.05f,
+    )
+    val HORNET_MX = WeaponSpec(
+        name = "HORNET MX", cls = WeaponClass.SMG, damage = 21f, interval = 0.075f,
+        magSize = 30, reserve = 150, spread = rad(3.0f), pellets = 1, reloadTime = 1.9f,
+        range = 17f, noise = 16f, kick = rad(1.1f), moveMul = 0.97f,
+    )
+    val BREAKER_12 = WeaponSpec(
+        name = "BREAKER-12", cls = WeaponClass.SHOTGUN, damage = 15f, interval = 0.8f,
+        magSize = 6, reserve = 30, spread = rad(10f), pellets = 8, reloadTime = 2.4f,
+        range = 11f, noise = 20f, kick = rad(5f), moveMul = 0.92f,
+    )
+
+    /** Hostile and squad bot weapons (not in the player's loadout yet). */
+    val KESTREL_AR = WeaponSpec(
+        name = "KESTREL AR", cls = WeaponClass.RIFLE, damage = 13f, interval = 0.13f,
+        magSize = 30, reserve = 9999, spread = rad(3.2f), pellets = 1, reloadTime = 2.2f,
+        range = 18f, noise = 17f, kick = rad(0.9f), moveMul = 1f,
+    )
+    val MAUL_8 = WeaponSpec(
+        name = "MAUL-8", cls = WeaponClass.SHOTGUN, damage = 11f, interval = 0.95f,
+        magSize = 5, reserve = 9999, spread = rad(11f), pellets = 7, reloadTime = 2.6f,
+        range = 9f, noise = 19f, kick = rad(4f), moveMul = 1f,
+    )
+
+    val playerLoadout get() = listOf(HORNET_MX, BREAKER_12, VIPER_9)
+}
+
+class WeaponState(val spec: WeaponSpec) {
+    var mag = spec.magSize
+    var reserve = spec.reserve
+}

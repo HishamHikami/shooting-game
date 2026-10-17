@@ -1,0 +1,465 @@
+package com.breachline.game.core
+
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+abstract class Brain {
+    open fun update(w: World, a: Actor, dt: Float) {}
+    open fun onNoise(w: World, a: Actor, x: Float, y: Float, kind: NoiseKind, source: Actor?) {}
+    open fun onDamaged(w: World, a: Actor, src: Actor) {}
+
+    /** 0..1 suspicion, shown above hostiles. */
+    var awareness = 0f
+    open val alerted: Boolean get() = false
+
+    private var path: IntArray? = null
+    private var pathIdx = 0
+    private var navGoal = -1
+    private var repath = 0f
+    private var stuck = 0f
+
+    fun resetNav() {
+        path = null
+        navGoal = -1
+    }
+
+    /**
+     * Walks along an A* route towards (gx, gy). Returns true once there.
+     * When [faceMove] is set the actor turns to look where it walks.
+     */
+    fun navigate(w: World, a: Actor, gx: Float, gy: Float, speed: Float, dt: Float, faceMove: Boolean = true): Boolean {
+        if (dist(a.x, a.y, gx, gy) < 0.35f) return true
+        val m = w.map
+        val gtx = floor(gx).toInt()
+        val gty = floor(gy).toInt()
+        val goal = gty * m.w + gtx
+        repath -= dt
+        if (goal != navGoal || repath <= 0f || path == null) {
+            path = w.paths.find(floor(a.x).toInt(), floor(a.y).toInt(), gtx, gty)
+            pathIdx = 0
+            navGoal = goal
+            repath = 1.2f
+        }
+        val p = path ?: return true
+        var tx = gx
+        var ty = gy
+        while (pathIdx < p.size) {
+            val last = pathIdx == p.size - 1
+            val wx = if (last) gx else (p[pathIdx] % m.w) + 0.5f
+            val wy = if (last) gy else (p[pathIdx] / m.w) + 0.5f
+            if (dist(a.x, a.y, wx, wy) < 0.3f) { pathIdx++; continue }
+            tx = wx; ty = wy
+            break
+        }
+        // Skip a waypoint when the next one is directly reachable: smoother, less robotic walking.
+        if (pathIdx + 1 < p.size) {
+            val n = p[pathIdx + 1]
+            val nx = (n % m.w) + 0.5f
+            val ny = (n / m.w) + 0.5f
+            if (m.tile(n % m.w, n / m.w) != Tile.DOOR && m.tile(p[pathIdx] % m.w, p[pathIdx] / m.w) != Tile.DOOR &&
+                w.clearPath(a.x, a.y, nx, ny, a.radius * 0.9f)) {
+                pathIdx++
+                tx = nx; ty = ny
+            }
+        }
+        val dx = tx - a.x
+        val dy = ty - a.y
+        val len = hypot(dx, dy)
+        if (len < 1e-4f) return pathIdx >= p.size
+        val step = min(len, speed * dt)
+        val bx = a.x
+        val by = a.y
+        w.moveActor(a, dx / len * step, dy / len * step)
+        if (faceMove) a.facing = turnTowards(a.facing, atan2(dy, dx), 7f * dt)
+        if (dist(bx, by, a.x, a.y) < step * 0.2f) {
+            stuck += dt
+            if (stuck > 1.0f) {
+                stuck = 0f
+                repath = 0f
+                w.moveActor(a, (w.rnd.nextFloat() - 0.5f) * 0.2f, (w.rnd.nextFloat() - 0.5f) * 0.2f)
+            }
+        } else stuck = 0f
+        return false
+    }
+
+    protected fun stunnedWobble(w: World, a: Actor, dt: Float) {
+        a.facing += (w.rnd.nextFloat() - 0.5f) * 6f * dt
+        w.moveActor(a, cos(a.facing) * 0.4f * dt, sin(a.facing) * 0.4f * dt)
+    }
+}
+
+class EnemyBrain(private val homeX: Float, private val homeY: Float, private val patrols: Boolean) : Brain() {
+    enum class State { PATROL, INVESTIGATE, COMBAT, SEARCH }
+
+    var state = State.PATROL
+        private set
+    override val alerted get() = state == State.COMBAT
+
+    private var target: Actor? = null
+    private var lastKnownX = 0f
+    private var lastKnownY = 0f
+    private var lostTimer = 0f
+    private var reaction = 0f
+    private var burstLeft = 0
+    private var burstPause = 0f
+    private var inaccuracy = 0f
+    private var strafeTimer = 0f
+    private var strafeDir = 0f
+    private var perceiveTimer = 0f
+    private var targetVisible = false
+    private var suspectX = 0f
+    private var suspectY = 0f
+
+    private var goalX = homeX
+    private var goalY = homeY
+    private var urgent = false
+    private var waitTimer = 1f + homeX % 3f
+    private var lookAngle = Float.NaN
+    private var searchTimer = 0f
+    private var searchBase = 0f
+    private var everAlerted = false
+
+    override fun update(w: World, a: Actor, dt: Float) {
+        a.sprinting = false
+        if (a.stunTimer > 0f) {
+            stunnedWobble(w, a, dt)
+            return
+        }
+        perceiveTimer -= dt
+        if (perceiveTimer <= 0f) {
+            perceiveTimer = 0.1f
+            perceive(w, a, 0.1f)
+        }
+        when (state) {
+            State.COMBAT -> combat(w, a, dt)
+            State.INVESTIGATE -> {
+                if (awareness > 0.3f) {
+                    a.facing = turnTowards(a.facing, atan2(suspectY - a.y, suspectX - a.x), 3f * dt)
+                } else if (navigate(w, a, goalX, goalY, if (urgent) 2.7f else 1.5f, dt)) {
+                    enterSearch(a)
+                }
+            }
+            State.SEARCH -> {
+                searchTimer -= dt
+                a.facing = turnTowards(a.facing, searchBase + sin(searchTimer * 1.7f) * 1.3f, 2.5f * dt)
+                if (searchTimer <= 0f) {
+                    state = State.PATROL
+                    waitTimer = 1f
+                    resetNav()
+                }
+            }
+            State.PATROL -> patrol(w, a, dt)
+        }
+    }
+
+    private fun perceive(w: World, a: Actor, step: Float) {
+        var best: Actor? = null
+        var bestD = Float.MAX_VALUE
+        for (t in w.actors) {
+            if (!t.alive || t.team == a.team) continue
+            if (!w.canSee(a, t, rad(65f), 15f)) continue
+            val d = dist(a.x, a.y, t.x, t.y)
+            if (t === target) { best = t; bestD = d; break }
+            if (d < bestD) { best = t; bestD = d }
+        }
+        targetVisible = best != null && best === target
+        if (state == State.COMBAT) {
+            if (best != null) {
+                if (target == null || !target!!.alive) target = best
+                if (best === target) {
+                    lastKnownX = best.x
+                    lastKnownY = best.y
+                    lostTimer = 0f
+                    targetVisible = true
+                }
+            }
+            return
+        }
+        if (best == null) {
+            awareness = max(0f, awareness - 0.15f * step)
+            return
+        }
+        var rate = when {
+            bestD < 3f -> 4f
+            bestD < 7f -> 1.8f
+            else -> 0.9f
+        }
+        if (best.crouching) rate *= 0.55f
+        if (best.sprinting) rate *= 1.3f
+        if (state != State.PATROL || everAlerted) rate *= 1.8f
+        val off = kotlin.math.abs(angleDiff(a.facing, atan2(best.y - a.y, best.x - a.x)))
+        if (off > rad(40f)) rate *= 0.6f
+        awareness += rate * step
+        suspectX = best.x
+        suspectY = best.y
+        if (awareness >= 1f) {
+            enterCombat(w, a, best)
+        } else if (awareness > 0.3f && state == State.PATROL) {
+            state = State.INVESTIGATE
+            goalX = best.x; goalY = best.y
+            urgent = false
+            resetNav()
+        }
+    }
+
+    private fun enterCombat(w: World, a: Actor, t: Actor) {
+        target = t
+        lastKnownX = t.x
+        lastKnownY = t.y
+        lostTimer = 0f
+        awareness = 1f
+        if (state == State.COMBAT) return
+        state = State.COMBAT
+        reaction = if (a.role == Role.SHOTGUNNER) 0.3f else 0.4f + w.rnd.nextFloat() * 0.3f
+        inaccuracy = rad(6f)
+        burstLeft = 0
+        burstPause = 0f
+        resetNav()
+        if (!everAlerted && t.team == Team.SQUAD) w.stats.alerts++
+        everAlerted = true
+        w.emitNoise(a.x, a.y, 9f, NoiseKind.SHOUT, a)
+    }
+
+    private fun enterSearch(a: Actor) {
+        state = State.SEARCH
+        searchTimer = 3.5f
+        searchBase = a.facing
+    }
+
+    private fun combat(w: World, a: Actor, dt: Float) {
+        val t = target
+        if (t == null || !t.alive) {
+            target = null
+            enterSearch(a)
+            return
+        }
+        val d = dist(a.x, a.y, t.x, t.y)
+        if (targetVisible) {
+            val want = atan2(t.y - a.y, t.x - a.x)
+            a.facing = turnTowards(a.facing, want, 4.5f * dt)
+            reaction -= dt
+            inaccuracy = max(rad(1f), inaccuracy - rad(3f) * dt)
+            if (reaction <= 0f && kotlin.math.abs(angleDiff(a.facing, want)) < 0.12f) {
+                if (burstLeft > 0) {
+                    if (w.tryFire(a, inaccuracy)) burstLeft--
+                } else {
+                    burstPause -= dt
+                    if (burstPause <= 0f) {
+                        burstLeft = if (a.role == Role.SHOTGUNNER) 1 else 3 + w.rnd.nextInt(3)
+                        burstPause = 0.35f + w.rnd.nextFloat() * 0.45f
+                    }
+                }
+            }
+            if (a.role == Role.SHOTGUNNER) {
+                if (d > 2.2f) {
+                    a.sprinting = true
+                    navigate(w, a, t.x, t.y, 3.5f, dt, faceMove = false)
+                }
+            } else if (d > 11f) {
+                navigate(w, a, t.x, t.y, 2.6f, dt, faceMove = false)
+            } else {
+                strafeTimer -= dt
+                if (strafeTimer <= 0f) {
+                    strafeTimer = 0.6f + w.rnd.nextFloat() * 0.8f
+                    strafeDir = (w.rnd.nextInt(3) - 1).toFloat()
+                }
+                if (strafeDir != 0f) {
+                    val sx = -sin(want) * strafeDir
+                    val sy = cos(want) * strafeDir
+                    w.moveActor(a, sx * 1.5f * dt, sy * 1.5f * dt)
+                }
+            }
+        } else {
+            lostTimer += dt
+            if (lostTimer > 0.5f) {
+                a.sprinting = a.role == Role.SHOTGUNNER
+                val there = navigate(w, a, lastKnownX, lastKnownY, 2.8f, dt)
+                if (there || lostTimer > 7f) {
+                    state = State.SEARCH
+                    searchTimer = 4f
+                    searchBase = a.facing
+                    awareness = 0.5f
+                }
+            }
+        }
+    }
+
+    private fun patrol(w: World, a: Actor, dt: Float) {
+        if (waitTimer > 0f) {
+            waitTimer -= dt
+            if (lookAngle.isNaN() || w.rnd.nextFloat() < dt * 0.4f) lookAngle = w.rnd.nextFloat() * TAU
+            a.facing = turnTowards(a.facing, lookAngle, 1.4f * dt)
+            if (waitTimer <= 0f && patrols) pickPatrolPoint(w)
+            if (!patrols && waitTimer <= 0f) waitTimer = 3f + w.rnd.nextFloat() * 3f
+            return
+        }
+        if (navigate(w, a, goalX, goalY, 1.25f, dt)) {
+            waitTimer = 2f + w.rnd.nextFloat() * 2.5f
+            lookAngle = Float.NaN
+        }
+    }
+
+    private fun pickPatrolPoint(w: World) {
+        val m = w.map
+        repeat(8) {
+            val x = floor(homeX).toInt() + w.rnd.nextInt(-5, 6)
+            val y = floor(homeY).toInt() + w.rnd.nextInt(-4, 5)
+            if (m.inBounds(x, y) && m.tile(x, y).isFloor &&
+                w.paths.find(floor(homeX).toInt(), floor(homeY).toInt(), x, y, 300) != null) {
+                goalX = x + 0.5f
+                goalY = y + 0.5f
+                resetNav()
+                return
+            }
+        }
+        goalX = homeX
+        goalY = homeY
+    }
+
+    override fun onNoise(w: World, a: Actor, x: Float, y: Float, kind: NoiseKind, source: Actor?) {
+        val fromSquad = source?.team == Team.SQUAD
+        if (state == State.COMBAT) {
+            if (!targetVisible && fromSquad && (kind == NoiseKind.SHOT || kind == NoiseKind.KICK)) {
+                lastKnownX = x
+                lastKnownY = y
+                lostTimer = max(lostTimer, 0.6f)
+            }
+            return
+        }
+        when (kind) {
+            NoiseKind.SHOT, NoiseKind.KICK, NoiseKind.FLASH -> investigate(x, y, true, 0.6f)
+            NoiseKind.SHOUT -> {
+                val other = source?.brain as? EnemyBrain
+                if (other?.target != null) investigate(other.lastKnownX, other.lastKnownY, true, 0.7f)
+                else investigate(x, y, true, 0.5f)
+            }
+            NoiseKind.STEP, NoiseKind.DOOR -> if (fromSquad) {
+                awareness = min(0.9f, awareness + 0.3f)
+                investigate(x, y, false, awareness)
+            }
+        }
+    }
+
+    private fun investigate(x: Float, y: Float, urgent: Boolean, minAwareness: Float) {
+        state = State.INVESTIGATE
+        goalX = x
+        goalY = y
+        this.urgent = urgent || this.urgent
+        awareness = max(awareness, minAwareness)
+        // Hearing gives a place, not a face: walk there instead of staring.
+        if (awareness > 0.3f) awareness = 0.29f
+        resetNav()
+    }
+
+    override fun onDamaged(w: World, a: Actor, src: Actor) {
+        enterCombat(w, a, src)
+        lastKnownX = src.x
+        lastKnownY = src.y
+        val want = atan2(src.y - a.y, src.x - a.x)
+        a.facing = turnTowards(a.facing, want, 0.8f)
+    }
+}
+
+class TeammateBrain(private val slot: Int) : Brain() {
+    private var target: Actor? = null
+    private var reaction = 0f
+    private var burstLeft = 0
+    private var burstPause = 0f
+    private var perceiveTimer = 0f
+    private var glanceAngle = 0f
+    private var glanceTimer = 0f
+
+    override val alerted get() = target != null
+
+    override fun update(w: World, a: Actor, dt: Float) {
+        a.sprinting = false
+        if (a.stunTimer > 0f) {
+            stunnedWobble(w, a, dt)
+            return
+        }
+        perceiveTimer -= dt
+        if (perceiveTimer <= 0f) {
+            perceiveTimer = 0.1f
+            val prev = target
+            target = w.actors.filter { it.alive && it.team != a.team && w.canSee(a, it, PI_F, 14f) }
+                .minByOrNull { dist2(a.x, a.y, it.x, it.y) }
+            if (target != null && target !== prev) {
+                reaction = 0.45f + w.rnd.nextFloat() * 0.3f
+                if (prev == null) w.callout(a, "Contact!", 6f)
+            }
+        }
+        val t = target
+        if (t != null) {
+            val want = atan2(t.y - a.y, t.x - a.x)
+            a.facing = turnTowards(a.facing, want, 6f * dt)
+            reaction -= dt
+            if (reaction <= 0f && kotlin.math.abs(angleDiff(a.facing, want)) < 0.12f) {
+                if (burstLeft > 0) {
+                    if (w.tryFire(a, rad(2f))) burstLeft--
+                } else {
+                    burstPause -= dt
+                    if (burstPause <= 0f) {
+                        burstLeft = 3 + w.rnd.nextInt(2)
+                        burstPause = 0.3f + w.rnd.nextFloat() * 0.3f
+                    }
+                }
+            }
+        } else if (glanceTimer > 0f) {
+            glanceTimer -= dt
+            a.facing = turnTowards(a.facing, glanceAngle, 5f * dt)
+        }
+        follow(w, a, dt, t == null && glanceTimer <= 0f)
+    }
+
+    private fun follow(w: World, a: Actor, dt: Float, idle: Boolean) {
+        val p = w.player
+        if (!p.alive) return
+        val fx = cos(p.facing)
+        val fy = sin(p.facing)
+        val side = if (slot == 0) -0.9f else 0.9f
+        var sx = p.x - fx * 1.5f - fy * side
+        var sy = p.y - fy * 1.5f + fx * side
+        val m = w.map
+        if (!m.tile(floor(sx).toInt(), floor(sy).toInt()).isFloor || !m.lineClear(p.x, p.y, sx, sy, Block.MOVE)) {
+            sx = p.x - fx * 1.2f
+            sy = p.y - fy * 1.2f
+            if (!m.tile(floor(sx).toInt(), floor(sy).toInt()).isFloor || !m.lineClear(p.x, p.y, sx, sy, Block.MOVE)) {
+                sx = p.x; sy = p.y
+            }
+        }
+        val dp = dist(a.x, a.y, p.x, p.y)
+        val ds = dist(a.x, a.y, sx, sy)
+        if (dp > 2.2f || ds > 1.0f) {
+            var speed = if (dp > 5f) 4.2f else 3.0f
+            if (!idle && target != null) speed *= 0.6f
+            a.sprinting = dp > 6f && target == null
+            navigate(w, a, sx, sy, speed, dt, faceMove = idle && dp > 2.5f)
+        } else if (idle) {
+            // Cover the flank on your side, like a real squad.
+            a.facing = turnTowards(a.facing, p.facing + side * 0.6f, 3f * dt)
+        }
+    }
+
+    override fun onNoise(w: World, a: Actor, x: Float, y: Float, kind: NoiseKind, source: Actor?) {
+        if (target != null || source?.team != Team.HOSTILE) return
+        if (kind == NoiseKind.SHOT || kind == NoiseKind.SHOUT || kind == NoiseKind.KICK) {
+            glanceAngle = atan2(y - a.y, x - a.x)
+            glanceTimer = 1.5f
+        }
+    }
+
+    override fun onDamaged(w: World, a: Actor, src: Actor) {
+        if (target == null && w.map.lineClear(a.x, a.y, src.x, src.y, Block.SIGHT)) {
+            target = src
+            reaction = 0.3f
+        } else if (target == null) {
+            glanceAngle = atan2(src.y - a.y, src.x - a.x)
+            glanceTimer = 2f
+        }
+    }
+}
