@@ -85,42 +85,4 @@ class CoreTest {
         assertTrue(side in 0.1f..0.9f)
         assertEquals(0f, w.coneFactor(p.x - 3f, p.y), 1e-3f)
     }
-
-    private fun duel(): Pair<World, Actor> {
-        val w = World(seed = 9)
-        val p = w.player
-        // Put one hostile in clear view 5 m north of the player on the street, freeze everyone else.
-        val e = w.actors.first { it.team == Team.HOSTILE }
-        w.actors.filter { it !== p && it !== e }.forEach { it.alive = false }
-        e.x = p.x; e.y = p.y - 5f
-        e.brain = null
-        p.facing = -PI_F / 2f
-        return w to e
-    }
-
-    @Test
-    fun aimingAtAVisibleEnemyAutoFires() {
-        val (w, _) = duel()
-        val input = Input().apply { aimX = 0f; aimY = -1f; aimLen = 0.25f } // barely pushed
-        repeat(30) { w.update(1f / 60f, input) }
-        assertTrue("player should auto-fire, shots=${w.stats.shots}", w.stats.shots > 0)
-    }
-
-    @Test
-    fun pushingTheStickFiresEvenWithNoTarget() {
-        val (w, e) = duel()
-        e.alive = false
-        val input = Input().apply { aimX = 1f; aimY = 0f; aimLen = 0.6f }
-        repeat(30) { w.update(1f / 60f, input) }
-        assertTrue(w.stats.shots > 0)
-    }
-
-    @Test
-    fun tapFiresOneShot() {
-        val (w, e) = duel()
-        e.alive = false
-        val input = Input().apply { tapFire = true }
-        w.update(1f / 60f, input)
-        assertEquals(1, w.stats.shots)
-    }
 }

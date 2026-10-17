@@ -25,15 +25,11 @@ class Controls(private val density: Float) {
         var radius = 1f
         var pointer = -1
         val active get() = pointer >= 0
-        var downAt = 0L
-        var maxPush = 0f
         var vx = 0f
         var vy = 0f
 
         fun begin(id: Int, x: Float, y: Float) {
             pointer = id
-            downAt = System.nanoTime()
-            maxPush = 0f
             baseX = x; baseY = y
             knobX = x; knobY = y
             vx = 0f; vy = 0f
@@ -55,7 +51,6 @@ class Controls(private val density: Float) {
             knobY = baseY + dy * clampK
             vx = (knobX - baseX) / radius
             vy = (knobY - baseY) / radius
-            maxPush = maxOf(maxPush, hypot(vx, vy))
         }
 
         fun release() {
@@ -86,7 +81,6 @@ class Controls(private val density: Float) {
     private var wantReload = false
     private var wantSwitch = false
     private var wantFlash = false
-    private var wantTapFire = false
 
     private var width = 1f
     private var panelTop = 0f
@@ -164,11 +158,7 @@ class Controls(private val density: Float) {
 
     private fun up(id: Int) {
         if (id == move.pointer) move.release()
-        if (id == aim.pointer) {
-            val quick = System.nanoTime() - aim.downAt < 250_000_000L
-            if (quick && aim.maxPush < 0.3f) wantTapFire = true
-            aim.release()
-        }
+        if (id == aim.pointer) aim.release()
     }
 
     fun fill(input: Input) {
@@ -181,8 +171,7 @@ class Controls(private val density: Float) {
         if (wantReload) input.reload = true
         if (wantSwitch) input.switchWeapon = true
         if (wantFlash) input.flash = true
-        if (wantTapFire) input.tapFire = true
-        wantReload = false; wantSwitch = false; wantFlash = false; wantTapFire = false
+        wantReload = false; wantSwitch = false; wantFlash = false
     }
 
     fun reset() {
@@ -196,8 +185,8 @@ class Controls(private val density: Float) {
         c.drawRect(0f, panelTop, width, panelTop + 1.5f * density, fill)
 
         drawStick(c, move, "MOVE", false, 0f)
-        val firing = aim.active && (w.onTarget || hypot(aim.vx, aim.vy) >= World.FIRE_THRESHOLD)
-        drawStick(c, aim, "AIM · AUTO-FIRE", firing, World.FIRE_THRESHOLD)
+        val firing = aim.active && hypot(aim.vx, aim.vy) >= World.FIRE_THRESHOLD
+        drawStick(c, aim, "AIM · FIRE", firing, World.FIRE_THRESHOLD)
 
         val p = w.player
         val ws = p.weapon

@@ -25,14 +25,11 @@ class Input {
     var reload = false
     var switchWeapon = false
     var flash = false
-    /** A quick tap on the aim side: fire one shot where you're facing. */
-    var tapFire = false
 
     fun clearEdges() {
         reload = false
         switchWeapon = false
         flash = false
-        tapFire = false
     }
 }
 
@@ -64,8 +61,6 @@ class World(seed: Long = System.nanoTime()) {
     var damageDir = 0f
     var damageDirTimer = 0f
     var hitMarker = 0f
-    /** True while the aim line is on a visible hostile (drives auto-fire and the red laser). */
-    var onTarget = false
 
     val sounds = ArrayList<SoundEvent>()
     val tracers = ArrayList<Tracer>()
@@ -168,20 +163,13 @@ class World(seed: Long = System.nanoTime()) {
         if (aiming && !p.crouching) spd *= 0.85f
         moveActor(p, mx * spd * dt, my * spd * dt)
 
-        onTarget = false
         if (aiming) {
             var target = atan2(input.aimY, input.aimX)
             target += aimAssist(p, target)
-            p.facing = turnTowards(p.facing, target, 18f * dt)
-            onTarget = enemyOnAimLine(p)
-            // Fire when the stick is pushed out, or automatically when the laser is on a hostile.
-            if (onTarget || (input.aimLen >= FIRE_THRESHOLD && abs(angleDiff(p.facing, target)) < 0.6f)) tryFire(p)
+            p.facing = turnTowards(p.facing, target, 16f * dt)
+            if (input.aimLen >= FIRE_THRESHOLD && abs(angleDiff(p.facing, target)) < 0.3f) tryFire(p)
         } else if (mlen > 0.2f) {
             p.facing = turnTowards(p.facing, atan2(my, mx), 9f * dt)
-        }
-        if (input.tapFire) {
-            p.facing += aimAssist(p, p.facing) / 0.55f
-            tryFire(p)
         }
         if (input.reload) startReload(p)
         if (input.switchWeapon) switchWeapon(p)
@@ -202,19 +190,6 @@ class World(seed: Long = System.nanoTime()) {
             }
         }
         return best * 0.55f
-    }
-
-    private fun enemyOnAimLine(p: Actor): Boolean {
-        val range = p.weapon.spec.range
-        for (e in actors) {
-            if (!e.alive || e.team == p.team || e.seen < 0.5f) continue
-            val d = dist(p.x, p.y, e.x, e.y)
-            if (d > range) continue
-            val off = abs(angleDiff(p.facing, atan2(e.y - p.y, e.x - p.x)))
-            val allowed = atan2(e.radius + 0.2f, d) + rad(2f)
-            if (off <= allowed && map.lineClear(p.x, p.y, e.x, e.y, Block.BULLET)) return true
-        }
-        return false
     }
 
     private fun updateActor(a: Actor, dt: Float) {
@@ -760,6 +735,6 @@ class World(seed: Long = System.nanoTime()) {
         const val NEAR_RAYS = 48
         const val LIGHT_R = 6f
         const val LIGHT_RAYS = 96
-        const val FIRE_THRESHOLD = 0.5f
+        const val FIRE_THRESHOLD = 0.72f
     }
 }
