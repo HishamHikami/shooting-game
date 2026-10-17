@@ -123,6 +123,7 @@ class Settings(context: Context) {
         const val STICK_HIDDEN = 2
         const val AIM_TOGGLE = 0
         const val AIM_HOLD = 1
+        /** Tap toggles crouch, holding goes prone (and stays prone). */
         const val CROUCH_TAP_AND_HOLD = 0
         const val CROUCH_TAP = 1
         const val CROUCH_HOLD = 2
@@ -172,7 +173,7 @@ class SettingsPanel(
             Action("EDIT BUTTON LAYOUT  ›") { onEditLayout() },
             toggle("INVERT UP / DOWN", { settings.invertLook }, { settings.invertLook = it }),
             Choice("AIM BUTTON", listOf("TAP TO TOGGLE", "HOLD TO AIM"), { settings.aimMode }) { settings.aimMode = it },
-            Choice("CROUCH BUTTON", listOf("TAP: DUCK · HOLD: CROUCH", "TAP TO TOGGLE", "HOLD ONLY"), { settings.crouchMode }) { settings.crouchMode = it },
+            Choice("CROUCH BUTTON", listOf("TAP: CROUCH · HOLD: PRONE", "TAP TO TOGGLE CROUCH", "HOLD TO CROUCH"), { settings.crouchMode }) { settings.crouchMode = it },
             toggle("LEFT-HANDED LAYOUT", { settings.leftHanded }, { settings.leftHanded = it; settings.layout.clear() }),
             toggle("EXTRA FIRE BUTTON", { settings.extraFire }, { settings.extraFire = it }),
             Choice("MOVE STICK", listOf("SHOW", "WHEN TOUCHING", "HIDDEN"), { settings.moveStick }) { settings.moveStick = it },

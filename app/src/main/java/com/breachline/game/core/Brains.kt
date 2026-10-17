@@ -227,6 +227,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
             else -> 0.9f
         }
         if (best.crouching) rate *= 0.55f
+        if (best.prone) rate *= 0.3f
         if (best.sprinting) rate *= 1.3f
         if (state != State.PATROL || everAlerted) rate *= 1.8f
         val off = kotlin.math.abs(angleDiff(a.facing, atan2(best.y - a.y, best.x - a.x)))

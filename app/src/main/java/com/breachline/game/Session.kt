@@ -71,6 +71,7 @@ class HudSnapshot(
     val frags: Int,
     val flashes: Int,
     val crouch: Boolean,
+    val prone: Boolean = false,
     val ads: Boolean,
     val crosshairGap: Float,
     val objectiveAngle: Float,
@@ -217,7 +218,7 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
         if (!w.intelTaken) { gx = w.map.intelX; gy = w.map.intelY } else { gx = 12.5f; gy = w.map.h - 2.5f }
         // Crosshair gap in pixels from the current spread.
         val spread = ws.spec.spread + p.bloom + 0.044f * min(1f, p.speed / 4f)
-        val k = (if (p.crouching) 0.7f else 1f) * (if (p.ads) 0.45f else 1f)
+        val k = (if (p.crouching) 0.7f else if (p.prone) 0.5f else 1f) * (if (p.ads) 0.45f else 1f)
         val gap = tan(spread * k) / tan(cam.fovH / 2f) * width / 2f
         val squad = w.actors.filter { it.role == Role.TEAMMATE }
         val pt = FloatArray(2)
@@ -235,7 +236,7 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
             weaponName = ws.spec.name, mag = ws.mag, reserve = ws.reserve, mode = ws.mode.label,
             canSwitchMode = ws.spec.modes.size > 1, reloading = p.reloading,
             reloadProgress = if (p.reloading) 1f - p.reloadTimer / p.reloadTotal else 0f,
-            frags = p.frags, flashes = w.flashbangs, crouch = p.crouching, ads = p.ads,
+            frags = p.frags, flashes = w.flashbangs, crouch = p.crouching, prone = p.prone, ads = p.ads,
             crosshairGap = gap,
             objectiveAngle = angleDiff(p.facing, atan2(gy - p.y, gx - p.x)), objectiveDist = dist(p.x, p.y, gx, gy),
             squad = squad.map { HudSquad(it.callsign, it.hp.toInt(), it.alive) },

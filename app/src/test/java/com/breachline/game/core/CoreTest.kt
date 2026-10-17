@@ -381,4 +381,24 @@ class CoreTest {
         hard.applyDamage(hard.player, 20f, he, 0f, 1f)
         assertEquals(75f, hard.player.hp, 1e-3f)
     }
+
+    @Test
+    fun proneIsLowSlowSteadyAndHardToHit() {
+        val (w, e) = duel()
+        e.alive = false
+        val p = w.player
+        // Getting down takes a moment, then you crawl slowly.
+        w.update(1f / 60f, Input().apply { prone = true })
+        assertTrue(p.prone && !p.crouching)
+        assertEquals(0.42f, w.eyeHeight(p), 1e-4f)
+        assertTrue("can't fire while getting down", !w.tryFire(p))
+        repeat(40) { w.update(1f / 60f, Input().apply { prone = true }) }
+        val y0 = p.y
+        repeat(60) { w.update(1f / 60f, Input().apply { prone = true; moveY = -1f }) }
+        val crawl = y0 - p.y
+        assertTrue("crawls about 0.8 m/s: $crawl", crawl in 0.5f..1.1f)
+        // A shot at chest height of a standing man passes over someone lying down.
+        assertTrue(w.zoneAt(p, 1.2f, 0f) == null)
+        assertTrue(w.zoneAt(p, 0.2f, 0f) != null)
+    }
 }

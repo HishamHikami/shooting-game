@@ -1,6 +1,9 @@
 package com.breachline.game
 
+import android.os.Looper
 import android.os.SystemClock
+import org.robolectric.Shadows.shadowOf
+import java.time.Duration
 import android.view.MotionEvent
 import android.view.View
 import com.breachline.game.core.Input
@@ -65,17 +68,25 @@ class ControlsTest {
     private val aimAt = 0.955f * w to 0.42f * h
     private val fire2At = 0.1f * w to 0.38f * h
 
+    private fun hold(x: Float, y: Float) {
+        touch(MotionEvent.ACTION_DOWN, x, y)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(Overlay.HOLD_MS + 50))
+        touch(MotionEvent.ACTION_UP, x, y)
+    }
+
     @Test
-    fun crouchTapDucksAndStaysHoldCrouchesOnlyWhileHeld() {
+    fun crouchTapCrouchesAndHoldGoesProne() {
         tap(crouchAt.first, crouchAt.second)
-        assertTrue("tap should duck and stay down", state().crouch)
+        state().let { assertTrue("tap crouches", it.crouch && !it.prone) }
         tap(crouchAt.first, crouchAt.second)
-        assertTrue("second tap stands up", !state().crouch)
-        touch(MotionEvent.ACTION_DOWN, crouchAt.first, crouchAt.second)
-        assertTrue("crouched while held", state().crouch)
-        Thread.sleep(400)
-        touch(MotionEvent.ACTION_UP, crouchAt.first, crouchAt.second)
-        assertTrue("released hold stands back up", !state().crouch)
+        state().let { assertTrue("tap again stands", !it.crouch && !it.prone) }
+        hold(crouchAt.first, crouchAt.second)
+        state().let { assertTrue("hold goes prone and stays prone", it.prone && !it.crouch) }
+        tap(crouchAt.first, crouchAt.second)
+        state().let { assertTrue("tap from prone comes up to a crouch", it.crouch && !it.prone) }
+        hold(crouchAt.first, crouchAt.second)
+        hold(crouchAt.first, crouchAt.second)
+        state().let { assertTrue("hold again while prone gets up", !it.prone && !it.crouch) }
     }
 
     @Test

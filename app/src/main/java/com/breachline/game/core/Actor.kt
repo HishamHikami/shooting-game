@@ -83,6 +83,10 @@ class Actor(
     var frags = 0
 
     var crouching = false
+    /** Lying flat: lowest, slowest, quietest, steadiest. */
+    var prone = false
+    /** When the stance last changed to or from prone (you can't fire while getting down or up). */
+    var proneChangeTime = -9f
     /** Aiming down sights (player only). */
     var ads = false
     var switchTime = -9f

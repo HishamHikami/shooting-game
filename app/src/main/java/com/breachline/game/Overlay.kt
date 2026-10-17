@@ -79,8 +79,23 @@ class Overlay(
     private var firePointer2 = -1
     private var adsPointer = -1
     private var crouchPointer = -1
-    private var crouchDownAt = 0L
-    private var crouchBefore = false
+    private var prone = false
+    /** Set when a hold on CROUCH already changed the stance, so letting go doesn't also count as a tap. */
+    private var crouchHoldFired = false
+    private val proneOnHold = Runnable {
+        if (crouchPointer >= 0) {
+            crouchHoldFired = true
+            // Hold: go prone, or get up again if already prone.
+            prone = !prone
+            crouch = false
+            pushStance()
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        }
+    }
+
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private fun pushStance() = shared.edit { this.crouch = this@Overlay.crouch; this.prone = this@Overlay.prone }
     private var lastX = HashMap<Int, Float>()
     private var lastY = HashMap<Int, Float>()
     private var crouch = false
@@ -192,9 +207,11 @@ class Overlay(
         firePointer2 = -1
         adsPointer = -1
         crouchPointer = -1
+        handler.removeCallbacks(proneOnHold)
         crouch = false
+        prone = false
         ads = false
-        shared.edit { moveX = 0f; moveY = 0f; fireHeld = false; this.crouch = false; this.ads = false }
+        shared.edit { moveX = 0f; moveY = 0f; fireHeld = false; this.crouch = false; this.prone = false; this.ads = false }
     }
 
     // ---------------------------------------------------------------- touch
@@ -270,11 +287,13 @@ class Overlay(
                 }
                 Btn.CROUCH -> {
                     crouchPointer = id
-                    crouchDownAt = System.currentTimeMillis()
-                    crouchBefore = crouch
-                    // Tap-to-toggle flips now; the other modes crouch while the finger is down.
-                    crouch = if (settings.crouchMode == Settings.CROUCH_TAP) !crouch else true
-                    shared.edit { this.crouch = this@Overlay.crouch }
+                    crouchHoldFired = false
+                    when (settings.crouchMode) {
+                        // Tap = crouch, hold = prone: wait to see which it is.
+                        Settings.CROUCH_TAP_AND_HOLD -> handler.postDelayed(proneOnHold, HOLD_MS)
+                        Settings.CROUCH_TAP -> { crouch = !crouch; prone = false; pushStance() }
+                        else -> { crouch = true; prone = false; pushStance() }
+                    }
                 }
                 Btn.RELOAD -> shared.edit { reload = true }
                 Btn.SWITCH -> { ads = false; shared.edit { switchWeapon = true; this.ads = false } }
@@ -315,16 +334,23 @@ class Overlay(
         }
         if (id == crouchPointer) {
             crouchPointer = -1
-            val held = System.currentTimeMillis() - crouchDownAt > 280
-            crouch = when (settings.crouchMode) {
-                Settings.CROUCH_HOLD -> false
-                Settings.CROUCH_TAP -> crouch
-                // A quick tap ducks and stays down (or stands back up); holding crouches only while held.
-                else -> if (held) crouchBefore else !crouchBefore
+            handler.removeCallbacks(proneOnHold)
+            when (settings.crouchMode) {
+                Settings.CROUCH_TAP_AND_HOLD -> if (!crouchHoldFired) {
+                    // Tap: crouch / stand; from prone, come up to a crouch.
+                    if (prone) { prone = false; crouch = true } else crouch = !crouch
+                    pushStance()
+                }
+                Settings.CROUCH_HOLD -> { crouch = false; pushStance() }
+                else -> {}
             }
-            shared.edit { this.crouch = this@Overlay.crouch }
         }
         lastX.remove(id); lastY.remove(id)
+    }
+
+    companion object {
+        /** How long CROUCH must be held to go prone. */
+        const val HOLD_MS = 350L
     }
 
     private fun visible(b: Button, canTake: Boolean) = when (b.id) {
@@ -717,7 +743,7 @@ class Overlay(
                 }
                 else -> {
                     val isFire = b.id == Btn.FIRE || b.id == Btn.FIRE2
-                    val on = (b.id == Btn.CROUCH && s.crouch) || (b.id == Btn.ADS && s.ads) ||
+                    val on = (b.id == Btn.CROUCH && (s.crouch || s.prone)) || (b.id == Btn.ADS && s.ads) ||
                         (b.id == Btn.FIRE && firePointer >= 0) || (b.id == Btn.FIRE2 && firePointer2 >= 0)
                     val empty = (b.id == Btn.FRAG && s.frags == 0) || (b.id == Btn.FLASH && s.flashes == 0)
                     p.color = when {
@@ -746,7 +772,11 @@ class Overlay(
                         Btn.FIRE, Btn.FIRE2 -> "FIRE"
                         Btn.ADS -> "AIM"
                         Btn.RELOAD -> "RELOAD"
-                        Btn.CROUCH -> if (s.crouch) "CROUCHED" else "CROUCH"
+                        Btn.CROUCH -> when {
+                            s.prone -> "PRONE"
+                            s.crouch -> "CROUCHED"
+                            else -> "CROUCH"
+                        }
                         Btn.FRAG -> "FRAG ${s.frags}"
                         Btn.FLASH -> "FLASH ${s.flashes}"
                         else -> ""

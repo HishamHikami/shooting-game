@@ -91,6 +91,7 @@ class Renderer3D(
     private var width = 1
     private var height = 1
     private var adsT = 0f
+    private var eyeY = 1.62f
     /** Horizontal field of view in degrees (a setting); aiming down sights zooms to two thirds of it. */
     var fovDegrees = 82f
     private var lastTime = 0f
@@ -192,7 +193,10 @@ class Renderer3D(
         val move = min(1f, p.speed / 3.5f)
         cam.x = p.x
         cam.z = p.y
-        cam.y = (if (p.crouching) 1.12f else 1.62f) + sin(p.walkPhase * 1f) * 0.035f * move * (1f - adsT * 0.7f)
+        // Ease the eye height between standing, crouched and prone.
+        val wantY = if (p.prone) 0.42f else if (p.crouching) 1.12f else 1.62f
+        eyeY = lerp(eyeY, wantY, min(1f, dt * 7f))
+        cam.y = eyeY + sin(p.walkPhase * 1f) * (if (p.prone) 0.012f else 0.035f) * move * (1f - adsT * 0.7f)
         if (!p.alive) cam.y = lerp(1.62f, 0.35f, min(1f, (w.time - p.deathTime) / 0.8f))
         cam.yaw = p.facing
         cam.pitch = p.pitch

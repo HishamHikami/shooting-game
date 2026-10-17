@@ -44,6 +44,7 @@ class Input {
     var firePressed = false
     var ads = false
     var crouch = false
+    var prone = false
     var reload = false
     var switchWeapon = false
     var cycleMode = false
@@ -66,7 +67,7 @@ class Input {
 
     fun copyFrom(o: Input) {
         moveX = o.moveX; moveY = o.moveY; lookDelta = o.lookDelta; pitchDelta = o.pitchDelta
-        fireHeld = o.fireHeld; firePressed = o.firePressed; ads = o.ads; crouch = o.crouch
+        fireHeld = o.fireHeld; firePressed = o.firePressed; ads = o.ads; crouch = o.crouch; prone = o.prone
         reload = o.reload; switchWeapon = o.switchWeapon; cycleMode = o.cycleMode
         flash = o.flash; frag = o.frag; pickUp = o.pickUp
     }
@@ -285,10 +286,21 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
         var side = input.moveX
         val mlen = hypot(fwd, side)
         if (mlen > 1f) { fwd /= mlen; side /= mlen }
-        p.crouching = input.crouch
-        p.sprinting = fwd > 0.85f && !p.ads && !p.crouching && !input.fireHeld
+        if (input.prone != p.prone) {
+            p.prone = input.prone
+            p.proneChangeTime = time
+            sound(SoundId.STEP_CARPET, p.x, p.y, 0.4f) // gear rustling as you drop or get up
+        }
+        p.crouching = input.crouch && !p.prone
+        p.sprinting = fwd > 0.85f && !p.ads && !p.crouching && !p.prone && !input.fireHeld
         var spd = 3.1f * p.weapon.spec.moveMul
-        if (p.crouching) spd *= 0.5f else if (p.sprinting) spd *= 1.45f
+        when {
+            p.prone -> spd *= 0.28f
+            p.crouching -> spd *= 0.5f
+            p.sprinting -> spd *= 1.45f
+        }
+        // Can't move while getting down or back up.
+        if (time - p.proneChangeTime < PRONE_TIME) spd = 0f
         if (p.ads) spd *= 0.6f
         val fx = cos(p.facing)
         val fy = sin(p.facing)
@@ -374,9 +386,13 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
     }
 
     /** Height of the eyes / weapon a soldier shoots from. */
-    fun eyeHeight(a: Actor) = if (a === player) (if (a.crouching) 1.12f else 1.62f) else (if (a.crouching) 1.0f else 1.45f)
+    fun eyeHeight(a: Actor) = when {
+        a.prone -> 0.42f
+        a === player -> if (a.crouching) 1.12f else 1.62f
+        else -> if (a.crouching) 1.0f else 1.45f
+    }
 
-    fun chestHeight(a: Actor) = if (a.crouching) 0.8f else 1.25f
+    fun chestHeight(a: Actor) = if (a.prone) 0.25f else if (a.crouching) 0.8f else 1.25f
 
     /** The pitch needed for [a] to aim at height [h] on [t]. */
     fun aimPitch(a: Actor, t: Actor, h: Float): Float = atan2(h - eyeHeight(a), max(0.3f, dist(a.x, a.y, t.x, t.y)))
@@ -406,6 +422,7 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
         if (a.stepDist > stride) {
             a.stepDist = 0f
             val radius = when {
+                a.prone -> 0.6f
                 a.crouching -> 1.2f
                 a.sprinting -> 9f
                 a.speed < 1.8f -> 2.5f
@@ -414,6 +431,7 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
             emitNoise(a.x, a.y, radius, NoiseKind.STEP, a)
             // Your own and your squad's steps are barely there; enemies' are what you listen for.
             val loud = when {
+                a.prone -> 0.06f
                 a.crouching -> 0.15f
                 a.sprinting -> 1f
                 a.speed < 1.8f -> 0.45f
@@ -553,6 +571,7 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
 
     fun tryFire(a: Actor, extraSpread: Float = 0f): Boolean {
         if (!a.alive || a.cooldown > 0f || a.stunTimer > 0f) return false
+        if (time - a.proneChangeTime < PRONE_TIME) return false
         val ws = a.weapon
         val spec = ws.spec
         if (a.reloading) {
@@ -568,6 +587,7 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
         a.cooldown = spec.interval
         var spread = spec.spread + a.bloom + extraSpread + rad(2.5f) * min(1f, a.speed / 4f)
         if (a.crouching) spread *= 0.7f
+        if (a.prone) spread *= 0.5f
         if (a.ads) spread *= 0.45f
         if (a.team != playerTeam) spread *= difficulty.enemySpread
         var anyHit = false
@@ -614,7 +634,7 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
 
     /** Which part of [t] is at height [z], or null if the bullet passes over or under them. */
     fun zoneAt(t: Actor, z: Float, sideOffset: Float): HitZone? {
-        val k = if (t.crouching) 0.62f else 1f
+        val k = if (t.prone) 0.26f else if (t.crouching) 0.62f else 1f
         val headTop = 1.84f * k
         return when {
             z < 0f || z > headTop -> null
@@ -1181,6 +1201,8 @@ class World(seed: Long = System.nanoTime(), val difficulty: Difficulty = Difficu
         val FADE_HALF = rad(44f)
         const val GRENADE_DRAG = 2.4f
         val MAX_PITCH = rad(70f)
+        /** Seconds to drop prone or get back up. */
+        const val PRONE_TIME = 0.45f
         const val FRAG_RADIUS = 5f
     }
 }

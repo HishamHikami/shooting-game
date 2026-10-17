@@ -48,7 +48,7 @@ Status: **v0.3: landscape first person with full 3D aiming.** Every push builds 
 - **Pause** (top left) opens **Settings** (also on the title screen), with
   four tabs:
   - **Controls:** sensitivities, invert, aim tap/hold, crouch tap = duck & stay
-    / hold = crouch while held, left-handed, extra FIRE, move stick
+    tap = crouch / hold = prone, left-handed, extra FIRE, move stick
     visibility, AIM button visibility (double-tap to aim), button size and
     opacity, drag-to-place button layout.
   - **View:** field of view, crosshair style and colour, damage numbers,
@@ -57,6 +57,12 @@ Status: **v0.3: landscape first person with full 3D aiming.** Every push builds 
   - **Game:** difficulty. Easy: enemies miss more, react slower, hit for 60%,
     and a headshot won't kill you. Hard: tighter aim, faster reactions, 125%
     damage.
+
+**Stances:** standing, crouched and prone. Crouched: half speed, quieter,
+steadier, lower. Prone: you lie flat (eye height 0.4 m), crawl at about a
+quarter speed, make almost no noise, have the steadiest aim, are much harder
+to spot and fully hidden behind desks, crates and hedges. Getting down or up
+takes a moment, during which you can't move or fire.
 
 ## 3. Damage and score
 

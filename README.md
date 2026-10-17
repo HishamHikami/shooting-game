@@ -43,8 +43,9 @@ phone. Walking speed never changes with any setting.
 - **Controls:**
   - look, aim-down-sights and up/down sensitivity; invert up/down
   - **AIM button:** tap to toggle, or hold to aim
-  - **CROUCH button:** *tap = duck and stay down, hold = crouch only while held*
-    (or tap-to-toggle only, or hold only)
+  - **CROUCH button:** *tap = crouch (tap again to stand), hold = go prone*
+    (hold again to get up; a tap from prone comes up to a crouch). Or set it to
+    tap-to-toggle crouch only, or hold-to-crouch.
   - **left-handed layout**
   - **extra FIRE button** on the other side
   - move stick shown, shown only while touching, or hidden (still works)
