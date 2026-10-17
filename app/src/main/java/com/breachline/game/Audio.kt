@@ -162,6 +162,8 @@ private object Synth {
         SoundId.PIN -> mix(0.45f, tone(0.06f, 3200f, 0.02f, 0.25f), shift(click(0.02f, 0.5f, 0f), 0.08f))
         SoundId.BOUNCE -> mix(0.5f, tone(0.12f, 1500f, 0.03f, 0.35f), tone(0.12f, 2300f, 0.02f, 0.2f))
         SoundId.WHIZ -> whiz()
+        SoundId.AMMO -> mix(0.5f, click(0.02f, 0.5f, 0f), click(0.02f, 0.45f, 0.06f), click(0.02f, 0.5f, 0.11f), click(0.025f, 0.6f, 0.2f))
+        SoundId.WEAPON_DROP -> mix(0.6f, click(0.04f, 0.9f, 0f), tone(0.25f, 620f, 0.05f, 0.25f), shift(tone(0.2f, 910f, 0.04f, 0.2f), 0.09f), click(0.03f, 0.6f, 0.12f))
         SoundId.HEADSHOT -> mix(0.55f, tone(0.18f, 1850f, 0.05f, 0.45f), tone(0.22f, 2780f, 0.06f, 0.3f), click(0.02f, 0.8f, 0f))
         SoundId.EMPTY -> mix(0.1f, click(0.015f, 0.5f, 0f))
         SoundId.STEP_CONCRETE -> step(0.22f, 0.018f, 0.9f)

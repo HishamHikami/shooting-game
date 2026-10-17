@@ -89,6 +89,12 @@ class HudSnapshot(
     val damage: List<HudDamage> = emptyList(),
     val zoneHits: IntArray = IntArray(4),
     val damageDealt: Int = 0,
+    /** Weapon on the floor under you: its name, rounds left and ammo type; null if none. */
+    val pickupName: String? = null,
+    val pickupAmmo: Int = 0,
+    val pickupAmmoType: String = "",
+    val pickupFull: Boolean = false,
+    val pickupCanSwap: Boolean = false,
 )
 
 /** Owns the world and renderer on the GL thread. */
@@ -225,6 +231,9 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
             alerts = w.stats.alerts, squadAlive = squad.count { it.alive }, squadTotal = squad.size,
             score = w.stats.score, scorePopups = w.scorePopups.map { it.text to it.life }, damage = dmg,
             zoneHits = w.stats.zoneHits.copyOf(), damageDealt = w.stats.damageDealt,
+            pickupName = w.nearPickup?.spec?.name, pickupAmmo = w.nearPickup?.ammo ?: 0,
+            pickupAmmoType = w.nearPickup?.spec?.ammo?.label ?: "", pickupFull = w.nearPickupFull,
+            pickupCanSwap = w.nearPickup?.let { pk -> p.weapons.none { it.spec === pk.spec } } ?: false,
         )
     }
 }

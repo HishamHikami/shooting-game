@@ -47,7 +47,8 @@ class Render3DTest {
         GLES20.glFramebufferRenderbuffer(GLES20.GL_FRAMEBUFFER, GLES20.GL_DEPTH_ATTACHMENT, GLES20.GL_RENDERBUFFER, depth)
 
         val world = World(seed = 3)
-        val r = Renderer3D(LwjglGl(), world.map)
+        // Like the app: the renderer is built from a different World (the title screen's) than the one played.
+        val r = Renderer3D(LwjglGl(), World(seed = 99).map)
         r.init()
         r.resize(w, h)
         val cam = Camera()
@@ -97,6 +98,20 @@ class Render3DTest {
         run(1)
         input.pitchDelta = 0f
         shot("3d_07_look_up")
+        // Four soldiers killed in front of you, one of each death, with their weapons dropped.
+        val p2 = world.player
+        p2.x = 12.5f; p2.y = 37.5f; p2.facing = -PI_F / 2f; p2.pitch = -0.25f
+        val victims = world.actors.filter { it.team != world.playerTeam && it.alive }.take(4)
+        victims.forEachIndexed { i, e ->
+            e.brain = null
+            e.x = 10.8f + i * 1.15f; e.y = 34.6f + (i % 2) * 0.6f
+            e.lastHitZone = com.breachline.game.core.HitZone.TORSO
+            world.applyDamage(e, 500f, p2, if (i % 2 == 0) 0.3f else -0.4f, -1f)
+            e.deathAnim = i
+        }
+        input.moveY = 0f
+        run(70)
+        shot("3d_08_bodies")
         GLFW.glfwDestroyWindow(win)
         GLFW.glfwTerminate()
     }

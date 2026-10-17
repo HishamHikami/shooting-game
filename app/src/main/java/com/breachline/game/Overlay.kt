@@ -59,7 +59,7 @@ class Overlay(
         fun release() { pointer = -1; baseX = homeX; baseY = homeY; knobX = homeX; knobY = homeY; vx = 0f; vy = 0f }
     }
 
-    private enum class Btn { FIRE, ADS, RELOAD, CROUCH, SWITCH, MODE, FRAG, FLASH }
+    private enum class Btn { FIRE, ADS, RELOAD, CROUCH, SWITCH, MODE, FRAG, FLASH, TAKE }
 
     private class Button(val id: Btn) {
         var cx = 0f; var cy = 0f; var r = 1f; var w = 0f
@@ -119,6 +119,7 @@ class Overlay(
         place(Btn.FLASH, wf * 0.875f, hf * 0.22f, small)
         place(Btn.SWITCH, wf * 0.44f, hf * 0.915f, small, wf * 0.18f)
         place(Btn.MODE, wf * 0.585f, hf * 0.915f, small * 0.85f, wf * 0.075f)
+        place(Btn.TAKE, wf * 0.5f, hf * 0.7f, small * 0.9f, wf * 0.2f)
         val r = max(wf, hf) * 0.62f
         redVignette = Paint().apply {
             shader = RadialGradient(wf / 2, hf / 2, r, intArrayOf(0, 0, 0xFFB0100A.toInt()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
@@ -185,7 +186,8 @@ class Overlay(
 
     private fun down(id: Int, x: Float, y: Float) {
         lastX[id] = x; lastY[id] = y
-        for (b in buttons) if (b.hit(x, y)) {
+        val canTake = snapshot()?.pickupCanSwap == true
+        for (b in buttons) if (b.hit(x, y) && (b.id != Btn.TAKE || canTake)) {
             b.pressed = 1f
             when (b.id) {
                 Btn.FIRE -> { firePointer = id; shared.edit { fireHeld = true; firePressed = true } }
@@ -196,6 +198,7 @@ class Overlay(
                 Btn.MODE -> shared.edit { cycleMode = true }
                 Btn.FRAG -> shared.edit { frag = true }
                 Btn.FLASH -> shared.edit { flash = true }
+                Btn.TAKE -> shared.edit { pickUp = true }
             }
             performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             return
@@ -400,6 +403,17 @@ class Overlay(
             c.drawText(msg, cx(), ty, text)
             ty += 28f * d
         }
+        if (s.pickupName != null && s.alive) {
+            text.textAlign = Paint.Align.CENTER
+            text.textSize = 12f * d
+            text.color = 0xDDFFFFFF.toInt()
+            val info = "${s.pickupName} · ${s.pickupAmmo} × ${s.pickupAmmoType}"
+            c.drawText(info, cx(), cy() + 70f * d, text)
+            if (s.pickupFull) {
+                text.color = 0xFFFF8A7A.toInt()
+                c.drawText("AMMO FULL", cx(), cy() + 86f * d, text)
+            }
+        }
         if (s.reloading && s.alive) {
             text.textSize = 12f * d; text.color = 0xDDE8D9A8.toInt()
             c.drawText("RELOADING", cx(), cy() + 48f * d, text)
@@ -430,7 +444,17 @@ class Overlay(
 
         for (b in buttons) {
             b.pressed = max(0f, b.pressed - 0.08f)
+            if (b.id == Btn.TAKE && !s.pickupCanSwap) continue
             when (b.id) {
+                Btn.TAKE -> {
+                    rect.set(b.cx - b.w / 2, b.cy - b.r * 0.8f, b.cx + b.w / 2, b.cy + b.r * 0.8f)
+                    p.color = if (b.pressed > 0f) 0xB0E8C547.toInt() else 0x80000000.toInt()
+                    c.drawRoundRect(rect, b.r, b.r, p)
+                    stroke.strokeWidth = 1.5f * d; stroke.color = 0xDDE8C547.toInt()
+                    c.drawRoundRect(rect, b.r, b.r, stroke)
+                    text.textAlign = Paint.Align.CENTER; text.textSize = b.r * 0.42f; text.color = 0xFFE8C547.toInt()
+                    c.drawText("TAKE ${s.pickupName}", b.cx, b.cy + text.textSize * 0.35f, text)
+                }
                 Btn.SWITCH -> {
                     rect.set(b.cx - b.w / 2, b.cy - b.r * 0.85f, b.cx + b.w / 2, b.cy + b.r * 0.85f)
                     p.color = if (b.pressed > 0f) 0x70FFFFFF else 0x70000000

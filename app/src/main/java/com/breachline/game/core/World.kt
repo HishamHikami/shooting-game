@@ -33,6 +33,8 @@ class Input {
     var cycleMode = false
     var flash = false
     var frag = false
+    /** Swap your weapon for the one on the floor. */
+    var pickUp = false
 
     fun clearEdges() {
         lookDelta = 0f
@@ -43,13 +45,14 @@ class Input {
         cycleMode = false
         flash = false
         frag = false
+        pickUp = false
     }
 
     fun copyFrom(o: Input) {
         moveX = o.moveX; moveY = o.moveY; lookDelta = o.lookDelta; pitchDelta = o.pitchDelta
         fireHeld = o.fireHeld; firePressed = o.firePressed; ads = o.ads; crouch = o.crouch
         reload = o.reload; switchWeapon = o.switchWeapon; cycleMode = o.cycleMode
-        flash = o.flash; frag = o.frag
+        flash = o.flash; frag = o.frag; pickUp = o.pickUp
     }
 }
 
@@ -119,6 +122,12 @@ class World(seed: Long = System.nanoTime()) {
     val grenades = ArrayList<Grenade>()
     val toasts = ArrayList<Toast>()
     val damageNumbers = ArrayList<DamageNumber>()
+    val pickups = ArrayList<Pickup>()
+    /** The weapon on the floor you're standing over, for the HUD prompt. */
+    var nearPickup: Pickup? = null
+        private set
+    var nearPickupFull = false
+        private set
     val scorePopups = ArrayList<ScorePopup>()
 
     /** A tap of FIRE that arrived while the weapon was still cycling; fired as soon as it can. */
@@ -144,6 +153,7 @@ class World(seed: Long = System.nanoTime()) {
             val name = if (female) femaleNames.removeAt(0) else maleNames.removeAt(0)
             val t = Actor(nextId++, Role.TEAMMATE, playerTeam, x, y, name, female, Look.random(rnd))
             t.weapons.add(WeaponState(Arsenal.KESTREL_AR))
+            t.infiniteAmmo = true
             t.brain = TeammateBrain(actors.size - 1)
             actors.add(t)
         }
@@ -151,7 +161,13 @@ class World(seed: Long = System.nanoTime()) {
         map.enemySpawns.forEachIndexed { i, s ->
             val role = if (s.kind == SpawnKind.SHOTGUNNER) Role.SHOTGUNNER else Role.RIFLEMAN
             val e = Actor(nextId++, role, enemyTeam, s.x, s.y, "HOSTILE", rnd.nextFloat() < 0.35f, Look.random(rnd))
-            e.weapons.add(WeaponState(if (role == Role.SHOTGUNNER) Arsenal.MAUL_8 else Arsenal.KESTREL_AR))
+            val gun = when {
+                role == Role.SHOTGUNNER -> Arsenal.MAUL_8
+                rnd.nextFloat() < 0.4f -> Arsenal.HORNET_MX
+                else -> Arsenal.KESTREL_AR
+            }
+            e.weapons.add(WeaponState(gun))
+            e.infiniteAmmo = true
             e.facing = rnd.nextFloat() * TAU
             if (role == Role.RIFLEMAN) e.frags = 1
             e.brain = EnemyBrain(s.x, s.y, patrols = i % 2 == 0)
@@ -210,7 +226,9 @@ class World(seed: Long = System.nanoTime()) {
             return
         }
         updatePlayer(dt, input)
+        val wantPickUp = input.pickUp
         input.clearEdges()
+        input.pickUp = wantPickUp
         for (i in actors.indices) {
             val a = actors[i]
             if (a.alive && a !== player) a.brain?.update(this, a, dt)
@@ -222,6 +240,7 @@ class World(seed: Long = System.nanoTime()) {
             if (d.open >= 1f) d.opening = false
         }
         updateGrenades(dt)
+        updatePickups(input)
         updateSeen(dt)
         squadChatter()
         checkObjectives()
@@ -523,7 +542,7 @@ class World(seed: Long = System.nanoTime()) {
             if (spec.perShell && ws.mag > 0) a.reloadTimer = 0f else return false
         }
         if (ws.mag <= 0) {
-            if (ws.reserve > 0) startReload(a)
+            if (ws.reserve > 0 || a.infiniteAmmo) startReload(a)
             else if (a === player) { sound(SoundId.EMPTY, a.x, a.y, 0.6f); a.cooldown = 0.3f }
             return false
         }
@@ -706,6 +725,17 @@ class World(seed: Long = System.nanoTime()) {
         v.alive = false
         v.hp = 0f
         v.deathTime = time
+        v.deathDir = atan2(dy, dx)
+        // Four ways to go down, so bodies don't all look the same; explosions throw them.
+        v.deathAnim = when {
+            v.lastHitExplosive -> 0
+            v.lastHitZone == HitZone.HEAD -> if (rnd.nextBoolean()) 0 else 2
+            v.lastHitZone == HitZone.LEG -> 2
+            else -> rnd.nextInt(4)
+        }
+        val slide = if (v.lastHitExplosive) 1.1f else if (v.deathAnim == 0) 0.35f else 0.15f
+        for (k in 0 until 6) { v.x += dx * slide / 6f; v.y += dy * slide / 6f; pushOut(v) }
+        if (v !== player) dropWeapon(v)
         val rot = atan2(dy, dx)
         decals.add(Decal(v.x + dx * 0.2f, v.y + dy * 0.2f, rnd.nextFloat() * TAU, DecalKind.BLOOD, 0.45f + rnd.nextFloat() * 0.2f))
         decals.add(Decal(v.x + dx * 0.25f, v.y + dy * 0.25f, rot, DecalKind.CORPSE, 1f, v))
@@ -742,6 +772,84 @@ class World(seed: Long = System.nanoTime()) {
         if (decals.size > 400) decals.removeAt(0)
     }
 
+    /** The weapon falls to the floor with what's in the magazine plus some spare rounds. */
+    private fun dropWeapon(v: Actor) {
+        val ws = v.weapons.getOrNull(v.weaponIndex) ?: return
+        val spec = ws.spec
+        val spare = if (v.infiniteAmmo) {
+            if (spec.perShell) 3 + rnd.nextInt(6) else spec.magSize * (1 + rnd.nextInt(2)) / (if (rnd.nextBoolean()) 2 else 1)
+        } else ws.reserve
+        val a = rnd.nextFloat() * TAU
+        val p = Pickup(v.x + cos(a) * 0.45f, v.y + sin(a) * 0.45f, rnd.nextFloat() * TAU, spec, ws.mag + spare)
+        val x0 = p.x
+        val y0 = p.y
+        if (map.blocks(floor(x0).toInt(), floor(y0).toInt(), Block.MOVE)) { p.x = v.x; p.y = v.y }
+        pickups.add(p)
+        sound(SoundId.WEAPON_DROP, p.x, p.y, 0.6f)
+        if (pickups.size > 40) pickups.removeAt(0)
+    }
+
+    /**
+     * Walking over a dropped weapon takes its ammo for any of your guns that use the same round,
+     * up to the most you can carry. Standing on one you don't have lets you swap for it.
+     */
+    private fun updatePickups(input: Input) {
+        val p = player
+        nearPickup = null
+        nearPickupFull = false
+        val swap = input.pickUp
+        input.pickUp = false
+        if (!p.alive) return
+        var best: Pickup? = null
+        var bestD = 1.3f
+        for (pk in pickups) {
+            val d = dist(p.x, p.y, pk.x, pk.y)
+            if (d < bestD) { bestD = d; best = pk }
+        }
+        val pk = best ?: return
+        nearPickup = pk
+        if (pk.ammo > 0) {
+            var taken = 0
+            // The weapon in your hands first, then the others.
+            val order = listOf(p.weapon) + p.weapons.filter { it !== p.weapon }
+            for (ws in order) {
+                if (ws.spec.ammo != pk.spec.ammo) continue
+                val space = ws.spec.reserve - ws.reserve
+                if (space <= 0) continue
+                val take = min(space, pk.ammo)
+                ws.reserve += take
+                pk.ammo -= take
+                taken += take
+                if (pk.ammo == 0) break
+            }
+            if (taken > 0) {
+                sound(SoundId.AMMO, p.x, p.y, 0.8f)
+                addScore(0, "+$taken ${pk.spec.ammo.label}")
+            } else if (p.weapons.any { it.spec.ammo == pk.spec.ammo }) {
+                nearPickupFull = true
+            }
+        }
+        val owned = p.weapons.any { it.spec === pk.spec }
+        if (swap && !owned) {
+            val old = p.weapon
+            pickups.add(Pickup(p.x, p.y, rnd.nextFloat() * TAU, old.spec, old.mag + old.reserve))
+            val ws = WeaponState(pk.spec)
+            ws.mag = min(pk.spec.magSize, pk.ammo)
+            ws.reserve = min(pk.spec.reserve, pk.ammo - ws.mag)
+            p.weapons[p.weaponIndex] = ws
+            pickups.remove(pk)
+            p.reloadTimer = 0f
+            p.cooldown = 0.4f
+            p.switchTime = time
+            sound(SoundId.SWITCH, p.x, p.y, 0.8f)
+            toast("Picked up ${pk.spec.name}")
+            nearPickup = null
+        } else if (owned && pk.ammo == 0) {
+            pickups.remove(pk) // nothing left worth having
+            nearPickup = null
+        }
+    }
+
     fun addScore(points: Int, popup: String? = null) {
         stats.score += points
         if (popup != null) {
@@ -753,7 +861,7 @@ class World(seed: Long = System.nanoTime()) {
     fun startReload(a: Actor) {
         val ws = a.weapon
         val spec = ws.spec
-        if (a.reloading || ws.mag >= spec.magSize || ws.reserve <= 0) return
+        if (a.reloading || ws.mag >= spec.magSize || (ws.reserve <= 0 && !a.infiniteAmmo)) return
         val t = when {
             spec.perShell -> spec.emptyReloadTime + spec.reloadTime
             ws.mag == 0 -> spec.emptyReloadTime
@@ -779,21 +887,21 @@ class World(seed: Long = System.nanoTime()) {
         val ws = a.weapon
         val spec = ws.spec
         if (spec.perShell) {
-            if (ws.reserve > 0 && ws.mag < spec.magSize) {
+            if ((ws.reserve > 0 || a.infiniteAmmo) && ws.mag < spec.magSize) {
                 ws.mag++
-                ws.reserve--
+                if (!a.infiniteAmmo) ws.reserve--
                 sound(SoundId.SHELL_IN, a.x, a.y, if (a === player) 0.7f else 0.35f)
             }
-            if (ws.mag < spec.magSize && ws.reserve > 0) {
+            if (ws.mag < spec.magSize && (ws.reserve > 0 || a.infiniteAmmo)) {
                 a.reloadTimer = spec.reloadTime
                 a.reloadTotal = spec.reloadTime
             } else {
                 sound(SoundId.PUMP, a.x, a.y, if (a === player) 0.7f else 0.35f)
             }
         } else {
-            val take = min(spec.magSize - ws.mag, ws.reserve)
+            val take = if (a.infiniteAmmo) spec.magSize - ws.mag else min(spec.magSize - ws.mag, ws.reserve)
             ws.mag += take
-            ws.reserve -= take
+            if (!a.infiniteAmmo) ws.reserve -= take
         }
     }
 

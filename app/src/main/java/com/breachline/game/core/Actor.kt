@@ -103,5 +103,10 @@ class Actor(
 
     var brain: Brain? = null
     var deathTime = 0f
+    /** Which way they fell (0..3) and the direction of the shot that killed them. */
+    var deathAnim = 0
+    var deathDir = 0f
+    /** Bots never run dry; the player counts every round. */
+    var infiniteAmmo = false
     var lastSpoke = -99f
 }

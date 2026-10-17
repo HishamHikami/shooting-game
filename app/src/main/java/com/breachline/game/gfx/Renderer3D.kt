@@ -51,7 +51,11 @@ class ScreenMarker(val x: Float, val y: Float, val actor: Actor, val distance: F
  * First-person renderer: the level with baked light, low-poly soldiers, doors, effects, and the
  * weapon in your hands. Draws through [Gl], so it runs on Android and in desktop tests alike.
  */
-class Renderer3D(private val gl: Gl, private val map: GameMap) {
+class Renderer3D(
+    private val gl: Gl,
+    /** Only the static layout is used from this map; anything that changes is read from the World each frame. */
+    private val map: GameMap,
+) {
     lateinit var level: LevelMesh
         private set
 
@@ -262,7 +266,8 @@ class Renderer3D(private val gl: Gl, private val map: GameMap) {
         // Moving things, all made of boxes.
         gl.bindVertexArray(cubeVao)
         gl.uniform1f(u["uShade"]!!, 1f)
-        for (d in map.doors) drawDoor(d)
+        // Doors move, so they come from the world being played, not the layout the level was built from.
+        for (d in w.map.doors) drawDoor(d)
         drawIntel(w)
         for (g in w.grenades) {
             level.lightAt(g.x, g.y, amb); setAmbient()
@@ -275,6 +280,7 @@ class Renderer3D(private val gl: Gl, private val map: GameMap) {
                 x.scale(0.16f, 0.09f, 0.09f); cube(0xFF8E948A.toInt())
             }
         }
+        for (pk in w.pickups) if (near(cam, pk.x, pk.y, 25f)) drawPickup(pk, w.time)
         for (d in w.decals) if (d.kind == DecalKind.CASING && near(cam, d.x, d.y, 14f)) {
             level.lightAt(d.x, d.y, amb); setAmbient()
             x.reset().translate(d.x, 0.015f, d.y).rotY(d.rot).scale(0.06f, 0.025f, 0.025f)
@@ -381,6 +387,28 @@ class Renderer3D(private val gl: Gl, private val map: GameMap) {
         cube(0xFF5AA0FF.toInt(), emissive = pulse)
     }
 
+    /** A dropped weapon lying on the floor, with a faint glint so you can spot it. */
+    private fun drawPickup(pk: com.breachline.game.core.Pickup, time: Float) {
+        level.lightAt(pk.x, pk.y, amb); setAmbient()
+        val len = when (pk.spec.cls) {
+            WeaponClass.PISTOL -> 0.25f
+            WeaponClass.SMG -> 0.5f
+            WeaponClass.SHOTGUN -> 0.75f
+            WeaponClass.RIFLE -> 0.8f
+        }
+        x.reset().translate(pk.x, 0.045f, pk.y).rotY(pk.rot)
+        x.push().scale(len, 0.07f, 0.06f); cube(0xFF1C1E21.toInt()); x.pop()
+        x.push().translate(len * 0.1f, -0.005f, 0.07f).scale(0.06f, 0.05f, 0.14f); cube(0xFF26282B.toInt()); x.pop()
+        if (pk.spec.cls == WeaponClass.SHOTGUN || pk.spec.cls == WeaponClass.RIFLE) {
+            x.push().translate(-len * 0.55f, 0f, 0f).scale(len * 0.3f, 0.08f, 0.05f)
+            cube(if (pk.spec.cls == WeaponClass.SHOTGUN) 0xFF5A3E26.toInt() else 0xFF2E3034.toInt()); x.pop()
+        }
+        if (pk.ammo > 0) {
+            val glint = 0.4f + 0.6f * ((sin(time * 3f + pk.rot * 5f) + 1f) / 2f)
+            x.push().translate(0f, 0.04f, 0f).scale(len * 0.6f, 0.01f, 0.02f); cube(0xFFFFD27A.toInt(), emissive = glint); x.pop()
+        }
+    }
+
     // ---------------------------------------------------------------- soldiers
 
     private fun drawSoldier(a: Actor, time: Float) {
@@ -391,15 +419,29 @@ class Renderer3D(private val gl: Gl, private val map: GameMap) {
         val hit = a.hitFlash > 0f
         fun c(col: Int) = if (hit) -1 else col
         val team = if (a.team == Team.BLUE) 0xFF3D8BFF.toInt() else 0xFFE5483B.toInt()
-        val crouch = a.crouching && a.alive
+        val dying = clamp((time - a.deathTime) / 0.65f, 0f, 1f)
+        // "Crumple" first drops to the knees, then falls forward.
+        val kneeling = !a.alive && a.deathAnim == 2 && dying < 0.5f
+        val crouch = (a.crouching && a.alive) || kneeling
         val move = if (a.alive) min(1f, a.speed / 3.5f) else 0f
         val hip = if (crouch) 0.58f else 0.9f
         val bulk = if (a.role == Role.SHOTGUNNER) 1.12f else 1f
+        val half = (PI / 2).toFloat()
 
-        x.reset().translate(a.x, 0f, a.y).rotY(-a.facing)
-        if (!a.alive) {
-            val t = clamp((time - a.deathTime) / 0.55f, 0f, 1f)
-            x.translate(-0.1f * t, 0.12f * t, 0f).rotZ(t * t * (PI / 2).toFloat())
+        x.reset().translate(a.x, 0f, a.y)
+        if (a.alive) {
+            x.rotY(-a.facing)
+        } else {
+            // Fall about the feet in a direction that depends on the death animation.
+            val fall = when (a.deathAnim) { 2 -> clamp((dying - 0.4f) / 0.6f, 0f, 1f); else -> dying }
+            val eased = fall * fall * (3f - 2f * fall)
+            val dir = when (a.deathAnim) {
+                1 -> a.deathDir + if (a.id % 2 == 0) half else -half
+                2 -> a.facing
+                else -> a.deathDir
+            }
+            val twist = if (a.deathAnim == 3) (if (a.id % 2 == 0) 1.6f else -1.6f) * eased else 0f
+            x.rotY(-dir).translate(0f, 0.14f * eased, 0f).rotZ(-eased * half).rotY(dir - a.facing + twist)
         }
 
         // Legs: thigh + shin, swinging as they walk; folded when crouching.
@@ -437,6 +479,12 @@ class Renderer3D(private val gl: Gl, private val map: GameMap) {
                 x.push().translate(-0.01f, headY + 0.13f, 0f).scale(0.23f, 0.04f, 0.22f); cube(0xFF2A211B.toInt()); x.pop()
                 x.push().translate(-0.1f, headY + 0.03f, 0f).scale(0.04f, 0.18f, 0.22f); cube(0xFF2A211B.toInt()); x.pop()
             }
+        }
+        if (!a.alive) {
+            // The weapon has been dropped; arms go limp.
+            limb(0f, hip + 0.55f, 0.24f * bulk, -0.05f, hip + 0.25f, 0.55f, lk.uniform, team, hit)
+            limb(0f, hip + 0.55f, -0.24f * bulk, 0.15f, hip + 0.3f, -0.6f, lk.uniform, team, hit)
+            return
         }
         // Weapon held at the chest; dips while reloading.
         val gunY = hip + 0.38f

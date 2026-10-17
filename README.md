@@ -31,6 +31,8 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
   that have them.
 - **CROUCH**, **RELOAD**, **FRAG**, **FLASH**, and tap the weapon name to switch
   weapons.
+- **Ammo:** walk over dropped weapons to pick up ammo (up to your carry limit).
+  Standing on a weapon you don't have shows **TAKE** to swap for it.
 
 ## Build locally
 

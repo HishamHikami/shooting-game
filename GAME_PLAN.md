@@ -101,7 +101,27 @@ numbers floating from each hit (red for the head, white for the body, grey for
 arms and legs). The results screen breaks down score, damage dealt and hits per
 body part.
 
-## 4. Weapons
+## 4. Dropped weapons and ammo
+
+- Every soldier who dies **drops their weapon** with the rounds left in it (a
+  magazine plus some spares). A small glint shows dropped weapons on the floor.
+- **Ammo is limited.** Each weapon has a most you can carry (VIPER-9 72,
+  HORNET MX 150, BREAKER-12 30, KESTREL AR 150 spare rounds).
+- **Walking over a dropped weapon takes its ammo** for any of your weapons
+  that use the same round, up to that limit, starting with the gun in your
+  hands. If you're already full, nothing is taken and the HUD says
+  **AMMO FULL**; the rest stays on the floor for later.
+- Ammo types: **9mm** (VIPER-9, HORNET MX; shared), **5.56** (KESTREL AR),
+  **12 gauge** (BREAKER-12, MAUL-8).
+- Standing on a weapon you don't have shows a **TAKE** button to swap it for the
+  one in your hands; yours is left on the floor.
+- Bots never run out of ammo themselves, but what they drop is real and limited.
+- Some hostile riflemen carry the HORNET MX, so 9mm turns up as well as 5.56.
+- Bodies fall in four different ways (knocked back by the shot, sideways,
+  dropping to the knees first, or twisting), in the direction of the shot.
+  Explosions throw them further.
+
+## 5. Weapons
 
 There are 3 classes now. More named weapons can be added to each class later
 in `core/Weapons.kt`.
@@ -141,7 +161,7 @@ carry a frag each and will throw it at you if you hide behind cover. A flashing
 The bots use their own named weapons: the **KESTREL AR** rifle and the
 **MAUL-8** shotgun.
 
-## 5. Teams, characters and voices
+## 6. Teams, characters and voices
 
 - **Blue team vs red team.** The player is on blue for now; later, in
   multiplayer, players could choose blue or red. Each soldier's uniform,
@@ -155,7 +175,7 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
   something", ...). Squad calls come over the radio; hostile voices are heard
   from where they stand, so they also give away positions.
 
-## 6. Bots (no real players yet)
+## 7. Bots (no real players yet)
 
 - **Squad:** three AI teammates with random names and genders. They follow you in formation,
   cover your flanks, call out contacts and shoot hostiles they can see.
@@ -167,7 +187,7 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
   - In a fight they strafe, and shotgunners rush you.
   - A flashbang stuns them.
 
-## 7. Mission flow
+## 8. Mission flow
 
 1. Deploy at the van.
 2. Find and grab the intel on the top floor.
@@ -175,7 +195,7 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
 4. The results screen shows time, kills, accuracy, how often you were spotted,
    and squad survivors, with up to 3 stars.
 
-## 8. Technology
+## 9. Technology
 
 - Kotlin with OpenGL ES 3.0. No game engine. Textures, models and sound effects
   are generated in code; only the voice lines are audio files
@@ -189,7 +209,7 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
 - GitHub Actions runs the tests, builds the signed APK, uploads it as a build
   artifact, and renders screenshots of real 3D frames for review.
 
-## 9. Future (not in this version)
+## 10. Future (not in this version)
 
 - Online multiplayer: a small authoritative game server (for example on a
   DigitalOcean droplet). Phones would send their input and receive the world

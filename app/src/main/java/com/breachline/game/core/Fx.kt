@@ -7,7 +7,7 @@ enum class SoundId {
     RELOAD_PISTOL, RELOAD_SMG, RELOAD_RIFLE, SHELL_IN, PUMP, EMPTY,
     STEP_CONCRETE, STEP_WOOD, STEP_CARPET, STEP_MARBLE, STEP_GRASS, MODE_CLICK,
     DOOR_OPEN, DOOR_KICK, HIT, HITMARK, HURT, FLASH_BANG, EXPLOSION, PIN, BOUNCE, WHIZ,
-    PICKUP, SWITCH, THROW, DEATH, HEADSHOT,
+    PICKUP, SWITCH, THROW, DEATH, HEADSHOT, AMMO, WEAPON_DROP,
 }
 
 class SoundEvent(val id: SoundId, val x: Float, val y: Float, val volume: Float)
@@ -52,3 +52,6 @@ class Grenade(var x: Float, var y: Float, var vx: Float, var vy: Float, val owne
 }
 
 class Toast(val text: String, var life: Float = 2.8f)
+
+/** A weapon lying on the floor with the rounds left in it (magazine + spares). */
+class Pickup(var x: Float, var y: Float, val rot: Float, val spec: WeaponSpec, var ammo: Int)

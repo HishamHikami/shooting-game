@@ -302,4 +302,68 @@ class CoreTest {
             org.junit.Assert.fail("GAME_PLAN.md damage table is out of date; new table written to app/build/damage_table.md:\n$table")
         }
     }
+
+    @Test
+    fun deadSoldiersDropTheirWeaponWithAmmo() {
+        val (w, e) = duel()
+        w.applyDamage(e, 500f, w.player, 0f, -1f)
+        assertEquals(1, w.pickups.size)
+        val pk = w.pickups[0]
+        assertTrue(pk.spec === e.weapon.spec && pk.ammo > 0)
+        assertTrue(e.deathAnim in 0..3)
+    }
+
+    @Test
+    fun ammoPickupFillsUpToTheLimitAndNotWhenFull() {
+        val (w, e) = duel()
+        e.alive = false
+        val p = w.player
+        val smg = p.weapons.first { it.spec === Arsenal.HORNET_MX }
+        val pistol = p.weapons.first { it.spec === Arsenal.VIPER_9 }
+        smg.reserve = 140   // 10 short of 150
+        pistol.reserve = 60 // 12 short of 72
+        w.pickups.add(Pickup(p.x, p.y, 0f, Arsenal.HORNET_MX, 50))
+        w.update(1f / 60f, Input())
+        assertEquals(150, smg.reserve)
+        assertEquals(72, pistol.reserve) // 9mm is shared between them
+        assertEquals(50 - 10 - 12, w.pickups[0].ammo)
+        // Everything full now: nothing more is taken and the HUD says so.
+        w.update(1f / 60f, Input())
+        assertEquals(28, w.pickups[0].ammo)
+        assertTrue(w.nearPickupFull)
+        // Ammo of a type you don't use stays on the floor.
+        w.pickups.clear()
+        w.pickups.add(Pickup(p.x, p.y, 0f, Arsenal.KESTREL_AR, 40))
+        w.update(1f / 60f, Input())
+        assertEquals(40, w.pickups[0].ammo)
+    }
+
+    @Test
+    fun youCanSwapForADroppedWeapon() {
+        val (w, e) = duel()
+        e.alive = false
+        val p = w.player
+        val before = p.weapon.spec
+        w.pickups.add(Pickup(p.x, p.y, 0f, Arsenal.KESTREL_AR, 45))
+        w.update(1f / 60f, Input().apply { pickUp = true })
+        assertTrue(p.weapon.spec === Arsenal.KESTREL_AR)
+        assertEquals(30, p.weapon.mag)
+        assertEquals(15, p.weapon.reserve)
+        assertTrue(w.pickups.any { it.spec === before }) // your old one is on the floor
+    }
+
+    @Test
+    fun botsNeverRunDryButThePlayerDoes() {
+        val (w, e) = duel()
+        e.infiniteAmmo = true
+        e.weapon.mag = 0
+        e.weapon.reserve = 0
+        w.startReload(e)
+        assertTrue(e.reloading)
+        val p = w.player
+        p.weapon.mag = 0
+        p.weapon.reserve = 0
+        w.startReload(p)
+        assertTrue(!p.reloading)
+    }
 }
