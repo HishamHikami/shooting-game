@@ -14,6 +14,7 @@ import android.graphics.Typeface
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import com.breachline.game.core.HitZone
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -253,6 +254,29 @@ class Overlay(
             }
         }
 
+        // Damage numbers float up from where your bullets landed.
+        text.textAlign = Paint.Align.CENTER
+        for (n in s.damage) {
+            text.textSize = (if (n.zone == HitZone.HEAD) 17f else 13f) * d
+            val col = when (n.zone) {
+                HitZone.HEAD -> 0xFF4A3A
+                HitZone.TORSO -> 0xFFFFFF
+                else -> 0xC8C8B4
+            }
+            text.color = (((255 * n.alpha).toInt().coerceIn(0, 255)) shl 24) or col
+            c.drawText(if (n.lethal && n.zone == HitZone.HEAD) "${n.amount} ✖" else "${n.amount}", n.x, n.y, text)
+        }
+
+        // Score popups to the right of the crosshair.
+        text.textAlign = Paint.Align.LEFT
+        text.textSize = 13f * d
+        var py = cy() - 10f * d
+        for ((msg, life) in s.scorePopups.asReversed()) {
+            text.color = Color.argb((255 * min(1f, life / 0.4f)).toInt(), 255, 214, 90)
+            c.drawText(msg, cx() + 60f * d, py, text)
+            py += 18f * d
+        }
+
         // Crosshair: four ticks that open up with spread; a dot when aiming down sights.
         if (s.alive && !s.ads) {
             val g = max(6f * d, s.crosshairGap)
@@ -345,6 +369,11 @@ class Overlay(
         plain.textSize = 11f * d
         plain.color = 0xB0FFFFFF.toInt()
         c.drawText("%dm · %d:%02d".format(s.objectiveDist.toInt(), (s.time / 60).toInt(), (s.time % 60).toInt()), 36f * d + sideInset, top + 30f * d, plain)
+        text.textAlign = Paint.Align.CENTER
+        text.textSize = 15f * d
+        text.color = 0xFFFFD65A.toInt()
+        c.drawText("SCORE ${s.score}", cx(), top + 16f * d, text)
+        text.textSize = 13f * d
         text.textAlign = Paint.Align.RIGHT
         text.color = 0xFFFF8A7A.toInt()
         c.drawText("HOSTILES ${s.hostilesLeft}", w - 12f * d - sideInset, top + 14f * d, text)
@@ -521,14 +550,16 @@ class Overlay(
         text.color = if (s.won) 0xFFE8C547.toInt() else 0xFFFF6A5A.toInt()
         val top = height * 0.17f + topInset
         c.drawText(if (s.won) "MISSION COMPLETE" else "K.I.A.", w / 2, top, text)
+        val z = s.zoneHits
         val rows = listOf(
+            "SCORE" to "${s.score}",
             "TIME" to "%d:%02d".format((s.time / 60).toInt(), (s.time % 60).toInt()),
-            "YOUR KILLS" to "${s.kills}  (${s.headshots} headshots)",
-            "SQUAD KILLS" to "${s.squadKills}",
+            "KILLS (SQUAD)" to "${s.kills}  (${s.squadKills})",
+            "DAMAGE DEALT" to "${s.damageDealt}",
+            "HITS: HEAD · BODY · ARMS · LEGS" to "${z[0]} · ${z[1]} · ${z[2]} · ${z[3]}",
             "ACCURACY" to "${s.accuracy}%",
             "TIMES SPOTTED" to "${s.alerts}",
-            "SQUAD ALIVE" to "${s.squadAlive} / ${s.squadTotal}",
-            "INTEL" to if (s.intelTaken) "SECURED" else "LOST",
+            "SQUAD ALIVE · INTEL" to "${s.squadAlive}/${s.squadTotal} · ${if (s.intelTaken) "SECURED" else "LOST"}",
         )
         plain.textSize = 16f * d
         plain.letterSpacing = 0.08f

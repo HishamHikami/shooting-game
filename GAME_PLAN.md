@@ -44,26 +44,62 @@ Status: **v0.3: landscape first person with full 3D aiming.** Every push builds 
 - **Right thumb:** drag anywhere to look **left/right and up/down**. Hold FIRE
   and keep dragging to aim while shooting.
 
-## 3. Hits and damage
+## 3. Damage and score
 
-Bullets travel in 3D from your eyes along the crosshair, so where you aim
-matters:
+Damage is **data**: every weapon has a damage profile, and every body part has a
+multiplier. Adding a weapon means adding one entry in `core/Weapons.kt`; the
+table below is generated from the code, and a test fails if it gets out of date.
 
-| Hit      | Damage                    |
-|----------|---------------------------|
-| **Head** | **one shot kills**        |
-| Body     | full weapon damage        |
-| Arms     | 60%                       |
-| Legs     | 70%                       |
+**How a hit is worked out**
 
-- You can shoot over low cover (desks, crates, the counter) or into it; crouch
-  behind it and shots go over your head.
-- Shots that hit the floor or ceiling kick up sparks and dust there.
+`damage = weapon base damage × range falloff × body-part multiplier`
+
+- **Base damage:** per bullet, or per pellet for shotguns, at close range.
+- **Range falloff:** full damage up to the weapon's "full damage to" distance,
+  then dropping steadily to its lowest percentage at long range.
+- **Body-part multipliers** (standard body, shared by every weapon unless a
+  weapon overrides them):
+
+  | Body part | Multiplier |
+  |-----------|-----------|
+  | Head      | **instant kill** within the weapon's headshot range, otherwise ×2.5 |
+  | Body      | ×1.0 |
+  | Arms      | ×0.6 |
+  | Legs      | ×0.7 |
+
+**Every weapon** (everyone has 100 health):
+
+| Weapon | Class | Head | Body | Arms | Legs | Full damage to | Lowest (at) | Headshot kills within | Body shots to kill (close / far) |
+|---|---|---|---|---|---|---|---|---|---|
+| **VIPER-9** | pistol | kill (85 beyond) | 34 | 20 | 24 | 12 m | 75% (20 m) | 20 m | 3 / 4 |
+| **HORNET MX** | smg | kill (53 beyond) | 21 | 13 | 15 | 8 m | 60% (17 m) | 17 m | 5 / 8 |
+| **BREAKER-12** | shotgun | kill (38 ×8 beyond) | 15 ×8 | 9 ×8 | 11 ×8 | 3 m | 30% (11 m) | 6 m | 1 / 3 |
+| **KESTREL AR** | rifle | kill (33 beyond) | 13 | 8 | 9 | 10 m | 70% (18 m) | 18 m | 8 / 11 |
+| **MAUL-8** | shotgun | kill (28 ×7 beyond) | 11 ×7 | 7 ×7 | 8 ×7 | 3 m | 30% (9 m) | 5 m | 2 / 5 |
+
+- Bullets travel in 3D along the crosshair, so you can shoot over low cover
+  (desks, crates, the counter) or into it. Crouching behind cover makes shots
+  go over your head.
 - Recoil kicks your aim up a little; pull it back down.
-- Headshots show **HEADSHOT** with a red hit marker and a distinct sound, and
-  are counted on the results screen.
 - The same rules apply to you. Bots aim at the body with a tight vertical
   spread, so being headshot is rare, but it can happen.
+
+**Score**
+
+| Action | Points |
+|--------|--------|
+| Damage dealt to enemies | 1 per point of damage |
+| Kill | +100 |
+| Headshot kill | +50 bonus |
+| Grenade kill | +25 bonus |
+| Assist (a squadmate kills someone you hurt in the last 5 s) | +40 |
+| Intel secured | +250 |
+| Extracted | +500, plus 1 per second under 10 minutes |
+
+On screen you see the score in the top bar, popups like "+100 KILL", and damage
+numbers floating from each hit (red for the head, white for the body, grey for
+arms and legs). The results screen breaks down score, damage dealt and hits per
+body part.
 
 ## 4. Weapons
 

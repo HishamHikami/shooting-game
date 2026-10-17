@@ -63,6 +63,9 @@ class Actor(
     /** Looking up (+) or down (-), radians. */
     var pitch = 0f
     var lastHitZone = HitZone.TORSO
+    var lastHitExplosive = false
+    /** When the player last hurt this soldier (for assists). */
+    var lastPlayerDamage = -99f
 
     val weapons = ArrayList<WeaponState>()
     var weaponIndex = 0

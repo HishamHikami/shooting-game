@@ -60,10 +60,33 @@ class Stats {
     var squadKills = 0
     var alerts = 0
     var headshots = 0
+    var damageDealt = 0
+    /** Your hits on hostiles per body part (HitZone order). */
+    val zoneHits = IntArray(HitZone.values().size)
+    var score = 0
 }
 
-/** Where a bullet hit a soldier. */
-enum class HitZone(val multiplier: Float) { HEAD(Float.POSITIVE_INFINITY), TORSO(1f), ARM(0.6f), LEG(0.7f) }
+/** Points, so the end screen and HUD can show what you earned and why. */
+object Points {
+    const val PER_DAMAGE = 1
+    const val KILL = 100
+    const val HEADSHOT_KILL = 50
+    const val GRENADE_KILL = 25
+    const val ASSIST = 40
+    const val INTEL = 250
+    const val EXTRACT = 500
+    /** Extraction time bonus: this many points per second under 10 minutes. */
+    const val TIME_BONUS_PER_SECOND = 1
+}
+
+/** A floating number where one of your bullets hit. */
+class DamageNumber(val x: Float, val y: Float, val z: Float, val amount: Int, val zone: HitZone, val lethal: Boolean) {
+    var life = 0.9f
+    val maxLife = 0.9f
+}
+
+/** "+100 KILL" style score messages. */
+class ScorePopup(val text: String) { var life = 1.6f }
 
 class World(seed: Long = System.nanoTime()) {
     val map = GameMap(GameMap.KESTREL_EMBASSY)
@@ -95,6 +118,8 @@ class World(seed: Long = System.nanoTime()) {
     val decals = ArrayList<Decal>()
     val grenades = ArrayList<Grenade>()
     val toasts = ArrayList<Toast>()
+    val damageNumbers = ArrayList<DamageNumber>()
+    val scorePopups = ArrayList<ScorePopup>()
 
     /** A tap of FIRE that arrived while the weapon was still cycling; fired as soon as it can. */
     private var queuedShot = 0f
@@ -607,15 +632,13 @@ class World(seed: Long = System.nanoTime()) {
         val hz = oz + slope * bestT
         tracers.add(Tracer(mx, my, hx, hy, a.team, oz - 0.15f + slope * 0.55f, hz))
         if (victim != null) {
-            var dmg = spec.damage
-            if (spec.cls == WeaponClass.SHOTGUN) dmg *= clamp(1f - (bestT - 3f) / (spec.range - 3f) * 0.7f, 0.3f, 1f)
-            else if (bestT > spec.range * 0.7f) dmg *= 0.8f
+            val hit = Damage.compute(spec.damage, zone, bestT)
             repeat(if (zone == HitZone.HEAD) 8 else 4) {
                 particles.add(Particle(hx, hy, dx * (1.5f + rnd.nextFloat() * 2f) + (rnd.nextFloat() - 0.5f) * 1.5f,
                     dy * (1.5f + rnd.nextFloat() * 2f) + (rnd.nextFloat() - 0.5f) * 1.5f,
                     0.35f + rnd.nextFloat() * 0.2f, PKind.BLOOD, 0.05f + rnd.nextFloat() * 0.05f, z = hz))
             }
-            applyDamage(victim, dmg, a, dx, dy, zone)
+            applyDamage(victim, hit.amount, a, dx, dy, zone, hit.lethal, hz)
             return true
         }
         if (surface >= 0) {
@@ -631,12 +654,24 @@ class World(seed: Long = System.nanoTime()) {
         return false
     }
 
-    fun applyDamage(v: Actor, dmg: Float, src: Actor?, dx: Float, dy: Float, zone: HitZone = HitZone.TORSO) {
+    fun applyDamage(
+        v: Actor, dmg: Float, src: Actor?, dx: Float, dy: Float,
+        zone: HitZone = HitZone.TORSO, lethal: Boolean = false, hitZ: Float = 1.3f, explosive: Boolean = false,
+    ) {
         if (!v.alive) return
-        // A headshot kills outright; arms and legs take less than the body.
         val headshot = zone == HitZone.HEAD
-        v.hp -= if (headshot) v.hp + 1f else dmg * zone.multiplier
+        val dealt = if (lethal) v.hp else min(v.hp, dmg)
+        v.hp -= if (lethal) v.hp + 1f else dmg
         v.lastHitZone = zone
+        if (src === player && v.team != playerTeam) {
+            v.lastPlayerDamage = time
+            stats.damageDealt += dealt.toInt()
+            stats.zoneHits[zone.ordinal]++
+            addScore(dealt.toInt() * Points.PER_DAMAGE)
+            damageNumbers.add(DamageNumber(v.x, v.y, hitZ, dealt.toInt().coerceAtLeast(1), zone, v.hp <= 0f))
+            if (damageNumbers.size > 30) damageNumbers.removeAt(0)
+        }
+        v.lastHitExplosive = explosive
         v.timeSinceHit = 0f
         v.hitFlash = 0.12f
         v.x += dx * 0.03f
@@ -676,7 +711,15 @@ class World(seed: Long = System.nanoTime()) {
         decals.add(Decal(v.x + dx * 0.25f, v.y + dy * 0.25f, rot, DecalKind.CORPSE, 1f, v))
         sound(SoundId.DEATH, v.x, v.y, 0.8f)
         if (v.team != playerTeam) {
-            if (src === player) stats.kills++ else if (src?.team == playerTeam) stats.squadKills++
+            if (src === player) {
+                stats.kills++
+                addScore(Points.KILL, "+${Points.KILL} KILL")
+                if (v.lastHitZone == HitZone.HEAD && !v.lastHitExplosive) addScore(Points.HEADSHOT_KILL, "+${Points.HEADSHOT_KILL} HEADSHOT")
+                if (v.lastHitExplosive) addScore(Points.GRENADE_KILL, "+${Points.GRENADE_KILL} GRENADE")
+            } else if (src?.team == playerTeam) {
+                stats.squadKills++
+                if (time - v.lastPlayerDamage < 5f) addScore(Points.ASSIST, "+${Points.ASSIST} ASSIST")
+            }
             clearPending = true
             when {
                 src?.role == Role.TEAMMATE -> say(src, VoiceLine.TANGO_DOWN, 0.8f)
@@ -697,6 +740,14 @@ class World(seed: Long = System.nanoTime()) {
             phaseTime = 0f
         }
         if (decals.size > 400) decals.removeAt(0)
+    }
+
+    fun addScore(points: Int, popup: String? = null) {
+        stats.score += points
+        if (popup != null) {
+            scorePopups.add(ScorePopup(popup))
+            if (scorePopups.size > 4) scorePopups.removeAt(0)
+        }
     }
 
     fun startReload(a: Actor) {
@@ -823,7 +874,7 @@ class World(seed: Long = System.nanoTime()) {
             if (d > FRAG_RADIUS || !map.lineClear(g.x, g.y, a.x, a.y, Block.BULLET)) continue
             val dmg = 170f * (1f - d / FRAG_RADIUS).pow(1.2f)
             val len = max(d, 0.01f)
-            applyDamage(a, dmg, g.owner, (a.x - g.x) / len, (a.y - g.y) / len)
+            applyDamage(a, dmg, g.owner, (a.x - g.x) / len, (a.y - g.y) / len, explosive = true)
         }
     }
 
@@ -925,6 +976,7 @@ class World(seed: Long = System.nanoTime()) {
         val p = player
         if (!intelTaken && dist(p.x, p.y, map.intelX, map.intelY) < 0.9f) {
             intelTaken = true
+            addScore(Points.INTEL, "+${Points.INTEL} INTEL")
             toast("Intel secured. Extract at the van")
             sound(SoundId.PICKUP, p.x, p.y)
             randomTeammate()?.let { say(it, VoiceLine.INTEL, 1f, 0f) }
@@ -932,6 +984,9 @@ class World(seed: Long = System.nanoTime()) {
         if (intelTaken && map.tile(floor(p.x).toInt(), floor(p.y).toInt()) == Tile.EXTRACT) {
             phase = Phase.WON
             phaseTime = 0f
+            addScore(Points.EXTRACT, "+${Points.EXTRACT} EXTRACTED")
+            val bonus = max(0, (600f - time).toInt()) * Points.TIME_BONUS_PER_SECOND
+            if (bonus > 0) addScore(bonus, "+$bonus TIME BONUS")
             toast("Mission complete")
         }
     }
@@ -950,6 +1005,8 @@ class World(seed: Long = System.nanoTime()) {
         damageDirTimer = max(0f, damageDirTimer - dt)
         hitMarker = max(0f, hitMarker - dt)
         headshotMarker = max(0f, headshotMarker - dt)
+        damageNumbers.removeAll { it.life -= dt; it.life <= 0f }
+        scorePopups.removeAll { it.life -= dt; it.life <= 0f }
         tracers.removeAll { it.life -= dt; it.life <= 0f }
         ripples.removeAll { it.life -= dt; it.life <= 0f }
         toasts.removeAll { it.life -= dt; it.life <= 0f }

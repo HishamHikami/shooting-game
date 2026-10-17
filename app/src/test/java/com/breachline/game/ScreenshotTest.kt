@@ -41,6 +41,12 @@ class ScreenshotTest {
             markers = listOf(HudMarker(900f, 380f, true, "", 9f), HudMarker(1700f, 520f, false, "ROOK", 3f)),
             indicators = listOf(HudIndicator(1.9f, HudIndicator.ENEMY, 0.9f), HudIndicator(-2.4f, HudIndicator.GRENADE, 1f)),
             kills = 3, squadKills = 2, accuracy = 41, alerts = 2, squadAlive = 2, squadTotal = 3,
+            score = 1240, scorePopups = listOf("+100 KILL" to 1.2f, "+50 HEADSHOT" to 1.4f),
+            damage = listOf(
+                HudDamage(1010f, 330f, 64, com.breachline.game.core.HitZone.HEAD, true, 1f),
+                HudDamage(1060f, 470f, 21, com.breachline.game.core.HitZone.TORSO, false, 0.8f),
+                HudDamage(980f, 600f, 15, com.breachline.game.core.HitZone.LEG, false, 0.6f),
+            ),
         )
         val ctx = RuntimeEnvironment.getApplication()
         val overlay = Overlay(ctx, SharedInput(), { snap }, {})

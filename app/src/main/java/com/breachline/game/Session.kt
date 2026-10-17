@@ -2,6 +2,7 @@ package com.breachline.game
 
 import com.breachline.game.core.Actor
 import com.breachline.game.core.GrenadeKind
+import com.breachline.game.core.HitZone
 import com.breachline.game.core.Input
 import com.breachline.game.core.Phase
 import com.breachline.game.core.Role
@@ -39,6 +40,7 @@ class HudIndicator(val angle: Float, val kind: Int, val alpha: Float) {
     companion object { const val ENEMY = 0; const val SQUAD = 1; const val GRENADE = 2 }
 }
 class HudSquad(val name: String, val hp: Int, val alive: Boolean)
+class HudDamage(val x: Float, val y: Float, val amount: Int, val zone: HitZone, val lethal: Boolean, val alpha: Float)
 
 /** Everything the 2D overlay needs for one frame, copied so the UI thread never touches the live world. */
 class HudSnapshot(
@@ -82,6 +84,11 @@ class HudSnapshot(
     val alerts: Int,
     val squadAlive: Int,
     val squadTotal: Int,
+    val score: Int = 0,
+    val scorePopups: List<Pair<String, Float>> = emptyList(),
+    val damage: List<HudDamage> = emptyList(),
+    val zoneHits: IntArray = IntArray(4),
+    val damageDealt: Int = 0,
 )
 
 /** Owns the world and renderer on the GL thread. */
@@ -192,6 +199,12 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
         val k = (if (p.crouching) 0.7f else 1f) * (if (p.ads) 0.45f else 1f)
         val gap = tan(spread * k) / tan(cam.fovH / 2f) * width / 2f
         val squad = w.actors.filter { it.role == Role.TEAMMATE }
+        val pt = FloatArray(2)
+        val dmg = w.damageNumbers.mapNotNull { n ->
+            val k = 1f - n.life / n.maxLife
+            if (renderer.project(n.x, n.z + 0.25f + k * 0.6f, n.y, pt))
+                HudDamage(pt[0], pt[1], n.amount, n.zone, n.lethal, min(1f, n.life / 0.3f)) else null
+        }
         return HudSnapshot(
             screen = screen, screenTime = screenTime, won = w.phase == Phase.WON, time = w.time,
             intelTaken = w.intelTaken, hostilesLeft = w.hostilesLeft,
@@ -210,6 +223,8 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
             kills = w.stats.kills, squadKills = w.stats.squadKills,
             accuracy = if (w.stats.shots > 0) w.stats.hits * 100 / w.stats.shots else 0,
             alerts = w.stats.alerts, squadAlive = squad.count { it.alive }, squadTotal = squad.size,
+            score = w.stats.score, scorePopups = w.scorePopups.map { it.text to it.life }, damage = dmg,
+            zoneHits = w.stats.zoneHits.copyOf(), damageDealt = w.stats.damageDealt,
         )
     }
 }

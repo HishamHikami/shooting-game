@@ -147,7 +147,7 @@ class CoreTest {
         e.facing = PI_F / 2f
         val p = w.player
         while (p.weapon.spec !== Arsenal.VIPER_9) w.switchWeapon(p)
-        p.weapon.spec.let { assertTrue(it.damage < 100f) }
+        p.weapon.spec.let { assertTrue(it.damage.base < 100f) }
         fun shootAt(h: Float): Float {
             e.alive = true; e.hp = 100f
             p.cooldown = 0f; p.bloom = 0f; p.speed = 0f; p.reloadTimer = 0f
@@ -259,5 +259,47 @@ class CoreTest {
         w.update(1f / 60f, Input().apply { lookDelta = PI_F / 2f }) // turn right: now facing east
         repeat(30) { w.update(1f / 60f, Input().apply { moveY = -1f }) } // stick forward
         assertTrue("moved east: ${p.x - x0}", p.x - x0 > 0.5f)
+    }
+
+    @Test
+    fun damageComesFromTheWeaponProfileAndBodyPart() {
+        val smg = Arsenal.HORNET_MX.damage
+        val body = Damage.compute(smg, HitZone.TORSO, 5f).amount
+        assertEquals(21f, body, 1e-3f)
+        assertEquals(21f * 0.6f, Damage.compute(smg, HitZone.ARM, 5f).amount, 1e-3f)
+        assertEquals(21f * 0.7f, Damage.compute(smg, HitZone.LEG, 5f).amount, 1e-3f)
+        // Range falloff: full to 8 m, 60% by 17 m.
+        assertEquals(21f * 0.6f, Damage.compute(smg, HitZone.TORSO, 17f).amount, 1e-3f)
+        assertTrue(Damage.compute(smg, HitZone.TORSO, 12f).amount in 12.6f..21f)
+        // Headshots kill within the weapon's headshot range; a far shotgun pellet to the head doesn't.
+        assertTrue(Damage.compute(smg, HitZone.HEAD, 10f).lethal)
+        assertTrue(Damage.compute(Arsenal.BREAKER_12.damage, HitZone.HEAD, 4f).lethal)
+        val far = Damage.compute(Arsenal.BREAKER_12.damage, HitZone.HEAD, 9f)
+        assertTrue(!far.lethal && far.amount > 0f)
+    }
+
+    @Test
+    fun scoreCountsDamageKillsAndHeadshots() {
+        val (w, e) = duel()
+        val p = w.player
+        w.applyDamage(e, 30f, p, 0f, -1f, HitZone.TORSO)
+        assertEquals(30, w.stats.score)
+        assertEquals(1, w.stats.zoneHits[HitZone.TORSO.ordinal])
+        assertEquals(1, w.damageNumbers.size)
+        w.applyDamage(e, 10f, p, 0f, -1f, HitZone.HEAD, lethal = true)
+        assertTrue(!e.alive)
+        // 30 + the remaining 70 health + kill + headshot bonus.
+        assertEquals(30 + 70 + Points.KILL + Points.HEADSHOT_KILL, w.stats.score)
+        assertEquals(1, w.stats.headshots)
+    }
+
+    @Test
+    fun damageTableInTheGamePlanMatchesTheWeapons() {
+        val table = Damage.table(Arsenal.all)
+        val doc = java.io.File("../GAME_PLAN.md").readText()
+        if (!doc.contains(table)) {
+            java.io.File("build/damage_table.md").writeText(table)
+            org.junit.Assert.fail("GAME_PLAN.md damage table is out of date; new table written to app/build/damage_table.md:\n$table")
+        }
     }
 }
