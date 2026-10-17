@@ -1,6 +1,8 @@
 package com.breachline.game.gfx
 
 import com.breachline.game.core.Actor
+import com.breachline.game.core.AttachSlot
+import com.breachline.game.core.Attachment
 import com.breachline.game.core.Block
 import com.breachline.game.core.DecalKind
 import com.breachline.game.core.Door
@@ -189,6 +191,9 @@ class Renderer3D(
 
     // ---------------------------------------------------------------- camera
 
+    /** How far into aim-down-sights the view is, 0..1. */
+    val adsAmount get() = adsT
+
     /** 0 = first person, 1 = over the shoulder (in cover, not peeking). */
     var thirdT = 0f
         private set
@@ -214,7 +219,7 @@ class Renderer3D(
         val lean = (p.leanX * -sin(p.facing) + p.leanY * cos(p.facing)) / World.LEAN
         cam.roll = lean * 0.2f
         val fov = (fovDegrees * PI / 180).toFloat()
-        cam.fovH = lerp(fov, fov * 0.67f, adsT)
+        cam.fovH = lerp(fov, fov * p.weapon.spec.adsZoom, adsT)
 
         thirdT = lerp(thirdT, if (p.alive && p.inCover && !p.peeking) 1f else 0f, min(1f, dt * 8f))
         if (thirdT > 0.001f) {
@@ -384,7 +389,9 @@ class Renderer3D(
 
         collectMarkers(w)
 
-        if (showViewmodel && w.player.alive && thirdT < 0.5f) {
+        // Through a high-power scope the HUD draws the scope view instead of the weapon.
+        val scoped = w.player.weapon.spec.scope && adsT > 0.85f
+        if (showViewmodel && w.player.alive && thirdT < 0.5f && !scoped) {
             gl.clear(GL.DEPTH_BUFFER_BIT)
             drawViewmodel(w, cam, dt)
         }
@@ -459,19 +466,24 @@ class Renderer3D(
         cube(0xFF5AA0FF.toInt(), emissive = pulse)
     }
 
+    private fun gunLength(c: WeaponClass) = when (c) {
+        WeaponClass.PISTOL -> 0.25f
+        WeaponClass.SMG -> 0.5f
+        WeaponClass.SHOTGUN -> 0.75f
+        WeaponClass.RIFLE -> 0.8f
+        WeaponClass.LMG -> 0.95f
+        WeaponClass.SNIPER -> 1.05f
+        WeaponClass.MELEE -> 0.22f
+    }
+
     /** A dropped weapon lying on the floor, with a faint glint so you can spot it. */
     private fun drawPickup(pk: com.breachline.game.core.Pickup, time: Float) {
         level.lightAt(pk.x, pk.y, amb); setAmbient()
-        val len = when (pk.spec.cls) {
-            WeaponClass.PISTOL -> 0.25f
-            WeaponClass.SMG -> 0.5f
-            WeaponClass.SHOTGUN -> 0.75f
-            WeaponClass.RIFLE -> 0.8f
-        }
+        val len = gunLength(pk.spec.cls)
         x.reset().translate(pk.x, 0.045f, pk.y).rotY(pk.rot)
         x.push().scale(len, 0.07f, 0.06f); cube(0xFF1C1E21.toInt()); x.pop()
         x.push().translate(len * 0.1f, -0.005f, 0.07f).scale(0.06f, 0.05f, 0.14f); cube(0xFF26282B.toInt()); x.pop()
-        if (pk.spec.cls == WeaponClass.SHOTGUN || pk.spec.cls == WeaponClass.RIFLE) {
+        if (pk.spec.cls != WeaponClass.PISTOL && pk.spec.cls != WeaponClass.SMG && pk.spec.cls != WeaponClass.MELEE) {
             x.push().translate(-len * 0.55f, 0f, 0f).scale(len * 0.3f, 0.08f, 0.05f)
             cube(if (pk.spec.cls == WeaponClass.SHOTGUN) 0xFF5A3E26.toInt() else 0xFF2E3034.toInt()); x.pop()
         }
@@ -560,12 +572,7 @@ class Renderer3D(
         }
         // Weapon held at the chest; dips while reloading.
         val gunY = hip + 0.38f
-        val len = when (a.weapon.spec.cls) {
-            WeaponClass.PISTOL -> 0.25f
-            WeaponClass.SMG -> 0.5f
-            WeaponClass.SHOTGUN -> 0.75f
-            WeaponClass.RIFLE -> 0.8f
-        }
+        val len = gunLength(a.weapon.spec.cls)
         x.push().translate(0.18f, gunY, 0.07f)
         if (a.alive && !a.reloading) x.rotZ(a.pitch.coerceIn(-0.6f, 0.6f))
         if (a.reloading) x.rotZ(-0.6f)
@@ -637,34 +644,84 @@ class Renderer3D(
         val mid = 0xFF34373C.toInt()
         val sleeve = p.look.uniform
         val skin = p.look.skin
+        // Where attachments go on each kind of weapon: muzzle tip, barrel height, top rail, underside, magazine.
+        var tip = -0.37f; var barrelY = 0.015f; var railY = 0.04f; var railZ = -0.06f
+        var underY = -0.04f; var underZ = -0.24f
+        var magY = -0.075f; var magZ = -0.12f; var magH = 0.12f
+        val extMag = spec.attachments.contains(Attachment.EXTENDED_MAG)
+        val olive = 0xFF4A5233.toInt()
+        val wood = 0xFF5A3E26.toInt()
         when (spec.cls) {
             WeaponClass.PISTOL -> {
+                tip = -0.145f; barrelY = 0.022f; railY = 0.045f; railZ = -0.06f; underY = -0.0f; underZ = -0.1f
                 part(0f, 0.02f, -0.05f, 0.04f, 0.045f, 0.19f, dark)
                 part(0f, -0.04f, 0.01f, 0.035f, 0.1f, 0.05f, mid, rx = 0.25f)
-                part(0f, 0.05f, -0.13f, 0.008f, 0.012f, 0.01f, 0xFFE8E0C0.toInt())
-                if (spec.suppressed) part(0f, 0.022f, -0.22f, 0.034f, 0.034f, 0.15f, 0xFF15171A.toInt())
+                if (extMag) part(0f, -0.1f, 0.025f, 0.033f, 0.05f, 0.045f, mid, rx = 0.25f)
+                if (spec.attachments.none { it.slot == AttachSlot.OPTIC }) part(0f, 0.05f, -0.13f, 0.008f, 0.012f, 0.01f, 0xFFE8E0C0.toInt())
                 part(0.01f, -0.08f, 0.04f, 0.075f, 0.08f, 0.09f, skin)
                 part(-0.04f, -0.08f, 0.02f, 0.06f, 0.07f, 0.08f, skin)
                 part(0.045f, -0.15f, 0.15f, 0.06f, 0.065f, 0.2f, sleeve, rx = 0.6f)
                 part(-0.07f, -0.15f, 0.13f, 0.055f, 0.06f, 0.2f, sleeve, rx = 0.6f, ry = -0.4f)
             }
             WeaponClass.SHOTGUN -> {
+                tip = -0.43f; barrelY = 0.01f; railY = 0.04f; railZ = -0.02f; underY = -0.05f; underZ = -0.36f
                 val pump = clamp((p.cooldown / spec.interval), 0f, 1f).let { if (it > 0.4f) (1f - it) / 0.6f else it / 0.4f }
                 part(0f, 0.01f, -0.18f, 0.05f, 0.055f, 0.5f, dark)
-                part(0f, -0.025f, -0.2f, 0.035f, 0.03f, 0.42f, mid)
-                part(0f, -0.03f, -0.28f + pump * 0.06f, 0.06f, 0.05f, 0.14f, 0xFF5A3E26.toInt())
-                part(0f, -0.02f, 0.12f, 0.045f, 0.08f, 0.2f, 0xFF5A3E26.toInt(), rx = -0.15f)
+                part(0f, -0.025f, -0.2f, 0.035f, 0.03f, if (extMag) 0.5f else 0.42f, mid)
+                part(0f, -0.03f, -0.28f + pump * 0.06f, 0.06f, 0.05f, 0.14f, wood)
+                part(0f, -0.02f, 0.12f, 0.045f, 0.08f, 0.2f, wood, rx = -0.15f)
                 part(0.02f, -0.05f, 0.04f, 0.07f, 0.08f, 0.09f, skin)
                 part(-0.02f, -0.06f, -0.28f + pump * 0.06f, 0.07f, 0.06f, 0.08f, skin)
                 part(0.05f, -0.12f, 0.16f, 0.06f, 0.065f, 0.22f, sleeve, rx = 0.6f)
                 part(-0.075f, -0.11f, -0.14f, 0.055f, 0.06f, 0.26f, sleeve, rx = 0.45f, ry = -0.55f)
             }
+            WeaponClass.LMG -> {
+                tip = -0.47f; railY = 0.055f; railZ = -0.05f; underY = -0.06f; underZ = -0.3f
+                part(0f, 0f, -0.1f, 0.07f, 0.09f, 0.38f, dark)
+                part(0f, 0.015f, -0.38f, 0.03f, 0.03f, 0.18f, mid)
+                part(0f, 0.065f, 0.0f, 0.02f, 0.03f, 0.12f, mid) // carry handle
+                // Ammo box on the left, belt into the gun.
+                val box = if (extMag) 0.13f else 0.1f
+                part(-0.075f, -0.07f, -0.06f, 0.07f, box, 0.12f, olive)
+                part(-0.04f, -0.01f, -0.06f, 0.03f, 0.02f, 0.06f, 0xFFB08A3E.toInt())
+                part(0f, -0.01f, 0.16f, 0.045f, 0.075f, 0.18f, mid)
+                part(0.015f, -0.07f, 0.03f, 0.07f, 0.08f, 0.09f, skin)
+                part(-0.02f, -0.055f, -0.22f, 0.07f, 0.06f, 0.08f, skin)
+                part(0.05f, -0.13f, 0.16f, 0.06f, 0.065f, 0.22f, sleeve, rx = 0.6f)
+                part(-0.075f, -0.11f, -0.08f, 0.055f, 0.06f, 0.26f, sleeve, rx = 0.45f, ry = -0.55f)
+                magH = 0f
+            }
+            WeaponClass.SNIPER -> {
+                tip = -0.62f; barrelY = 0.012f; railY = 0.045f; railZ = -0.04f; underY = -0.045f; underZ = -0.3f
+                magZ = -0.06f; magH = if (extMag) 0.09f else 0.06f
+                part(0f, 0f, -0.06f, 0.05f, 0.07f, 0.36f, 0xFF2F3A2A.toInt())
+                part(0f, 0.012f, -0.44f, 0.022f, 0.022f, 0.36f, dark)
+                part(0f, -0.01f, 0.17f, 0.045f, 0.09f, 0.22f, 0xFF2F3A2A.toInt())
+                // The bolt handle, pulled back after each shot.
+                val bolt = clamp(p.cooldown / spec.interval, 0f, 1f).let { if (it > 0.3f) (1f - it) / 0.7f else it / 0.3f }
+                part(0.045f, 0.015f, 0.02f + bolt * 0.05f, 0.04f, 0.015f, 0.015f, mid)
+                part(0.015f, -0.06f, 0.05f, 0.07f, 0.08f, 0.09f, skin)
+                part(-0.02f, -0.045f, -0.2f, 0.07f, 0.06f, 0.08f, skin)
+                part(0.05f, -0.12f, 0.18f, 0.06f, 0.065f, 0.22f, sleeve, rx = 0.6f)
+                part(-0.075f, -0.1f, -0.06f, 0.055f, 0.06f, 0.26f, sleeve, rx = 0.45f, ry = -0.55f)
+            }
+            WeaponClass.MELEE -> {
+                // A combat knife held blade forward.
+                part(0f, -0.02f, 0.0f, 0.028f, 0.035f, 0.1f, 0xFF1C1E21.toInt())
+                part(0f, -0.02f, -0.055f, 0.06f, 0.012f, 0.015f, mid)
+                part(0f, -0.01f, -0.15f, 0.007f, 0.035f, 0.18f, 0xFFB8BDC2.toInt())
+                part(0f, 0.003f, -0.24f, 0.007f, 0.012f, 0.02f, 0xFFB8BDC2.toInt(), rx = 0.6f)
+                part(0.005f, -0.04f, 0.01f, 0.07f, 0.075f, 0.09f, skin)
+                part(0.04f, -0.11f, 0.13f, 0.06f, 0.065f, 0.2f, sleeve, rx = 0.6f)
+            }
             else -> {
+                if (spec.cls == WeaponClass.SMG) { tip = -0.33f }
                 part(0f, 0f, -0.08f, 0.055f, 0.075f, 0.3f, dark)
-                part(0f, 0.015f, -0.3f, 0.025f, 0.025f, 0.14f, mid)
-                part(0f, -0.075f, -0.12f, 0.04f, 0.12f, 0.05f, mid, rx = -0.2f)
-                part(0f, 0.05f, -0.06f, 0.02f, 0.03f, 0.08f, mid)
-                part(0f, 0.071f, -0.02f, 0.006f, 0.01f, 0.006f, 0xFFFF5A3A.toInt(), emissive = 1f)
+                part(0f, 0.015f, tip + 0.07f, 0.025f, 0.025f, 0.14f, mid)
+                if (spec.attachments.none { it.slot == AttachSlot.OPTIC }) {
+                    part(0f, 0.05f, -0.06f, 0.02f, 0.03f, 0.08f, mid)
+                    part(0f, 0.071f, -0.02f, 0.006f, 0.01f, 0.006f, 0xFFFF5A3A.toInt(), emissive = 1f)
+                }
                 part(0f, -0.01f, 0.13f, 0.035f, 0.06f, 0.16f, mid)
                 part(0.015f, -0.06f, 0.03f, 0.07f, 0.08f, 0.09f, skin)
                 part(-0.02f, -0.045f, -0.2f, 0.07f, 0.06f, 0.08f, skin)
@@ -672,18 +729,55 @@ class Renderer3D(
                 part(-0.075f, -0.1f, -0.06f, 0.055f, 0.06f, 0.26f, sleeve, rx = 0.45f, ry = -0.55f)
             }
         }
+        if (spec.cls != WeaponClass.PISTOL && spec.cls != WeaponClass.SHOTGUN && spec.cls != WeaponClass.MELEE && magH > 0f) {
+            val h = if (extMag) magH * 1.5f else magH
+            part(0f, magY - (h - magH) / 2f, magZ, 0.04f, h, 0.05f, mid, rx = -0.2f)
+            if (spec.attachments.contains(Attachment.FAST_MAG)) part(0.045f, magY, magZ, 0.04f, magH, 0.05f, mid, rx = -0.2f)
+        }
+        drawAttachments(spec, tip, barrelY, railY, railZ, underY, underZ)
         // Muzzle flash.
-        if (p.muzzleFlash > 0f && !spec.suppressed) {
-            val tip = when (spec.cls) {
-                WeaponClass.PISTOL -> -0.16f
-                WeaponClass.SHOTGUN -> -0.45f
-                else -> -0.38f
-            }
+        if (p.muzzleFlash > 0f && !spec.suppressed && !spec.melee) {
             gl.enable(GL.BLEND)
             gl.blendFunc(GL.SRC_ALPHA, GL.ONE)
-            part(0f, 0.015f, tip - 0.04f, 0.09f, 0.09f, 0.1f, 0xFFFFE0A0.toInt(), emissive = 1f, alpha = 0.9f, rz = w.time * 50f)
-            part(0f, 0.015f, tip - 0.05f, 0.04f, 0.04f, 0.16f, 0xFFFFFFFF.toInt(), emissive = 1f, alpha = 0.9f)
+            part(0f, 0.015f, tip - 0.07f, 0.09f, 0.09f, 0.1f, 0xFFFFE0A0.toInt(), emissive = 1f, alpha = 0.9f, rz = w.time * 50f)
+            part(0f, 0.015f, tip - 0.08f, 0.04f, 0.04f, 0.16f, 0xFFFFFFFF.toInt(), emissive = 1f, alpha = 0.9f)
             gl.disable(GL.BLEND)
+        }
+    }
+
+    /** The attachments on the weapon in your hands, placed for that kind of weapon. */
+    private fun drawAttachments(spec: com.breachline.game.core.WeaponSpec, tip: Float, barrelY: Float, railY: Float, railZ: Float, underY: Float, underZ: Float) {
+        val dark = 0xFF15171A.toInt()
+        val mid = 0xFF34373C.toInt()
+        for (a in spec.attachments) when (a) {
+            Attachment.SUPPRESSOR -> part(0f, barrelY, tip - 0.08f, 0.04f, 0.04f, 0.16f, dark)
+            Attachment.COMPENSATOR -> part(0f, barrelY, tip - 0.035f, 0.036f, 0.036f, 0.07f, mid)
+            Attachment.CHOKE -> part(0f, barrelY, tip - 0.02f, 0.06f, 0.06f, 0.04f, mid)
+            Attachment.RED_DOT -> {
+                part(0f, railY, railZ, 0.035f, 0.012f, 0.06f, dark)
+                part(0f, railY + 0.025f, railZ - 0.02f, 0.035f, 0.04f, 0.008f, dark)
+                part(0f, railY + 0.025f, railZ - 0.019f, 0.004f, 0.004f, 0.004f, 0xFFFF3A2A.toInt(), emissive = 1f)
+            }
+            Attachment.SCOPE_2X -> {
+                part(0f, railY + 0.03f, railZ, 0.038f, 0.038f, 0.16f, dark)
+                part(0f, railY + 0.03f, railZ - 0.081f, 0.03f, 0.03f, 0.004f, 0xFF4A6A8A.toInt(), emissive = 0.4f)
+            }
+            Attachment.SCOPE_8X -> {
+                part(0f, railY + 0.04f, railZ, 0.042f, 0.042f, 0.26f, dark)
+                part(0f, railY + 0.04f, railZ - 0.14f, 0.055f, 0.055f, 0.05f, dark)
+                part(0f, railY + 0.008f, railZ + 0.06f, 0.02f, 0.03f, 0.02f, mid)
+                part(0f, railY + 0.008f, railZ - 0.06f, 0.02f, 0.03f, 0.02f, mid)
+            }
+            Attachment.VERTICAL_GRIP -> part(0f, underY - 0.05f, underZ, 0.03f, 0.08f, 0.035f, mid)
+            Attachment.LASER -> {
+                part(0.03f, underY, underZ, 0.025f, 0.025f, 0.06f, dark)
+                part(0.03f, underY, underZ - 0.031f, 0.006f, 0.006f, 0.004f, 0xFFFF2A1A.toInt(), emissive = 1f)
+            }
+            Attachment.BIPOD -> {
+                part(0.015f, underY - 0.005f, underZ - 0.05f, 0.008f, 0.008f, 0.16f, mid)
+                part(-0.015f, underY - 0.005f, underZ - 0.05f, 0.008f, 0.008f, 0.16f, mid)
+            }
+            else -> {}
         }
     }
 

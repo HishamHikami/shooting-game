@@ -3,7 +3,7 @@ package com.breachline.game.core
 enum class NoiseKind { STEP, SHOT, DOOR, KICK, SHOUT, FLASH }
 
 enum class SoundId {
-    SHOT_PISTOL, SHOT_SMG, SHOT_SHOTGUN, SHOT_RIFLE, SHOT_SUPPRESSED, TAKEDOWN,
+    SHOT_PISTOL, SHOT_SMG, SHOT_SHOTGUN, SHOT_RIFLE, SHOT_SNIPER, SHOT_SUPPRESSED, TAKEDOWN, KNIFE, SMOKE_HISS, DECOY,
     RELOAD_PISTOL, RELOAD_SMG, RELOAD_RIFLE, SHELL_IN, PUMP, EMPTY,
     STEP_CONCRETE, STEP_WOOD, STEP_CARPET, STEP_MARBLE, STEP_GRASS, MODE_CLICK,
     DOOR_OPEN, DOOR_KICK, HIT, HITMARK, HURT, FLASH_BANG, EXPLOSION, PIN, BOUNCE, WHIZ,
@@ -43,10 +43,14 @@ class Decal(val x: Float, val y: Float, val rot: Float, val kind: DecalKind, val
     var age = 0f
 }
 
-enum class GrenadeKind { FRAG, FLASH }
+enum class GrenadeKind { FRAG, FLASH, SMOKE, DECOY }
 
 class Grenade(var x: Float, var y: Float, var vx: Float, var vy: Float, val owner: Actor, val kind: GrenadeKind) {
-    var fuse = if (kind == GrenadeKind.FRAG) 2.2f else 1.4f
+    var fuse = when (kind) {
+        GrenadeKind.FRAG -> 2.2f
+        GrenadeKind.FLASH -> 1.4f
+        else -> 1.1f
+    }
     var spin = 0f
     var bounceCooldown = 0f
 }
@@ -55,3 +59,17 @@ class Toast(val text: String, var life: Float = 2.8f)
 
 /** A weapon lying on the floor with the rounds left in it (magazine + spares). */
 class Pickup(var x: Float, var y: Float, val rot: Float, val spec: WeaponSpec, var ammo: Int)
+
+/** A smoke cloud: grows to full size in a second or two, blocks all sight while it lasts. */
+class Smoke(val x: Float, val y: Float) {
+    var life = 14f
+    val maxLife = 14f
+    /** Current radius in metres. */
+    val radius: Float get() = 3.2f * kotlin.math.min(1f, (maxLife - life) / 1.5f) * kotlin.math.min(1f, life / 2f)
+}
+
+/** A decoy on the floor, making noise for a while to draw guards away. */
+class Decoy(val x: Float, val y: Float, val owner: Actor) {
+    var life = 9f
+    var nextPing = 0f
+}

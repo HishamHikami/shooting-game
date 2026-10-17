@@ -111,6 +111,8 @@ class MainActivity : Activity() {
         val s = session
         if (overlay.settingsOpen) {
             overlay.closeSettings()
+        } else if (overlay.loadoutOpen) {
+            overlay.closeLoadout()
         } else if (s != null && s.snapshot?.screen != Screen.TITLE) {
             overlay.resetControls()
             s.requestTitle()

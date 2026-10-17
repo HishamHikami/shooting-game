@@ -48,8 +48,9 @@ class Input {
     var reload = false
     var switchWeapon = false
     var cycleMode = false
-    var flash = false
-    var frag = false
+    /** Throw what's in tactical slot 1 / slot 2. */
+    var tactical1 = false
+    var tactical2 = false
     /** Swap your weapon for the one on the floor. */
     var pickUp = false
     /** Silent takedown on the hostile in front of you. */
@@ -64,8 +65,8 @@ class Input {
         reload = false
         switchWeapon = false
         cycleMode = false
-        flash = false
-        frag = false
+        tactical1 = false
+        tactical2 = false
         pickUp = false
         takedown = false
         cover = false
@@ -75,7 +76,7 @@ class Input {
         moveX = o.moveX; moveY = o.moveY; lookDelta = o.lookDelta; pitchDelta = o.pitchDelta
         fireHeld = o.fireHeld; firePressed = o.firePressed; ads = o.ads; crouch = o.crouch; prone = o.prone
         reload = o.reload; switchWeapon = o.switchWeapon; cycleMode = o.cycleMode
-        flash = o.flash; frag = o.frag; pickUp = o.pickUp; takedown = o.takedown; cover = o.cover
+        tactical1 = o.tactical1; tactical2 = o.tactical2; pickUp = o.pickUp; takedown = o.takedown; cover = o.cover
     }
 }
 
@@ -134,6 +135,8 @@ class World(
     seed: Long = System.nanoTime(),
     val difficulty: Difficulty = Difficulty.NORMAL,
     val squad: Boolean = true,
+    /** What you carry: primary, secondary and two tactical slots. */
+    val loadout: Loadout = Loadout.DEFAULT,
 ) {
     val map = GameMap(GameMap.KESTREL_EMBASSY)
     val rnd = Random(seed)
@@ -212,8 +215,8 @@ class World(
         val femaleNames = mutableListOf("VEGA", "NOVA", "SABLE", "WREN", "ECHO").apply { shuffle(rnd) }
         val maleNames = mutableListOf("ROOK", "BISHOP", "KNOX", "DRAKE", "HAWK").apply { shuffle(rnd) }
         player = Actor(nextId++, Role.PLAYER, playerTeam, map.playerX, map.playerY, "GHOST", rnd.nextBoolean(), Look.random(rnd))
-        Arsenal.playerLoadout.forEach { player.weapons.add(WeaponState(it)) }
-        player.frags = 2
+        player.weapons.add(WeaponState(loadout.primary.spec))
+        player.weapons.add(WeaponState(loadout.secondary.spec))
         actors.add(player)
         if (squad) map.teammateSpawns.forEach { (x, y) ->
             val female = rnd.nextBoolean()
@@ -244,8 +247,11 @@ class World(
     }
 
     val hostilesLeft get() = actors.count { it.alive && it.team != playerTeam }
-    val flashbangs get() = flashLeft
-    private var flashLeft = 2
+    /** Tactical items left in each slot. */
+    val tacticalLeft = intArrayOf(TACTICALS_PER_SLOT, TACTICALS_PER_SLOT)
+    val tacticals get() = arrayOf(loadout.tactical1, loadout.tactical2)
+    val smokes = ArrayList<Smoke>()
+    val decoys = ArrayList<Decoy>()
 
     fun toast(text: String) {
         toasts.add(Toast(text))
@@ -310,6 +316,7 @@ class World(
             if (d.open >= 1f) d.opening = false
         }
         updateGrenades(dt)
+        updateSmokeAndDecoys(dt)
         updatePickups(input)
         updateSeen(dt)
         squadChatter()
@@ -375,15 +382,14 @@ class World(
         firePlayerWeapon(input, dt)
         if (input.reload) startReload(p)
         if (input.switchWeapon) switchWeapon(p)
-        if (input.flash && flashLeft > 0 && p.cooldown <= 0f) {
-            flashLeft--
-            loudUntil = time + LOUD_TIME
-            throwGrenade(p, GrenadeKind.FLASH, throwDistance(p, 7f))
-        }
-        if (input.frag && p.frags > 0 && p.cooldown <= 0f) {
-            p.frags--
-            loudUntil = time + LOUD_TIME
-            throwGrenade(p, GrenadeKind.FRAG, throwDistance(p, 7.5f))
+        for (slot in 0..1) {
+            val want = if (slot == 0) input.tactical1 else input.tactical2
+            if (!want || tacticalLeft[slot] <= 0 || p.cooldown > 0f) continue
+            tacticalLeft[slot]--
+            val t = tacticals[slot]
+            // Frags and flashbangs are loud; smoke and decoys don't give the squad the go-ahead.
+            if (t == Tactical.FRAG || t == Tactical.FLASH) loudUntil = time + LOUD_TIME
+            throwGrenade(p, t.kind, throwDistance(p, if (t == Tactical.FRAG) 7.5f else 7f))
         }
     }
 
@@ -428,6 +434,31 @@ class World(
         v.lastPlayerDamage = time
         v.deathAnim = 2
         kill(v, p, cos(ang), sin(ang), unaware = true, silent = true)
+    }
+
+    /** A knife strike: a silent kill on someone unaware, facing away or stunned; a hard hit otherwise. */
+    private fun knife(p: Actor) {
+        val spec = p.weapon.spec
+        var target: Actor? = null
+        var bestD = MELEE_RANGE
+        for (e in actors) {
+            if (!e.alive || e.team == p.team) continue
+            val d = dist(p.x, p.y, e.x, e.y)
+            if (d > bestD || abs(angleDiff(p.facing, atan2(e.y - p.y, e.x - p.x))) > rad(45f)) continue
+            if (!map.lineClear(p.x, p.y, e.x, e.y, Block.SIGHT)) continue
+            target = e
+            bestD = d
+        }
+        sound(SoundId.KNIFE, p.x, p.y, 0.7f)
+        takedownTime = time
+        val t = target
+        if (t == null) { p.cooldown = spec.interval; return }
+        if (t === findTakedown()) { takedown(t); return }
+        p.cooldown = spec.interval
+        val ang = atan2(t.y - p.y, t.x - p.x)
+        val zone = if (p.pitch > rad(12f)) HitZone.HEAD else HitZone.TORSO
+        emitNoise(t.x, t.y, spec.noise + 1.5f, NoiseKind.STEP, p)
+        applyDamage(t, spec.damage.base * (if (zone == HitZone.HEAD) 1.6f else 1f), p, cos(ang), sin(ang), zone, hitZ = if (zone == HitZone.HEAD) 1.6f else 1.2f)
     }
 
     /** A hostile has spotted a body: they report it, and come to look. */
@@ -657,6 +688,10 @@ class World(
         val ws = p.weapon
         queuedShot = max(0f, queuedShot - dt)
         if (input.firePressed) queuedShot = 0.2f
+        if (ws.spec.melee) {
+            if (queuedShot > 0f && p.cooldown <= 0f && time - p.proneChangeTime >= PRONE_TIME) { queuedShot = 0f; knife(p) }
+            return
+        }
         when (ws.mode) {
             FireMode.AUTO -> if (input.fireHeld) tryFire(p)
             FireMode.SINGLE -> if (queuedShot > 0f && tryFire(p)) queuedShot = 0f
@@ -897,6 +932,7 @@ class World(
         if (d > range) return false
         if (d > 1.6f && abs(angleDiff(a.facing, atan2(ty - ay, tx - ax))) > halfFov) return false
         if (!map.lineClear(ax, ay, tx, ty, Block.SIGHT)) return false
+        if (d > 1.6f && smokeBetween(ax, ay, tx, ty)) return false
         // Low cover hides whoever is ducked down behind it.
         if (!t.alive || d < 0.5f) return true
         val oz = eyeHeight(a)
@@ -905,7 +941,7 @@ class World(
     }
 
     fun tryFire(a: Actor, extraSpread: Float = 0f): Boolean {
-        if (!a.alive || a.cooldown > 0f || a.stunTimer > 0f) return false
+        if (!a.alive || a.cooldown > 0f || a.stunTimer > 0f || a.weapon.spec.melee) return false
         if (time - a.proneChangeTime < PRONE_TIME) return false
         val ws = a.weapon
         val spec = ws.spec
@@ -923,7 +959,7 @@ class World(
         var spread = spec.spread + a.bloom + extraSpread + rad(2.5f) * min(1f, a.speed / 4f)
         if (a.crouching) spread *= 0.7f
         if (a.prone) spread *= 0.5f
-        if (a.ads) spread *= 0.45f
+        spread *= if (a.ads) spec.adsSpread else spec.hipSpread
         if (a.mounted) spread *= 0.55f
         if (a.team != playerTeam) spread *= difficulty.enemySpread
         var anyHit = false
@@ -941,7 +977,9 @@ class World(
             }
             if (fireRay(a, a.facing + off, a.pitch + offV, spec)) anyHit = true
         }
-        a.bloom = min(a.bloom + spec.kick * (if (ws.mode == FireMode.BURST) 0.6f else 1f) * (if (a.mounted) 0.35f else 1f), rad(9f))
+        // Mounted, or braced on a bipod, the weapon barely moves.
+        val steady = min(if (a.mounted) 0.35f else 1f, if (spec.bipod && (a.mounted || a.prone || a.crouching)) 0.4f else 1f)
+        a.bloom = min(a.bloom + spec.kick * (if (ws.mode == FireMode.BURST) 0.6f else 1f) * steady, rad(9f))
         a.muzzleFlash = 0.06f
         // Brass ejects to the right of the weapon.
         val ex = cos(a.facing + PI_F / 2f)
@@ -953,7 +991,9 @@ class World(
             WeaponClass.PISTOL -> SoundId.SHOT_PISTOL
             WeaponClass.SMG -> SoundId.SHOT_SMG
             WeaponClass.SHOTGUN -> SoundId.SHOT_SHOTGUN
-            WeaponClass.RIFLE -> SoundId.SHOT_RIFLE
+            WeaponClass.RIFLE, WeaponClass.LMG -> SoundId.SHOT_RIFLE
+            WeaponClass.SNIPER -> SoundId.SHOT_SNIPER
+            WeaponClass.MELEE -> SoundId.KNIFE
         }
         sound(sid, a.x, a.y)
         if (spec.cls == WeaponClass.SHOTGUN) sound(SoundId.PUMP, a.x, a.y, 0.5f)
@@ -964,7 +1004,7 @@ class World(
             if (anyHit) stats.hits++
             shake = min(0.5f, shake + spec.kick * 4f)
             // Recoil climbs the aim a little; you pull it back down.
-            a.pitch = min(MAX_PITCH, a.pitch + spec.kick * (if (a.ads) 0.18f else 0.3f) * (if (a.mounted) 0.35f else 1f))
+            a.pitch = min(MAX_PITCH, a.pitch + spec.kick * (if (a.ads) 0.18f else 0.3f) * steady)
         }
         return true
     }
@@ -1223,7 +1263,7 @@ class World(
                 nearPickupFull = true
             }
         }
-        val owned = p.weapons.any { it.spec === pk.spec }
+        val owned = p.weapons.any { it.spec.same(pk.spec) }
         if (swap && !owned) {
             val old = p.weapon
             pickups.add(Pickup(p.x, p.y, rnd.nextFloat() * TAU, old.spec, old.mag + old.reserve))
@@ -1266,8 +1306,8 @@ class World(
         val sid = when (spec.cls) {
             WeaponClass.PISTOL -> SoundId.RELOAD_PISTOL
             WeaponClass.SMG -> SoundId.RELOAD_SMG
-            WeaponClass.RIFLE -> SoundId.RELOAD_RIFLE
-            WeaponClass.SHOTGUN -> null
+            WeaponClass.RIFLE, WeaponClass.LMG, WeaponClass.SNIPER -> SoundId.RELOAD_RIFLE
+            WeaponClass.SHOTGUN, WeaponClass.MELEE -> null
         }
         if (sid != null) sound(sid, a.x, a.y, if (a === player) 0.8f else 0.4f)
         when {
@@ -1321,7 +1361,9 @@ class World(
         a.cooldown = 0.5f
         sound(SoundId.PIN, a.x, a.y, if (a === player) 0.7f else 0.4f)
         sound(SoundId.THROW, a.x, a.y, 0.6f)
-        if (a.team == playerTeam) say(a, if (kind == GrenadeKind.FRAG) VoiceLine.FRAG_OUT else VoiceLine.FLASH_OUT, 1f, 1f)
+        // Smoke and decoys go out quietly.
+        if (a.team == playerTeam && kind == GrenadeKind.FRAG) say(a, VoiceLine.FRAG_OUT, 1f, 1f)
+        if (a.team == playerTeam && kind == GrenadeKind.FLASH) say(a, VoiceLine.FLASH_OUT, 1f, 1f)
     }
 
     private fun updateGrenades(dt: Float) {
@@ -1344,10 +1386,59 @@ class World(
             g.vx *= f
             g.vy *= f
             if (g.fuse <= 0f) {
-                if (g.kind == GrenadeKind.FRAG) explodeFrag(g) else explodeFlash(g)
+                when (g.kind) {
+                    GrenadeKind.FRAG -> explodeFrag(g)
+                    GrenadeKind.FLASH -> explodeFlash(g)
+                    GrenadeKind.SMOKE -> {
+                        smokes.add(Smoke(g.x, g.y))
+                        sound(SoundId.SMOKE_HISS, g.x, g.y, 0.8f)
+                        // A hiss, not a bang: only someone close notices.
+                        emitNoise(g.x, g.y, 4f, NoiseKind.DOOR, g.owner)
+                    }
+                    GrenadeKind.DECOY -> decoys.add(Decoy(g.x, g.y, g.owner))
+                }
                 it.remove()
             }
         }
+    }
+
+    /** Smoke clouds billow; decoys make noise that brings guards over to look. */
+    private fun updateSmokeAndDecoys(dt: Float) {
+        smokes.removeAll { it.life -= dt; it.life <= 0f }
+        for (c in smokes) {
+            val r = c.radius
+            if (r < 0.3f || rnd.nextFloat() > dt * 14f) continue
+            val a = rnd.nextFloat() * TAU
+            val k = sqrt(rnd.nextFloat()) * r * 0.8f
+            particles.add(Particle(c.x + cos(a) * k, c.y + sin(a) * k, (rnd.nextFloat() - 0.5f) * 0.3f, (rnd.nextFloat() - 0.5f) * 0.3f,
+                2.5f + rnd.nextFloat() * 1.5f, PKind.SMOKE, 1.1f + rnd.nextFloat() * 0.6f, z = 0.3f + rnd.nextFloat() * 1.6f, vz = 0.05f))
+        }
+        val it = decoys.iterator()
+        while (it.hasNext()) {
+            val d = it.next()
+            d.life -= dt
+            d.nextPing -= dt
+            if (d.life <= 0f) { it.remove(); continue }
+            if (d.nextPing <= 0f) {
+                d.nextPing = 1.5f
+                sound(SoundId.DECOY, d.x, d.y, 0.8f)
+                emitNoise(d.x, d.y, DECOY_RADIUS, NoiseKind.DOOR, d.owner)
+            }
+        }
+    }
+
+    /** True if a smoke cloud is in the way between two points. */
+    fun smokeBetween(ax: Float, ay: Float, bx: Float, by: Float): Boolean {
+        for (c in smokes) {
+            val r = c.radius * 0.85f
+            if (r < 0.3f) continue
+            val dx = bx - ax
+            val dy = by - ay
+            val l2 = dx * dx + dy * dy
+            val t = if (l2 < 1e-6f) 0f else clamp(((c.x - ax) * dx + (c.y - ay) * dy) / l2, 0f, 1f)
+            if (dist2(ax + dx * t, ay + dy * t, c.x, c.y) < r * r) return true
+        }
+        return false
     }
 
     private fun explodeFrag(g: Grenade) {
@@ -1468,7 +1559,8 @@ class World(
             if (!a.alive) { a.seen = 0f; continue }
             var target = 0f
             val d = dist(p.x, p.y, a.x, a.y)
-            if (d < VIEW_RANGE && map.lineClear(headX(p), headY(p), a.x, a.y, Block.SIGHT)) target = coneFactor(a.x, a.y)
+            if (d < VIEW_RANGE && map.lineClear(headX(p), headY(p), a.x, a.y, Block.SIGHT) &&
+                (d < 1.6f || !smokeBetween(headX(p), headY(p), a.x, a.y))) target = coneFactor(a.x, a.y)
             if (a.revealTimer > 0f) target = max(target, 0.9f)
             a.seen = if (target > a.seen) min(target, a.seen + dt * 10f) else max(target, a.seen - dt * 3f)
         }
@@ -1547,6 +1639,9 @@ class World(
         /** Seconds to drop prone or get back up. */
         const val PRONE_TIME = 0.45f
         const val FRAG_RADIUS = 5f
+        const val TACTICALS_PER_SLOT = 2
+        /** How far a decoy's noise carries. */
+        const val DECOY_RADIUS = 10f
         const val TAKEDOWN_RANGE = 1.5f
         /** How close a wall or low cover must be to take cover against it. */
         const val COVER_REACH = 0.85f

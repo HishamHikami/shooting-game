@@ -57,10 +57,10 @@ class Audio(context: Context, private val settings: Settings? = null) {
         Thread {
             for (s in SoundId.values()) {
                 val pcm = Synth.make(s)
-                val f = File(dir, "sfx_v5_${s.name.lowercase()}.wav")
+                val f = File(dir, "sfx_v6_${s.name.lowercase()}.wav")
                 if (!f.exists()) writeWav(f, pcm)
                 clear[s.ordinal] = pool.load(f.path, 1)
-                val m = File(dir, "sfx_v5_${s.name.lowercase()}_m.wav")
+                val m = File(dir, "sfx_v6_${s.name.lowercase()}_m.wav")
                 if (!m.exists()) writeWav(m, Synth.muffle(pcm))
                 muffled[s.ordinal] = pool.load(m.path, 1)
             }
@@ -80,7 +80,7 @@ class Audio(context: Context, private val settings: Settings? = null) {
     /** How far each kind of sound carries, in metres. */
     private fun range(id: SoundId): Float = when (id) {
         SoundId.STEP_CONCRETE, SoundId.STEP_WOOD, SoundId.STEP_CARPET, SoundId.STEP_MARBLE, SoundId.STEP_GRASS -> 18f
-        SoundId.SHOT_PISTOL, SoundId.SHOT_SMG, SoundId.SHOT_RIFLE, SoundId.SHOT_SHOTGUN -> 45f
+        SoundId.SHOT_PISTOL, SoundId.SHOT_SMG, SoundId.SHOT_RIFLE, SoundId.SHOT_SHOTGUN, SoundId.SHOT_SNIPER -> 45f
         SoundId.SHOT_SUPPRESSED, SoundId.TAKEDOWN -> 12f
         SoundId.EXPLOSION, SoundId.FLASH_BANG -> 60f
         SoundId.DOOR_KICK -> 30f
@@ -161,6 +161,11 @@ internal object Synth {
         SoundId.SHOT_SHOTGUN -> shot(0.65f, 0.09f, 0.33f, 85f, 0.9f, 1f)
         SoundId.SHOT_RIFLE -> shot(0.35f, 0.04f, 0.45f, 125f, 0.55f, 0.8f)
         SoundId.SHOT_SUPPRESSED -> suppressed()
+        SoundId.SHOT_SNIPER -> mix(0.5f, shot(0.8f, 0.06f, 0.5f, 85f, 1f, 1f).map { it / 32000f }.toFloatArray(),
+            shift(click(0.03f, 0.5f, 0f), 0.55f), shift(click(0.03f, 0.6f, 0f), 0.75f)) // the bolt worked after the shot
+        SoundId.KNIFE -> knifeSwish()
+        SoundId.SMOKE_HISS -> hiss()
+        SoundId.DECOY -> mix(0.55f, tone(0.07f, 1500f, 0.03f, 0.45f), shift(tone(0.07f, 1500f, 0.03f, 0.45f), 0.16f), shift(click(0.02f, 0.4f, 0f), 0.32f))
         SoundId.TAKEDOWN -> takedown()
         SoundId.RELOAD_PISTOL -> mix(0.7f, click(0.02f, 0.5f, 0f), click(0.025f, 0.6f, 0.45f), click(0.02f, 0.8f, 0.95f))
         SoundId.RELOAD_SMG -> mix(0.7f, click(0.03f, 0.5f, 0f), click(0.03f, 0.6f, 0.7f), click(0.02f, 0.8f, 1.5f), click(0.02f, 0.7f, 1.62f))
@@ -401,6 +406,36 @@ internal object Synth {
             val env = sin(PI * t / 0.22).toFloat().let { it * it }
             val tone = sin(2.0 * PI * (2400.0 - 3000.0 * t) * t).toFloat() * 0.3f
             b[i] = (y * 0.8f + tone) * env
+        }
+        return pcm(b)
+    }
+
+    /** A short, sharp blade swish. */
+    private fun knifeSwish(): ShortArray {
+        val b = buf(0.16f)
+        var y = 0f
+        var prev = 0f
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            val n = rnd.nextFloat() * 2f - 1f
+            y += 0.35f * (n - y)
+            val hp = y - prev
+            prev = y
+            b[i] = hp * sin(PI * t / 0.16).toFloat() * 3f
+        }
+        return pcm(b)
+    }
+
+    /** A smoke grenade's long hiss. */
+    private fun hiss(): ShortArray {
+        val b = buf(1.8f)
+        var prev = 0f
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            val n = rnd.nextFloat() * 2f - 1f
+            val hp = n - prev
+            prev = n
+            b[i] = hp * 0.35f * min(1f, t / 0.05f) * exp(-t / 0.9f)
         }
         return pcm(b)
     }

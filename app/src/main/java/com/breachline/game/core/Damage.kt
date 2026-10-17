@@ -26,7 +26,7 @@ class ZoneTable(val head: Float, val torso: Float, val arm: Float, val leg: Floa
  * damage per bullet (or per pellet) up close, how it falls off with range, how far a headshot
  * is still an instant kill, and (optionally) its own body-part table.
  */
-class DamageProfile(
+data class DamageProfile(
     /** Damage per bullet or pellet to the body at close range. */
     val base: Float,
     /** Full damage up to here (metres)... */
@@ -69,7 +69,7 @@ object Damage {
                 return if (w.pellets > 1) "$v ×${w.pellets}" else "$v"
             }
             val head = "kill (${cell(HitZone.HEAD)} beyond)"
-            sb.append("| **${w.name}** | ${w.cls.name.lowercase()} | $head | ${cell(HitZone.TORSO)} | ${cell(HitZone.ARM)} | ${cell(HitZone.LEG)} | ")
+            sb.append("| **${w.name}** | ${w.cls.label.lowercase()} | $head | ${cell(HitZone.TORSO)} | ${cell(HitZone.ARM)} | ${cell(HitZone.LEG)} | ")
             sb.append("${p.falloffStart.roundToInt()} m | ${(p.minFactor * 100).roundToInt()}% (${p.falloffEnd.roundToInt()} m) | ")
             sb.append("${p.headshotKillRange.roundToInt()} m | ${bodyShotsToKill(w, 0f)} / ${bodyShotsToKill(w, p.falloffEnd)} |\n")
         }

@@ -86,9 +86,11 @@ takes a moment, during which you can't move or fire.
 - **Silent takedown.** Get within arm's reach of a guard who hasn't spotted you,
   is facing away, or is stunned by a flashbang, and a **TAKEDOWN** button
   appears. It's instant and almost silent.
-- **Suppressed pistol.** The VIPER-9 is suppressed and you start with it in
-  your hands. Guards only hear it within about 4 m (less through walls).
-  Every other gun is heard 13 to 20 m away.
+- **Suppressors.** Any gun can take one in the loadout (the default loadout
+  has a suppressed SMG and pistol). Guards only hear a suppressed shot within
+  about 4–6 m (less through walls). Unsuppressed guns are heard 13 to 24 m away.
+- **Knife, smoke and decoys** (see Loadout): silent kills, a cloud nobody can
+  see through, and a noise that draws guards away.
 - **Noise.** Running is loud, crouch-walking is quiet and crawling is near
   silent. Kicking a door open (sprinting into it) is heard 14 m away.
 - **Your squad holds fire** while you're undetected: their rifles aren't
@@ -146,9 +148,13 @@ table below is generated from the code, and a test fails if it gets out of date.
 | Weapon | Class | Head | Body | Arms | Legs | Full damage to | Lowest (at) | Headshot kills within | Body shots to kill (close / far) |
 |---|---|---|---|---|---|---|---|---|---|
 | **VIPER-9** | pistol | kill (85 beyond) | 34 | 20 | 24 | 12 m | 75% (20 m) | 20 m | 3 / 4 |
+| **KESTREL AR** | assault rifle | kill (33 beyond) | 13 | 8 | 9 | 10 m | 70% (18 m) | 18 m | 8 / 11 |
+| **TALON-7** | assault rifle | kill (65 beyond) | 26 | 16 | 18 | 14 m | 80% (24 m) | 24 m | 4 / 5 |
 | **HORNET MX** | smg | kill (53 beyond) | 21 | 13 | 15 | 8 m | 60% (17 m) | 17 m | 5 / 8 |
+| **WASP-45** | smg | kill (68 beyond) | 27 | 16 | 19 | 7 m | 60% (15 m) | 15 m | 4 / 7 |
+| **ANVIL-60** | lmg | kill (45 beyond) | 18 | 11 | 13 | 14 m | 75% (24 m) | 22 m | 6 / 8 |
+| **HALCYON .338** | sniper rifle | kill (263 beyond) | 105 | 63 | 74 | 25 m | 85% (45 m) | 45 m | 1 / 2 |
 | **BREAKER-12** | shotgun | kill (38 ×8 beyond) | 15 ×8 | 9 ×8 | 11 ×8 | 3 m | 30% (11 m) | 6 m | 1 / 3 |
-| **KESTREL AR** | rifle | kill (33 beyond) | 13 | 8 | 9 | 10 m | 70% (18 m) | 18 m | 8 / 11 |
 | **MAUL-8** | shotgun | kill (28 ×7 beyond) | 11 ×7 | 7 ×7 | 8 ×7 | 3 m | 30% (9 m) | 5 m | 2 / 5 |
 
 - Bullets travel in 3D along the crosshair, so you can shoot over low cover
@@ -182,14 +188,15 @@ body part.
 
 - Every soldier who dies **drops their weapon** with the rounds left in it (a
   magazine plus some spares). A small glint shows dropped weapons on the floor.
-- **Ammo is limited.** Each weapon has a most you can carry (VIPER-9 72,
-  HORNET MX 150, BREAKER-12 30, KESTREL AR 150 spare rounds).
+- **Ammo is limited.** Each weapon has a most you can carry (its spare rounds
+  in the loadout screen, e.g. VIPER-9 72, HORNET MX 150, HALCYON .338 30).
 - **Walking over a dropped weapon takes its ammo** for any of your weapons
   that use the same round, up to that limit, starting with the gun in your
   hands. If you're already full, nothing is taken and the HUD says
   **AMMO FULL**; the rest stays on the floor for later.
-- Ammo types: **9mm** (VIPER-9, HORNET MX; shared), **5.56** (KESTREL AR),
-  **12 gauge** (BREAKER-12, MAUL-8).
+- Ammo types: **9mm** (VIPER-9, HORNET MX; shared), **.45** (WASP-45),
+  **5.56** (KESTREL AR), **7.62** (TALON-7, ANVIL-60; shared), **.338**
+  (HALCYON .338), **12 gauge** (BREAKER-12, MAUL-8).
 - Standing on a weapon you don't have shows a **TAKE** button to swap it for the
   one in your hands; yours is left on the floor.
 - Bots never run out of ammo themselves, but what they drop is real and limited.
@@ -198,45 +205,82 @@ body part.
   dropping to the knees first, or twisting), in the direction of the shot.
   Explosions throw them further.
 
-## 6. Weapons
+## 6. Loadout and weapons
 
-There are 3 classes now. More named weapons can be added to each class later
-in `core/Weapons.kt`.
+Open **LOADOUT** on the title screen (bottom right; it shows what you carry).
+It's saved on the phone and used for every mission. Four slots:
 
-| Class   | Name           | Notes                                    |
-|---------|----------------|------------------------------------------|
-| Pistol  | **VIPER-9**    | suppressed, accurate, 12 rounds (in your hands at the start) |
-| SMG     | **HORNET MX**  | fast fire, 30 rounds                     |
-| Shotgun | **BREAKER-12** | 8 pellets, deadly up close               |
+| Slot | Choices |
+|------|---------|
+| **Primary** | one weapon from five classes (below) |
+| **Secondary** | the **VIPER-9** pistol or the **FANG KNIFE** |
+| **Tactical 1** and **Tactical 2** | frag, flashbang, smoke or decoy; 2 of each |
 
-**Fire modes depend on the weapon** (MODE button; each weapon remembers its mode):
+Default (quiet): HORNET MX with red dot and suppressor, VIPER-9 with
+suppressor, frag and flashbang. **DEFAULT** on the loadout screen goes back to it.
 
-| Weapon     | Full auto | Burst (3) | Single |
-|------------|:---------:|:---------:|:------:|
-| HORNET MX  | ✅        | ✅        | ✅     |
-| VIPER-9    | –         | –         | ✅     |
-| BREAKER-12 | –         | –         | ✅     |
+**Primary weapons** (more can be added to any class in `core/Weapons.kt`):
 
-Bots with the KESTREL AR pick a mode by range: single far away, bursts at
-medium range, full auto up close.
+| Class | Weapon | Notes | Fire modes |
+|-------|--------|-------|------------|
+| Assault rifle | **KESTREL AR** | 30 × 5.56, steady all-rounder | auto / burst / single |
+| Assault rifle | **TALON-7** | 20 × 7.62 battle rifle, hits hard, kicks | burst / single |
+| SMG | **HORNET MX** | 30 × 9mm, very fast fire | auto / burst / single |
+| SMG | **WASP-45** | 25 × .45, slower but heavier | auto / burst / single |
+| LMG | **ANVIL-60** | 100-round box, 5 s reload, slow to move with | auto |
+| Sniper rifle | **HALCYON .338** | bolt action, 5 rounds, one body shot kills to 25 m; wild from the hip, pin-point through the scope | single |
+| Shotgun | **BREAKER-12** | 8 pellets, loads shell by shell | single |
+| Shotgun | **MAUL-8** | 7 pellets, lighter | single |
 
-**AIM** (aim down sights) zooms in, steadies your aim and slows you down.
+**Secondary:**
+- **VIPER-9** pistol: 12 × 9mm, accurate, quick to draw.
+- **FANG KNIFE:** FIRE strikes. Anyone who hasn't seen you, is facing away or
+  is stunned dies silently (a takedown); otherwise it's a hard hit (55, more
+  to the head). No ammo, no reload, and you move faster with it.
 
-Each weapon reloads at its own speed:
+**Attachments:** one per slot, and each fits only the weapons it makes sense
+on. The loadout screen shows every stat bar (damage, fire rate, range,
+accuracy, control, mobility, stealth) changing as you fit them, green for
+better and red for worse, with a white tick at the weapon's own value.
 
-| Weapon     | Reload (rounds left) | Reload (empty)  |
-|------------|----------------------|-----------------|
-| VIPER-9    | 1.3 s                | 1.75 s          |
-| HORNET MX  | 2.0 s                | 2.7 s           |
-| BREAKER-12 | 0.5 s per shell, one at a time; fire to stop loading | |
+| Slot | Attachment | Effect | Fits |
+|------|-----------|--------|------|
+| Optic | **Red dot** | steadier aim, slight zoom | all guns |
+| Optic | **2.5× scope** | zoom for medium range, steadier aim | SMG, assault rifle, LMG, sniper |
+| Optic | **8× scope** | full-screen scope view, long-range zoom (sniper rifles come with it) | sniper |
+| Muzzle | **Suppressor** | guards hear it only about 4–6 m away; slightly less range; no muzzle flash | all guns |
+| Muzzle | **Compensator** | 30% less recoil | all but shotguns |
+| Muzzle | **Choke** | tighter pellet spread, longer reach | shotguns |
+| Magazine | **Extended mag** | 50% more rounds (+2 shells), 15% slower reload | all guns |
+| Magazine | **Fast mag** | 30% faster reload | all but shotguns |
+| Underbarrel | **Vertical grip** | 25% less recoil | SMG, assault rifle, LMG, shotgun |
+| Underbarrel | **Laser** | 30% tighter hip fire | all guns |
+| Underbarrel | **Bipod** | recoil cut to 40% when mounted, crouched or prone | LMG, sniper |
 
-**Grenades:** 2 **frag grenades** (they damage everyone within 5 m, you
-included; crates and walls protect) and 2 **flashbangs**. Hostile riflemen
-carry a frag each and will throw it at you if you hide behind cover. A flashing
-"!" on the ring shows any live frag near you.
+You can see every attachment on the weapon in your hands.
 
-The bots use their own named weapons: the **KESTREL AR** rifle and the
-**MAUL-8** shotgun.
+**Tacticals** (2 of each per slot; if both slots hold the same one you get 4):
+- **Frag:** explodes after 2 s, deadly within about 2 m, hurts up to 5 m (you
+  included); walls and crates protect.
+- **Flashbang:** blinds and stuns everyone who sees it go off.
+- **Smoke:** a thick cloud for 14 s that nobody can see through: not you,
+  not the guards, not your squad. It only hisses, so it doesn't raise the alarm.
+- **Decoy:** lands and beeps for 9 s. Guards within 10 m come over to look,
+  which pulls them away from where you want to go.
+- Frags and flashbangs are loud and put your squad weapons free; smoke and
+  decoys don't.
+
+**Fire modes depend on the weapon** (MODE button; each weapon remembers its
+mode). Bots with automatic weapons pick a mode by range: single far away,
+bursts at medium range, full auto up close.
+
+**AIM** (aim down sights) zooms in by the optic's amount, steadies your aim and
+slows you down.
+
+Hostile riflemen carry a frag each and will throw it at you if you hide behind
+cover. A flashing "!" on the ring shows any live frag near you. The bots use the
+**KESTREL AR**, **HORNET MX** and **MAUL-8**; you can take theirs (no
+attachments).
 
 ## 7. Teams, characters and voices
 

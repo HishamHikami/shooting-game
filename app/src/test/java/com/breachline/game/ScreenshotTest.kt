@@ -92,6 +92,43 @@ class ScreenshotTest {
         overlay.draw(c)
         FileOutputStream(File(dir, "settings.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
 
+        // The loadout screen: primary (sniper with attachments), then a tactical slot.
+        run {
+            ctx.getSharedPreferences("settings", 0).edit().clear().commit()
+            val st = Settings(ctx)
+            st.loadout = com.breachline.game.core.Loadout(
+                com.breachline.game.core.Build(com.breachline.game.core.Arsenal.KESTREL_AR, listOf(
+                    com.breachline.game.core.Attachment.SCOPE_2X, com.breachline.game.core.Attachment.SUPPRESSOR,
+                    com.breachline.game.core.Attachment.EXTENDED_MAG)),
+                com.breachline.game.core.Build(com.breachline.game.core.Arsenal.FANG),
+                com.breachline.game.core.Tactical.SMOKE, com.breachline.game.core.Tactical.DECOY,
+            ).encode()
+            st.save()
+            val title = snap.copy(screen = Screen.TITLE, screenTime = 2f)
+            val o = Overlay(ctx, SharedInput(), { title }, {}, st)
+            o.animate = false
+            o.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            o.layout(0, 0, w, h)
+            bg.takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }?.let { c.drawBitmap(it, null, Rect(0, 0, w, split), null) }
+            o.draw(c)
+            FileOutputStream(File(dir, "title_loadout.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            o.openLoadout()
+            o.draw(c)
+            FileOutputStream(File(dir, "loadout_primary.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            ctx.getSharedPreferences("settings", 0).edit().clear().commit()
+        }
+        // Looking through the sniper scope.
+        run {
+            val sc = snap.copy(scoped = true, ads = true, damage = emptyList(), scorePopups = emptyList(), headshotMarker = 0f, hitMarker = 0f, toasts = emptyList())
+            val o = Overlay(ctx, SharedInput(), { sc }, {})
+            o.animate = false
+            o.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            o.layout(0, 0, w, h)
+            File(dir, "3d_04_lobby_ads.png").takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }?.let { c.drawBitmap(it, null, Rect(0, 0, w, split), null) }
+            o.draw(c)
+            FileOutputStream(File(dir, "scope.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+
         // Left-handed, extra fire button, green circle crosshair.
         ctx.getSharedPreferences("settings", 0).edit().clear().commit()
         val st = Settings(ctx).apply { leftHanded = true; extraFire = true; crosshairStyle = 2; crosshairColor = 1 }

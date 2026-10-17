@@ -85,8 +85,8 @@ class CoreTest {
         assertEquals(0f, w.coneFactor(p.x - 3f, p.y), 1e-3f)
     }
 
-    private fun duel(): Pair<World, Actor> {
-        val w = World(seed = 9)
+    private fun duel(loadout: Loadout = Loadout.DEFAULT): Pair<World, Actor> {
+        val w = World(seed = 9, loadout = loadout)
         val p = w.player
         val e = w.actors.first { it.team != w.playerTeam }
         w.actors.filter { it !== p && it !== e }.forEach { it.alive = false }
@@ -111,9 +111,9 @@ class CoreTest {
     fun fragGrenadeKillsAnEnemyNextToIt() {
         val (w, e) = duel()
         e.y = w.player.y - 7.5f
-        val input = Input().apply { frag = true }
+        val input = Input().apply { tactical1 = true }
         w.update(1f / 60f, input)
-        assertEquals(1, w.player.frags)
+        assertEquals(1, w.tacticalLeft[0])
         repeat(200) { w.update(1f / 60f, Input()) }
         assertTrue("enemy hp=${e.hp}", !e.alive)
         assertTrue(w.player.alive)
@@ -121,14 +121,14 @@ class CoreTest {
 
     @Test
     fun shotgunLoadsOneShellAtATimeAndPistolHasItsOwnTime() {
-        val (w, _) = duel()
+        val (w, _) = duel(Loadout.DEFAULT.copy(primary = Build(Arsenal.BREAKER_12)))
         val p = w.player
-        p.weaponIndex = p.weapons.indexOfFirst { it.spec === Arsenal.BREAKER_12 }
+        p.weaponIndex = p.weapons.indexOfFirst { it.spec.same(Arsenal.BREAKER_12) }
         p.weapon.mag = 3
         w.startReload(p)
         repeat((1.0f * 60).toInt()) { w.update(1f / 60f, Input()) }
         assertEquals(4, p.weapon.mag) // 0.45 s start + 0.5 s per shell
-        while (p.weapon.spec !== Arsenal.VIPER_9) w.switchWeapon(p)
+        while (!p.weapon.spec.same(Arsenal.VIPER_9)) w.switchWeapon(p)
         p.weapon.mag = 0
         w.startReload(p)
         assertEquals(Arsenal.VIPER_9.emptyReloadTime, p.reloadTotal, 1e-4f)
@@ -147,7 +147,7 @@ class CoreTest {
         val (w, e) = duel()
         e.facing = PI_F / 2f
         val p = w.player
-        while (p.weapon.spec !== Arsenal.VIPER_9) w.switchWeapon(p)
+        while (!p.weapon.spec.same(Arsenal.VIPER_9)) w.switchWeapon(p)
         p.weapon.spec.let { assertTrue(it.damage.base < 100f) }
         fun shootAt(h: Float): Float {
             e.alive = true; e.hp = 100f
@@ -237,7 +237,7 @@ class CoreTest {
         val (w, e) = duel()
         e.alive = false
         val p = w.player
-        p.weaponIndex = p.weapons.indexOfFirst { it.spec === Arsenal.HORNET_MX }
+        p.weaponIndex = p.weapons.indexOfFirst { it.spec.same(Arsenal.HORNET_MX) }
         val smg = p.weapon
         smg.cycleMode() // BURST
         w.update(1f / 60f, Input().apply { firePressed = true; fireHeld = true })
@@ -320,8 +320,8 @@ class CoreTest {
         val (w, e) = duel()
         e.alive = false
         val p = w.player
-        val smg = p.weapons.first { it.spec === Arsenal.HORNET_MX }
-        val pistol = p.weapons.first { it.spec === Arsenal.VIPER_9 }
+        val smg = p.weapons.first { it.spec.same(Arsenal.HORNET_MX) }
+        val pistol = p.weapons.first { it.spec.same(Arsenal.VIPER_9) }
         smg.reserve = 140   // 10 short of 150
         pistol.reserve = 60 // 12 short of 72
         w.pickups.add(Pickup(p.x, p.y, 0f, Arsenal.HORNET_MX, 50))
@@ -407,8 +407,8 @@ class CoreTest {
     // ------------------------------------------------------------------ stealth
 
     /** A solo world on the street with only the given number of guards left, placed by the caller. */
-    private fun stealthWorld(guards: Int, squad: Boolean = false): Pair<World, List<Actor>> {
-        val w = World(seed = 5, squad = squad)
+    private fun stealthWorld(guards: Int, squad: Boolean = false, loadout: Loadout = Loadout.DEFAULT): Pair<World, List<Actor>> {
+        val w = World(seed = 5, squad = squad, loadout = loadout)
         val hostiles = w.actors.filter { it.team != w.playerTeam }
         val keep = hostiles.take(guards)
         w.actors.removeAll { it.team != w.playerTeam && it !in keep }
@@ -468,8 +468,8 @@ class CoreTest {
         repeat(10) { w.update(1f / 60f, Input()) }
         assertEquals(1, w.stats.shots)
         assertEquals(EnemyBrain.State.PATROL, brain(e).state)
-        // The SMG is loud: the same shot brings the guard over.
-        p.weaponIndex = p.weapons.indexOfFirst { it.spec === Arsenal.HORNET_MX }
+        // An SMG without a suppressor is loud: the same shot brings the guard over.
+        p.weapons[p.weaponIndex] = WeaponState(Arsenal.HORNET_MX)
         p.cooldown = 0f
         w.update(1f / 60f, Input().apply { firePressed = true; fireHeld = true })
         w.update(1f / 60f, Input())
@@ -597,12 +597,12 @@ class CoreTest {
         repeat(5) { w.update(1f / 60f, Input()) }
         assertTrue(!p.mounted)
         // Recoil is much smaller mounted.
-        p.weaponIndex = p.weapons.indexOfFirst { it.spec === Arsenal.HORNET_MX }
+        p.weaponIndex = p.weapons.indexOfFirst { it.spec.same(Arsenal.HORNET_MX) }
         val free = run {
             val (w2, _) = stealthWorld(0)
             val q = w2.player
             q.facing = -PI_F / 2f
-            q.weaponIndex = q.weapons.indexOfFirst { it.spec === Arsenal.HORNET_MX }
+            q.weaponIndex = q.weapons.indexOfFirst { it.spec.same(Arsenal.HORNET_MX) }
             repeat(5) { w2.update(1f / 60f, Input().apply { ads = true }) }
             val p0 = q.pitch
             repeat(10) { w2.update(1f / 60f, Input().apply { ads = true; fireHeld = true }) }
@@ -613,5 +613,113 @@ class CoreTest {
         repeat(10) { w.update(1f / 60f, Input().apply { ads = true; fireHeld = true }) }
         val mounted = p.pitch - p0
         assertTrue("mounted climb $mounted vs free $free", mounted < free * 0.5f)
+    }
+
+    // ------------------------------------------------------------------ loadout
+
+    @Test
+    fun loadoutsSaveAndLoadAndRejectNonsense() {
+        val l = Loadout(Build(Arsenal.HALCYON_338, listOf(Attachment.SCOPE_8X, Attachment.BIPOD)), Build(Arsenal.FANG), Tactical.SMOKE, Tactical.DECOY)
+        assertEquals(l, Loadout.decode(l.encode()))
+        assertEquals(Loadout.DEFAULT, Loadout.decode("garbage"))
+        assertEquals(Loadout.DEFAULT, Loadout.decode(null))
+        // A pistol isn't a primary; an 8x scope doesn't go on an SMG.
+        assertEquals(Loadout.DEFAULT.primary, Loadout.decode("VIPER_9:;FANG:;FRAG;FRAG").primary)
+        assertEquals(emptyList<Attachment>(), Loadout.decode("HORNET_MX:SCOPE_8X;VIPER_9:;FRAG;FLASH").primary.attachments)
+        // One attachment per slot: a new optic replaces the old one; tapping it again takes it off.
+        val b = Build(Arsenal.KESTREL_AR).toggle(Attachment.RED_DOT).toggle(Attachment.SCOPE_2X)
+        assertEquals(listOf(Attachment.SCOPE_2X), b.attachments)
+        assertEquals(emptyList<Attachment>(), b.toggle(Attachment.SCOPE_2X).attachments)
+        // Every class has primaries, and every attachment fits something.
+        assertEquals(listOf(WeaponClass.RIFLE, WeaponClass.SMG, WeaponClass.LMG, WeaponClass.SNIPER, WeaponClass.SHOTGUN), Arsenal.primaries.map { it.first })
+        for (a in Attachment.values()) assertTrue(Arsenal.all.any { it.cls in a.fits })
+    }
+
+    @Test
+    fun attachmentsChangeHowTheWeaponBehaves() {
+        val base = Arsenal.KESTREL_AR
+        val quiet = base.with(listOf(Attachment.SUPPRESSOR))
+        assertTrue(quiet.suppressed && quiet.noise <= 5f && !base.suppressed)
+        assertTrue(quiet.damage.falloffEnd < base.damage.falloffEnd)
+        assertEquals(45, base.with(listOf(Attachment.EXTENDED_MAG)).magSize)
+        assertEquals(8, Arsenal.BREAKER_12.with(listOf(Attachment.EXTENDED_MAG)).magSize)
+        assertEquals(base.reloadTime * 0.7f, base.with(listOf(Attachment.FAST_MAG)).reloadTime, 1e-4f)
+        assertTrue(base.with(listOf(Attachment.COMPENSATOR, Attachment.VERTICAL_GRIP)).kick < base.kick * 0.6f)
+        assertTrue(base.with(listOf(Attachment.SCOPE_2X)).adsZoom < base.with(listOf(Attachment.RED_DOT)).adsZoom)
+        assertTrue(Arsenal.HALCYON_338.with(listOf(Attachment.SCOPE_8X)).scope)
+        // Attachments that don't fit are ignored.
+        assertEquals(base.magSize, Arsenal.FANG.with(listOf(Attachment.EXTENDED_MAG)).magSize.let { if (it == 0) base.magSize else -1 })
+    }
+
+    @Test
+    fun youDeployWithYourLoadout() {
+        val l = Loadout(Build(Arsenal.ANVIL_60, listOf(Attachment.BIPOD)), Build(Arsenal.FANG), Tactical.SMOKE, Tactical.DECOY)
+        val w = World(seed = 2, loadout = l)
+        val p = w.player
+        assertEquals(listOf("ANVIL_60", "FANG"), p.weapons.map { it.spec.id })
+        assertEquals(100, p.weapon.mag)
+        assertTrue(p.weapon.spec.bipod)
+        assertEquals(Tactical.SMOKE, w.tacticals[0])
+        assertEquals(2, w.tacticalLeft[1])
+    }
+
+    @Test
+    fun theKnifeKillsSilentlyFromBehindAndHitsHardFromTheFront() {
+        val knife = Loadout.DEFAULT.copy(secondary = Build(Arsenal.FANG))
+        for (fromBehind in listOf(true, false)) {
+            val (w, g) = stealthWorld(1, loadout = knife)
+            val p = w.player
+            val e = g[0]
+            p.weaponIndex = 1
+            assertTrue(p.weapon.spec.melee)
+            e.x = p.x; e.y = p.y - 1.2f
+            e.facing = if (fromBehind) -PI_F / 2f else PI_F / 2f
+            if (!fromBehind) { repeat(40) { w.update(1f / 60f, Input()); p.hp = 100f }; assertTrue(brain(e).hunting === p) }
+            p.cooldown = 0f
+            w.update(1f / 60f, Input().apply { firePressed = true; fireHeld = true })
+            if (fromBehind) {
+                assertTrue(!e.alive)
+                assertEquals(1, w.stats.takedowns)
+            } else {
+                assertTrue(e.alive)
+                assertEquals(100f - Arsenal.FANG.damage.base, e.hp, 0.5f)
+            }
+            assertEquals(0, w.stats.shots)
+        }
+    }
+
+    @Test
+    fun smokeBlocksSightBothWays() {
+        val (w, g) = stealthWorld(1)
+        val p = w.player
+        val e = g[0]
+        e.x = p.x; e.y = p.y - 6f; e.facing = PI_F / 2f
+        assertTrue(w.canSee(e, p, rad(65f), 15f))
+        w.smokes.add(Smoke(p.x, p.y - 3f).apply { life = 10f })
+        assertTrue(!w.canSee(e, p, rad(65f), 15f))
+        assertTrue(!w.canSee(p, e, rad(65f), 15f))
+        // Thrown from the tactical slot, it turns into a cloud.
+        val (w2, _) = stealthWorld(0, loadout = Loadout.DEFAULT.copy(tactical1 = Tactical.SMOKE))
+        w2.update(1f / 60f, Input().apply { tactical1 = true })
+        repeat(120) { w2.update(1f / 60f, Input()) }
+        assertEquals(1, w2.smokes.size)
+        assertTrue(w2.particles.any { it.kind == PKind.SMOKE })
+    }
+
+    @Test
+    fun aDecoyDrawsAGuardOverToLook() {
+        val (w, g) = stealthWorld(1, loadout = Loadout.DEFAULT.copy(tactical2 = Tactical.DECOY))
+        val p = w.player
+        val e = g[0]
+        e.x = p.x + 8f; e.y = p.y; e.facing = 0f // looking away down the street
+        p.facing = 0f
+        w.update(1f / 60f, Input().apply { tactical2 = true })
+        assertEquals(1, w.tacticalLeft[1])
+        // Then slip away behind the van while he goes to look.
+        p.x = 2.5f; p.y = 41.5f; p.lastX = p.x; p.lastY = p.y
+        repeat(180) { w.update(1f / 60f, Input()) }
+        assertEquals(1, w.decoys.size)
+        assertTrue(brain(e).state != EnemyBrain.State.PATROL)
+        assertTrue(!w.alarm && brain(e).hunting == null)
     }
 }

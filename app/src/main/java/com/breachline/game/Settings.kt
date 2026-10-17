@@ -48,6 +48,8 @@ class Settings(context: Context) {
     var difficulty = 1
     /** Play without teammates (chosen on the title screen, remembered). */
     var solo = false
+    /** The loadout, encoded (see Loadout.encode). */
+    var loadout = ""
 
     init { load() }
 
@@ -83,6 +85,7 @@ class Settings(context: Context) {
         vibration = prefs.getInt("vibration", VIBRATE_LIGHT)
         difficulty = prefs.getInt("difficulty", 1)
         solo = prefs.getBoolean("solo", false)
+        loadout = prefs.getString("loadout", "") ?: ""
     }
 
     fun save() {
@@ -97,7 +100,7 @@ class Settings(context: Context) {
             .putBoolean("dmgNumbers", damageNumbers).putBoolean("popups", scorePopups)
             .putInt("graphics", graphics).putInt("fps", frameRate)
             .putFloat("volFx", effectsVolume).putFloat("volVoice", voiceVolume).putFloat("volSteps", footstepVolume)
-            .putInt("vibration", vibration).putInt("difficulty", difficulty).putBoolean("solo", solo)
+            .putInt("vibration", vibration).putInt("difficulty", difficulty).putBoolean("solo", solo).putString("loadout", loadout)
             .apply()
     }
 

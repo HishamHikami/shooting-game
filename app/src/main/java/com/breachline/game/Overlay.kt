@@ -122,6 +122,11 @@ class Overlay(
     private val pauseButton = RectF()
     private val titleSettings = RectF()
     private val titleSquad = RectF()
+    private val titleLoadout = RectF()
+    /** The loadout screen, opened from the title screen. */
+    var loadoutOpen = false
+        private set
+    private val loadoutPanel = LoadoutPanel(settings, resources.displayMetrics.density)
     private val titleSolo = RectF()
     private var lastLookTap = 0L
     private var lastLookX = 0f
@@ -200,6 +205,13 @@ class Overlay(
         if (snapshot()?.screen == Screen.PLAYING) onPause(true)
     }
 
+    fun openLoadout() {
+        loadoutPanel.reload()
+        loadoutOpen = true
+    }
+
+    fun closeLoadout() { loadoutOpen = false }
+
     fun closeSettings() {
         settingsOpen = false
         onPause(false)
@@ -231,10 +243,15 @@ class Overlay(
             if (panel.onTouch(e)) closeSettings()
             return true
         }
+        if (loadoutOpen) {
+            if (loadoutPanel.onTouch(e)) loadoutOpen = false
+            return true
+        }
         when (snap.screen) {
             Screen.TITLE -> if (e.actionMasked == MotionEvent.ACTION_UP && snap.screenTime > 0.4f) {
                 when {
                     titleSettings.contains(e.x, e.y) -> openSettings()
+                    titleLoadout.contains(e.x, e.y) -> openLoadout()
                     titleSquad.contains(e.x, e.y) -> { settings.solo = false; settings.save(); start() }
                     titleSolo.contains(e.x, e.y) -> { settings.solo = true; settings.save(); start() }
                     else -> start() // anywhere else: deploy the way you did last time
@@ -311,8 +328,8 @@ class Overlay(
                 Btn.RELOAD -> shared.edit { reload = true }
                 Btn.SWITCH -> { ads = false; shared.edit { switchWeapon = true; this.ads = false } }
                 Btn.MODE -> shared.edit { cycleMode = true }
-                Btn.FRAG -> shared.edit { frag = true }
-                Btn.FLASH -> shared.edit { flash = true }
+                Btn.FRAG -> shared.edit { tactical1 = true }
+                Btn.FLASH -> shared.edit { tactical2 = true }
                 Btn.TAKE -> shared.edit { pickUp = true }
                 Btn.TAKEDOWN -> shared.edit { takedown = true }
                 Btn.COVER -> shared.edit { cover = true }
@@ -457,6 +474,7 @@ class Overlay(
             c.drawColor(Color.BLACK)
         }
         if (settingsOpen) panel.draw(c, width.toFloat(), height.toFloat(), topInset)
+        if (loadoutOpen) loadoutPanel.draw(c, width.toFloat(), height.toFloat(), topInset)
         if (editingLayout) drawLayoutEditor(c, s)
         if (s != null) vibrateFor(s)
         if (animate) postInvalidateOnAnimation()
@@ -480,6 +498,7 @@ class Overlay(
 
     private fun drawHud(c: Canvas, s: HudSnapshot) {
         val w = width.toFloat()
+        if (s.scoped) drawScope(c)
         c.drawRect(0f, 0f, w, split, vignette!!)
 
         // Markers above heads: squad callsigns in blue, spotted enemies in red.
@@ -709,6 +728,33 @@ class Overlay(
         if (!s.alive) { p.color = Color.argb((200 * min(1f, s.deathTime / 1.5f)).toInt(), 20, 0, 0); c.drawRect(0f, 0f, w, split, p) }
     }
 
+    /** Looking through a sniper scope: black all round a circle, with fine crosshairs and range ticks. */
+    private fun drawScope(c: Canvas) {
+        val w = width.toFloat()
+        val r = split * 0.46f
+        path.reset()
+        path.fillType = Path.FillType.EVEN_ODD
+        path.addRect(0f, 0f, w, split, Path.Direction.CW)
+        path.addCircle(cx(), cy(), r, Path.Direction.CW)
+        p.color = 0xFF050505.toInt()
+        c.drawPath(path, p)
+        path.fillType = Path.FillType.WINDING
+        stroke.strokeWidth = 3f * d
+        stroke.color = 0xFF050505.toInt()
+        c.drawCircle(cx(), cy(), r, stroke)
+        // Thick posts from the edge, fine lines in the middle.
+        stroke.strokeWidth = 5f * d
+        c.drawLine(cx() - r, cy(), cx() - r * 0.25f, cy(), stroke)
+        c.drawLine(cx() + r * 0.25f, cy(), cx() + r, cy(), stroke)
+        c.drawLine(cx(), cy() + r * 0.25f, cx(), cy() + r, stroke)
+        stroke.strokeWidth = 1.2f * d
+        c.drawLine(cx() - r * 0.25f, cy(), cx() + r * 0.25f, cy(), stroke)
+        c.drawLine(cx(), cy() - r, cx(), cy() + r * 0.25f, stroke)
+        for (i in 1..3) c.drawLine(cx() - 5f * d, cy() + i * r * 0.07f, cx() + 5f * d, cy() + i * r * 0.07f, stroke)
+        p.color = 0xFFFF3A2A.toInt()
+        c.drawCircle(cx(), cy(), 1.6f * d, p)
+    }
+
     /** Cross, dot, circle or cross + dot, in the chosen colour; the cross and circle open up with spread. */
     private fun drawCrosshair(c: Canvas, s: HudSnapshot) {
         val col = settings.crosshairArgb
@@ -803,7 +849,7 @@ class Overlay(
                     c.drawText(s.weaponName, b.cx, b.cy - b.r * 0.08f, text)
                     text.textSize = b.r * 0.44f
                     text.color = if (s.mag == 0) 0xFFFF6A5A.toInt() else 0xCCFFFFFF.toInt()
-                    c.drawText(if (s.reloading) "RELOADING" else "${s.mag} / ${s.reserve}", b.cx, b.cy + b.r * 0.48f, text)
+                    c.drawText(if (s.melee) "—" else if (s.reloading) "RELOADING" else "${s.mag} / ${s.reserve}", b.cx, b.cy + b.r * 0.48f, text)
                 }
                 Btn.MODE -> {
                     rect.set(b.cx - b.w / 2, b.cy - b.r * 0.8f, b.cx + b.w / 2, b.cy + b.r * 0.8f)
@@ -856,8 +902,8 @@ class Overlay(
                             s.crouch -> "CROUCHED"
                             else -> "CROUCH"
                         }
-                        Btn.FRAG -> "FRAG ${s.frags}"
-                        Btn.FLASH -> "FLASH ${s.flashes}"
+                        Btn.FRAG -> "${s.tac1} ${s.frags}"
+                        Btn.FLASH -> "${s.tac2} ${s.flashes}"
                         else -> ""
                     }
                     c.drawText(label, b.cx, b.cy + text.textSize * 0.35f, text)
@@ -924,6 +970,20 @@ class Overlay(
         text.letterSpacing = 0.12f
         text.color = Color.WHITE
         c.drawText("SETTINGS", titleSettings.centerX(), titleSettings.centerY() + 5f * d, text)
+        // Loadout, with what you're carrying.
+        val lo = loadoutPanel.loadout
+        titleLoadout.set(w - sideInset - 230f * d, h - 62f * d, w - sideInset - 14f * d, h - 14f * d)
+        p.color = 0x50FFFFFF
+        c.drawRoundRect(titleLoadout, 10f * d, 10f * d, p)
+        text.textSize = 14f * d
+        text.color = Color.WHITE
+        c.drawText("LOADOUT", titleLoadout.centerX(), titleLoadout.top + 20f * d, text)
+        plain.textAlign = Paint.Align.CENTER
+        plain.textSize = 10f * d
+        plain.letterSpacing = 0.02f
+        plain.color = 0xFFE8C547.toInt()
+        c.drawText("${lo.primary.weapon.name} · ${lo.secondary.weapon.name} · ${lo.tactical1.label} / ${lo.tactical2.label}",
+            titleLoadout.centerX(), titleLoadout.top + 37f * d, plain)
         text.letterSpacing = 0.06f
     }
 

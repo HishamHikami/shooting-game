@@ -5,6 +5,7 @@ import com.breachline.game.core.Difficulty
 import com.breachline.game.core.GrenadeKind
 import com.breachline.game.core.HitZone
 import com.breachline.game.core.Input
+import com.breachline.game.core.Loadout
 import com.breachline.game.core.Phase
 import com.breachline.game.core.EnemyBrain
 import com.breachline.game.core.Role
@@ -123,6 +124,13 @@ data class HudSnapshot(
     /** At the end of the wall you're against: -1 = on your left, +1 = on your right, 0 = none. */
     val coverEdgeSide: Int = 0,
     val mounted: Boolean = false,
+    /** What's in each tactical slot (counts are [frags] and [flashes]). */
+    val tac1: String = "FRAG",
+    val tac2: String = "FLASH",
+    /** Looking through a high-power scope. */
+    val scoped: Boolean = false,
+    /** A knife in your hands: no ammo, no reload. */
+    val melee: Boolean = false,
     /** The camera is over your shoulder (in cover, not peeking). */
     val thirdPerson: Boolean = false,
 )
@@ -164,7 +172,8 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
     fun frame(dt: Float) {
         if (pendingStart) {
             pendingStart = false
-            world = World(difficulty = Difficulty.values()[settings.difficulty.coerceIn(0, 2)], squad = !settings.solo)
+            world = World(difficulty = Difficulty.values()[settings.difficulty.coerceIn(0, 2)], squad = !settings.solo,
+                loadout = Loadout.decode(settings.loadout))
             screen = Screen.PLAYING
             screenTime = 0f
             paused = false
@@ -272,7 +281,7 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
             weaponName = ws.spec.name, mag = ws.mag, reserve = ws.reserve, mode = ws.mode.label,
             canSwitchMode = ws.spec.modes.size > 1, reloading = p.reloading,
             reloadProgress = if (p.reloading) 1f - p.reloadTimer / p.reloadTotal else 0f,
-            frags = p.frags, flashes = w.flashbangs, crouch = p.crouching, prone = p.prone, ads = p.ads,
+            frags = w.tacticalLeft[0], flashes = w.tacticalLeft[1], crouch = p.crouching, prone = p.prone, ads = p.ads,
             crosshairGap = gap,
             objectiveAngle = angleDiff(p.facing, atan2(gy - p.y, gx - p.x)), objectiveDist = dist(p.x, p.y, gx, gy),
             squad = squad.map { HudSquad(it.callsign, it.hp.toInt(), it.alive) },
@@ -285,7 +294,7 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
             zoneHits = w.stats.zoneHits.copyOf(), damageDealt = w.stats.damageDealt,
             pickupName = w.nearPickup?.spec?.name, pickupAmmo = w.nearPickup?.ammo ?: 0,
             pickupAmmoType = w.nearPickup?.spec?.ammo?.label ?: "", pickupFull = w.nearPickupFull,
-            pickupCanSwap = w.nearPickup?.let { pk -> p.weapons.none { it.spec === pk.spec } } ?: false,
+            pickupCanSwap = w.nearPickup?.let { pk -> p.weapons.none { it.spec.same(pk.spec) } } ?: false,
             shotsFired = w.stats.shots, hitsTaken = w.stats.hitsTaken,
             stealth = w.stealth(), canTakedown = w.takedownTarget != null && p.alive,
             takedowns = w.stats.takedowns, unawareKills = w.stats.unawareKills,
@@ -298,6 +307,8 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
                 if (ex * -sin(p.facing) + ey * cos(p.facing) >= 0f) 1 else -1
             },
             mounted = p.mounted && p.alive, thirdPerson = renderer.thirdT > 0.5f,
+            tac1 = w.tacticals[0].label, tac2 = w.tacticals[1].label,
+            scoped = p.ads && ws.spec.scope && p.alive && renderer.adsAmount > 0.85f, melee = ws.spec.melee,
         )
     }
 }

@@ -63,7 +63,12 @@ class Render3DTest {
 
         val input = Input()
         // The test player walks in without shooting back, so keep them alive.
-        fun run(frames: Int) = repeat(frames) { world.player.hp = 100f; world.update(1f / 60f, input) }
+        fun run(frames: Int) = repeat(frames) {
+            world.player.hp = 100f
+            world.player.alive = true
+            world.phase = com.breachline.game.core.Phase.PLAYING
+            world.update(1f / 60f, input)
+        }
         shot("3d_01_street")
         // Walk up the garden path towards the embassy.
         input.moveY = -0.7f
@@ -146,6 +151,37 @@ class Render3DTest {
         input.ads = true
         run(30)
         shot("3d_12_rise_over_cover")
+        // New weapons with attachments, in the lobby.
+        input.ads = false
+        input.cover = true
+        run(1)
+        input.cover = false
+        p2.x = 12.5f; p2.y = 30.5f; p2.facing = -PI_F / 2f; p2.pitch = 0f
+        p2.lastX = p2.x; p2.lastY = p2.y
+        val builds = listOf(
+            "3d_13_ar_attachments" to com.breachline.game.core.Build(com.breachline.game.core.Arsenal.KESTREL_AR, listOf(
+                com.breachline.game.core.Attachment.SCOPE_2X, com.breachline.game.core.Attachment.SUPPRESSOR,
+                com.breachline.game.core.Attachment.EXTENDED_MAG, com.breachline.game.core.Attachment.VERTICAL_GRIP)),
+            "3d_14_lmg" to com.breachline.game.core.Build(com.breachline.game.core.Arsenal.ANVIL_60, listOf(
+                com.breachline.game.core.Attachment.RED_DOT, com.breachline.game.core.Attachment.BIPOD)),
+            "3d_15_sniper" to com.breachline.game.core.Build(com.breachline.game.core.Arsenal.HALCYON_338, listOf(
+                com.breachline.game.core.Attachment.SCOPE_8X, com.breachline.game.core.Attachment.SUPPRESSOR)),
+            "3d_16_knife" to com.breachline.game.core.Build(com.breachline.game.core.Arsenal.FANG),
+            "3d_17_smg_laser" to com.breachline.game.core.Build(com.breachline.game.core.Arsenal.WASP_45, listOf(
+                com.breachline.game.core.Attachment.RED_DOT, com.breachline.game.core.Attachment.COMPENSATOR,
+                com.breachline.game.core.Attachment.LASER, com.breachline.game.core.Attachment.FAST_MAG)),
+        )
+        for ((name, b) in builds) {
+            p2.weapons[p2.weaponIndex] = com.breachline.game.core.WeaponState(b.spec)
+            run(5)
+            shot(name)
+        }
+        // A smoke cloud in the garden.
+        p2.x = 12.5f; p2.y = 39.5f; p2.facing = -PI_F / 2f
+        p2.lastX = p2.x; p2.lastY = p2.y
+        world.smokes.add(com.breachline.game.core.Smoke(12.5f, 35f).apply { life = 10f })
+        run(120)
+        shot("3d_18_smoke")
         GLFW.glfwDestroyWindow(win)
         GLFW.glfwTerminate()
     }

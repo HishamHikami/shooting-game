@@ -29,7 +29,8 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
 - Guards who find a body come to look and radio it in.
 - **TAKEDOWN** appears when you're right behind (or next to an unaware or
   stunned) guard: an instant, near-silent kill.
-- The **VIPER-9** you start with is suppressed (heard only about 4 m away).
+- Suppressed guns are heard only about 4–6 m away (the default loadout has a
+  suppressed SMG and pistol).
 - **COVER** (appears next to a wall or low cover): back to the wall,
   third-person view over your shoulder. Slide along it with the stick, pull
   away to leave. **AIM / FIRE** peeks out: you rise over low cover or lean
@@ -50,10 +51,25 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
 - **AIM:** aim down sights (zoom, steadier, slower).
 - **MODE:** switch fire mode (full auto / 3-round burst / single) on weapons
   that have them.
-- **CROUCH**, **RELOAD**, **FRAG**, **FLASH**, and tap the weapon name to switch
-  weapons.
+- **CROUCH**, **RELOAD**, the two **tactical** buttons (they show what's in
+  each slot), and tap the weapon name to switch between primary and secondary.
 - **Ammo:** walk over dropped weapons to pick up ammo (up to your carry limit).
   Standing on a weapon you don't have shows **TAKE** to swap for it.
+
+## Loadout
+
+Tap **LOADOUT** on the title screen. Pick:
+- **Primary:** assault rifle (KESTREL AR, TALON-7), SMG (HORNET MX, WASP-45),
+  LMG (ANVIL-60), sniper rifle (HALCYON .338) or shotgun (BREAKER-12, MAUL-8).
+- **Secondary:** VIPER-9 pistol or FANG knife (silent kills from behind).
+- **Attachments**, one per slot, depending on the gun: optic (red dot, 2.5×,
+  8× scope), muzzle (suppressor, compensator, choke), magazine (extended,
+  fast), underbarrel (vertical grip, laser, bipod). The stat bars show what
+  each one changes.
+- **Two tactical slots:** frag, flashbang, smoke or decoy (2 each).
+
+It's saved and used for every mission. See [GAME_PLAN.md](GAME_PLAN.md) for
+every weapon's numbers.
 
 ## Settings
 
