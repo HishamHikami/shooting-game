@@ -49,6 +49,26 @@ The red dot, compensator, choke, grip, laser and extended/fast mags are still dr
            --clip walk=c_walk.glb --clip idle=c_idle.glb --clip crouch=c_crouch.glb \
            --clip run=c_run.glb --clip death_back=c_dback.glb --clip death_fwd=c_dfwd.glb
 
+**More bodies.** Each extra soldier is one text-to-3D generation with rigging (25 credits); the clips above
+are reused, retargeted onto its skeleton by the same converter:
+
+    python3 tools/glb2skin.py operator.glb app/src/main/assets/models/operator.bls \
+        --clip walk=c_walk.glb --clip idle=c_idle.glb --clip run=c_run.glb \
+        --clip death_back=c_dback.glb --clip death_fwd=c_dfwd.glb
+
+| File | Side | Prompt (all end "empty hands with no weapon and no rifle, standing in A-pose, game-ready character") |
+|------|------|------|
+| soldier.bls | squad | special forces soldier, tactical helmet, plate carrier, multicam uniform |
+| operator.bls | squad | special forces operator, full beard, ballistic helmet with headset, ranger green uniform, coyote plate carrier, knee pads |
+| mercenary.bls | hostile | one single mercenary soldier, human head with black balaclava and olive military cap, olive drab jacket, black trousers, black chest rig |
+| guard.bls | hostile | armed compound guard, urban grey camouflage, black beanie, sunglasses, short beard, olive chest rig |
+
+All-black outfits came out badly (two fused people, then no distinct head); say "one single" and keep
+some contrast. The converter also turns each bone to the clips' rest direction first, so bodies that rest
+with their arms at another angle still animate correctly.
+
+Renderer3D.CHARACTERS lists which bodies each side uses; every soldier keeps the same one all mission.
+
 In game the clip follows what the soldier is doing (cross-faded over 0.2 s). The generated crouch clip
 hunched over too far, so it isn't used: crouching takes the idle or walk pose and lowers the hips with
 leg IK (feet stay planted, knees forward, back nearly upright; `Anim.crouch`). Both arms are bent with

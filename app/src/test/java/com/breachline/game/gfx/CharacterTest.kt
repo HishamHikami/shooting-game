@@ -49,6 +49,24 @@ class CharacterTest {
     }
 
     @Test
+    fun everyCharacterVariantLoadsWithTheSameAnimations() {
+        for ((_, files) in Renderer3D.CHARACTERS) for (f in files) {
+            val b = Bls.parse(File("src/main/assets/$f").readBytes())
+            for (c in listOf("idle", "walk", "run", "death_back", "death_fwd")) assertTrue("$f $c", c in b.clips)
+            val sk = b.skeleton
+            val head = sk.find("Head")
+            val p = Pose(sk.n)
+            Anim.sample(sk, b.clips["idle"]!!, 0f, true, p)
+            Anim.globals(sk, p)
+            println("$f: ${b.vertexCount / 3} tris, idle head y=${p.gp[head * 3 + 1]}")
+            assertTrue(f, p.gp[head * 3 + 1] in 1.3f..1.85f)
+            Anim.sample(sk, b.clips["death_back"]!!, 99f, false, p)
+            Anim.globals(sk, p)
+            assertTrue("$f lies down", p.gp[head * 3 + 1] < 0.5f)
+        }
+    }
+
+    @Test
     fun deathsEndLyingOnTheFloor() {
         val sk = bls.skeleton
         val head = sk.find("Head")

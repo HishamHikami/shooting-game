@@ -220,6 +220,22 @@ class Render3DTest {
         posed.forEach { it.speed = if (posed.indexOf(it) >= 2) 1.2f else 0f; it.lastX = it.x; it.lastY = it.y }
         world.actors.forEach { it.hitFlash = 0f }
         shot("3d_20_crouch")
+        // Every body side by side: two of the squad's, two of the hostiles'.
+        val alive = world.actors.filter { it.alive && it !== p2 }
+        fun pick(t: com.breachline.game.core.Team) = alive.filter { it.team == t }.groupBy { it.id % 2 }.values.map { it.first() }
+        val lineup = pick(com.breachline.game.core.Team.BLUE) + pick(com.breachline.game.core.Team.RED)
+        world.actors.filter { it.alive && it !== p2 }.forEach { it.x = 30f; it.y = 5f; it.lastX = it.x; it.lastY = it.y }
+        lineup.forEachIndexed { i, e ->
+            e.brain = null
+            e.x = 11.3f + i * 1.1f; e.y = 35.6f
+            e.lastX = e.x; e.lastY = e.y
+            e.facing = PI_F / 2f + (i - 1.5f) * 0.25f
+            e.crouching = false; e.pitch = 0f; e.speed = 0f
+        }
+        p2.x = 12.95f; p2.y = 39.2f; p2.lastX = p2.x; p2.lastY = p2.y; p2.facing = -PI_F / 2f; p2.pitch = -0.05f
+        run(30)
+        world.actors.forEach { it.hitFlash = 0f }
+        shot("3d_21_lineup")
         GLFW.glfwDestroyWindow(win)
         GLFW.glfwTerminate()
     }

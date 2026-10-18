@@ -332,7 +332,7 @@ class Renderer3D(
         gl.uniform4fv(u["uLightColor"]!!, 8, lightCol)
         gl.activeTexture(GL.TEXTURE0)
         gl.bindTexture(GL.TEXTURE_2D_ARRAY, texture)
-        if (character != null) {
+        if (characters.isNotEmpty()) {
             // The animated-character shader shares the frame's camera, fog and lights.
             gl.useProgram(skinProg)
             gl.uniformMatrix4fv(us["uViewProj"]!!, viewProj)
@@ -538,7 +538,7 @@ class Renderer3D(
         level.lightAt(a.x, a.y, amb)
         if (a.muzzleFlash > 0f) { amb[0] += 0.5f; amb[1] += 0.4f; amb[2] += 0.2f }
         setAmbient()
-        character?.let { drawCharacter(it, a, time, facing); return }
+        characterFor(a)?.let { drawCharacter(it, a, time, facing); return }
         val hit = a.hitFlash > 0f
         fun c(col: Int) = if (hit) -1 else col
         val team = if (a.team == Team.BLUE) 0xFF3D8BFF.toInt() else 0xFFE5483B.toInt()
@@ -722,7 +722,7 @@ class Renderer3D(
     // ---------------------------------------------------------------- animated characters
 
     /** The generated, rigged soldier (assets/models/soldier.bls), if it loaded. */
-    private class Character(val vao: Int, val count: Int, val tex: Int, val bls: Bls) {
+    private class Character(val vao: Int, val count: Int, val tex: Int, val bls: Bls, val team: Team) {
         val sk get() = bls.skeleton
         val chest = sk.find("Spine")
         val rArm = sk.find("RightArm"); val rFore = sk.find("RightForeArm"); val rHand = sk.find("RightHand")
@@ -773,7 +773,8 @@ class Renderer3D(
         val from = Pose(n)
     }
 
-    private var character: Character? = null
+    private val characters = ArrayList<Character>()
+    private val teamCharacters = HashMap<Team, List<Character>>()
     /** Crouched: the height the hips go down to, and how far the body leans forward (radians). */
     private val CROUCH_HIP_Y = 0.66f
     private val CROUCH_LEAN = 0.15f
@@ -782,12 +783,22 @@ class Renderer3D(
     private val animStates = HashMap<Int, AnimState>()
     private var frameDt = 0f
 
+    /** Loads every character model; with none (missing or broken files) soldiers use the built-in shapes. */
     private fun initCharacter() {
+        val loaded = ArrayList<Pair<Bls, Team>>()
+        for ((team, files) in CHARACTERS) for (f in files) {
+            try { loaded.add(Bls.parse(assets(f) ?: continue) to team) } catch (e: Exception) { }
+        }
+        if (loaded.isEmpty()) return
         try {
-            val b = Bls.parse(assets(CHARACTER) ?: return)
-            skinProg = program(Shaders.SKIN_VS.replace("MAX_BONES", "${b.skeleton.n}"), Shaders.LIT_FS)
+            val bones = loaded.maxOf { it.first.skeleton.n }
+            skinProg = program(Shaders.SKIN_VS.replace("MAX_BONES", "$bones"), Shaders.LIT_FS)
             for (n in listOf("uViewProj", "uModel", "uBones", "uTex", "uTint", "uAmbient", "uShade", "uEmissive", "uEye",
                 "uFogColor", "uFogDensity", "uLightCount", "uLightPos", "uLightColor")) us[n] = gl.uniformLocation(skinProg, n)
+        } catch (e: Exception) {
+            return
+        }
+        for ((b, team) in loaded) {
             val tex = gl.genTexture()
             gl.bindTexture(GL.TEXTURE_2D_ARRAY, tex)
             gl.texImage3D(GL.TEXTURE_2D_ARRAY, GL.RGBA8, b.texSize, b.texSize, 1, GL.RGBA, GL.UNSIGNED_BYTE, b.texture)
@@ -810,10 +821,15 @@ class Renderer3D(
             gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, GL.FLOAT, false, stride, 48)
             gl.bindVertexArray(0)
             boundVao = -1
-            character = Character(vao, b.vertexCount, tex, b)
-        } catch (e: Exception) {
-            character = null
+            characters.add(Character(vao, b.vertexCount, tex, b, team))
         }
+    }
+
+    /** Which body a soldier has: one of their side's, the same one every time. */
+    private fun characterFor(a: Actor): Character? {
+        if (characters.isEmpty()) return null
+        val own = teamCharacters.getOrPut(a.team) { characters.filter { it.team == a.team }.ifEmpty { characters } }
+        return own[a.id.mod(own.size)]
     }
 
     /**
@@ -1257,7 +1273,11 @@ class Renderer3D(
     companion object {
         /** How much the gun in your hands is scaled when it's a generated (real-size) model. */
         const val MODEL_VM_SCALE = 0.62f
-        const val CHARACTER = "models/soldier.bls"
+        /** The animated soldiers each side is drawn with (made with Higgsfield, see tools/MODELS.md). */
+        val CHARACTERS = mapOf(
+            Team.BLUE to listOf("models/soldier.bls", "models/operator.bls"),
+            Team.RED to listOf("models/mercenary.bls", "models/guard.bls"),
+        )
         /** Height of a red dot's sight line above the rail. */
         const val RED_DOT_AXIS = 0.03f
     }

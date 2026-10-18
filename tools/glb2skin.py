@@ -142,11 +142,30 @@ def qinv(q):
     return np.array([-q[0], -q[1], -q[2], q[3]])
 
 
+def global_positions(trs, parent):
+    """Model-space joint positions of a one-frame pose."""
+    g = global_rots(trs, parent)[0]
+    p = np.zeros((trs.shape[1], 3))
+    for j in range(trs.shape[1]):
+        p[j] = trs[0, j, :3] if parent[j] < 0 else p[parent[j]] + qrot(g[parent[j]], trs[0, j, :3])
+    return p
+
+
+def between(a, b):
+    """The shortest rotation (quaternion) turning direction a onto direction b."""
+    a = a / max(np.linalg.norm(a), 1e-9); b = b / max(np.linalg.norm(b), 1e-9)
+    c = np.cross(a, b); w = 1 + np.dot(a, b)
+    if w < 1e-6: return np.array([0.0, 1.0, 0.0, 0.0])
+    q = np.array([c[0], c[1], c[2], w]); return q / np.linalg.norm(q)
+
+
 def sample_clip(path, names, parent, base_rest):
     """
     Bakes a clip GLB and retargets it onto the base skeleton through world-space rotations: each bone
     turns from its rest pose exactly as the clip's bone turns from the clip's rest pose. Clips rigged
     separately from the same A-pose mesh have slightly different bone axes; this keeps them exact.
+    A different body (another generated soldier) can rest with its limbs at other angles, so each base
+    bone is first turned to point the way the clip's rest bone points.
     """
     js, binc = read_glb(path)
     root = next(i for i, n in enumerate(js['nodes']) if n.get('name') == names[0])
@@ -159,11 +178,18 @@ def sample_clip(path, names, parent, base_rest):
     frames = anim.shape[0]
     out = np.zeros_like(anim)
     hip_scale = base_rest[0, 0, 1] / max(rest[0, 0, 1], 1e-6)
+    p_rest = global_positions(rest, parent)
+    p_base = global_positions(base_rest, parent)
+    align = []
+    for j in range(len(names)):
+        kids = [k for k in range(len(names)) if parent[k] == j]
+        align.append(between(p_base[kids[0]] - p_base[j], p_rest[kids[0]] - p_rest[j]) if kids and parent[j] >= 0
+                     else np.array([0.0, 0.0, 0.0, 1.0]))
     for f in range(frames):
         gb = [None] * len(names)
         for j in range(len(names)):
             d = qmul(g_anim[f, j], qinv(g_rest[j]))
-            gb[j] = qmul(d, g_base[j])
+            gb[j] = qmul(d, qmul(align[j], g_base[j]))
             local = gb[j] if parent[j] < 0 else qmul(qinv(gb[parent[j]]), gb[j])
             out[f, j, 3:] = local / np.linalg.norm(local)
             out[f, j, :3] = base_rest[0, j, :3]

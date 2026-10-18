@@ -340,7 +340,7 @@ attachments).
   sound effects are generated in code. The weapon models (`assets/models`,
   converted from GLB by `tools/glb2blm.py`), the animated soldier
   (`tools/glb2skin.py`, skinned on the GPU) and the voice lines
-  (`assets/voice`) are files. The APK is about 9 MB.
+  (`assets/voice`) are files. The APK is about 13 MB (four animated soldier bodies are most of it).
 - `core/` holds the game logic (map, line of sight, A* pathfinding, AI,
   weapons, hearing) and is unit-tested on the JVM.
 - `gfx/` is the 3D renderer. It talks to OpenGL through a small interface, so
