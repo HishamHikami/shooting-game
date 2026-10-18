@@ -1,9 +1,9 @@
 # Game Plan: **BREACH LINE**
 
-A small **first-person** tactical shooter for Android, played in **landscape**
+A small **top-down** tactical shooter for Android, played in **landscape**
 and built into an APK by GitHub Actions.
 
-Status: **v0.4: stealth first, with full 3D aiming; solo or with a squad.** Every push builds an APK (see README).
+Status: **v0.5: stealth first, seen from above; a campaign; solo or with a squad.** Every push builds an APK (see README).
 
 ---
 
@@ -16,23 +16,19 @@ Status: **v0.4: stealth first, with full 3D aiming; solo or with a squad.** Ever
 - One location (for now): the **Kestrel Embassy**. You start at the van on the street,
   cross the garden, then fight through the lobby, offices and corridors to the
   intel on the top floor, and get back to the van.
-- **First person, real 3D:**
-  - Soldiers are a realistic generated character (made with Higgsfield):
-    textured, rigged with a 24-bone skeleton and animated with real motion
-    clips (idle, sneaking walk, crouched walk, rifle run, falling backward or
-    forward when killed), blended smoothly. Their arms are posed every frame so
-    both hands hold the weapon, which aims up and down with them. Team
-    armbands (blue / red) are on both upper arms, and each soldier's colours
-    vary slightly.
-  - Weapons are realistic generated 3D models (made with Higgsfield): every
-    gun, the knife, grenades, the suppressor and scopes, in your hands, in
-    soldiers' hands and lying on the floor. Aiming down sights looks through
-    the gun's real sights or optic. See `tools/MODELS.md`.
-  - Low-poly level with lighting baked in: ceiling lamps per room,
-    sunlight and shadows outside, and darker corners.
-  - Muzzle flashes and explosions light up their surroundings.
-  - Walls naturally hide what's behind them, so a closed room stays a mystery
-    until you open the door.
+- **Seen from above** (as in the first versions; the first-person 3D view was
+  tried and set aside):
+  - The map is painted once (floors, walls, furniture, vehicles, shadows);
+    soldiers are drawn from the top with their gear and team armbands, and
+    hold simple top-down guns (a suppressor or scope shows when fitted).
+  - Your vision: sharp in the centre, blurrier to the sides and far away,
+    dark only where walls block your sight. Sounds you can't see are rings.
+  - North up by default, or turning with you (Settings → View).
+  - Bullets still fly in 3D (heads, bodies, legs, low cover): aiming height
+    is automatic, at the chest of the soldier you point at, or the head
+    while aiming down sights.
+  - The loadout screens show realistic pictures of every weapon (rendered
+    from generated 3D models, see `tools/MODELS.md`).
 - **Hear them coming (best with headphones):**
   - Every sound is placed by where it is relative to where you're looking:
     footsteps on your left are in your left ear.
@@ -51,7 +47,7 @@ Status: **v0.4: stealth first, with full 3D aiming; solo or with a squad.** Ever
 │ ➤ OBJECTIVE 31m                    HOSTILES 9  ROOK NOVA │
 │                                         (FLASH)          │
 │                    ─ ┼ ─           (FRAG)        (AIM)   │
-│   ( MOVE )        full-screen 3D view                    │
+│   ( MOVE )        the map from above                     │
 │    stick                                  ( FIRE )       │
 │                 [HORNET MX 24/120][BURST] (RELOAD)(CROUCH)│
 └──────────────────────────────────────────────────────────┘
@@ -168,10 +164,8 @@ table below is generated from the code, and a test fails if it gets out of date.
 | **BREAKER-12** | shotgun | kill (38 ×8 beyond) | 15 ×8 | 9 ×8 | 11 ×8 | 3 m | 30% (11 m) | 6 m | 1 / 3 |
 | **MAUL-8** | shotgun | kill (28 ×7 beyond) | 11 ×7 | 7 ×7 | 8 ×7 | 3 m | 30% (9 m) | 5 m | 2 / 5 |
 
-- Bullets travel in 3D along the crosshair, so you can shoot over low cover
-  (desks, crates, the counter) or into it. Crouching behind cover makes shots
-  go over your head.
-- Recoil kicks your aim up a little; pull it back down.
+- Bullets travel in 3D, so they can go over low cover (desks, crates, the
+  counter) or into it. Crouching behind cover makes shots go over your head.
 - The same rules apply to you. Bots aim at the body with a tight vertical
   spread, so being headshot is rare, but it can happen.
 
@@ -260,7 +254,7 @@ better and red for worse, with a white tick at the weapon's own value.
 |------|-----------|--------|------|
 | Optic | **Red dot** | steadier aim, slight zoom | all guns but the sniper |
 | Optic | **2.5× scope** | zoom for medium range, steadier aim | SMG, assault rifle, LMG, sniper |
-| Optic | **8× scope** | full-screen scope view, long-range zoom (the sniper rifle's built-in scope; it always aims through it, and the 2.5× setting just zooms less) | sniper |
+| Optic | **8× scope** | aiming looks much further ahead (the sniper rifle's built-in scope; the 2.5× setting looks less far) | sniper |
 | Muzzle | **Suppressor** | guards hear it only about 4–6 m away; slightly less range; no muzzle flash | all guns |
 | Muzzle | **Compensator** | 30% less recoil | all but shotguns |
 | Muzzle | **Choke** | tighter pellet spread, longer reach | shotguns |
@@ -338,19 +332,19 @@ attachments).
 
 ## 10. Technology
 
-- Kotlin with OpenGL ES 3.0. No game engine. The level, soldiers, textures and
-  sound effects are generated in code. The weapon models (`assets/models`,
-  converted from GLB by `tools/glb2blm.py`), the animated soldier
-  (`tools/glb2skin.py`, skinned on the GPU) and the voice lines
-  (`assets/voice`) are files. The APK is about 13 MB (four animated soldier bodies are most of it).
-- `core/` holds the game logic (map, line of sight, A* pathfinding, AI,
-  weapons, hearing) and is unit-tested on the JVM.
-- `gfx/` is the 3D renderer. It talks to OpenGL through a small interface, so
-  tests render real frames on a desktop GPU emulator (Mesa) and save PNGs.
-- The game runs on the render thread; the HUD and controls are a normal
-  Android view drawn on top from a per-frame snapshot.
+- Kotlin, drawn with Android's Canvas (hardware accelerated; the vision blur
+  uses RenderEffect on Android 12+). No game engine. The map art, soldiers and
+  sound effects are generated in code; the weapon pictures
+  (`assets/weapons`, rendered from the generated 3D models in `art/models` by
+  `tools/gunshots.py`) and the voice lines (`assets/voice`) are files. The APK
+  is about 1 MB.
+- `core/` holds the game logic (maps, campaign, line of sight, A* pathfinding,
+  AI, weapons, hearing) and is unit-tested on the JVM.
+- `TopDown.kt` draws the game, `MapArt.kt` paints the map; the game runs once
+  per screen refresh, and the HUD and controls are a view drawn on top from a
+  per-frame snapshot.
 - GitHub Actions runs the tests, builds the signed APK, uploads it as a build
-  artifact, and renders screenshots of real 3D frames for review.
+  artifact, and renders screenshots for review.
 
 ## 11. Future (not in this version)
 

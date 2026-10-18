@@ -16,9 +16,6 @@ import com.breachline.game.core.Team
 import com.breachline.game.core.World
 import com.breachline.game.core.angleDiff
 import com.breachline.game.core.dist
-import com.breachline.game.gfx.Camera
-import com.breachline.game.gfx.Gl
-import com.breachline.game.gfx.Renderer3D
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -148,26 +145,30 @@ data class HudSnapshot(
     val radioCut: Boolean = false,
     /** The mission after this one, if there is one (for the end screen). */
     val nextOperation: String? = null,
+    /** On screen: your soldier, and where the crosshair goes (ahead of you); -1 = the screen centre. */
+    val anchorX: Float = -1f,
+    val anchorY: Float = -1f,
+    val crossX: Float = -1f,
+    val crossY: Float = -1f,
 )
 
 /** Owns the world and renderer on the GL thread. */
 class Session(
-    private val gl: Gl,
-    private val audio: Audio,
+    /** Null in tests. */
+    private val audio: Audio?,
     private val shared: SharedInput,
     private val settings: Settings,
-    /** Reads a file from the app's assets (generated weapon models). */
-    private val assets: (String) -> ByteArray? = { null },
 ) {
     @Volatile var snapshot: HudSnapshot? = null
         private set
 
     private var world = World(level = Campaign.level(settings.level))
+    /** The mission being played (for tests). */
+    val currentWorld get() = world
     private var screen = Screen.TITLE
     private var screenTime = 0f
     private val input = Input()
-    private val cam = Camera()
-    private lateinit var renderer: Renderer3D
+    private val view = TopDown()
     private var width = 1
     private var height = 1
     private var titleTime = 0f
@@ -180,22 +181,26 @@ class Session(
     fun requestStart() { pendingStart = true }
     fun requestTitle() { pendingTitle = true }
 
-    fun onSurfaceCreated() {
-        renderer = Renderer3D(gl, world.map, assets)
-        renderer.init()
+    fun onSizeChanged(w: Int, h: Int) {
+        width = maxOf(1, w)
+        height = maxOf(1, h)
     }
 
-    fun onSurfaceChanged(w: Int, h: Int) {
-        width = w
-        height = h
-        renderer.resize(w, h)
+    /** Draws the frame: the title's map, or the mission from above. */
+    fun draw(c: android.graphics.Canvas) {
+        val r = android.graphics.RectF(0f, 0f, width.toFloat(), height.toFloat())
+        if (screen == Screen.TITLE) view.drawTitle(c, world, r, titleTime) else view.draw(c, world, r)
     }
 
     fun frame(dt: Float) {
+        view.mapRotates = settings.mapRotates
+        view.viewHeight = settings.zoom
+        view.blur = settings.graphics != Settings.GFX_LOW
         if (pendingStart) {
             pendingStart = false
             world = World(difficulty = Difficulty.values()[settings.difficulty.coerceIn(0, 2)], squad = !settings.solo,
                 loadout = Loadout.decode(settings.loadout), level = Campaign.level(settings.level))
+            world.topDown = true
             screen = Screen.PLAYING
             screenTime = 0f
             paused = false
@@ -208,38 +213,28 @@ class Session(
             paused = false
         }
         screenTime += dt
-        renderer.fovDegrees = settings.fov
         when (screen) {
             Screen.TITLE -> {
                 titleTime += dt
-                // The chosen mission behind the title: a slow look across its approach.
+                // The chosen mission's map behind the title.
                 if (world.level.number != settings.level) world = World(level = Campaign.level(settings.level))
-                val (vx, vz, vyaw) = world.level.titleView
-                cam.x = vx + sin(titleTime * 0.15f) * 4f
-                cam.z = vz
-                cam.y = 1.7f
-                cam.yaw = vyaw + sin(titleTime * 0.2f) * 0.35f
-                cam.pitch = 0.05f
-                cam.fovH = Camera.DEFAULT_FOV
-                renderer.render(world, cam, showViewmodel = false)
             }
             Screen.PLAYING, Screen.END -> {
                 shared.takeInto(input)
                 if (screen == Screen.END) input.clearEdges()
                 if (paused) {
-                    renderer.playerCamera(world, cam, 0f)
-                    renderer.render(world, cam, showViewmodel = true)
                     snapshot = buildSnapshot()
                     return
                 }
+                if (!settings.mapRotates) screenRelativeMove(input)
                 val n = ceil(dt / (1f / 90f)).toInt().coerceAtLeast(1)
                 val sub = dt / n
                 for (i in 0 until n) {
                     world.update(sub, input)
                     if (i == 0) input.clearEdges()
                 }
-                audio.play(world.sounds, world.player, world.map)
-                audio.playVoices(world.voices, world.player, world.playerTeam, world.map)
+                audio?.play(world.sounds, world.player, world.map)
+                audio?.playVoices(world.voices, world.player, world.playerTeam, world.map)
                 world.sounds.clear()
                 world.voices.clear()
                 if (screen == Screen.PLAYING && world.phase != Phase.PLAYING && world.phaseTime > 1.6f) {
@@ -247,25 +242,37 @@ class Session(
                     screenTime = 0f
                     if (world.phase == Phase.WON) { settings.completed.add(world.level.number); settings.save() }
                 }
-                renderer.playerCamera(world, cam, dt)
-                renderer.render(world, cam, showViewmodel = screen == Screen.PLAYING)
+                view.update(world, width, height, dt)
             }
         }
         snapshot = buildSnapshot()
+    }
+
+    /**
+     * With the map north-up, the stick moves you across the screen (up = north), whichever way you
+     * face; the world wants it relative to your facing, so turn it round.
+     */
+    private fun screenRelativeMove(input: Input) {
+        val f = world.player.facing
+        val wx = input.moveX
+        val wy = input.moveY
+        val fwd = cos(f) * wx + sin(f) * wy
+        val side = -sin(f) * wx + cos(f) * wy
+        input.moveY = -fwd
+        input.moveX = side
     }
 
     private fun buildSnapshot(): HudSnapshot {
         val w = world
         val p = w.player
         val ws = p.weapon
-        val markers = renderer.markers.map {
-            val a = it.actor
-            HudMarker(it.x, it.y, a.team != w.playerTeam, if (a.team == w.playerTeam) a.callsign else "", it.distance)
-        }
+        val markers = emptyList<HudMarker>()
+        // Directions on the HUD are relative to up the screen (your facing when the map turns with you).
+        val up = if (screen == Screen.TITLE) p.facing else view.screenUp
         val ind = ArrayList<HudIndicator>()
         for (r in w.ripples) {
             if (!r.strong) continue
-            ind.add(HudIndicator(angleDiff(p.facing, atan2(r.y - p.y, r.x - p.x)),
+            ind.add(HudIndicator(angleDiff(up, atan2(r.y - p.y, r.x - p.x)),
                 if (r.team == w.playerTeam) HudIndicator.SQUAD else HudIndicator.ENEMY, r.life / r.maxLife))
         }
         // Hostiles noticing you: a marker that fills as they get closer to spotting you.
@@ -273,7 +280,7 @@ class Session(
             if (!a.alive || a.team == w.playerTeam) continue
             val b = a.brain as? EnemyBrain ?: continue
             if (dist(a.x, a.y, p.x, p.y) > 25f) continue
-            val ang = angleDiff(p.facing, atan2(a.y - p.y, a.x - p.x))
+            val ang = angleDiff(up, atan2(a.y - p.y, a.x - p.x))
             when {
                 b.seesTarget && b.hunting === p -> ind.add(HudIndicator(ang, HudIndicator.SPOTTED, 1f))
                 b.hunting == null && b.awareness > 0.05f -> ind.add(HudIndicator(ang, HudIndicator.DETECT, b.awareness))
@@ -281,7 +288,7 @@ class Session(
         }
         for (g in w.grenades) {
             if (g.kind != GrenadeKind.FRAG || dist(g.x, g.y, p.x, p.y) > 9f) continue
-            ind.add(HudIndicator(angleDiff(p.facing, atan2(g.y - p.y, g.x - p.x)), HudIndicator.GRENADE, 1f))
+            ind.add(HudIndicator(angleDiff(up, atan2(g.y - p.y, g.x - p.x)), HudIndicator.GRENADE, 1f))
         }
         val gx: Float
         val gy: Float
@@ -303,26 +310,32 @@ class Session(
         // Crosshair gap in pixels from the current spread.
         val spread = ws.spec.spread + p.bloom + 0.044f * min(1f, p.speed / 4f)
         val k = (if (p.crouching) 0.7f else if (p.prone) 0.5f else 1f) * (if (p.ads) 0.45f else 1f)
-        val gap = tan(spread * k) / tan(cam.fovH / 2f) * width / 2f
+        // The crosshair sits a few metres ahead of you; its gap shows the spread there.
+        val aimDist = 3.2f
+        val gap = tan(spread * k) * aimDist * view.ppm
         val squad = w.actors.filter { it.role == Role.TEAMMATE }
         val pt = FloatArray(2)
-        val dmg = w.damageNumbers.mapNotNull { n ->
+        val dmg = w.damageNumbers.map { n ->
             val k = 1f - n.life / n.maxLife
-            if (renderer.project(n.x, n.z + 0.25f + k * 0.6f, n.y, pt))
-                HudDamage(pt[0], pt[1], n.amount, n.zone, n.lethal, min(1f, n.life / 0.3f)) else null
+            view.project(n.x, n.y, pt)
+            HudDamage(pt[0], pt[1] - (0.3f + k * 0.6f) * view.ppm, n.amount, n.zone, n.lethal, min(1f, n.life / 0.3f))
         }
+        view.project(p.x, p.y, pt)
+        val ax = pt[0]
+        val ay = pt[1]
+        view.project(p.x + cos(p.facing) * aimDist, p.y + sin(p.facing) * aimDist, pt)
         return HudSnapshot(
             screen = screen, screenTime = screenTime, won = w.phase == Phase.WON, time = w.time,
             intelTaken = w.intelTaken, hostilesLeft = w.hostilesLeft,
             hp = p.hp, timeSinceHit = p.timeSinceHit,
-            damageAngle = angleDiff(p.facing, w.damageDir), damageTimer = w.damageDirTimer,
+            damageAngle = angleDiff(up, w.damageDir), damageTimer = w.damageDirTimer,
             hitMarker = w.hitMarker, headshotMarker = w.headshotMarker, headshots = w.stats.headshots, whiteout = w.whiteout, alive = p.alive, deathTime = w.time - p.deathTime,
             weaponName = ws.spec.name, mag = ws.mag, reserve = ws.reserve, mode = ws.mode.label,
             canSwitchMode = ws.spec.modes.size > 1, reloading = p.reloading,
             reloadProgress = if (p.reloading) 1f - p.reloadTimer / p.reloadTotal else 0f,
             frags = w.tacticalLeft[0], flashes = w.tacticalLeft[1], crouch = p.crouching, prone = p.prone, ads = p.ads,
             crosshairGap = gap,
-            objectiveAngle = angleDiff(p.facing, atan2(gy - p.y, gx - p.x)), objectiveDist = dist(p.x, p.y, gx, gy),
+            objectiveAngle = angleDiff(up, atan2(gy - p.y, gx - p.x)), objectiveDist = dist(p.x, p.y, gx, gy),
             squad = squad.map { HudSquad(it.callsign, it.hp.toInt(), it.alive) },
             toasts = w.toasts.map { it.text to it.life },
             markers = markers, indicators = ind,
@@ -343,15 +356,16 @@ class Session(
                 // Which side of the screen the corner is on.
                 val ex = -p.coverNy * p.coverEdge
                 val ey = p.coverNx * p.coverEdge
-                if (ex * -sin(p.facing) + ey * cos(p.facing) >= 0f) 1 else -1
+                if (ex * -sin(up) + ey * cos(up) >= 0f) 1 else -1
             },
-            mounted = p.mounted && p.alive, thirdPerson = renderer.thirdT > 0.5f,
+            mounted = p.mounted && p.alive, thirdPerson = p.inCover && !p.peeking && p.alive,
             tac1 = w.tacticals[0].label, tac2 = w.tacticals[1].label,
-            scoped = p.ads && ws.spec.scope && p.alive && renderer.adsAmount > 0.85f, melee = ws.spec.melee,
+            scoped = false, melee = ws.spec.melee,
             levelNumber = lv.number, operation = lv.operation,
             objective = if (!w.intelTaken) lv.intelGoal else lv.extractGoal, optional = optional,
             progressLabel = progressLabel, progress = progress, hasRadio = w.map.hasRadio, radioCut = w.radioCut,
             nextOperation = next?.let { "LEVEL ${it.number} · ${it.operation}" },
+            anchorX = ax, anchorY = ay, crossX = pt[0], crossY = pt[1],
         )
     }
 }

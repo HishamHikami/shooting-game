@@ -142,6 +142,8 @@ class World(
     /** Which campaign mission this is. */
     val level: Level = Campaign.GLASS_LEDGER,
 ) {
+    /** Played from above: aiming height is automatic (see [autoPitch]). */
+    var topDown = false
     val map = GameMap(level.rows, level.theme)
     val rnd = Random(seed)
     val paths = Pathfinder(map)
@@ -399,7 +401,7 @@ class World(
         coverAvailable = !p.inCover && findCover(p) != null
 
         p.facing += aimAssist(p, dt, input.lookDelta != 0f)
-        p.pitch += pitchAssist(p, dt)
+        if (topDown) p.pitch = autoPitch(p) else p.pitch += pitchAssist(p, dt)
 
         if (input.cycleMode && p.weapon.cycleMode()) sound(SoundId.MODE_CLICK, p.x, p.y, 0.6f)
         takedownTarget = findTakedown()
@@ -779,6 +781,24 @@ class World(
         }
         val strength = (if (p.ads) 5f else 2.5f) * (if (looking) 1f else 0.5f)
         return best * min(1f, strength * dt)
+    }
+
+    /**
+     * Seen from above you can't aim up or down: aim at the chest of whoever you're pointing at
+     * (the head while aiming down sights), or level when there's nobody there.
+     */
+    private fun autoPitch(p: Actor): Float {
+        var best: Actor? = null
+        var bestAbs = rad(if (p.ads) 7f else 10f)
+        for (e in actors) {
+            if (!e.alive || e.team == p.team) continue
+            val d = dist(p.x, p.y, e.x, e.y)
+            if (d > p.weapon.spec.range + 2f) continue
+            val off = abs(angleDiff(p.facing, atan2(e.y - p.y, e.x - p.x)))
+            if (off < bestAbs && map.lineClear(p.x, p.y, e.x, e.y, Block.SIGHT)) { bestAbs = off; best = e }
+        }
+        val e = best ?: return 0f
+        return aimPitch(p, e, if (p.ads) eyeHeight(e) else chestHeight(e))
     }
 
     /** Eases the aim up or down onto the chest of an enemy that's already near the crosshair. */

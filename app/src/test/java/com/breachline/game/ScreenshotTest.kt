@@ -16,8 +16,8 @@ import java.io.File
 import java.io.FileOutputStream
 
 /**
- * Draws the HUD and controls over a 3D frame rendered by Render3DTest, to check the whole screen.
- * Only runs when SCREENSHOTS=1 is set (run Render3DTest first for the background).
+ * Draws the HUD and controls over a frame from TopDownTest, to check the whole screen.
+ * Only runs when SCREENSHOTS=1 is set (run TopDownTest first for the background).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -63,7 +63,7 @@ class ScreenshotTest {
         overlay.layout(0, 0, w, h)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        val bg = File(dir, "4l1_03_courtyard.png").takeIf { it.exists() } ?: File(dir, "3d_02_courtyard.png")
+        val bg = File(dir, "td_02_courtyard.png")
         if (bg.exists()) BitmapFactory.decodeFile(bg.path)?.let { c.drawBitmap(it, null, Rect(0, 0, w, split), null) }
         overlay.draw(c)
         dir.mkdirs()
@@ -85,9 +85,9 @@ class ScreenshotTest {
             o.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
             o.layout(0, 0, w, h)
             val bgName = when (name) {
-                "cover_hud" -> "3d_09_cover_van.png"
-                "mounted_hud" -> "3d_10_lean_out.png"
-                "title" -> "4l1_02_main_gate.png"
+                "cover_hud" -> "td_02_courtyard.png"
+                "mounted_hud" -> "td_02_courtyard.png"
+                "title" -> "td_02_courtyard.png"
                 else -> bg.name
             }
             File(dir, bgName).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }?.let { c.drawBitmap(it, null, Rect(0, 0, w, split), null) }
@@ -142,7 +142,7 @@ class ScreenshotTest {
             o.animate = false
             o.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
             o.layout(0, 0, w, h)
-            File(dir, "3d_04_lobby_ads.png").takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }?.let { c.drawBitmap(it, null, Rect(0, 0, w, split), null) }
+            File(dir, "td_02_courtyard.png").takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }?.let { c.drawBitmap(it, null, Rect(0, 0, w, split), null) }
             o.draw(c)
             FileOutputStream(File(dir, "scope.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }

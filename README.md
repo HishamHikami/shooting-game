@@ -1,6 +1,6 @@
 # Breach Line
 
-A landscape, first-person stealth shooter for Android: a campaign of missions,
+A landscape, top-down stealth shooter for Android: a campaign of missions,
 each a place held by hostiles where you take the intel and get out, with a bot
 squad or solo.
 Sneak through unseen with a suppressed pistol and silent takedowns, or go in
@@ -20,6 +20,23 @@ build installs over the old one. This key is for testing only, not for
 publishing on the Play Store.
 
 To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
+
+## The view
+
+You see the game **from above**: the map, soldiers drawn from the top, and
+your vision. What's in your line of sight is clear in the middle of your view
+and blurrier towards the sides and in the distance; only what walls hide from
+you is dark (rooms you've seen stay faintly visible). Hostiles show up when
+you can see them. Sounds you can't see appear as rings.
+
+- The map stays **north up**: the move stick moves you across the screen, and
+  dragging on the right side turns you. In Settings → View you can make the
+  map **turn with you** instead (you always face up the screen and the stick is
+  relative to you).
+- The crosshair sits a little ahead of you. Aiming height is automatic: at the
+  chest of whoever you point at, or the head while aiming down sights (AIM),
+  which also shows a laser and looks further ahead (much further through a
+  sniper scope).
 
 ## Campaign
 
@@ -124,9 +141,10 @@ phone. Walking speed never changes with any setting.
   - AIM button shown or hidden (double-tap the look side to aim)
   - button size and opacity
   - **Edit button layout:** drag every button and the move stick where you want them
-- **View:** field of view, crosshair style (cross, dot, circle, cross + dot) and colour,
-  damage numbers on/off, score popups on/off, graphics quality (low/medium/high
-  render resolution), frame rate (30 / 60 / max).
+- **View:** map zoom, map north-up or turning with you, crosshair style (cross,
+  dot, circle, cross + dot) and colour, damage numbers on/off, score popups
+  on/off, graphics quality (low turns off the vision blur), frame rate
+  (30 / 60 / max).
 - **Audio:** effects, voices and footsteps volume; vibration off/light/strong
   (buzz on firing and when hit).
 - **Game:** difficulty (easy/normal/hard) and squad or solo, applied from the
@@ -138,8 +156,8 @@ phone. Walking speed never changes with any setting.
 ./gradlew :app:testDebugUnitTest :app:assembleRelease
 # APK: app/build/outputs/apk/release/app-release.apk
 
-# Render real 3D frames (needs a display; Linux: apt install xvfb libgles2 libegl1)
-SCREENSHOTS=1 xvfb-run -a ./gradlew :app:testDebugUnitTest --tests '*Render3DTest*'
+# Render frames of the game (top-down view, then the HUD on top)
+SCREENSHOTS=1 ./gradlew :app:testDebugUnitTest --tests '*TopDownTest*'
 SCREENSHOTS=1 ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*'
 # frames: build/screenshots/*.png
 ```

@@ -515,6 +515,12 @@ class Overlay(
 
     private fun cx() = width / 2f
     private fun cy() = split / 2f
+    /** Where your soldier and the crosshair are on screen (set each frame from the snapshot). */
+    private var hx = 0f
+    private var hy = 0f
+    private var crossX = 0f
+    private var crossY = 0f
+    private var ringScale = 0.3f
 
     /** A download or sabotage under way: a bar below the crosshair. */
     private fun drawProgress(c: Canvas, s: HudSnapshot) {
@@ -535,6 +541,12 @@ class Overlay(
 
     private fun drawHud(c: Canvas, s: HudSnapshot) {
         val w = width.toFloat()
+        // Seen from above: the warning ring goes round your soldier and the crosshair sits ahead of you.
+        hx = if (s.anchorX >= 0f) s.anchorX else cx()
+        hy = if (s.anchorX >= 0f) s.anchorY else cy()
+        crossX = if (s.crossX >= 0f) s.crossX else cx()
+        crossY = if (s.crossX >= 0f) s.crossY else cy()
+        ringScale = if (s.anchorX >= 0f) 0.2f else 0.3f
         if (s.scoped) drawScope(c)
         c.drawRect(0f, 0f, w, split, vignette!!)
         if (s.progress >= 0f) drawProgress(c, s)
@@ -574,10 +586,10 @@ class Overlay(
         // Score popups to the right of the crosshair.
         text.textAlign = Paint.Align.LEFT
         text.textSize = 13f * d
-        var py = cy() - 10f * d
+        var py = crossY - 10f * d
         if (settings.scorePopups) for ((msg, life) in s.scorePopups.asReversed()) {
             text.color = Color.argb((255 * min(1f, life / 0.4f)).toInt(), 255, 214, 90)
-            c.drawText(msg, cx() + 60f * d, py, text)
+            c.drawText(msg, crossX + 40f * d, py, text)
             py += 18f * d
         }
 
@@ -585,7 +597,7 @@ class Overlay(
         if (s.alive && !s.ads && !s.thirdPerson) drawCrosshair(c, s)
         if (s.mounted && s.alive) {
             text.textAlign = Paint.Align.CENTER; text.textSize = 11f * d; text.color = 0xDDE8D9A8.toInt()
-            c.drawText("▬ MOUNTED ▬", cx(), cy() + 64f * d, text)
+            c.drawText("▬ MOUNTED ▬", hx, hy + 44f * d, text)
         }
         if (s.thirdPerson && s.alive) {
             // In cover: how to peek, and which way the corner is.
@@ -598,7 +610,7 @@ class Overlay(
             c.drawText(hint, cx(), split * 0.78f, text)
             if (s.coverEdgeSide != 0 && !s.coverLow) {
                 text.textSize = 26f * d; text.color = 0xDDE8C547.toInt()
-                c.drawText(if (s.coverEdgeSide < 0) "◀" else "▶", cx() + s.coverEdgeSide * 70f * d, cy() + 9f * d, text)
+                c.drawText(if (s.coverEdgeSide < 0) "◀" else "▶", hx + s.coverEdgeSide * 50f * d, hy + 9f * d, text)
             }
         }
         if (s.headshotMarker > 0f) {
@@ -606,22 +618,22 @@ class Overlay(
             text.textAlign = Paint.Align.CENTER
             text.textSize = 15f * d
             text.color = Color.argb((255 * a).toInt(), 255, 70, 50)
-            c.drawText("HEADSHOT", cx(), cy() - 34f * d, text)
+            c.drawText("HEADSHOT", crossX, crossY - 30f * d, text)
         }
         if (s.hitMarker > 0f) {
             val k = 10f * d
             stroke.strokeWidth = 2.5f * d
             val alpha = (255 * s.hitMarker / 0.15f).toInt().coerceIn(0, 255)
             stroke.color = if (s.headshotMarker > 1f) Color.argb(alpha, 255, 60, 40) else Color.argb(alpha, 255, 255, 255)
-            c.drawLine(cx() - k, cy() - k, cx() - k * 0.4f, cy() - k * 0.4f, stroke)
-            c.drawLine(cx() + k, cy() - k, cx() + k * 0.4f, cy() - k * 0.4f, stroke)
-            c.drawLine(cx() - k, cy() + k, cx() - k * 0.4f, cy() + k * 0.4f, stroke)
-            c.drawLine(cx() + k, cy() + k, cx() + k * 0.4f, cy() + k * 0.4f, stroke)
+            c.drawLine(crossX - k, crossY - k, crossX - k * 0.4f, crossY - k * 0.4f, stroke)
+            c.drawLine(crossX + k, crossY - k, crossX + k * 0.4f, crossY - k * 0.4f, stroke)
+            c.drawLine(crossX - k, crossY + k, crossX - k * 0.4f, crossY + k * 0.4f, stroke)
+            c.drawLine(crossX + k, crossY + k, crossX + k * 0.4f, crossY + k * 0.4f, stroke)
         }
 
         // Direction ring: unseen gunfire (red), squad fire (blue), live grenades (flashing).
-        val ringR = min(w, split) * 0.3f
-        rect.set(cx() - ringR, cy() - ringR, cx() + ringR, cy() + ringR)
+        val ringR = min(w, split) * ringScale
+        rect.set(hx - ringR, hy - ringR, hx + ringR, hy + ringR)
         stroke.strokeCap = Paint.Cap.ROUND
         for (ind in s.indicators) {
             val deg = Math.toDegrees(ind.angle.toDouble()).toFloat() - 90f
@@ -633,8 +645,8 @@ class Overlay(
                     val spotted = ind.kind == HudIndicator.SPOTTED
                     val rad = Math.toRadians(deg.toDouble())
                     val rr = ringR * 0.8f
-                    val ix = cx() + cos(rad).toFloat() * rr
-                    val iy = cy() + sin(rad).toFloat() * rr
+                    val ix = hx + cos(rad).toFloat() * rr
+                    val iy = hy + sin(rad).toFloat() * rr
                     val col = when {
                         spotted -> Color.argb((180 + 75 * sin(s.time * 12f)).toInt(), 255, 50, 40)
                         a > 0.6f -> Color.argb(230, 255, 140, 40)
@@ -653,8 +665,8 @@ class Overlay(
                 }
                 HudIndicator.GRENADE -> {
                     val blink = 0.5f + 0.5f * sin(s.time * 16f)
-                    val ix = cx() + cos(Math.toRadians(deg.toDouble())).toFloat() * ringR
-                    val iy = cy() + sin(Math.toRadians(deg.toDouble())).toFloat() * ringR
+                    val ix = hx + cos(Math.toRadians(deg.toDouble())).toFloat() * ringR
+                    val iy = hy + sin(Math.toRadians(deg.toDouble())).toFloat() * ringR
                     p.color = Color.argb((140 + 115 * blink).toInt(), 255, 60, 40)
                     c.drawCircle(ix, iy, 13f * d, p)
                     text.textAlign = Paint.Align.CENTER; text.textSize = 13f * d; text.color = Color.WHITE
@@ -674,7 +686,7 @@ class Overlay(
             stroke.color = 0xFFFF2A1A.toInt()
             stroke.alpha = (230 * s.damageTimer).toInt()
             val rr = ringR * 1.15f
-            rect.set(cx() - rr, cy() - rr, cx() + rr, cy() + rr)
+            rect.set(hx - rr, hy - rr, hx + rr, hy + rr)
             c.drawArc(rect, deg - 20f, 40f, false, stroke)
         }
         stroke.alpha = 255
@@ -759,18 +771,18 @@ class Overlay(
             text.textSize = 12f * d
             text.color = 0xDDFFFFFF.toInt()
             val info = "${s.pickupName} · ${s.pickupAmmo} × ${s.pickupAmmoType}"
-            c.drawText(info, cx(), cy() + 70f * d, text)
+            c.drawText(info, hx, hy + 62f * d, text)
             if (s.pickupFull) {
                 text.color = 0xFFFF8A7A.toInt()
-                c.drawText("AMMO FULL", cx(), cy() + 86f * d, text)
+                c.drawText("AMMO FULL", hx, hy + 78f * d, text)
             }
         }
         if (s.reloading && s.alive) {
             text.textSize = 12f * d; text.color = 0xDDE8D9A8.toInt()
-            c.drawText("RELOADING", cx(), cy() + 48f * d, text)
+            c.drawText("RELOADING", hx, hy + 44f * d, text)
         } else if (s.mag == 0 && s.reserve > 0 && s.alive) {
             text.textSize = 12f * d; text.color = 0xFFFF6A5A.toInt()
-            c.drawText("RELOAD", cx(), cy() + 48f * d, text)
+            c.drawText("RELOAD", hx, hy + 44f * d, text)
         }
         if (s.whiteout > 0f) { p.color = Color.argb((255 * min(1f, s.whiteout)).toInt(), 255, 255, 255); c.drawRect(0f, 0f, w, split, p) }
         if (!s.alive) { p.color = Color.argb((200 * min(1f, s.deathTime / 1.5f)).toInt(), 20, 0, 0); c.drawRect(0f, 0f, w, split, p) }
@@ -813,14 +825,14 @@ class Overlay(
         p.color = col
         val style = settings.crosshairStyle
         if (style == 0 || style == 3) {
-            c.drawLine(cx() - g - l, cy(), cx() - g, cy(), stroke)
-            c.drawLine(cx() + g, cy(), cx() + g + l, cy(), stroke)
-            c.drawLine(cx(), cy() - g - l, cx(), cy() - g, stroke)
-            c.drawLine(cx(), cy() + g, cx(), cy() + g + l, stroke)
+            c.drawLine(crossX - g - l, crossY, crossX - g, crossY, stroke)
+            c.drawLine(crossX + g, crossY, crossX + g + l, crossY, stroke)
+            c.drawLine(crossX, crossY - g - l, crossX, crossY - g, stroke)
+            c.drawLine(crossX, crossY + g, crossX, crossY + g + l, stroke)
         }
-        if (style == 2) c.drawCircle(cx(), cy(), g + 4f * d, stroke)
+        if (style == 2) c.drawCircle(crossX, crossY, g + 4f * d, stroke)
         val dot = when (style) { 1 -> 3f; 3 -> 2f; 2 -> 1.5f; else -> 1.5f }
-        c.drawCircle(cx(), cy(), dot * d, p)
+        c.drawCircle(crossX, crossY, dot * d, p)
     }
 
     private fun drawControls(c: Canvas, s: HudSnapshot) {

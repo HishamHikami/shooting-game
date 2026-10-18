@@ -2,7 +2,8 @@ package com.breachline.game
 
 import android.app.Activity
 import android.content.Context
-import android.opengl.GLSurfaceView
+import android.graphics.Canvas
+import android.view.Choreographer
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -10,13 +11,9 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
-import javax.microedition.khronos.egl.EGL10
-import javax.microedition.khronos.egl.EGLConfig
-import javax.microedition.khronos.egl.EGLDisplay
-import javax.microedition.khronos.opengles.GL10
 
 class MainActivity : Activity() {
-    private lateinit var glView: GLSurfaceView
+    private lateinit var gameView: GameView
     private lateinit var overlay: Overlay
     private lateinit var audio: Audio
     private lateinit var settings: Settings
@@ -28,51 +25,18 @@ class MainActivity : Activity() {
         settings = Settings(this)
         audio = Audio(this, settings)
         val shared = SharedInput()
-        glView = GLSurfaceView(this).apply {
-            setEGLContextClientVersion(3)
-            setEGLConfigChooser(MultisampleChooser())
-            preserveEGLContextOnPause = true
-            setRenderer(object : GLSurfaceView.Renderer {
-                private var last = 0L
-                override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-                    val s = session ?: Session(AndroidGl(), audio, shared, settings) { name -> try { assets.open(name).use { it.readBytes() } } catch (e: java.io.IOException) { null } }.also { session = it }
-                    s.onSurfaceCreated()
-                    last = 0L
-                }
-                override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
-                    session?.onSurfaceChanged(width, height)
-                }
-                override fun onDrawFrame(gl: GL10?) {
-                    // 30 fps cap: wait out the rest of the frame (saves battery).
-                    if (settings.frameRate == Settings.FPS_30 && last != 0L) {
-                        val wait = 33_000_000L - (System.nanoTime() - last)
-                        if (wait > 1_000_000L) Thread.sleep(wait / 1_000_000L)
-                    }
-                    val now = System.nanoTime()
-                    val dt = if (last == 0L) 1f / 60f else ((now - last) / 1e9f).coerceIn(0f, 0.05f)
-                    last = now
-                    session?.frame(dt)
-                }
-            })
-        }
+        val sess = Session(audio, shared, settings)
+        session = sess
+        gameView = GameView(this, sess, settings)
         overlay = Overlay(this, shared, { session?.snapshot }, { session?.requestStart() }, settings) { session?.paused = it }
         overlay.onSettingsChanged = { applyDisplaySettings() }
-        setContentView(Root(this, glView, overlay))
+        setContentView(Root(this, gameView, overlay))
         hideSystemBars()
-        glView.post { applyDisplaySettings() }
+        gameView.post { applyDisplaySettings() }
     }
 
-    /** Graphics quality renders the 3D view at a lower resolution; frame rate picks the screen refresh rate. */
+    /** Frame rate picks the screen refresh rate (graphics quality is read by the renderer each frame). */
     private fun applyDisplaySettings() {
-        val scale = when (settings.graphics) {
-            Settings.GFX_LOW -> 0.6f
-            Settings.GFX_MEDIUM -> 0.8f
-            else -> 1f
-        }
-        if (glView.width > 0 && glView.height > 0) {
-            if (scale >= 1f) glView.holder.setSizeFromLayout()
-            else glView.holder.setFixedSize((glView.width * scale).toInt(), (glView.height * scale).toInt())
-        }
         val attrs = window.attributes
         attrs.preferredRefreshRate = when (settings.frameRate) {
             Settings.FPS_MAX -> (if (Build.VERSION.SDK_INT >= 30) display?.supportedModes?.maxOfOrNull { it.refreshRate } else null)
@@ -85,13 +49,13 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         hideSystemBars()
-        glView.onResume()
+        gameView.resume()
     }
 
     override fun onPause() {
         // Leaving the app mid-mission opens the pause/settings screen so you come back paused.
         if (session?.snapshot?.screen == Screen.PLAYING && !overlay.settingsOpen) overlay.openSettings()
-        glView.onPause()
+        gameView.pause()
         overlay.resetControls()
         super.onPause()
     }
@@ -140,7 +104,7 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Full-screen 3D view with the HUD and controls drawn on top. */
+    /** The game view, full screen, with the HUD and controls drawn on top. */
     private class Root(context: Context, private val gl: View, private val overlay: Overlay) : ViewGroup(context) {
         init {
             addView(gl)
@@ -170,22 +134,38 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Asks for 4x anti-aliasing, falling back to a plain config on phones that don't offer it. */
-    private class MultisampleChooser : GLSurfaceView.EGLConfigChooser {
-        override fun chooseConfig(egl: EGL10, display: EGLDisplay): EGLConfig {
-            val esBit = 0x40 // EGL_OPENGL_ES3_BIT_KHR
-            fun pick(samples: Int): EGLConfig? {
-                val attrs = intArrayOf(
-                    EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8,
-                    EGL10.EGL_DEPTH_SIZE, 16, EGL10.EGL_RENDERABLE_TYPE, esBit,
-                    EGL10.EGL_SAMPLE_BUFFERS, if (samples > 0) 1 else 0, EGL10.EGL_SAMPLES, samples,
-                    EGL10.EGL_NONE,
-                )
-                val count = IntArray(1)
-                val configs = arrayOfNulls<EGLConfig>(1)
-                return if (egl.eglChooseConfig(display, attrs, configs, 1, count) && count[0] > 0) configs[0] else null
-            }
-            return pick(4) ?: pick(0) ?: error("No OpenGL ES 3 config available")
+    /** Runs the game once per screen refresh and draws it from above. */
+    private class GameView(context: Context, private val session: Session, private val settings: Settings) :
+        View(context), Choreographer.FrameCallback {
+        private var running = false
+        private var last = 0L
+        private var skip = false
+
+        fun resume() {
+            if (running) return
+            running = true
+            last = 0L
+            Choreographer.getInstance().postFrameCallback(this)
         }
+
+        fun pause() {
+            running = false
+            Choreographer.getInstance().removeFrameCallback(this)
+        }
+
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!running) return
+            Choreographer.getInstance().postFrameCallback(this)
+            // 30 fps: every other refresh (saves battery).
+            if (settings.frameRate == Settings.FPS_30) { skip = !skip; if (skip) return }
+            val dt = if (last == 0L) 1f / 60f else ((frameTimeNanos - last) / 1e9f).coerceIn(0f, 0.05f)
+            last = frameTimeNanos
+            session.frame(dt)
+            invalidate()
+        }
+
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = session.onSizeChanged(w, h)
+
+        override fun onDraw(c: Canvas) = session.draw(c)
     }
 }

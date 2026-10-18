@@ -31,7 +31,10 @@ class Settings(context: Context) {
     val layout = HashMap<String, Pair<Float, Float>>()
 
     // View.
-    var fov = 82f
+    /** Metres of the map from the top of the screen to the bottom (smaller = closer in). */
+    var zoom = 10f
+    /** The map turns so you always face up the screen (otherwise north stays up). */
+    var mapRotates = false
     var crosshairStyle = 0
     var crosshairColor = 0
     var damageNumbers = true
@@ -78,7 +81,8 @@ class Settings(context: Context) {
             val (x, y) = v.split(',')
             layout[k] = x.toFloat() to y.toFloat()
         }
-        fov = prefs.getFloat("fov", 82f)
+        zoom = prefs.getFloat("zoom", 10f)
+        mapRotates = prefs.getBoolean("mapRotates", false)
         crosshairStyle = prefs.getInt("crossStyle", 0)
         crosshairColor = prefs.getInt("crossColor", 0)
         damageNumbers = prefs.getBoolean("dmgNumbers", true)
@@ -106,7 +110,7 @@ class Settings(context: Context) {
             .putInt("stick", moveStick).putBoolean("aimButton", showAimButton)
             .putFloat("size", buttonSize).putFloat("opacity", buttonOpacity)
             .putString("layout", layout.entries.joinToString(";") { "${it.key}:${it.value.first},${it.value.second}" })
-            .putFloat("fov", fov).putInt("crossStyle", crosshairStyle).putInt("crossColor", crosshairColor)
+            .putFloat("zoom", zoom).putBoolean("mapRotates", mapRotates).putInt("crossStyle", crosshairStyle).putInt("crossColor", crosshairColor)
             .putBoolean("dmgNumbers", damageNumbers).putBoolean("popups", scorePopups)
             .putInt("graphics", graphics).putInt("fps", frameRate)
             .putFloat("volFx", effectsVolume).putFloat("volVoice", voiceVolume).putFloat("volSteps", footstepVolume)
@@ -123,7 +127,7 @@ class Settings(context: Context) {
     }
 
     fun resetView() {
-        fov = 82f; crosshairStyle = 0; crosshairColor = 0; damageNumbers = true; scorePopups = true
+        zoom = 10f; mapRotates = false; crosshairStyle = 0; crosshairColor = 0; damageNumbers = true; scorePopups = true
         graphics = GFX_HIGH; frameRate = FPS_60
     }
 
@@ -197,7 +201,8 @@ class SettingsPanel(
             toggle("AIM BUTTON VISIBLE", { settings.showAimButton }, { settings.showAimButton = it }, on = "SHOW", off = "HIDDEN · DOUBLE-TAP"),
         ),
         "VIEW" to listOf(
-            Slider("FIELD OF VIEW", 65f, 100f, { settings.fov }, { settings.fov = it }, { "${it.roundToInt()}°" }),
+            Slider("MAP ZOOM (METRES TOP TO BOTTOM)", 8f, 18f, { settings.zoom }, { settings.zoom = it }, { "${it.roundToInt()} m" }),
+            Choice("MAP", listOf("NORTH UP", "TURNS WITH YOU"), { if (settings.mapRotates) 1 else 0 }) { settings.mapRotates = it == 1 },
             Choice("CROSSHAIR", Settings.CROSSHAIR_STYLES, { settings.crosshairStyle }) { settings.crosshairStyle = it },
             Choice("CROSSHAIR COLOUR", Settings.CROSSHAIR_COLOR_NAMES, { settings.crosshairColor }) { settings.crosshairColor = it },
             toggle("DAMAGE NUMBERS", { settings.damageNumbers }, { settings.damageNumbers = it }),

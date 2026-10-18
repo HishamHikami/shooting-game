@@ -43,11 +43,7 @@ jobs:
         env:
           SCREENSHOTS: "1"
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q xvfb libgles2 libegl1 libegl-mesa0 > /dev/null
-          export XDG_RUNTIME_DIR=/tmp/xdg && mkdir -p $XDG_RUNTIME_DIR && chmod 700 $XDG_RUNTIME_DIR
-          xvfb-run -a -s "-screen 0 1280x1024x24" ./gradlew :app:testDebugUnitTest --tests '*Render3DTest*' --console=plain
-          ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' --console=plain
+          ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' --tests '*MenuFitTest*' --console=plain
 
       - name: Upload screenshots
         if: always()

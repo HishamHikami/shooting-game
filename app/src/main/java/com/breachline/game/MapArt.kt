@@ -1,0 +1,318 @@
+package com.breachline.game
+
+import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import com.breachline.game.core.GameMap
+import com.breachline.game.core.Theme
+import com.breachline.game.core.Tile
+import kotlin.random.Random
+
+/** Paints the static map (floors, walls, furniture, vehicles, shadows) once into a bitmap. */
+object MapArt {
+    /** Pixels per metre of the painted map: less on big maps, to keep the bitmap a sensible size. */
+    var PX = 48
+        private set
+
+    fun build(m: GameMap): Bitmap {
+        PX = if (m.w * m.h > 2000) 40 else 48
+        desert = m.theme == Theme.DESERT
+        val bmp = Bitmap.createBitmap(m.w * PX, m.h * PX, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val rnd = Random(7)
+
+        for (y in 0 until m.h) for (x in 0 until m.w) {
+            val t = m.tiles[y * m.w + x]
+            val floor = if (t.isFloor) t else m.underlay[y * m.w + x]
+            drawFloor(c, p, floor, x, y, rnd, m)
+        }
+
+        // Soft shadows, light coming from the top-left.
+        val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x78000000
+            maskFilter = BlurMaskFilter(PX * 0.16f, BlurMaskFilter.Blur.NORMAL)
+        }
+        for (y in 0 until m.h) for (x in 0 until m.w) {
+            val t = m.tile(x, y)
+            val ox = PX * 0.16f
+            val oy = PX * 0.22f
+            when (t) {
+                Tile.WALL, Tile.WINDOW -> c.drawRect(x * PX + ox, y * PX + oy, (x + 1) * PX + ox, (y + 1) * PX + oy, shadow)
+                Tile.PILLAR -> c.drawCircle((x + 0.5f) * PX + ox, (y + 0.5f) * PX + oy, PX * 0.4f, shadow)
+                Tile.CRATE, Tile.HEDGE -> c.drawRect(x * PX + ox * 0.6f, y * PX + oy * 0.6f, (x + 1) * PX + ox * 0.6f, (y + 1) * PX + oy * 0.6f, shadow)
+                else -> {}
+            }
+        }
+        drawVans(c, p, m)
+
+        for (y in 0 until m.h) for (x in 0 until m.w) {
+            when (m.tile(x, y)) {
+                Tile.CRATE -> drawCover(c, p, m, x, y)
+                Tile.HEDGE -> drawHedge(c, p, x, y, rnd)
+                Tile.PILLAR -> {
+                    p.color = 0xFF464B53.toInt()
+                    c.drawCircle((x + 0.5f) * PX, (y + 0.5f) * PX, PX * 0.38f, p)
+                    p.color = 0xFF5C626B.toInt()
+                    c.drawCircle((x + 0.42f) * PX, (y + 0.42f) * PX, PX * 0.22f, p)
+                }
+                else -> {}
+            }
+        }
+
+        // Walls on top, with a lighter rim where they meet a room.
+        for (y in 0 until m.h) for (x in 0 until m.w) {
+            val t = m.tile(x, y)
+            if (t != Tile.WALL && t != Tile.WINDOW) continue
+            p.color = if (desert) 0xFF4E4232.toInt() else 0xFF23272E.toInt()
+            c.drawRect(x * PX.toFloat(), y * PX.toFloat(), (x + 1f) * PX, (y + 1f) * PX, p)
+            if (t == Tile.WINDOW) {
+                p.color = 0xFF2F3640.toInt()
+                c.drawRect(x * PX.toFloat(), (y + 0.3f) * PX, (x + 1f) * PX, (y + 0.7f) * PX, p)
+                p.color = 0xAA9EC4D8.toInt()
+                c.drawRect(x * PX.toFloat(), (y + 0.42f) * PX, (x + 1f) * PX, (y + 0.58f) * PX, p)
+                p.color = 0x66FFFFFF
+                c.drawRect((x + 0.15f) * PX, (y + 0.44f) * PX, (x + 0.45f) * PX, (y + 0.48f) * PX, p)
+            }
+        }
+        p.color = if (desert) 0xFF8C7656.toInt() else 0xFF4A515C.toInt()
+        val e = PX * 0.07f
+        for (y in 0 until m.h) for (x in 0 until m.w) {
+            if (m.tile(x, y) != Tile.WALL) continue
+            val fx = x * PX.toFloat()
+            val fy = y * PX.toFloat()
+            if (open(m, x, y - 1)) c.drawRect(fx, fy, fx + PX, fy + e, p)
+            if (open(m, x, y + 1)) c.drawRect(fx, fy + PX - e, fx + PX, fy + PX, p)
+            if (open(m, x - 1, y)) c.drawRect(fx, fy, fx + e, fy + PX, p)
+            if (open(m, x + 1, y)) c.drawRect(fx + PX - e, fy, fx + PX, fy + PX, p)
+        }
+        drawExtractLabel(c, m)
+        return bmp
+    }
+
+    private var desert = false
+
+    private fun open(m: GameMap, x: Int, y: Int): Boolean {
+        if (!m.inBounds(x, y)) return false
+        val t = m.tile(x, y)
+        return t != Tile.WALL && t != Tile.WINDOW
+    }
+
+    private fun shade(color: Int, amount: Int): Int {
+        val r = ((color shr 16) and 0xFF) + amount
+        val g = ((color shr 8) and 0xFF) + amount
+        val b = (color and 0xFF) + amount
+        return (0xFF shl 24) or (r.coerceIn(0, 255) shl 16) or (g.coerceIn(0, 255) shl 8) or b.coerceIn(0, 255)
+    }
+
+    private fun specks(c: Canvas, p: Paint, x: Int, y: Int, base: Int, n: Int, spread: Int, size: Float, rnd: Random) {
+        repeat(n) {
+            p.color = shade(base, rnd.nextInt(-spread, spread + 1))
+            val sx = x * PX + rnd.nextFloat() * PX
+            val sy = y * PX + rnd.nextFloat() * PX
+            c.drawRect(sx, sy, sx + size, sy + size, p)
+        }
+    }
+
+    private fun drawFloor(c: Canvas, p: Paint, t: Tile, x: Int, y: Int, rnd: Random, m: GameMap) {
+        val l = x * PX.toFloat()
+        val tp = y * PX.toFloat()
+        val r = l + PX
+        val b = tp + PX
+        when (t) {
+            Tile.WOOD -> {
+                val rows = 4
+                val h = PX / rows.toFloat()
+                for (i in 0 until rows) {
+                    p.color = shade(0xFF6E4C30.toInt(), rnd.nextInt(-10, 11))
+                    c.drawRect(l, tp + i * h, r, tp + (i + 1) * h, p)
+                    p.color = 0x40000000
+                    c.drawRect(l, tp + (i + 1) * h - 1.5f, r, tp + (i + 1) * h, p)
+                    if (rnd.nextFloat() < 0.4f) {
+                        val jx = l + rnd.nextFloat() * PX
+                        c.drawRect(jx, tp + i * h, jx + 1.5f, tp + (i + 1) * h, p)
+                    }
+                }
+                specks(c, p, x, y, 0xFF6E4C30.toInt(), 10, 14, 2f, rnd)
+            }
+            Tile.CARPET -> {
+                p.color = 0xFF38455A.toInt()
+                c.drawRect(l, tp, r, b, p)
+                specks(c, p, x, y, 0xFF38455A.toInt(), 60, 8, 2f, rnd)
+            }
+            Tile.MARBLE -> {
+                p.color = if ((x + y) % 2 == 0) 0xFFBDB6A7.toInt() else 0xFFA79F90.toInt()
+                c.drawRect(l, tp, r, b, p)
+                p.color = 0x22FFFFFF
+                p.strokeWidth = 1.2f
+                val vx = l + rnd.nextFloat() * PX
+                c.drawLine(vx, tp, vx + (rnd.nextFloat() - 0.5f) * PX, b, p)
+                p.color = 0x22000000
+                c.drawRect(l, tp, r, tp + 1f, p)
+                c.drawRect(l, tp, l + 1f, b, p)
+            }
+            Tile.SAND -> {
+                p.color = 0xFFB89A68.toInt()
+                c.drawRect(l, tp, r, b, p)
+                specks(c, p, x, y, 0xFFB89A68.toInt(), 40, 12, 2f, rnd)
+            }
+            Tile.DIRT -> {
+                p.color = 0xFF8A6E4C.toInt()
+                c.drawRect(l, tp, r, b, p)
+                specks(c, p, x, y, 0xFF8A6E4C.toInt(), 45, 14, 2.5f, rnd)
+            }
+            Tile.GRASS -> {
+                p.color = 0xFF46632F.toInt()
+                c.drawRect(l, tp, r, b, p)
+                specks(c, p, x, y, 0xFF46632F.toInt(), 45, 16, 3f, rnd)
+            }
+            Tile.PATH -> {
+                p.color = 0xFF8F8775.toInt()
+                c.drawRect(l, tp, r, b, p)
+                p.color = 0x30000000
+                c.drawRect(l, tp + PX / 2f - 1, r, tp + PX / 2f + 1, p)
+                c.drawRect(l + PX / 2f - 1 + (if (y % 2 == 0) PX / 4f else -PX / 4f), tp, l + PX / 2f + 1 + (if (y % 2 == 0) PX / 4f else -PX / 4f), b, p)
+                specks(c, p, x, y, 0xFF8F8775.toInt(), 12, 12, 2f, rnd)
+            }
+            Tile.ASPHALT, Tile.EXTRACT -> {
+                p.color = 0xFF34363A.toInt()
+                c.drawRect(l, tp, r, b, p)
+                specks(c, p, x, y, 0xFF34363A.toInt(), 40, 9, 2f, rnd)
+                if (!desert && y == m.h - 2 && x % 2 == 0) {
+                    p.color = 0xAAD8D2B8.toInt()
+                    c.drawRect(l + PX * 0.1f, tp + PX * 0.45f, r - PX * 0.1f, tp + PX * 0.55f, p)
+                }
+                if (t == Tile.EXTRACT) {
+                    p.color = 0x66E8C547
+                    p.strokeWidth = PX * 0.1f
+                    c.save()
+                    c.clipRect(l, tp, r, b)
+                    var k = -PX.toFloat()
+                    while (k < PX * 2) {
+                        c.drawLine(l + k, b, l + k + PX, tp, p)
+                        k += PX * 0.5f
+                    }
+                    c.restore()
+                }
+            }
+            else -> {
+                p.color = 0xFF5F6266.toInt()
+                c.drawRect(l, tp, r, b, p)
+                specks(c, p, x, y, 0xFF5F6266.toInt(), 30, 10, 2f, rnd)
+                p.color = 0x1A000000
+                c.drawRect(l, tp, r, tp + 1f, p)
+                c.drawRect(l, tp, l + 1f, b, p)
+            }
+        }
+    }
+
+    private fun drawCover(c: Canvas, p: Paint, m: GameMap, x: Int, y: Int) {
+        val under = m.underlay[y * m.w + x]
+        val same = { dx: Int, dy: Int -> m.tile(x + dx, y + dy) == Tile.CRATE }
+        val i = PX * 0.1f
+        val l = x * PX + if (same(-1, 0)) 0f else i
+        val r = (x + 1) * PX - if (same(1, 0)) 0f else i
+        val t = y * PX + if (same(0, -1)) 0f else i
+        val b = (y + 1) * PX - if (same(0, 1)) 0f else i
+        when (under) {
+            Tile.WOOD, Tile.CARPET -> { // office desk
+                p.color = 0xFF5B4128.toInt(); c.drawRect(l, t, r, b, p)
+                p.color = 0xFF6B4D30.toInt(); c.drawRect(l + 2, t + 2, r - 2, b - 4, p)
+                p.color = 0xFF1C1F24.toInt()
+                c.drawRect(x * PX + PX * 0.3f, y * PX + PX * 0.2f, x * PX + PX * 0.7f, y * PX + PX * 0.32f, p)
+                p.color = 0xFFE6E2D6.toInt()
+                c.drawRect(x * PX + PX * 0.2f, y * PX + PX * 0.52f, x * PX + PX * 0.42f, y * PX + PX * 0.78f, p)
+            }
+            Tile.MARBLE -> { // reception counter
+                p.color = 0xFF3A3632.toInt(); c.drawRect(l, t, r, b, p)
+                p.color = 0xFF57504A.toInt(); c.drawRect(l, t, r, t + PX * 0.18f, p)
+            }
+            else -> { // wooden crate or sandbag
+                p.color = 0xFF846640.toInt(); c.drawRect(l, t, r, b, p)
+                p.color = 0xFF6A5132.toInt()
+                p.strokeWidth = PX * 0.06f
+                c.drawLine(l, t, r, b, p)
+                c.drawLine(r, t, l, b, p)
+                p.style = Paint.Style.STROKE
+                c.drawRect(l + 2, t + 2, r - 2, b - 2, p)
+                p.style = Paint.Style.FILL
+            }
+        }
+    }
+
+    private fun drawHedge(c: Canvas, p: Paint, x: Int, y: Int, rnd: Random) {
+        repeat(7) {
+            p.color = if (it % 2 == 0) 0xFF2D4720.toInt() else 0xFF3A5A2A.toInt()
+            c.drawCircle((x + 0.2f + rnd.nextFloat() * 0.6f) * PX, (y + 0.2f + rnd.nextFloat() * 0.6f) * PX, PX * (0.25f + rnd.nextFloat() * 0.15f), p)
+        }
+    }
+
+    /** Every separate block of van tiles is one vehicle, cab towards the long side's end. */
+    private fun drawVans(c: Canvas, p: Paint, m: GameMap) {
+        val seen = BooleanArray(m.w * m.h)
+        for (y in 0 until m.h) for (x in 0 until m.w) {
+            if (m.tile(x, y) != Tile.VAN || seen[y * m.w + x]) continue
+            var minX = x; var minY = y; var maxX = x; var maxY = y
+            val stack = ArrayList<Int>()
+            stack.add(y * m.w + x); seen[y * m.w + x] = true
+            while (stack.isNotEmpty()) {
+                val cell = stack.removeAt(stack.size - 1)
+                val cx = cell % m.w; val cy = cell / m.w
+                minX = minOf(minX, cx); minY = minOf(minY, cy); maxX = maxOf(maxX, cx); maxY = maxOf(maxY, cy)
+                for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
+                    val nx = cx + dx; val ny = cy + dy
+                    if (m.inBounds(nx, ny) && m.tile(nx, ny) == Tile.VAN && !seen[ny * m.w + nx]) { seen[ny * m.w + nx] = true; stack.add(ny * m.w + nx) }
+                }
+            }
+            drawVan(c, p, minX, minY, maxX, maxY)
+        }
+    }
+
+    private fun drawVan(c: Canvas, p: Paint, minX: Int, minY: Int, maxX: Int, maxY: Int) {
+        val along = maxX - minX >= maxY - minY
+        c.save()
+        // Draw it lengthways along x, turned a quarter for vehicles parked north-south (cab to the north).
+        val cx = (minX + maxX + 1) * PX / 2f
+        val cy = (minY + maxY + 1) * PX / 2f
+        val len = (if (along) maxX - minX + 1 else maxY - minY + 1) * PX.toFloat()
+        val wid = (if (along) maxY - minY + 1 else maxX - minX + 1) * PX.toFloat()
+        c.translate(cx, cy)
+        if (!along) c.rotate(-90f)
+        val r = RectF(-len / 2f + 4f, -wid / 2f + 6f, len / 2f - 4f, wid / 2f - 6f)
+        val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x80000000.toInt(); maskFilter = BlurMaskFilter(PX * 0.2f, BlurMaskFilter.Blur.NORMAL)
+        }
+        c.drawRoundRect(RectF(r.left + 8, r.top + 10, r.right + 8, r.bottom + 10), PX * 0.25f, PX * 0.25f, shadow)
+        p.color = 0xFF1A1A1A.toInt()
+        for (wx in floatArrayOf(r.left + PX * 0.5f, r.right - PX * 0.7f)) {
+            c.drawRect(wx, r.top - 4f, wx + PX * 0.45f, r.top + 4f, p)
+            c.drawRect(wx, r.bottom - 4f, wx + PX * 0.45f, r.bottom + 4f, p)
+        }
+        val body = if (desert) 0xFF7A6A4A.toInt() else 0xFF2F3A2C.toInt()
+        val roof = if (desert) 0xFF8E7C58.toInt() else 0xFF3C4A38.toInt()
+        p.color = body; c.drawRoundRect(r, PX * 0.25f, PX * 0.25f, p)
+        p.color = roof
+        c.drawRoundRect(RectF(r.left + 6, r.top + 6, r.right - PX * 0.9f, r.bottom - 6), PX * 0.15f, PX * 0.15f, p)
+        p.color = 0xFF1B2733.toInt()
+        c.drawRoundRect(RectF(r.right - PX * 0.8f, r.top + 8, r.right - PX * 0.35f, r.bottom - 8), PX * 0.1f, PX * 0.1f, p)
+        p.color = 0x22FFFFFF
+        for (k in 1..3) c.drawRect(r.left + k * PX * 0.6f, r.top + 8, r.left + k * PX * 0.6f + 2, r.bottom - 8, p)
+        c.restore()
+    }
+
+    private fun drawExtractLabel(c: Canvas, m: GameMap) {
+        var minX = Int.MAX_VALUE; var maxX = -1; var y0 = 0
+        for (y in 0 until m.h) for (x in 0 until m.w) if (m.tile(x, y) == Tile.EXTRACT) {
+            minX = minOf(minX, x); maxX = maxOf(maxX, x); y0 = y
+        }
+        if (maxX < 0) return
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xCCE8C547.toInt(); textSize = PX * 0.42f; textAlign = Paint.Align.CENTER
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD); letterSpacing = 0.3f
+        }
+        c.drawText("EXFIL", (minX + maxX + 1) * PX / 2f, (y0 + 1.6f) * PX, p)
+    }
+}

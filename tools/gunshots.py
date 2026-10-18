@@ -2,7 +2,7 @@
 """
 Renders side-on pictures of the generated weapon models (.blm) for the loadout and customize screens.
 
-    python3 tools/gunshots.py app/src/main/assets/models app/src/main/assets/weapons
+    python3 tools/gunshots.py art/models app/src/main/assets/weapons
 
 Each picture shows the model from its right-hand side, muzzle to the right, lit like a studio shot, on a
 transparent background. The scale is the same for every picture, PPM pixels per metre, with MARGIN

@@ -1,3 +1,7 @@
+> **Note:** the game is drawn from above again, so it no longer uses these models in play. The weapon
+> models (now in `art/models`) are kept to render the loadout pictures (see "Weapon pictures" below);
+> the animated soldiers were removed from the app (they're in the git history, commit e8d0ba2).
+
 # Generated weapon models
 
 The weapons, grenades, suppressor and scopes in `app/src/main/assets/models` were generated with
