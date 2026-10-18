@@ -3,12 +3,20 @@ package com.breachline.game
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.RectF
+import android.view.View
+import com.breachline.game.core.Arsenal
+import com.breachline.game.core.Build
+import com.breachline.game.core.Campaign
+import com.breachline.game.core.GrenadeKind
 import com.breachline.game.core.Input
+import com.breachline.game.core.Loadout
+import com.breachline.game.core.Tactical
 import com.breachline.game.core.World
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -20,11 +28,15 @@ import java.io.FileOutputStream
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "w392dp-h851dp-port-xxhdpi")
 class ScreenshotTest {
     private val w = 1080
     private val h = 2340
     private val density = 2.75f
+    private val dir = File(System.getenv("SCREENSHOT_DIR") ?: "build/screenshots").apply { mkdirs() }
+
+    private fun save(bmp: Bitmap, name: String) =
+        FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
 
     private fun shot(world: World, name: String, controls: Controls, aiming: Boolean) {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -34,8 +46,7 @@ class ScreenshotTest {
         // Let the camera settle.
         repeat(60) { r.draw(c, world, view, 1f / 60f, aiming) }
         controls.draw(c, world, 1f / 60f)
-        val dir = File(System.getenv("SCREENSHOT_DIR") ?: "build/screenshots").apply { mkdirs() }
-        FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        save(bmp, name)
     }
 
     private fun run(world: World, input: Input, seconds: Float) {
@@ -43,24 +54,77 @@ class ScreenshotTest {
         while (t < seconds) { world.update(1f / 60f, input); t += 1f / 60f }
     }
 
+    private fun screen(view: GameView, name: String) {
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bmp))
+        save(bmp, name)
+    }
+
+    @Test
+    fun menus() {
+        assumeTrue(System.getenv("SCREENSHOTS") == "1")
+        val ctx = RuntimeEnvironment.getApplication()
+        ctx.getSharedPreferences("settings", 0).edit().clear().commit()
+        val gv = GameView(ctx)
+        gv.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        gv.layout(0, 0, w, h)
+        gv.step(0.5f)
+        screen(gv, "00_title")
+        gv.settings.level = 2
+        screen(gv, "00_title_level2")
+        gv.openLoadout()
+        screen(gv, "01_loadout")
+    }
+
     @Test
     fun frames() {
         assumeTrue(System.getenv("SCREENSHOTS") == "1")
         val controls = Controls(density).apply { layout(w, h, h * 0.665f) }
 
-        val start = World(seed = 3)
-        shot(start, "01_start", controls, false)
+        // Level 1: the desert compound, from the road.
+        val start = World(Campaign.DUST_GATE, seed = 3)
+        shot(start, "02_dust_gate_start", controls, false)
 
-        // Walk up the garden path to the front doors and into the lobby.
-        val world = World(seed = 3)
+        // The motor pool: shoot the fuel drums.
+        val pool = World(Campaign.DUST_GATE, seed = 3)
+        pool.actors.filter { it !== pool.player }.forEach { it.alive = false }
+        pool.player.x = 56.5f; pool.player.y = 40.5f
+        pool.player.facing = -1.0f
+        shot(pool, "03_motor_pool", controls, false)
+        val p = pool.player
+        var t = 0f
+        while (t < 3f) {
+            val target = pool.chem.props.firstOrNull { it.alive && it.kind == com.breachline.game.core.PropKind.BARREL && it.x > 50f }
+            if (target != null) {
+                p.facing = kotlin.math.atan2(target.y - p.y, target.x - p.x)
+                p.cooldown = 0f
+                pool.tryFire(p)
+            }
+            pool.update(1f / 60f, Input())
+            t += 1f / 60f
+        }
+        run(pool, Input(), 0.6f)
+        shot(pool, "04_motor_pool_fire", controls, false)
+
+        // An incendiary into the scrub and dry crates of the courtyard.
+        val fire = World(Campaign.DUST_GATE, Loadout(Build(Arsenal.HORNET_MX), Build(Arsenal.FANG), Tactical.INCENDIARY, Tactical.SMOKE), seed = 5)
+        fire.actors.filter { it !== fire.player }.forEach { it.alive = false }
+        fire.player.x = 22.5f; fire.player.y = 31.5f
+        fire.player.facing = -1.57f
+        fire.throwGrenade(fire.player, GrenadeKind.FIRE, 4.5f, -2.3f)
+        fire.throwGrenade(fire.player, GrenadeKind.SMOKE, 5f, -0.6f)
+        run(fire, Input(), 5f)
+        shot(fire, "05_courtyard_fire_smoke", controls, false)
+
+        // Level 2: the embassy garden, glass and a gas bottle.
+        val emb = World(Campaign.GLASS_LEDGER, seed = 3)
         val input = Input()
         input.moveY = -0.7f
-        run(world, input, 4.2f)
-        shot(world, "02_courtyard", controls, false)
-        input.moveY = -0.6f
-        run(world, input, 2.5f)
-        input.aimX = 0.2f; input.aimY = -0.6f; input.aimLen = 0.6f
-        run(world, input, 0.3f)
-        shot(world, "03_lobby_aiming", controls, true)
+        run(emb, input, 4.2f)
+        shot(emb, "06_embassy_garden", controls, false)
+        input.moveY = 0f
+        input.aimX = 0.6f; input.aimY = -0.8f; input.aimLen = 1f
+        run(emb, input, 0.8f)
+        shot(emb, "07_embassy_shooting", controls, true)
     }
 }

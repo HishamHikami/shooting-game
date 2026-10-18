@@ -35,8 +35,8 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Draws one frame of the game view: the whole map, clear everywhere (no blur, no darkness). Hostiles
- * appear only while you can see them.
+ * Draws one frame of the game view: the whole map, clear everywhere (no blur, no darkness), with
+ * everyone on it where they really are, plus fire, spilled fuel, smoke and loose objects.
  */
 class Renderer(private val density: Float) {
     private var mapBmp: Bitmap? = null
@@ -72,25 +72,61 @@ class Renderer(private val density: Float) {
     private var vignetteH = 0f
     private var redVignette: Paint? = null
 
+    private var zoom = 1f
+    private var ahead = 2.6f
+
     private fun bind(w: World) {
-        if (boundWorld === w) return
-        boundWorld = w
-        if (mapBmp == null) mapBmp = MapArt.build(w.map)
-        camX = w.player.x
-        camY = w.player.y - 2f
-        mapRect.set(0f, 0f, w.map.w.toFloat(), w.map.h.toFloat())
+        if (boundWorld !== w) {
+            boundWorld = w
+            mapBmp?.recycle()
+            mapBmp = MapArt.build(w.map)
+            w.map.changed.clear()
+            camX = w.player.x
+            camY = w.player.y - 2f
+            mapRect.set(0f, 0f, w.map.w.toFloat(), w.map.h.toFloat())
+        }
+        // Repaint what's been smashed or burnt since the last frame.
+        if (w.map.changed.isNotEmpty()) {
+            for (i in w.map.changed) MapArt.repaint(mapBmp!!, w.map, i % w.map.w, i / w.map.w)
+            w.map.changed.clear()
+        }
+    }
+
+    /** The map of a level, drifting slowly, behind the title screen. */
+    fun drawBackdrop(c: Canvas, w: World, view: RectF, t: Float) {
+        bind(w)
+        ppm = view.width() / 13f
+        val (vx, vy) = w.level.titleView
+        camX = vx + sin(t * 0.08f) * 4f
+        camY = vy + cos(t * 0.06f) * 3f
+        shakeX = 0f; shakeY = 0f
+        c.save()
+        c.clipRect(view)
+        c.drawColor(0xFF07090C.toInt())
+        applyCam(c, view)
+        drawWorld(c, w, wide = true)
+        c.restore()
     }
 
     fun draw(c: Canvas, w: World, view: RectF, dt: Float, aiming: Boolean) {
         bind(w)
         val pl = w.player
-        ppm = view.width() / 10.5f
+        // Aiming looks further ahead; through a scope the view also pulls back to show more.
+        val scoped = aiming && pl.weapon.spec.scope
+        zoom = lerp(zoom, if (scoped) 0.68f else if (aiming) 0.92f else 1f, min(1f, dt * 4f))
+        ahead = lerp(ahead, if (scoped) 6.5f else if (aiming) 3.6f else 2.6f, min(1f, dt * 4f))
+        ppm = view.width() / 10.5f * zoom
         // Camera looks ahead in the direction you face, so there's more room in front of you.
-        val tx = pl.x + cos(pl.facing) * 2.6f
-        val ty = pl.y + sin(pl.facing) * 2.6f
+        val tx = pl.x + cos(pl.facing) * ahead
+        val ty = pl.y + sin(pl.facing) * ahead
         val k = min(1f, dt * 4.5f)
         camX = lerp(camX, tx, k)
         camY = lerp(camY, ty, k)
+        // Keep the view on the map rather than showing the black beyond its edge.
+        val hw = view.width() / ppm / 2f
+        val hh = view.height() / ppm / 2f
+        camX = if (w.map.w > hw * 2f) camX.coerceIn(hw, w.map.w - hw) else w.map.w / 2f
+        camY = if (w.map.h > hh * 2f) camY.coerceIn(hh - 1.2f, w.map.h - hh) else w.map.h / 2f
         val s = w.shake * 0.22f
         shakeX = (shakeRnd.nextFloat() - 0.5f) * s
         shakeY = (shakeRnd.nextFloat() - 0.5f) * s
@@ -101,7 +137,7 @@ class Renderer(private val density: Float) {
         c.clipRect(view)
         c.drawColor(0xFF07090C.toInt())
 
-        // The whole map, sharp everywhere: no blur and no darkness. Hostiles still only show while you see them.
+        // The whole map, clear everywhere.
         c.save()
         applyCam(c, view)
         drawWorld(c, w)
@@ -142,36 +178,59 @@ class Renderer(private val density: Float) {
 
     // ------------------------------------------------------------------ world
 
-    private fun drawWorld(c: Canvas, w: World) {
+    private fun drawWorld(c: Canvas, w: World, wide: Boolean = false) {
         c.drawBitmap(mapBmp!!, null, mapRect, bmpPaint)
-        val l = camX - 8f
-        val r = camX + 8f
-        val t = camY - 14f
-        val b = camY + 14f
+        val span = if (wide) 16f else 12f / zoom
+        val l = camX - span * 0.7f
+        val r = camX + span * 0.7f
+        val t = camY - span * 1.2f
+        val b = camY + span * 1.2f
+        drawGround(c, w, l, r, t, b)
         for (d in w.decals) if (d.x in l..r && d.y in t..b) drawDecal(c, d)
         for (d in w.map.doors) if (d.x + 1 > l && d.x < r && d.y + 1 > t && d.y < b) drawDoor(c, d)
         if (!w.intelTaken) drawIntel(c, w)
         else drawExtractGlow(c, w)
+        if (w.map.radioX >= 0f) drawRadio(c, w)
+        for (pr in w.chem.props) if (pr.alive && pr.x in l..r && pr.y in t..b) drawProp(c, pr, w.time)
+        for (dc in w.chem.decoys) {
+            p.color = 0xFF3A3F45.toInt()
+            c.drawRoundRect(dc.x - 0.1f, dc.y - 0.06f, dc.x + 0.1f, dc.y + 0.06f, 0.03f, 0.03f, p)
+            p.color = if ((w.time * 4f).toInt() % 2 == 0) 0xFFFF4A3A.toInt() else 0xFF5A2020.toInt()
+            c.drawCircle(dc.x, dc.y, 0.03f, p)
+        }
         for (g in w.grenades) {
-            if (g.kind == GrenadeKind.FRAG) {
-                p.color = 0xFF3B4A2C.toInt()
-                c.drawCircle(g.x, g.y, 0.1f, p)
-                p.color = 0xFF222820.toInt()
-                c.drawCircle(g.x + cos(g.spin) * 0.05f, g.y + sin(g.spin) * 0.05f, 0.035f, p)
-            } else {
-                p.color = 0xFF8E948A.toInt()
-                c.save(); c.translate(g.x, g.y); c.rotate(deg(g.spin))
-                c.drawRoundRect(-0.12f, -0.06f, 0.12f, 0.06f, 0.04f, 0.04f, p)
-                c.restore()
+            when (g.kind) {
+                GrenadeKind.FRAG -> {
+                    p.color = 0xFF3B4A2C.toInt()
+                    c.drawCircle(g.x, g.y, 0.1f, p)
+                    p.color = 0xFF222820.toInt()
+                    c.drawCircle(g.x + cos(g.spin) * 0.05f, g.y + sin(g.spin) * 0.05f, 0.035f, p)
+                }
+                GrenadeKind.FIRE -> {
+                    // A bottle with a burning rag.
+                    c.save(); c.translate(g.x, g.y); c.rotate(deg(g.spin))
+                    p.color = 0xCC5E7A3A.toInt()
+                    c.drawRoundRect(-0.12f, -0.05f, 0.08f, 0.05f, 0.04f, 0.04f, p)
+                    p.color = 0xFFFF9A3C.toInt()
+                    c.drawCircle(0.12f, 0f, 0.05f + 0.02f * sin(w.time * 30f), p)
+                    c.restore()
+                }
+                else -> {
+                    p.color = if (g.kind == GrenadeKind.SMOKE) 0xFF9AA39A.toInt() else 0xFF8E948A.toInt()
+                    c.save(); c.translate(g.x, g.y); c.rotate(deg(g.spin))
+                    c.drawRoundRect(-0.12f, -0.06f, 0.12f, 0.06f, 0.04f, 0.04f, p)
+                    c.restore()
+                }
             }
         }
+        // Everyone is drawn where they really are: nobody pops out of thin air when you turn the corner.
         for (a in w.actors) {
             if (!a.alive || a.x !in l..r || a.y !in t..b) continue
-            val alpha = if (a.team == Team.RED) a.seen else 1f
-            if (alpha < 0.02f) continue
-            drawActor(c, a, alpha)
+            drawActor(c, a, 1f)
         }
+        drawFire(c, w, l, r, t, b)
         drawParticles(c, w, l, r, t, b)
+        drawSmoke(c, w)
         p.strokeCap = Paint.Cap.ROUND
         for (tr in w.tracers) {
             val k = tr.life / tr.maxLife
@@ -184,6 +243,18 @@ class Renderer(private val density: Float) {
     }
 
     private fun drawDoor(c: Canvas, d: Door) {
+        if (d.destroyed) {
+            // Burnt or blown off: a few charred bits left in the frame.
+            p.color = 0xFF2A2420.toInt()
+            if (d.horizontal) {
+                c.drawRect(d.x.toFloat(), d.y + 0.43f, d.x + 0.18f, d.y + 0.57f, p)
+                c.drawRect(d.x + 0.86f, d.y + 0.43f, d.x + 1f, d.y + 0.57f, p)
+            } else {
+                c.drawRect(d.x + 0.43f, d.y.toFloat(), d.x + 0.57f, d.y + 0.18f, p)
+                c.drawRect(d.x + 0.43f, d.y + 0.86f, d.x + 0.57f, d.y + 1f, p)
+            }
+            return
+        }
         c.save()
         val ang = d.swing * d.open * 90f
         if (d.horizontal) {
@@ -226,6 +297,12 @@ class Renderer(private val density: Float) {
         c.drawRect(x - 0.18f, y - 0.11f, x + 0.18f, y + 0.07f, p)
         p.color = 0xFFE8C547.toInt()
         c.drawRect(x - 0.05f, y + 0.09f, x + 0.05f, y + 0.13f, p)
+        if (w.intelProgress > 0f) {
+            p.style = Paint.Style.STROKE; p.strokeWidth = 0.06f
+            tmpRect.set(x - 0.5f, y - 0.5f, x + 0.5f, y + 0.5f)
+            c.drawArc(tmpRect, -90f, 360f * w.intelProgress, false, p)
+            p.style = Paint.Style.FILL
+        }
     }
 
     private fun drawExtractGlow(c: Canvas, w: World) {
@@ -233,7 +310,7 @@ class Renderer(private val density: Float) {
         val pulse = 0.5f + 0.5f * sin(w.time * 3f)
         p.color = 0xFFE8C547.toInt()
         p.alpha = (30 + 50 * pulse).toInt()
-        for (y in mp.h - 6 until mp.h) for (x in 0 until mp.w) {
+        for (y in 0 until mp.h) for (x in 0 until mp.w) {
             if (mp.tile(x, y) == Tile.EXTRACT) c.drawRect(x.toFloat(), y.toFloat(), x + 1f, y + 1f, p)
         }
         p.alpha = 255
@@ -262,6 +339,176 @@ class Renderer(private val density: Float) {
                 c.drawCircle(d.x, d.y, d.size * 0.5f, p)
             }
             DecalKind.CORPSE -> drawCorpse(c, d)
+            DecalKind.SPLINTERS -> {
+                c.save(); c.translate(d.x, d.y); c.rotate(deg(d.rot))
+                p.color = 0xFF6A5132.toInt()
+                for (k in 0 until 6) {
+                    val a = k * 1.1f
+                    c.save(); c.rotate(deg(a) * 1.7f)
+                    c.drawRect(-d.size * 0.4f, -0.025f, -d.size * 0.4f + 0.18f + (k % 3) * 0.06f, 0.025f, p)
+                    c.restore()
+                }
+                c.restore()
+            }
+            DecalKind.GLASS -> {
+                p.color = 0x99CFE6F0.toInt()
+                val h = d.x * 9.1f + d.y * 4.3f
+                for (k in 0 until 7) {
+                    val gx = d.x + sin(h + k * 2.1f) * d.size * 0.5f
+                    val gy = d.y + cos(h * 1.3f + k * 1.7f) * d.size * 0.5f
+                    c.drawRect(gx, gy, gx + 0.04f, gy + 0.025f, p)
+                }
+            }
+        }
+    }
+
+    /** What's on the ground: charred floor, spilled fuel. */
+    private fun drawGround(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {
+        val mp = w.map
+        val ch = w.chem
+        val x0 = max(0, l.toInt()); val x1 = min(mp.w - 1, r.toInt() + 1)
+        val y0 = max(0, t.toInt()); val y1 = min(mp.h - 1, b.toInt() + 1)
+        for (y in y0..y1) for (x in x0..x1) {
+            val i = y * mp.w + x
+            if (ch.burnt[i] > 0f) {
+                p.color = Color.argb((170 * ch.burnt[i]).toInt(), 18, 14, 12)
+                c.drawRect(x.toFloat(), y.toFloat(), x + 1f, y + 1f, p)
+            }
+            if (ch.oil[i] > 0.02f) {
+                // A dark, glossy slick with a rainbow sheen.
+                val a = min(1f, ch.oil[i] * 1.5f)
+                p.color = Color.argb((150 * a).toInt(), 24, 20, 26)
+                val h = x * 3.7f + y * 1.9f
+                c.drawCircle(x + 0.5f + sin(h) * 0.12f, y + 0.5f + cos(h) * 0.12f, 0.42f + 0.12f * a, p)
+                p.color = Color.argb((50 * a).toInt(), 120, 90, 200)
+                c.drawCircle(x + 0.38f, y + 0.4f, 0.16f, p)
+            }
+        }
+    }
+
+    /** Flames on burning tiles, flickering, with a warm glow around them. */
+    private fun drawFire(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {
+        val mp = w.map
+        val ch = w.chem
+        if (ch.burningTiles == 0) return
+        val x0 = max(0, l.toInt()); val x1 = min(mp.w - 1, r.toInt() + 1)
+        val y0 = max(0, t.toInt()); val y1 = min(mp.h - 1, b.toInt() + 1)
+        for (y in y0..y1) for (x in x0..x1) {
+            val f = ch.fire[y * mp.w + x]
+            if (f <= 0f) continue
+            p.color = 0xFFFF8A2A.toInt(); p.alpha = (50 * f).toInt()
+            c.drawCircle(x + 0.5f, y + 0.5f, 1.1f, p)
+            for (k in 0 until 3) {
+                val ph = w.time * (7f + k * 3f) + x * 1.3f + y * 2.1f + k * 2f
+                val fx = x + 0.25f + k * 0.25f + sin(ph) * 0.07f
+                val fy = y + 0.3f + ((k * 0.37f + w.time * 0.9f + x * 0.13f) % 1f) * 0.45f
+                val size = (0.2f + 0.08f * sin(ph * 1.7f)) * (0.5f + f * 0.6f)
+                p.color = 0xFFFF6A1A.toInt(); p.alpha = (210 * f).toInt()
+                c.drawCircle(fx, fy, size, p)
+                p.color = 0xFFFFD27A.toInt(); p.alpha = (230 * f).toInt()
+                c.drawCircle(fx, fy + size * 0.2f, size * 0.5f, p)
+            }
+        }
+        p.alpha = 255
+    }
+
+    private fun drawSmoke(c: Canvas, w: World) {
+        for (s in w.chem.smokes) {
+            val r = s.radius
+            if (r <= 0.05f) continue
+            for (k in 0 until 7) {
+                val a = k * 0.9f + w.time * 0.15f
+                val off = if (k == 0) 0f else r * 0.45f
+                p.color = 0xFFC9CCC9.toInt(); p.alpha = (150 * s.density).toInt()
+                c.drawCircle(s.x + cos(a) * off, s.y + sin(a) * off, r * (if (k == 0) 0.75f else 0.55f), p)
+            }
+        }
+        p.alpha = 255
+    }
+
+    private fun drawProp(c: Canvas, pr: com.breachline.game.core.Prop, time: Float) {
+        c.save()
+        c.translate(pr.x, pr.y)
+        p.color = 0x50000000
+        c.drawCircle(0.06f, 0.08f, pr.radius * 1.05f, p)
+        when (pr.kind) {
+            com.breachline.game.core.PropKind.BARREL -> {
+                // A red fuel drum seen from above: rim, lid and bung.
+                val hot = pr.heat
+                p.color = if (hot > 0f) Color.rgb(170 + (85 * hot).toInt(), 40 + (60 * hot).toInt(), 30) else 0xFFA8261E.toInt()
+                c.drawCircle(0f, 0f, pr.radius, p)
+                p.color = 0xFF7A1A14.toInt()
+                c.drawCircle(0f, 0f, pr.radius * 0.8f, p)
+                p.color = 0xFFC23A2E.toInt()
+                c.drawCircle(-0.03f, -0.03f, pr.radius * 0.66f, p)
+                c.rotate(deg(pr.rot))
+                p.color = 0xFF2A2A2A.toInt()
+                c.drawCircle(pr.radius * 0.4f, 0f, 0.045f, p)
+                p.color = 0xFFF0D040.toInt()
+                c.drawRect(-0.1f, -0.025f, 0.06f, 0.025f, p)
+            }
+            com.breachline.game.core.PropKind.GAS -> {
+                // A gas bottle lying on its side, pointing the way it's rotated (and flying when the valve's gone).
+                c.rotate(deg(if (pr.rocket > 0f) pr.rocketDir else pr.rot))
+                p.color = 0xFF2F6DB3.toInt()
+                c.drawRoundRect(-0.32f, -pr.radius, 0.22f, pr.radius, pr.radius, pr.radius, p)
+                p.color = 0xFF4A8AD0.toInt()
+                c.drawRoundRect(-0.28f, -pr.radius * 0.6f, 0.16f, -pr.radius * 0.1f, 0.05f, 0.05f, p)
+                p.color = 0xFF9A9A9A.toInt()
+                c.drawRect(0.2f, -0.05f, 0.3f, 0.05f, p)
+                if (pr.rocket > 0f) {
+                    p.color = 0xFFFFFFFF.toInt(); p.alpha = 200
+                    c.drawCircle(0.34f, 0f, 0.06f + 0.03f * sin(time * 50f), p)
+                    p.alpha = 255
+                }
+            }
+            com.breachline.game.core.PropKind.BOX -> {
+                c.rotate(deg(pr.rot))
+                val r0 = pr.radius * 0.9f
+                p.color = 0xFF8A6A42.toInt()
+                c.drawRect(-r0, -r0, r0, r0, p)
+                p.color = 0xFF6A5132.toInt()
+                p.strokeWidth = 0.04f
+                c.drawLine(-r0, -r0, r0, r0, p)
+                c.drawLine(r0, -r0, -r0, r0, p)
+                p.style = Paint.Style.STROKE
+                c.drawRect(-r0 + 0.02f, -r0 + 0.02f, r0 - 0.02f, r0 - 0.02f, p)
+                p.style = Paint.Style.FILL
+                if (pr.hp < 30f) {
+                    p.color = 0xFF2A2018.toInt()
+                    c.drawRect(-0.05f, -0.12f, 0.02f, 0.1f, p)
+                }
+            }
+        }
+        c.restore()
+    }
+
+    /** The radio set (the optional target): a green box with an antenna, dead and smoking once cut. */
+    private fun drawRadio(c: Canvas, w: World) {
+        val x = w.map.radioX
+        val y = w.map.radioY
+        val up = w.radioUp
+        if (up) {
+            val pulse = 0.5f + 0.5f * sin(w.time * 4f)
+            p.color = 0xFF8FD18F.toInt(); p.alpha = (30 + 40 * pulse).toInt()
+            c.drawCircle(x, y, 0.5f, p)
+            p.alpha = 255
+        }
+        p.color = 0xFF3E4A34.toInt()
+        c.drawRect(x - 0.24f, y - 0.16f, x + 0.24f, y + 0.16f, p)
+        p.color = 0xFF27301F.toInt()
+        c.drawRect(x - 0.2f, y - 0.12f, x + 0.05f, y + 0.12f, p)
+        p.color = if (up && (w.time * 2f).toInt() % 2 == 0) 0xFF7CFF6A.toInt() else 0xFF303030.toInt()
+        c.drawCircle(x + 0.13f, y - 0.06f, 0.04f, p)
+        p.color = 0xFF1A1A1A.toInt()
+        p.strokeWidth = 0.025f
+        c.drawLine(x + 0.18f, y - 0.1f, x + 0.36f, y - 0.42f, p)
+        if (w.radioProgress > 0f && up) {
+            p.style = Paint.Style.STROKE; p.strokeWidth = 0.06f
+            p.color = 0xFFE8C547.toInt()
+            tmpRect.set(x - 0.45f, y - 0.45f, x + 0.45f, y + 0.45f)
+            c.drawArc(tmpRect, -90f, 360f * w.radioProgress, false, p)
+            p.style = Paint.Style.FILL
         }
     }
 
@@ -316,26 +563,48 @@ class Renderer(private val density: Float) {
         val hit = a.hitFlash > 0f
 
         // Weapon.
-        val len = when (a.weapon.spec.cls) {
+        val spec = a.weapon.spec
+        val len = when (spec.cls) {
             WeaponClass.PISTOL -> 0.42f
             WeaponClass.SMG -> 0.55f
             WeaponClass.SHOTGUN -> 0.66f
             WeaponClass.RIFLE -> 0.68f
+            WeaponClass.LMG -> 0.74f
+            WeaponClass.SNIPER -> 0.82f
+            WeaponClass.MELEE -> 0.36f
         }
-        val thick = if (a.weapon.spec.cls == WeaponClass.SHOTGUN) 0.055f else 0.04f
+        val thick = when (spec.cls) { WeaponClass.SHOTGUN -> 0.055f; WeaponClass.LMG -> 0.06f; WeaponClass.MELEE -> 0.018f; else -> 0.04f }
         val reloadDip = if (a.reloading) -0.12f else 0f
         c.save()
         c.rotate(reloadDip * 57f)
-        p.color = 0xFF1C1E21.toInt(); p.alpha = al
-        c.drawRect(0.12f, 0.02f - thick, len, 0.02f + thick, p)
+        if (spec.melee) {
+            // A knife blade.
+            p.color = 0xFFC9CED4.toInt(); p.alpha = al
+            c.drawRect(0.2f, 0.06f - thick, len, 0.06f + thick, p)
+            p.color = 0xFF2A2A2A.toInt(); p.alpha = al
+            c.drawRect(0.12f, 0.035f, 0.2f, 0.085f, p)
+        } else {
+            p.color = 0xFF1C1E21.toInt(); p.alpha = al
+            c.drawRect(0.12f, 0.02f - thick, len, 0.02f + thick, p)
+            if (spec.suppressed) c.drawRect(len - 0.02f, 0.02f - thick * 1.25f, len + 0.17f, 0.02f + thick * 1.25f, p)
+            if (spec.scope) {
+                p.color = 0xFF2C3036.toInt(); p.alpha = al
+                c.drawRect(len * 0.35f, 0.02f - 0.035f, len * 0.62f, 0.02f + 0.035f, p)
+            }
+            if (spec.cls == WeaponClass.LMG) {
+                p.color = 0xFF3A3F2E.toInt(); p.alpha = al
+                c.drawRect(0.22f, 0.07f, 0.34f, 0.17f, p)
+            }
+        }
         p.color = lk.skin; p.alpha = al
         c.drawCircle(0.2f, 0.08f, 0.055f, p)
         c.drawCircle(len * 0.7f, 0.03f, 0.05f, p)
-        if (a.muzzleFlash > 0f) {
+        if (a.muzzleFlash > 0f && !spec.melee) {
+            val tip = len + if (spec.suppressed) 0.17f else 0f
             p.color = 0xFFFFE6A0.toInt(); p.alpha = al
-            c.drawCircle(len + 0.1f, 0.02f, 0.12f, p)
+            c.drawCircle(tip + 0.1f, 0.02f, if (spec.suppressed) 0.05f else 0.12f, p)
             p.color = 0xFFFFFFFF.toInt(); p.alpha = al
-            c.drawCircle(len + 0.07f, 0.02f, 0.06f, p)
+            c.drawCircle(tip + 0.07f, 0.02f, if (spec.suppressed) 0.03f else 0.06f, p)
         }
         c.restore()
 
@@ -408,8 +677,28 @@ class Renderer(private val density: Float) {
                     c.drawRect(-0.04f, -0.015f, 0.04f, 0.015f, p)
                     c.restore()
                 }
-                PKind.SMOKE -> { p.color = 0xFFD8D8D8.toInt(); p.alpha = (90 * k).toInt(); c.drawCircle(pt.x, pt.y, pt.size, p) }
+                PKind.SMOKE -> { p.color = 0xFFB4B4B0.toInt(); p.alpha = (60 * k).toInt(); c.drawCircle(pt.x, pt.y, pt.size, p) }
                 PKind.FLASH -> { p.color = Color.WHITE; p.alpha = (230 * k).toInt(); c.drawCircle(pt.x, pt.y, pt.size * (1.2f - k * 0.6f), p) }
+                PKind.GLASS -> {
+                    p.color = 0xFFDCEFF6.toInt(); p.alpha = (230 * min(1f, k * 2f)).toInt()
+                    c.save(); c.translate(pt.x, pt.y); c.rotate(deg(pt.rot))
+                    c.drawRect(-0.035f, -0.02f, 0.035f, 0.02f, p)
+                    c.restore()
+                }
+                PKind.SPLINTER -> {
+                    p.color = 0xFF7A5C38.toInt(); p.alpha = (255 * min(1f, k * 2f)).toInt()
+                    c.save(); c.translate(pt.x, pt.y); c.rotate(deg(pt.rot))
+                    c.drawRect(-0.07f, -0.015f, 0.07f, 0.015f, p)
+                    c.restore()
+                }
+                PKind.EMBER -> {
+                    p.color = 0xFFFFB04A.toInt(); p.alpha = (255 * k).toInt()
+                    c.drawCircle(pt.x, pt.y, pt.size, p)
+                }
+                PKind.WATER -> {
+                    p.color = 0xFF9EC4D8.toInt(); p.alpha = (200 * k).toInt()
+                    c.drawCircle(pt.x, pt.y, pt.size, p)
+                }
                 PKind.FIRE -> {
                     p.color = 0xFFFF9A3C.toInt(); p.alpha = (220 * k).toInt()
                     c.drawCircle(pt.x, pt.y, pt.size * (1.1f - k * 0.6f), p)
@@ -474,32 +763,26 @@ class Renderer(private val density: Float) {
         // Hostile alertness markers.
         hud.textAlign = Paint.Align.CENTER
         for (a in w.actors) {
-            if (!a.alive || a.team != Team.RED || a.seen < 0.3f) continue
+            if (!a.alive || a.team != Team.RED) continue
             val br = a.brain as? EnemyBrain ?: continue
             if (br.alerted) {
-                p.color = 0xFFFF4A3A.toInt(); p.alpha = (230 * a.seen).toInt()
+                p.color = 0xFFFF4A3A.toInt(); p.alpha = 230
                 c.drawRect(a.x - 0.03f, a.y - 0.72f, a.x + 0.03f, a.y - 0.56f, p)
                 c.drawCircle(a.x, a.y - 0.5f, 0.032f, p)
             } else if (br.awareness > 0.05f) {
                 p.style = Paint.Style.STROKE
                 p.strokeWidth = 0.05f
-                p.color = 0xFFE8C547.toInt(); p.alpha = (200 * a.seen).toInt()
+                p.color = 0xFFE8C547.toInt(); p.alpha = 200
                 tmpRect.set(a.x - 0.16f, a.y - 0.78f, a.x + 0.16f, a.y - 0.46f)
                 c.drawArc(tmpRect, -90f, 360f * br.awareness, false, p)
                 p.style = Paint.Style.FILL
             }
         }
-        // Squad markers when they're out of sight.
-        for (a in w.actors) {
-            if (!a.alive || a.role != Role.TEAMMATE || a.seen > 0.5f) continue
-            p.color = 0xFF6AB8FF.toInt(); p.alpha = 200
-            c.drawCircle(a.x, a.y, 0.12f, p)
-        }
         // Objective pointer around the player.
         if (pl.alive) {
             val gx: Float
             val gy: Float
-            if (!w.intelTaken) { gx = w.map.intelX; gy = w.map.intelY } else { gx = 12.5f; gy = w.map.h - 2.5f }
+            if (!w.intelTaken) { gx = w.map.intelX; gy = w.map.intelY } else { gx = w.map.extractX; gy = w.map.extractY }
             val ang = atan2(gy - pl.y, gx - pl.x)
             val rr = 0.85f
             c.save()
@@ -575,18 +858,33 @@ class Renderer(private val density: Float) {
         }
 
         // Top strip.
+        val optional = w.map.radioX >= 0f
         p.color = 0x8C000000.toInt()
-        c.drawRect(view.left, view.top, view.right, top + 44f * d, p)
+        c.drawRect(view.left, view.top, view.right, top + (if (optional) 60f else 44f) * d, p)
         hud.textAlign = Paint.Align.LEFT
         hud.textSize = 13f * d
         hud.color = 0xFFE8C547.toInt()
-        val obj = if (!w.intelTaken) "◆ SECURE THE INTEL · TOP FLOOR" else "◆ EXTRACT · RETURN TO THE VAN"
+        val obj = "◆ " + if (!w.intelTaken) w.level.intelGoal else w.level.extractGoal
         c.drawText(obj, view.left + 14f * d, top + 14f * d, hud)
         hud.textSize = 11f * d
         hud.color = 0xB0FFFFFF.toInt()
         val mins = (w.time / 60).toInt()
         val secs = (w.time % 60).toInt()
-        c.drawText("KESTREL EMBASSY · %d:%02d".format(mins, secs), view.left + 14f * d, top + 30f * d, hud)
+        c.drawText("OP ${w.level.operation} · %d:%02d".format(mins, secs), view.left + 14f * d, top + 30f * d, hud)
+        if (optional) {
+            hud.color = when {
+                !w.radioUp -> 0xFF8FD18F.toInt()
+                w.alarm -> 0xFFFF6A5A.toInt()
+                else -> 0x99FFFFFF.toInt()
+            }
+            val line = when {
+                !w.radioUp && w.alarm -> "OPTIONAL: RADIO DESTROYED (TOO LATE: ALARM RAISED)"
+                !w.radioUp -> "OPTIONAL: RADIO CUT ✓"
+                w.alarm -> "ALARM RAISED · CUT THE RADIO TO STOP MORE CALLS"
+                else -> "OPTIONAL: CUT THE RADIO · COMMS SHED"
+            }
+            c.drawText(line, view.left + 14f * d, top + 46f * d, hud)
+        }
         hud.textAlign = Paint.Align.RIGHT
         hud.textSize = 13f * d
         hud.color = 0xFFFF8A7A.toInt()
@@ -604,7 +902,7 @@ class Renderer(private val density: Float) {
         // Callouts and messages.
         hud.textAlign = Paint.Align.CENTER
         hud.textSize = 14f * d
-        var ty = top + 72f * d
+        var ty = top + (if (optional) 100f else 72f) * d
         for (t in w.toasts) {
             val a = min(1f, t.life / 0.4f)
             p.color = 0x99000000.toInt(); p.alpha = (153 * a).toInt()
@@ -618,6 +916,29 @@ class Renderer(private val density: Float) {
         hud.alpha = 255
         p.alpha = 255
 
+        // Download progress under the objective.
+        if (!w.intelTaken && w.intelProgress > 0f) {
+            val bw = view.width() * 0.5f
+            val bx = view.centerX() - bw / 2f
+            val by = top + (if (optional) 66f else 50f) * d
+            p.color = 0x99000000.toInt()
+            c.drawRoundRect(bx - 6f * d, by - 4f * d, bx + bw + 6f * d, by + 22f * d, 6f * d, 6f * d, p)
+            p.color = 0x40FFFFFF
+            c.drawRect(bx, by + 12f * d, bx + bw, by + 17f * d, p)
+            p.color = 0xFFE8C547.toInt()
+            c.drawRect(bx, by + 12f * d, bx + bw * w.intelProgress, by + 17f * d, p)
+            hud.textAlign = Paint.Align.CENTER
+            hud.textSize = 10f * d
+            hud.color = 0xFFE8C547.toInt()
+            c.drawText("DOWNLOADING ${(w.intelProgress * 100).toInt()}%", view.centerX(), by + 8f * d, hud)
+        }
+        if (pl.burning > 0f && pl.alive) {
+            hud.textAlign = Paint.Align.CENTER
+            hud.textSize = 13f * d
+            hud.color = 0xFFFF8A3C.toInt()
+            c.drawText("ON FIRE: GET TO WATER OR KEEP MOVING", worldToScreenX(pl.x, view), worldToScreenY(pl.y, view) - 40f * d, hud)
+        }
+        hud.textAlign = Paint.Align.CENTER
         if (pl.reloading && pl.alive) {
             hud.textSize = 11f * d
             hud.color = 0xCCE8D9A8.toInt()

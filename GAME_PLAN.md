@@ -3,23 +3,51 @@
 A small 2D top-down tactical shooter for Android. It is played in **portrait**
 and built into an APK by GitHub Actions.
 
-Status: **v0.1, playable.** Every push builds an APK (see README).
+Status: **v0.2, playable.** Every push builds an APK (see README).
 
 ---
 
 ## 1. Core idea
 
-**You only see what your soldier can actually see.**
+**A small tactical playground: everything behaves the way it would for real.**
 
-- One location, seen from above: the **Kestrel Embassy**. You start at the van
-  on the street, cross the garden, then fight up through the lobby, the
-  offices and the corridors to the top floor.
-- **The whole map is clear:** no blur and no darkness anywhere. Hostiles
-  only appear while they're in your line of sight (walls hide them).
-- **Sound shows what you can't see.** An unseen gunshot, kicked door or
-  footstep makes a ring at that spot on the map. Red rings are
-  hostiles; blue rings are your squad.
-- **Muzzle flash lights up the room** around you for a moment.
+- **Campaign** of two missions, chosen on the title screen:
+  1. **Operation Dust Gate** (`core/Campaign.kt`): a walled desert compound
+     (64 × 56 m). Download the ledger in the HQ (stand at the laptop for
+     4 s), optionally cut the radio in the comms shed, and extract north.
+     While the radio works, a guard who spots you calls the alarm in after
+     5 s unless he's stopped, and then more guards come looking.
+  2. **Operation Glass Ledger**: the Kestrel Embassy. Take the intel from the
+     top floor and return to the van.
+- **The whole map is clear**, with everyone drawn where they really are.
+  Nothing appears from nowhere.
+- **Chemistry** (`core/Chem.kt`), on the tile grid:
+  - Each tile has its own fuel (grass, desert scrub, wood floor, carpet,
+    crates, doors), spilled fuel on top, and a fire level.
+  - Fire spreads to neighbouring tiles that have something to burn: fast
+    through spilled fuel and dry scrub, slowly across wood floors. It never
+    spreads over sand, stone, asphalt or water, and it burns itself out.
+    - Crates and doors burn away.
+    - Scrub burns down to bare ground.
+  - Standing in fire sets you alight. Burning soldiers run for water (if
+    any is near) or just run. Water puts the fire out.
+  - **Fuel drums** leak when shot. A hit can light them, and then they
+    explode a couple of seconds later, spraying burning fuel.
+  - **Gas cylinders** take off like rockets when shot, bounce off walls, hurt
+    whoever they hit, and explode.
+  - **Glass** shatters when shot or blasted: loud, and you can climb through.
+  - **Crates and desks** break under gunfire. Marble counters don't.
+  - **Smoke** blocks sight. **Decoys** fake gunfire to pull guards away.
+  - **Incendiaries** splash burning fuel.
+- **Physics:**
+  - Blasts throw people, bodies, drums, boxes and cylinders, with friction
+    and wall bounces.
+  - Blasts set off other drums (chain reactions), smash glass and crates,
+    and blow doors in.
+  - Walking into a box pushes it.
+- **Sound:** splashing through water and crunching over broken glass carry
+  much further than footsteps. Sounds from things you can't see show as
+  rings: red for hostiles, blue for your squad.
 
 ## 2. Screen layout (portrait)
 
@@ -35,36 +63,37 @@ Status: **v0.1, playable.** Every push builds an APK (see README).
 │ [CROUCH] [HORNET MX 24/120] [RELOAD]
 │                         │
 │  ( MOVE )      ( AIM )  │  floating thumb sticks
-│        [FLASH 2]        │  aim stick: push past the ring = fire
+│        [TAC 1 / 2]      │  aim stick: push past the ring = fire
 └─────────────────────────┘
 ```
 
-## 3. Weapons
+## 3. Weapons and loadout
 
-There are 3 classes now. More named weapons can be added to each class later
-in `core/Weapons.kt`.
+The loadout screen (title → LOADOUT) has four slots:
 
-| Class   | Name           | Notes                                    |
-|---------|----------------|------------------------------------------|
-| Pistol  | **VIPER-9**    | accurate, 12 rounds                      |
-| SMG     | **HORNET MX**  | fast fire, 30 rounds (you start with it) |
-| Shotgun | **BREAKER-12** | 8 pellets, deadly up close               |
+- **Primary:** assault rifle (KESTREL AR, TALON-7), SMG (HORNET MX,
+  WASP-45), LMG (ANVIL-60), sniper rifle (HALCYON .338) or shotgun
+  (BREAKER-12, MAUL-8).
+- **Secondary:** the VIPER-9 pistol, or the FANG knife. The knife kills
+  silently, instantly if the target hasn't seen you.
+- **Two tacticals**, two of each: frag, flash, smoke, decoy or incendiary.
 
-Each weapon reloads at its own speed:
+Each weapon has a picture with **EQUIP** and **CUSTOMIZE**. Customizing fits
+attachments one slot at a time:
 
-| Weapon     | Reload (rounds left) | Reload (empty)  |
-|------------|----------------------|-----------------|
-| VIPER-9    | 1.3 s                | 1.75 s          |
-| HORNET MX  | 2.0 s                | 2.7 s           |
-| BREAKER-12 | 0.5 s per shell, one at a time; fire to stop loading | |
+| Slot | Attachments |
+|------|-------------|
+| Optic | red dot, 2.5× scope, 8× scope |
+| Muzzle | suppressor (quiet), compensator, choke |
+| Magazine | extended, fast |
+| Underbarrel | grip, laser, bipod |
 
-**Grenades:** 2 **frag grenades** (they damage everyone within 5 m, you
-included; crates and walls protect) and 2 **flashbangs**. Hostile riflemen
-carry a frag each and will throw it at you if you hide behind cover. A red
-warning circle shows any live frag near you.
+Every weapon keeps its own attachments.
 
-The bots use their own named weapons: the **KESTREL AR** rifle and the
-**MAUL-8** shotgun.
+- **Scopes:** aiming through one pulls the camera back and further ahead.
+- **Fire modes:** AUTO, BURST and SINGLE, as the weapon allows. For single
+  and burst, pull the aim stick back in before the next shot.
+- **Damage** falls off with range (`core/Damage.kt`).
 
 ## 4. Teams, characters and voices
 
@@ -80,31 +109,40 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
   something", ...). Squad calls come over the radio; hostile voices are heard
   from where they stand, so they also give away positions.
 
-## 5. Bots (no real players yet)
+## 5. Bots
 
-- **Squad:** three AI teammates with random names and genders. They follow you in formation,
-  cover your flanks, call out contacts and shoot hostiles they can see.
-- **Hostiles:** 12 bots, riflemen and shotgunners.
-  - They patrol or stand guard.
-  - They slowly notice you if they see you. Crouching and distance make this
-    slower.
-  - They investigate noises and call nearby hostiles when they spot you.
-  - In a fight they strafe, and shotgunners rush you.
-  - A flashbang stuns them.
+- **Squad:** three AI teammates. They follow you in formation, cover your
+  flanks, call out contacts and shoot hostiles they can see.
+- **Hostiles:** riflemen and shotgunners.
+  - They stand guard or walk patrol routes.
+  - They slowly notice you if they see you.
+  - A loud noise sends only the **three nearest** guards to look. The others
+    stay at their posts, alert and facing it, so the compound doesn't
+    converge on one shot.
+  - They throw frags at you behind cover, and run from live grenades and
+    from drums or cylinders about to blow.
+  - When on fire, they panic and run for water.
 
 ## 6. Mission flow
 
-1. Deploy at the van.
-2. Find and grab the intel on the top floor.
-3. Get back to the EXFIL zone by the van.
-4. The results screen shows time, kills, accuracy, how often you were spotted,
-   and squad survivors, with up to 3 stars.
+1. Pick the mission and loadout, then deploy.
+2. Reach the intel and download it (Dust Gate) or grab it (embassy). Cutting
+   the radio is optional.
+3. Get to the extraction zone.
+4. The results screen shows:
+   - time, kills, silent takedowns and kills by fire and blasts;
+   - accuracy, times spotted, squad survivors and the radio;
+   - up to 3 stars.
+
+   From there, go on to the **next operation**, retry, or go back to the menu.
 
 ## 7. Technology
 
-- Kotlin with the plain Android `Canvas`. No game engine. Graphics and sound
-  effects are drawn and synthesised in code; only the voice lines are audio
-  files (`assets/voice`). The APK is about 0.6 MB.
+- Kotlin with the plain Android `Canvas`. No game engine. The map is painted
+  once into a bitmap, and only the tiles that change (smashed crates,
+  shattered glass, burnt scrub) are repainted. Sound effects are synthesised
+  in code. Voice lines and the loadout's weapon pictures are files in
+  `assets/`.
 - `core/` holds the pure game logic: map, line of sight, A* pathfinding, AI,
   weapons. It's unit-tested on the JVM.
 - GitHub Actions runs the tests, builds the signed APK, uploads it as a build
@@ -116,5 +154,5 @@ The bots use their own named weapons: the **KESTREL AR** rifle and the
   DigitalOcean droplet). Phones would send their input and receive the world
   state. The `core/` logic is already separate from the Android drawing code,
   so it can move to the server.
-- More named weapons in each class, more locations, and settings
-  (sensitivity, left-handed layout).
+- More missions, more chemistry (electricity, wind, oil lamps), and
+  settings (sensitivity, left-handed layout).

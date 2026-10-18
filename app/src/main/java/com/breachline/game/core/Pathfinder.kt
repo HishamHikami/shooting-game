@@ -47,7 +47,8 @@ class Pathfinder(private val map: GameMap) {
                 if (dx != 0 && dy != 0 && (!map.walkable(cx + dx, cy) || !map.walkable(cx, cy + dy))) continue
                 val ni = ny * map.w + nx
                 if (closed[ni] == run) continue
-                val cost = g[cur] + if (dx != 0 && dy != 0) 1.4142f else 1f
+                // Burning tiles are a last resort, not a wall: you can still run out through them.
+                val cost = g[cur] + (if (dx != 0 && dy != 0) 1.4142f else 1f) + (if (map.hazard[ni]) 8f else 0f)
                 if (stamp[ni] != run || cost < g[ni]) {
                     stamp[ni] = run
                     g[ni] = cost

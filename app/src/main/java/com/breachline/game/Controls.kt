@@ -61,7 +61,7 @@ class Controls(private val density: Float) {
         }
     }
 
-    enum class Btn { SWITCH, RELOAD, CROUCH, FLASH, FRAG }
+    enum class Btn { SWITCH, MODE, RELOAD, CROUCH, TAC1, TAC2 }
 
     class Button(val id: Btn) {
         var cx = 0f
@@ -80,8 +80,9 @@ class Controls(private val density: Float) {
     var crouch = false
     private var wantReload = false
     private var wantSwitch = false
-    private var wantFlash = false
-    private var wantFrag = false
+    private var wantTac1 = false
+    private var wantTac2 = false
+    private var wantMode = false
 
     private var width = 1f
     private var panelTop = 0f
@@ -113,11 +114,12 @@ class Controls(private val density: Float) {
         fun place(id: Btn, x: Float, y: Float, wide: Float = 0f) = buttons.first { it.id == id }.apply {
             cx = x; cy = y; this.r = br; this.w = wide
         }
-        place(Btn.SWITCH, width * 0.5f, top + ph * 0.13f, width * 0.36f)
+        place(Btn.SWITCH, width * 0.47f, top + ph * 0.13f, width * 0.36f)
+        place(Btn.MODE, width * 0.76f, top + ph * 0.13f, width * 0.11f)
         place(Btn.RELOAD, width * 0.92f, top + ph * 0.24f)
         place(Btn.CROUCH, width * 0.08f, top + ph * 0.24f)
-        place(Btn.FLASH, width * 0.5f, top + ph * 0.55f)
-        place(Btn.FRAG, width * 0.5f, top + ph * 0.84f)
+        place(Btn.TAC1, width * 0.5f, top + ph * 0.55f)
+        place(Btn.TAC2, width * 0.5f, top + ph * 0.84f)
         panelPaint.shader = LinearGradient(0f, top, 0f, height, 0xFF10141A.toInt(), 0xFF07090C.toInt(), Shader.TileMode.CLAMP)
         dashed.pathEffect = DashPathEffect(floatArrayOf(6f * density, 6f * density), 0f)
     }
@@ -148,8 +150,9 @@ class Controls(private val density: Float) {
             when (b.id) {
                 Btn.SWITCH -> wantSwitch = true
                 Btn.RELOAD -> wantReload = true
-                Btn.FLASH -> wantFlash = true
-                Btn.FRAG -> wantFrag = true
+                Btn.MODE -> wantMode = true
+                Btn.TAC1 -> wantTac1 = true
+                Btn.TAC2 -> wantTac2 = true
                 Btn.CROUCH -> crouch = !crouch
             }
             return
@@ -173,9 +176,10 @@ class Controls(private val density: Float) {
         input.crouch = crouch
         if (wantReload) input.reload = true
         if (wantSwitch) input.switchWeapon = true
-        if (wantFlash) input.flash = true
-        if (wantFrag) input.frag = true
-        wantReload = false; wantSwitch = false; wantFlash = false; wantFrag = false
+        if (wantTac1) input.tac1 = true
+        if (wantTac2) input.tac2 = true
+        if (wantMode) input.cycleMode = true
+        wantReload = false; wantSwitch = false; wantTac1 = false; wantTac2 = false; wantMode = false
     }
 
     fun reset() {
@@ -190,7 +194,7 @@ class Controls(private val density: Float) {
 
         drawStick(c, move, "MOVE", false, 0f)
         val firing = aim.active && hypot(aim.vx, aim.vy) >= World.FIRE_THRESHOLD
-        drawStick(c, aim, "AIM · FIRE", firing, World.FIRE_THRESHOLD)
+        drawStick(c, aim, if (w.player.weapon.spec.melee) "AIM · STAB" else "AIM · FIRE", firing, World.FIRE_THRESHOLD)
 
         val p = w.player
         val ws = p.weapon
@@ -207,18 +211,33 @@ class Controls(private val density: Float) {
                     text.color = 0xFFE8D9A8.toInt()
                     c.drawText(ws.spec.name, b.cx, b.cy - b.r * 0.08f, text)
                     text.textSize = b.r * 0.42f
-                    text.color = if (ws.mag == 0) 0xFFFF6A5A.toInt() else 0xCCFFFFFF.toInt()
-                    val ammo = if (p.reloading) "RELOADING" else "${ws.mag} / ${ws.reserve}"
+                    text.color = if (ws.mag == 0 && !ws.spec.melee) 0xFFFF6A5A.toInt() else 0xCCFFFFFF.toInt()
+                    val ammo = when {
+                        ws.spec.melee -> "SILENT"
+                        p.reloading -> "RELOADING"
+                        else -> "${ws.mag} / ${ws.reserve}"
+                    }
                     c.drawText(ammo, b.cx, b.cy + b.r * 0.45f, text)
-                    // Small dots: which of the three weapons is in hand.
+                    // Small dots: which weapon is in hand.
                     for (k in p.weapons.indices) {
                         fill.color = if (k == p.weaponIndex) 0xFFE8D9A8.toInt() else 0x40FFFFFF
                         c.drawCircle(b.cx - b.w / 2 + b.r * 0.6f + k * b.r * 0.32f, b.cy, b.r * 0.09f, fill)
                     }
                 }
+                Btn.MODE -> {
+                    tmpRect.set(b.cx - b.w / 2, b.cy - b.r * 0.62f, b.cx + b.w / 2, b.cy + b.r * 0.62f)
+                    val modes = ws.spec.modes.size > 1
+                    fill.color = if (b.pressed > 0f) 0x33FFFFFF else 0x14FFFFFF
+                    c.drawRoundRect(tmpRect, b.r, b.r, fill)
+                    stroke.color = 0x30FFFFFF; stroke.strokeWidth = 1.2f * density
+                    c.drawRoundRect(tmpRect, b.r, b.r, stroke)
+                    text.textSize = b.r * 0.34f
+                    text.color = if (modes) 0xCCFFFFFF.toInt() else 0x50FFFFFF
+                    c.drawText(if (ws.spec.melee) "KNIFE" else ws.mode.label, b.cx, b.cy + text.textSize * 0.35f, text)
+                }
                 else -> {
                     val on = (b.id == Btn.CROUCH && crouch)
-                    val empty = (b.id == Btn.FRAG && p.frags == 0) || (b.id == Btn.FLASH && w.flashbangs == 0)
+                    val empty = (b.id == Btn.TAC1 && w.tactical1Left == 0) || (b.id == Btn.TAC2 && w.tactical2Left == 0)
                     fill.color = when {
                         b.pressed > 0f -> 0x40FFFFFF
                         on -> 0x40E8D9A8
@@ -239,11 +258,18 @@ class Controls(private val density: Float) {
                     val label = when (b.id) {
                         Btn.RELOAD -> "RELOAD"
                         Btn.CROUCH -> if (crouch) "CROUCHED" else "CROUCH"
-                        Btn.FLASH -> "FLASH ${w.flashbangs}"
-                        Btn.FRAG -> "FRAG ${p.frags}"
+                        Btn.TAC1 -> w.tactical1.label
+                        Btn.TAC2 -> w.tactical2.label
                         else -> ""
                     }
-                    c.drawText(label, b.cx, b.cy + text.textSize * 0.35f, text)
+                    // Long names (INCENDIARY) shrink to fit the button.
+                    val tw = text.measureText(label)
+                    if (tw > b.r * 1.75f) text.textSize *= b.r * 1.75f / tw
+                    if (b.id == Btn.TAC1 || b.id == Btn.TAC2) {
+                        c.drawText(label, b.cx, b.cy - text.textSize * 0.15f, text)
+                        text.textSize = b.r * 0.34f
+                        c.drawText("× ${if (b.id == Btn.TAC1) w.tactical1Left else w.tactical2Left}", b.cx, b.cy + text.textSize * 1.15f, text)
+                    } else c.drawText(label, b.cx, b.cy + text.textSize * 0.35f, text)
                 }
             }
         }

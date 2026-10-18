@@ -18,6 +18,12 @@ enum class Tile(
     PATH(false, false, false),
     ASPHALT(false, false, false),
     EXTRACT(false, false, false),
+    SAND(false, false, false),
+    DIRT(false, false, false),
+    /** Shallow water: puts out fire and anyone burning, and splashes loudly underfoot. */
+    PUDDLE(false, false, false),
+    /** What's left of a window once it's shot or blown out: you can climb through, glass crunches underfoot. */
+    SHATTERED(false, false, false),
 
     /** Low cover: stops you and stops bullets, but you can see over it. */
     CRATE(true, false, true),
@@ -32,7 +38,7 @@ enum class Tile(
 
     val isFloor: Boolean
         get() = this == CONCRETE || this == WOOD || this == CARPET || this == MARBLE ||
-            this == GRASS || this == PATH || this == ASPHALT || this == EXTRACT
+            this == GRASS || this == PATH || this == ASPHALT || this == EXTRACT || this == SAND || this == DIRT || this == PUDDLE
 }
 
 enum class Block { MOVE, SIGHT, BULLET, THROWN }
@@ -45,15 +51,27 @@ class Door(val x: Int, val y: Int, val horizontal: Boolean) {
     /** Which way the slab swings, +1 or -1. */
     var swing = 1f
 
-    val blocksSight get() = open < 0.35f
-    val blocksMove get() = open < 0.7f
+    /** Burnt down or blown off its hinges: an open doorway for good. */
+    var destroyed = false
+
+    val blocksSight get() = !destroyed && open < 0.35f
+    val blocksMove get() = !destroyed && open < 0.7f
 }
 
 enum class SpawnKind { RIFLEMAN, SHOTGUNNER }
 
 class Spawn(val x: Float, val y: Float, val kind: SpawnKind)
 
-class GameMap(rows: List<String>) {
+/** Loose objects that roll, burn and blow up (see [Prop]). */
+enum class PropKind { BARREL, GAS, BOX }
+
+class PropSpawn(val x: Float, val y: Float, val kind: PropKind)
+
+/**
+ * The tile grid. Markers: P you, T teammates, E/S guards, I intel, R radio, X extraction;
+ * b fuel barrel, q gas cylinder, k wooden box, f spilled fuel, ~ water.
+ */
+class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
     val w = rows[0].length
     val h = rows.size
     val tiles = Array(w * h) { Tile.WALL }
@@ -71,6 +89,21 @@ class GameMap(rows: List<String>) {
     val enemySpawns = ArrayList<Spawn>()
     var intelX = 1.5f
     var intelY = 1.5f
+    /** The radio set, if the level has one (radioX < 0 if not). */
+    var radioX = -1f
+    var radioY = -1f
+    /** Middle of the extraction zone. */
+    var extractX = 1.5f
+    var extractY = 1.5f
+    val propSpawns = ArrayList<PropSpawn>()
+    /** Tiles that start with fuel spilled on them. */
+    val oilSpawns = ArrayList<Int>()
+
+    /** Tiles on fire right now: bots route around them. */
+    val hazard = BooleanArray(w * h)
+
+    /** Tiles changed during play (crates smashed, windows shattered, hedges burnt), for the renderer to repaint. */
+    val changed = ArrayList<Int>()
 
     /** Result of the last [castRay]: the tile that stopped the ray and the face normal. */
     var hitTileX = 0
@@ -99,6 +132,9 @@ class GameMap(rows: List<String>) {
                 'v' -> Tile.VAN
                 'w' -> Tile.WINDOW
                 'D' -> Tile.DOOR
+                's' -> Tile.SAND
+                'd' -> Tile.DIRT
+                '~' -> Tile.PUDDLE
                 else -> Tile.CONCRETE // markers are resolved below
             }
             underlay[i] = tiles[i]
@@ -106,9 +142,9 @@ class GameMap(rows: List<String>) {
         for (y in 0 until h) for (x in 0 until w) {
             val c = rows[y][x]
             val i = y * w + x
-            val needsFloor = c !in "#o.,:=g_aXw" // markers, doors and cover sit on a floor
+            val needsFloor = c !in "#o.,:=g_aXwsd~" // markers, doors and cover sit on a floor
             if (needsFloor) underlay[i] = guessFloor(rows, x, y)
-            if (c in "PTESI") tiles[i] = underlay[i]
+            if (c in "PTESIRbqkf") tiles[i] = underlay[i]
             val cx = x + 0.5f
             val cy = y + 0.5f
             when (c) {
@@ -117,6 +153,11 @@ class GameMap(rows: List<String>) {
                 'E' -> enemySpawns.add(Spawn(cx, cy, SpawnKind.RIFLEMAN))
                 'S' -> enemySpawns.add(Spawn(cx, cy, SpawnKind.SHOTGUNNER))
                 'I' -> { intelX = cx; intelY = cy }
+                'R' -> { radioX = cx; radioY = cy }
+                'b' -> propSpawns.add(PropSpawn(cx, cy, PropKind.BARREL))
+                'q' -> propSpawns.add(PropSpawn(cx, cy, PropKind.GAS))
+                'k' -> propSpawns.add(PropSpawn(cx, cy, PropKind.BOX))
+                'f' -> oilSpawns.add(i)
                 'D' -> {
                     val horizontal = isWallish(rows, x - 1, y) || isWallish(rows, x + 1, y)
                     val d = Door(x, y, horizontal)
@@ -125,12 +166,44 @@ class GameMap(rows: List<String>) {
                 }
             }
         }
+        var ex = 0f; var ey = 0f; var en = 0
+        for (i in tiles.indices) if (tiles[i] == Tile.EXTRACT) { ex += i % w + 0.5f; ey += i / w + 0.5f; en++ }
+        if (en > 0) { extractX = ex / en; extractY = ey / en }
+    }
+
+    /** Changes a tile during play (and remembers it so the picture of the map can be redrawn there). */
+    fun setTile(x: Int, y: Int, t: Tile) {
+        if (!inBounds(x, y)) return
+        val i = y * w + x
+        if (tiles[i] == t) return
+        tiles[i] = t
+        changed.add(i)
+    }
+
+    /** Calls [f] for every tile a ray crosses up to [maxDist], whatever it is. */
+    fun forEachOnRay(ox: Float, oy: Float, dx: Float, dy: Float, maxDist: Float, f: (Int, Int) -> Unit) {
+        var mx = floor(ox).toInt()
+        var my = floor(oy).toInt()
+        val deltaX = if (dx == 0f) 1e30f else abs(1f / dx)
+        val deltaY = if (dy == 0f) 1e30f else abs(1f / dy)
+        val stepX = if (dx < 0) -1 else 1
+        val stepY = if (dy < 0) -1 else 1
+        var sideX = if (dx < 0) (ox - mx) * deltaX else (mx + 1 - ox) * deltaX
+        var sideY = if (dy < 0) (oy - my) * deltaY else (my + 1 - oy) * deltaY
+        while (true) {
+            val d: Float
+            if (sideX < sideY) { d = sideX; sideX += deltaX; mx += stepX } else { d = sideY; sideY += deltaY; my += stepY }
+            if (d >= maxDist || !inBounds(mx, my)) return
+            f(mx, my)
+        }
     }
 
     private fun isWallish(rows: List<String>, x: Int, y: Int): Boolean {
         if (x < 0 || y < 0 || x >= w || y >= h) return true
         return rows[y][x] in "#owD"
     }
+
+    fun index(x: Float, y: Float) = floor(y).toInt() * w + floor(x).toInt()
 
     private fun guessFloor(rows: List<String>, x: Int, y: Int): Tile {
         val order = arrayOf(intArrayOf(-1, 0), intArrayOf(1, 0), intArrayOf(0, -1), intArrayOf(0, 1),
@@ -238,20 +311,20 @@ class GameMap(rows: List<String>) {
             "#:::::::#,,,,,,,,#:::S:::#",
             "#:::::::#,,,,,,,,#:::::::#",
             "####D#######D#########D###",
-            "#........................#",
+            "#.q....................b.#",
             "#..E.....................#",
             "#........................#",
             "######D####.....####D#####",
-            "#,,,,,,,,,#.....#:::::E::#",
+            "#,,,,,,,kk#.....#:::::E::#",
             "#,cc,,cc,,#.....#::::c:::#",
             "#,cc,,cc,,D..E..D::::c:::#",
             "#,,,,,,,,,#.....#:E::::::#",
             "#,cc,,cc,,#.....#::::::::#",
             "#,cc,E,cc,#.....#::cc::::#",
-            "#,,,,,,,,,#.....#::::::::#",
+            "#,,,,,,,,q#.....#::::::::#",
             "######D####.....####D#####",
             "#........................#",
-            "#..............S.........#",
+            "#..............S.......b.#",
             "#........................#",
             "###D########..########D###",
             "#.....#============#.....#",
@@ -262,18 +335,18 @@ class GameMap(rows: List<String>) {
             "#.c.c.#=o========o=#..c..#",
             "#.....#=====E======#.....#",
             "##www###ww##DD##ww###www##",
-            "#ggggggggggg__ggggggggggg#",
+            "#ggggggggggg__ggggggg~~gg#",
             "#ghhgggggggg__gggggggghhg#",
-            "#ghhggggEggg__gggggggghhg#",
-            "#ggggggggggg__ggggggggggg#",
+            "#ghhggggEggg__ggkggggghhg#",
+            "#gg~gggggggg__gggkggggggg#",
             "#gggcchggggg__gggggghccgg#",
-            "#ggggggggggg__ggggggggggg#",
+            "#g~~~ggggggg__ggggggggggg#",
             "###########g__g###########",
             "#aaaaaaaaaaa__aaaaaaaaaaa#",
-            "#aaaaaaaaaaaaaaaaaaaaaaaa#",
-            "#aaavvvvaaTaPaTaaaaaaaaaa#",
-            "#aaavvvvaaaXXXXaaTaaaaaaa#",
-            "#aaaaaaaaaaaaaaaaaaaaaaaa#",
+            "#aaaaaaaaaaaaaaaaaaabbaaa#",
+            "#aaavvvvaaTaPaTaaaafbaaaa#",
+            "#aaavvvvaaaXXXXaaTfffaaaa#",
+            "#aaaaaaaaaaaaaaaaaaaaaaqa#",
             "##########################",
         )
     }

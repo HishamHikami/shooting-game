@@ -7,6 +7,7 @@ enum class SoundId {
     RELOAD_PISTOL, RELOAD_SMG, RELOAD_RIFLE, SHELL_IN, PUMP, EMPTY, STEP,
     DOOR_OPEN, DOOR_KICK, HIT, HITMARK, HURT, FLASH_BANG, EXPLOSION, PIN, BOUNCE, WHIZ,
     PICKUP, SWITCH, THROW, DEATH,
+    GLASS, CLANG, HISS, IGNITE, SPLASH, WOOD_BREAK, KNIFE, RADIO_CUT, SIZZLE,
 }
 
 class SoundEvent(val id: SoundId, val x: Float, val y: Float, val volume: Float)
@@ -16,7 +17,7 @@ class Tracer(val x1: Float, val y1: Float, val x2: Float, val y2: Float, val tea
     val maxLife = 0.07f
 }
 
-enum class PKind { BLOOD, SPARK, DUST, CASING, SMOKE, FLASH, FIRE }
+enum class PKind { BLOOD, SPARK, DUST, CASING, SMOKE, FLASH, FIRE, GLASS, SPLINTER, EMBER, WATER }
 
 class Particle(
     var x: Float, var y: Float, var vx: Float, var vy: Float,
@@ -31,16 +32,34 @@ class Ripple(val x: Float, val y: Float, val maxR: Float, val team: Team?, val s
     val maxLife = life
 }
 
-enum class DecalKind { BLOOD, CORPSE, CASING, SCORCH }
+enum class DecalKind { BLOOD, CORPSE, CASING, SCORCH, SPLINTERS, GLASS }
 
-class Decal(val x: Float, val y: Float, val rot: Float, val kind: DecalKind, val size: Float, val actor: Actor? = null) {
+/** Marks on the floor. Bodies can still slide (thrown by a blast) until friction stops them. */
+class Decal(var x: Float, var y: Float, var rot: Float, val kind: DecalKind, val size: Float, val actor: Actor? = null) {
     var age = 0f
+    var vx = 0f
+    var vy = 0f
 }
 
-enum class GrenadeKind { FRAG, FLASH }
+enum class GrenadeKind { FRAG, FLASH, SMOKE, DECOY, FIRE }
+
+/** A smoke grenade's cloud: nobody sees through it. */
+class Smoke(val x: Float, val y: Float) {
+    var life = 14f
+    val maxLife = 14f
+    /** Grows to full size over the first second and a half, thins out over the last two. */
+    val radius get() = 2.7f * kotlin.math.min(1f, (maxLife - life) / 1.5f)
+    val density get() = kotlin.math.min(1f, life / 2f)
+}
+
+/** A decoy on the floor, making gunfire noises to pull guards away. */
+class Decoy(val x: Float, val y: Float, val owner: Actor) {
+    var life = 9f
+    var next = 0.3f
+}
 
 class Grenade(var x: Float, var y: Float, var vx: Float, var vy: Float, val owner: Actor, val kind: GrenadeKind) {
-    var fuse = if (kind == GrenadeKind.FRAG) 2.2f else 1.4f
+    var fuse = when (kind) { GrenadeKind.FRAG -> 2.2f; GrenadeKind.FIRE -> 1.1f; else -> 1.4f }
     var spin = 0f
     var bounceCooldown = 0f
 }

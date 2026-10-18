@@ -87,17 +87,17 @@ abstract class Brain {
         return false
     }
 
-    private var warnedOf: Grenade? = null
+    private var warnedAt = -99f
 
-    /** Runs from a live frag nearby. Returns true while dodging. */
+    /** Runs from a live frag, or a barrel or gas bottle about to blow. Returns true while dodging. */
     protected fun dodgeGrenade(w: World, a: Actor, dt: Float): Boolean {
-        val g = w.dangerousGrenade(a.x, a.y) ?: return false
-        if (g !== warnedOf) {
-            warnedOf = g
+        val (gx, gy) = w.danger(a.x, a.y) ?: return false
+        if (w.time - warnedAt > 3f) {
+            warnedAt = w.time
             w.say(a, if (a.team == w.playerTeam) VoiceLine.GRENADE else VoiceLine.H_GRENADE, 0.9f, 0f)
         }
-        var dx = a.x - g.x
-        var dy = a.y - g.y
+        var dx = a.x - gx
+        var dy = a.y - gy
         val len = hypot(dx, dy).coerceAtLeast(0.01f)
         dx /= len; dy /= len
         a.sprinting = true
@@ -107,13 +107,55 @@ abstract class Brain {
         return true
     }
 
+    private var waterX = -1f
+    private var waterY = -1f
+
+    /**
+     * On fire: nobody stands and fights. Run for the nearest water if there's some close by, otherwise
+     * just run (it burns out after a few seconds). Returns true while panicking.
+     */
+    protected fun burningPanic(w: World, a: Actor, dt: Float): Boolean {
+        if (a.burning <= 0f) { waterX = -1f; return false }
+        if (waterX < 0f) {
+            val m = w.map
+            var best = Float.MAX_VALUE
+            val cx = floor(a.x).toInt()
+            val cy = floor(a.y).toInt()
+            for (ty in cy - 9..cy + 9) for (tx in cx - 9..cx + 9) {
+                if (m.tile(tx, ty) != Tile.PUDDLE) continue
+                val d = dist2(a.x, a.y, tx + 0.5f, ty + 0.5f)
+                if (d < best) { best = d; waterX = tx + 0.5f; waterY = ty + 0.5f }
+            }
+            if (waterX < 0f) { waterX = 0f; waterY = 0f }
+            if (a.team != w.playerTeam) w.say(a, VoiceLine.H_HIT, 0.8f, 1.5f) else w.say(a, VoiceLine.HIT, 0.8f, 1.5f)
+        }
+        a.sprinting = true
+        if (waterX > 0f) {
+            navigate(w, a, waterX, waterY, 4.3f, dt)
+        } else {
+            a.facing += (w.rnd.nextFloat() - 0.5f) * 4f * dt
+            w.moveActor(a, cos(a.facing) * 3.8f * dt, sin(a.facing) * 3.8f * dt)
+        }
+        return true
+    }
+
     protected fun stunnedWobble(w: World, a: Actor, dt: Float) {
         a.facing += (w.rnd.nextFloat() - 0.5f) * 6f * dt
         w.moveActor(a, cos(a.facing) * 0.4f * dt, sin(a.facing) * 0.4f * dt)
     }
 }
 
-class EnemyBrain(private val homeX: Float, private val homeY: Float, private val patrols: Boolean) : Brain() {
+/**
+ * A guard. Keeps to a post (or walks a patrol route), gets suspicious, investigates, fights, and
+ * searches when it loses you. Only a few guards go to check any one noise; the rest stay put.
+ */
+class EnemyBrain(
+    private val homeX: Float,
+    private val homeY: Float,
+    private val patrols: Boolean,
+    /** A loop of points to walk, round and round. */
+    private val route: List<Pair<Float, Float>>? = null,
+) : Brain() {
     enum class State { PATROL, INVESTIGATE, COMBAT, SEARCH }
 
     var state = State.PATROL
@@ -143,6 +185,10 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
     private var searchTimer = 0f
     private var searchBase = 0f
     private var everAlerted = false
+    private var routeIdx = 0
+
+    /** Where this guard last saw its target. */
+    val lastKnown get() = lastKnownX to lastKnownY
 
     override fun update(w: World, a: Actor, dt: Float) {
         a.sprinting = false
@@ -150,6 +196,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
             stunnedWobble(w, a, dt)
             return
         }
+        if (burningPanic(w, a, dt)) return
         if (dodgeGrenade(w, a, dt)) return
         perceiveTimer -= dt
         if (perceiveTimer <= 0f) {
@@ -213,6 +260,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
         if (best.crouching) rate *= 0.55f
         if (best.sprinting) rate *= 1.3f
         if (state != State.PATROL || everAlerted) rate *= 1.8f
+        if (w.alarm) rate *= 1.5f
         val off = kotlin.math.abs(angleDiff(a.facing, atan2(best.y - a.y, best.x - a.x)))
         if (off > rad(40f)) rate *= 0.6f
         awareness += rate * step
@@ -243,6 +291,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
         resetNav()
         if (!everAlerted && t.team == w.playerTeam) w.stats.alerts++
         everAlerted = true
+        if (t.team == w.playerTeam) w.onGuardAlert(a)
         w.emitNoise(a.x, a.y, 9f, NoiseKind.SHOUT, a)
         if (w.noteFirstAlert()) w.say(a, VoiceLine.INTRUDERS, 1f, 0f) else w.say(a, VoiceLine.SPOTTED, 0.6f)
     }
@@ -326,6 +375,21 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
     }
 
     private fun patrol(w: World, a: Actor, dt: Float) {
+        val r = route
+        if (r != null && r.isNotEmpty()) {
+            if (waitTimer > 0f) {
+                waitTimer -= dt
+                if (!lookAngle.isNaN()) a.facing = turnTowards(a.facing, lookAngle, 2f * dt)
+                return
+            }
+            val (gx, gy) = r[routeIdx % r.size]
+            if (navigate(w, a, gx, gy, 1.25f, dt)) {
+                lookAngle = Float.NaN
+                routeIdx = (routeIdx + 1) % r.size
+                waitTimer = 0.6f + w.rnd.nextFloat() * 1.2f
+            }
+            return
+        }
         if (waitTimer > 0f) {
             waitTimer -= dt
             if (lookAngle.isNaN() || w.rnd.nextFloat() < dt * 0.4f) lookAngle = w.rnd.nextFloat() * TAU
@@ -382,6 +446,25 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
         }
     }
 
+    /** Heard something loud, but others are closer and went to look: stay put, alert, facing it. */
+    fun hearDistant(w: World, a: Actor, x: Float, y: Float) {
+        if (state == State.COMBAT) return
+        awareness = max(awareness, 0.25f)
+        lookAngle = atan2(y - a.y, x - a.x)
+        if (state == State.PATROL) {
+            waitTimer = max(waitTimer, 4f)
+            resetNav()
+            if (route != null) waitTimer = max(waitTimer, 3f)
+        }
+        if (w.rnd.nextFloat() < 0.3f) w.say(a, VoiceLine.NOISE, 0.5f)
+    }
+
+    /** The alarm went out over the radio: go to where the intruders were seen, or tighten up at the post. */
+    fun onAlarm(w: World, a: Actor, x: Float, y: Float, respond: Boolean) {
+        if (state == State.COMBAT) return
+        if (respond) investigate(x, y, true, 0.6f) else hearDistant(w, a, x, y)
+    }
+
     private fun investigate(x: Float, y: Float, urgent: Boolean, minAwareness: Float) {
         state = State.INVESTIGATE
         goalX = x
@@ -420,6 +503,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
             stunnedWobble(w, a, dt)
             return
         }
+        if (burningPanic(w, a, dt)) return
         if (dodgeGrenade(w, a, dt)) return
         perceiveTimer -= dt
         if (perceiveTimer <= 0f) {
@@ -495,7 +579,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
     }
 
     override fun onDamaged(w: World, a: Actor, src: Actor) {
-        if (target == null && w.map.lineClear(a.x, a.y, src.x, src.y, Block.SIGHT)) {
+        if (target == null && w.sightClear(a.x, a.y, src.x, src.y)) {
             target = src
             reaction = 0.3f
         } else if (target == null) {

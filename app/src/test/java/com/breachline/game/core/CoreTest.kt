@@ -57,7 +57,7 @@ class CoreTest {
 
     @Test
     fun worldRunsAFullFightWithoutCrashing() {
-        val w = World(seed = 42)
+        val w = World(Campaign.GLASS_LEDGER, seed = 42)
         val input = Input()
         // Walk north up the path towards the embassy, firing at anything, for 90 simulated seconds.
         var t = 0f
@@ -77,7 +77,7 @@ class CoreTest {
 
     @Test
     fun visionConeFadesToTheSides() {
-        val w = World(seed = 1)
+        val w = World(Campaign.GLASS_LEDGER, seed = 1)
         val p = w.player
         p.facing = 0f
         assertEquals(1f, w.coneFactor(p.x + 3f, p.y), 1e-3f)
@@ -88,7 +88,7 @@ class CoreTest {
     }
 
     private fun duel(): Pair<World, Actor> {
-        val w = World(seed = 9)
+        val w = World(Campaign.GLASS_LEDGER, SHOTGUN_LOADOUT, seed = 9)
         val p = w.player
         val e = w.actors.first { it.team != w.playerTeam }
         w.actors.filter { it !== p && it !== e }.forEach { it.alive = false }
@@ -110,9 +110,9 @@ class CoreTest {
     fun fragGrenadeKillsAnEnemyNextToIt() {
         val (w, e) = duel()
         e.y = w.player.y - 7.5f
-        val input = Input().apply { frag = true }
+        val input = Input().apply { tac1 = true }
         w.update(1f / 60f, input)
-        assertEquals(1, w.player.frags)
+        assertEquals(1, w.tactical1Left)
         repeat(200) { w.update(1f / 60f, Input()) }
         assertTrue("enemy hp=${e.hp}", !e.alive)
         assertTrue(w.player.alive)
@@ -122,15 +122,19 @@ class CoreTest {
     fun shotgunLoadsOneShellAtATimeAndPistolHasItsOwnTime() {
         val (w, _) = duel()
         val p = w.player
-        p.weaponIndex = p.weapons.indexOfFirst { it.spec === Arsenal.BREAKER_12 }
+        p.weaponIndex = p.weapons.indexOfFirst { it.spec.same(Arsenal.BREAKER_12) }
         p.weapon.mag = 3
         w.startReload(p)
         repeat((1.0f * 60).toInt()) { w.update(1f / 60f, Input()) }
         assertEquals(4, p.weapon.mag) // 0.45 s start + 0.5 s per shell
-        while (p.weapon.spec !== Arsenal.VIPER_9) w.switchWeapon(p)
+        while (!p.weapon.spec.same(Arsenal.VIPER_9)) w.switchWeapon(p)
         p.weapon.mag = 0
         w.startReload(p)
         assertEquals(Arsenal.VIPER_9.emptyReloadTime, p.reloadTotal, 1e-4f)
+    }
+
+    companion object {
+        val SHOTGUN_LOADOUT = Loadout(Build(Arsenal.BREAKER_12), Build(Arsenal.VIPER_9), Tactical.FRAG, Tactical.FLASH)
     }
 
     @Test

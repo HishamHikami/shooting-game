@@ -1,8 +1,38 @@
 # Breach Line
 
-A portrait, top-down 2D tactical shooter for Android. You only see what your
-soldier sees, so enemies in rooms you haven't looked into stay hidden. See
+A portrait, top-down 2D tactical shooter for Android: a small sandbox where
+fire, fuel, water, glass and explosions all behave the way you'd expect. See
 [GAME_PLAN.md](GAME_PLAN.md) for the full design.
+
+## What's in it
+
+- **Campaign:** two missions, picked on the title screen with ‹ ›.
+  1. **Operation Dust Gate:** a walled desert compound. Download the ledger in
+     the HQ, optionally cut the radio first so no guard can call the alarm in,
+     and leave by the back gate.
+  2. **Operation Glass Ledger:** the Kestrel Embassy. Take the intel from the
+     top floor and get back to the van.
+- **Loadout** (title screen): a primary (assault rifle, SMG, LMG, sniper rifle
+  or shotgun), a pistol or knife, and two tacticals (frag, flash, smoke, decoy
+  or incendiary). Each weapon has a picture with **EQUIP** and **CUSTOMIZE**;
+  customizing fits optics, muzzles, magazines and underbarrel parts.
+- **Chemistry and physics:**
+  - Grass, desert scrub, wood floors, carpet, crates, doors and spilled fuel
+    burn, and fire spreads between them. Sand, stone and water never burn.
+  - Water puts out fire and anyone who's burning; burning soldiers run for it.
+  - Shot fuel drums leak, can catch fire and then explode. Explosions set off
+    other drums nearby.
+  - Gas cylinders fly off like rockets when the valve is shot, then explode.
+  - Blasts throw people, bodies, boxes and drums around, smash glass and
+    crates, and blow doors in. Fire burns doors and crates away.
+  - Glass shatters when it's shot (loud, and you can climb through after).
+    Crates break under fire.
+  - Walking into boxes pushes them.
+  - Water splashes and broken glass crunches underfoot, so guards hear you
+    further away.
+- **Enemies:** everyone is always drawn where they really are, so nobody
+  appears out of thin air. A loud noise sends only the three nearest guards
+  to look; the rest stay at their posts, alert. Patrols walk set routes.
 
 ## Get the APK
 
@@ -24,7 +54,11 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
   a door kicks it open, which is loud.
 - **Right thumb:** aim. Push past the dashed ring to fire.
 - **CROUCH:** move slowly and quietly, with tighter aim.
-- **RELOAD**, **FLASH** (flashbang), **FRAG** (grenade), and tap the weapon name to switch weapons.
+- **RELOAD**, the two tactical buttons (what you picked in the loadout), and
+  tap the weapon name to switch between primary and secondary.
+- **AUTO / BURST / SINGLE:** fire mode. For single and burst fire, pull the
+  aim stick back in before the next shot.
+- Stand at the intel to download it, and at the radio to cut it (or shoot it).
 
 ## Build locally
 

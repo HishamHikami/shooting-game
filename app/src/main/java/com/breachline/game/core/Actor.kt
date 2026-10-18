@@ -89,8 +89,16 @@ class Actor(
     var lastX = x
     var lastY = y
 
-    /** 0..1, how visible this actor is to the player right now (used for drawing). */
+    /** 0..1, how clearly the player can see this actor right now (aim assist, callouts). */
     var seen = 0f
+
+    /** Seconds left on fire (0 = not burning). Water puts it out. */
+    var burning = 0f
+    /** Who set them alight, for the kill credit. */
+    var burnedBy: Actor? = null
+    /** Thrown by a blast: a push that slides off with friction. */
+    var kvx = 0f
+    var kvy = 0f
 
     var brain: Brain? = null
     var deathTime = 0f

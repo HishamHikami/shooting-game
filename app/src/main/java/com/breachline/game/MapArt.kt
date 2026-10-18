@@ -7,23 +7,46 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import com.breachline.game.core.GameMap
+import com.breachline.game.core.Theme
 import com.breachline.game.core.Tile
 import kotlin.random.Random
 
-/** Paints the static building (floors, walls, furniture, shadows) once into a bitmap. */
+/**
+ * Paints the map (floors, walls, furniture, vehicles, shadows) into a bitmap once, then repaints just
+ * the tiles that change in play: a smashed crate, a shattered window, scrub burnt to the ground.
+ */
 object MapArt {
-    const val PX = 48
+    /** Pixels per metre of the painted map: less on big maps, to keep the bitmap a sensible size. */
+    var PX = 48
+        private set
 
     fun build(m: GameMap): Bitmap {
+        PX = if (m.w * m.h > 2000) 40 else 48
+        desert = m.theme == Theme.DESERT
         val bmp = Bitmap.createBitmap(m.w * PX, m.h * PX, Bitmap.Config.ARGB_8888)
-        val c = Canvas(bmp)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        val rnd = Random(7)
+        paint(Canvas(bmp), m, 0, 0, m.w - 1, m.h - 1)
+        return bmp
+    }
 
-        for (y in 0 until m.h) for (x in 0 until m.w) {
+    /** Repaints the tiles around (x, y) after it changed. */
+    fun repaint(bmp: Bitmap, m: GameMap, x: Int, y: Int) {
+        desert = m.theme == Theme.DESERT
+        paint(Canvas(bmp), m, x - 1, y - 1, x + 1, y + 1)
+    }
+
+    /** Paints tiles x0..x1, y0..y1 (everything is clipped to that box; neighbours are drawn for their shadows). */
+    private fun paint(c: Canvas, m: GameMap, x0: Int, y0: Int, x1: Int, y1: Int) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        c.save()
+        c.clipRect(x0 * PX.toFloat(), y0 * PX.toFloat(), (x1 + 1f) * PX, (y1 + 1f) * PX)
+        val ax = maxOf(0, x0 - 1)
+        val ay = maxOf(0, y0 - 1)
+        val bx = minOf(m.w - 1, x1 + 1)
+        val by = minOf(m.h - 1, y1 + 1)
+        for (y in ay..by) for (x in ax..bx) {
             val t = m.tiles[y * m.w + x]
             val floor = if (t.isFloor) t else m.underlay[y * m.w + x]
-            drawFloor(c, p, floor, x, y, rnd, m)
+            drawFloor(c, p, floor, x, y, Random(x * 7919 + y * 104729), m)
         }
 
         // Soft shadows, light coming from the top-left.
@@ -31,7 +54,7 @@ object MapArt {
             color = 0x78000000
             maskFilter = BlurMaskFilter(PX * 0.16f, BlurMaskFilter.Blur.NORMAL)
         }
-        for (y in 0 until m.h) for (x in 0 until m.w) {
+        for (y in ay..by) for (x in ax..bx) {
             val t = m.tile(x, y)
             val ox = PX * 0.16f
             val oy = PX * 0.22f
@@ -42,12 +65,12 @@ object MapArt {
                 else -> {}
             }
         }
-        drawVan(c, p, m)
+        drawVans(c, p, m)
 
-        for (y in 0 until m.h) for (x in 0 until m.w) {
+        for (y in ay..by) for (x in ax..bx) {
             when (m.tile(x, y)) {
                 Tile.CRATE -> drawCover(c, p, m, x, y)
-                Tile.HEDGE -> drawHedge(c, p, x, y, rnd)
+                Tile.HEDGE -> drawHedge(c, p, x, y, Random(x * 31 + y * 977))
                 Tile.PILLAR -> {
                     p.color = 0xFF464B53.toInt()
                     c.drawCircle((x + 0.5f) * PX, (y + 0.5f) * PX, PX * 0.38f, p)
@@ -59,10 +82,11 @@ object MapArt {
         }
 
         // Walls on top, with a lighter rim where they meet a room.
-        for (y in 0 until m.h) for (x in 0 until m.w) {
+        for (y in ay..by) for (x in ax..bx) {
             val t = m.tile(x, y)
+            if (t == Tile.SHATTERED) { drawShattered(c, p, m, x, y); continue }
             if (t != Tile.WALL && t != Tile.WINDOW) continue
-            p.color = 0xFF23272E.toInt()
+            p.color = if (desert) 0xFF4E4232.toInt() else 0xFF23272E.toInt()
             c.drawRect(x * PX.toFloat(), y * PX.toFloat(), (x + 1f) * PX, (y + 1f) * PX, p)
             if (t == Tile.WINDOW) {
                 p.color = 0xFF2F3640.toInt()
@@ -73,9 +97,9 @@ object MapArt {
                 c.drawRect((x + 0.15f) * PX, (y + 0.44f) * PX, (x + 0.45f) * PX, (y + 0.48f) * PX, p)
             }
         }
-        p.color = 0xFF4A515C.toInt()
+        p.color = if (desert) 0xFF8C7656.toInt() else 0xFF4A515C.toInt()
         val e = PX * 0.07f
-        for (y in 0 until m.h) for (x in 0 until m.w) {
+        for (y in ay..by) for (x in ax..bx) {
             if (m.tile(x, y) != Tile.WALL) continue
             val fx = x * PX.toFloat()
             val fy = y * PX.toFloat()
@@ -85,8 +109,37 @@ object MapArt {
             if (open(m, x + 1, y)) c.drawRect(fx + PX - e, fy, fx + PX, fy + PX, p)
         }
         drawExtractLabel(c, m)
-        return bmp
+        c.restore()
     }
+
+    /** A blown-out window: the frame's ends, broken glass on the sill, and a gap you can climb through. */
+    private fun drawShattered(c: Canvas, p: Paint, m: GameMap, x: Int, y: Int) {
+        val l = x * PX.toFloat()
+        val t = y * PX.toFloat()
+        val wall = if (desert) 0xFF4E4232.toInt() else 0xFF23272E.toInt()
+        val horizontal = m.tile(x - 1, y).let { it == Tile.WALL || it == Tile.WINDOW || it == Tile.SHATTERED } ||
+            m.tile(x + 1, y).let { it == Tile.WALL || it == Tile.WINDOW || it == Tile.SHATTERED }
+        p.color = 0xFF3A3F47.toInt()
+        c.drawRect(l, t, l + PX, t + PX, p)
+        p.color = wall
+        if (horizontal) {
+            c.drawRect(l, t, l + PX, t + PX * 0.18f, p)
+            c.drawRect(l, t + PX * 0.82f, l + PX, t + PX, p)
+        } else {
+            c.drawRect(l, t, l + PX * 0.18f, t + PX, p)
+            c.drawRect(l + PX * 0.82f, t, l + PX, t + PX, p)
+        }
+        val r = Random(x * 131 + y * 71)
+        repeat(9) {
+            p.color = if (it % 3 == 0) 0xCCE8F4FA.toInt() else 0x889EC4D8.toInt()
+            val sx = l + PX * (0.15f + r.nextFloat() * 0.7f)
+            val sy = t + PX * (0.15f + r.nextFloat() * 0.7f)
+            val s = PX * (0.03f + r.nextFloat() * 0.05f)
+            c.drawRect(sx, sy, sx + s, sy + s * 0.6f, p)
+        }
+    }
+
+    private var desert = false
 
     private fun open(m: GameMap, x: Int, y: Int): Boolean {
         if (!m.inBounds(x, y)) return false
@@ -147,6 +200,31 @@ object MapArt {
                 c.drawRect(l, tp, r, tp + 1f, p)
                 c.drawRect(l, tp, l + 1f, b, p)
             }
+            Tile.SAND -> {
+                p.color = 0xFFB89A68.toInt()
+                c.drawRect(l, tp, r, b, p)
+                specks(c, p, x, y, 0xFFB89A68.toInt(), 40, 12, 2f, rnd)
+            }
+            Tile.PUDDLE -> {
+                val under = if (desert) 0xFF8A6E4C.toInt() else 0xFF4F5357.toInt()
+                p.color = under
+                c.drawRect(l, tp, r, b, p)
+                // Water pooled on the ground: dark, with a bright edge where it catches the light.
+                p.color = 0xFF2E4A5E.toInt()
+                val wet = { dx: Int, dy: Int -> m.tile(x + dx, y + dy) == Tile.PUDDLE }
+                val e = PX * 0.12f
+                c.drawRoundRect(l + (if (wet(-1, 0)) 0f else e), tp + (if (wet(0, -1)) 0f else e),
+                    r - (if (wet(1, 0)) 0f else e), b - (if (wet(0, 1)) 0f else e), PX * 0.2f, PX * 0.2f, p)
+                p.color = 0x3399CCEE
+                c.drawRect(l + PX * 0.2f, tp + PX * 0.3f, l + PX * 0.6f, tp + PX * 0.36f, p)
+                p.color = 0x2299CCEE
+                c.drawRect(l + PX * 0.45f, tp + PX * 0.62f, l + PX * 0.8f, tp + PX * 0.67f, p)
+            }
+            Tile.DIRT -> {
+                p.color = 0xFF8A6E4C.toInt()
+                c.drawRect(l, tp, r, b, p)
+                specks(c, p, x, y, 0xFF8A6E4C.toInt(), 45, 14, 2.5f, rnd)
+            }
             Tile.GRASS -> {
                 p.color = 0xFF46632F.toInt()
                 c.drawRect(l, tp, r, b, p)
@@ -164,7 +242,7 @@ object MapArt {
                 p.color = 0xFF34363A.toInt()
                 c.drawRect(l, tp, r, b, p)
                 specks(c, p, x, y, 0xFF34363A.toInt(), 40, 9, 2f, rnd)
-                if (y == m.h - 2 && x % 2 == 0) {
+                if (!desert && y == m.h - 2 && x % 2 == 0) {
                     p.color = 0xAAD8D2B8.toInt()
                     c.drawRect(l + PX * 0.1f, tp + PX * 0.45f, r - PX * 0.1f, tp + PX * 0.55f, p)
                 }
@@ -233,13 +311,38 @@ object MapArt {
         }
     }
 
-    private fun drawVan(c: Canvas, p: Paint, m: GameMap) {
-        var minX = Int.MAX_VALUE; var minY = Int.MAX_VALUE; var maxX = -1; var maxY = -1
-        for (y in 0 until m.h) for (x in 0 until m.w) if (m.tile(x, y) == Tile.VAN) {
-            minX = minOf(minX, x); minY = minOf(minY, y); maxX = maxOf(maxX, x); maxY = maxOf(maxY, y)
+    /** Every separate block of van tiles is one vehicle, cab towards the long side's end. */
+    private fun drawVans(c: Canvas, p: Paint, m: GameMap) {
+        val seen = BooleanArray(m.w * m.h)
+        for (y in 0 until m.h) for (x in 0 until m.w) {
+            if (m.tile(x, y) != Tile.VAN || seen[y * m.w + x]) continue
+            var minX = x; var minY = y; var maxX = x; var maxY = y
+            val stack = ArrayList<Int>()
+            stack.add(y * m.w + x); seen[y * m.w + x] = true
+            while (stack.isNotEmpty()) {
+                val cell = stack.removeAt(stack.size - 1)
+                val cx = cell % m.w; val cy = cell / m.w
+                minX = minOf(minX, cx); minY = minOf(minY, cy); maxX = maxOf(maxX, cx); maxY = maxOf(maxY, cy)
+                for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
+                    val nx = cx + dx; val ny = cy + dy
+                    if (m.inBounds(nx, ny) && m.tile(nx, ny) == Tile.VAN && !seen[ny * m.w + nx]) { seen[ny * m.w + nx] = true; stack.add(ny * m.w + nx) }
+                }
+            }
+            drawVan(c, p, minX, minY, maxX, maxY)
         }
-        if (maxX < 0) return
-        val r = RectF(minX * PX + 4f, minY * PX + 6f, (maxX + 1) * PX - 4f, (maxY + 1) * PX - 6f)
+    }
+
+    private fun drawVan(c: Canvas, p: Paint, minX: Int, minY: Int, maxX: Int, maxY: Int) {
+        val along = maxX - minX >= maxY - minY
+        c.save()
+        // Draw it lengthways along x, turned a quarter for vehicles parked north-south (cab to the north).
+        val cx = (minX + maxX + 1) * PX / 2f
+        val cy = (minY + maxY + 1) * PX / 2f
+        val len = (if (along) maxX - minX + 1 else maxY - minY + 1) * PX.toFloat()
+        val wid = (if (along) maxY - minY + 1 else maxX - minX + 1) * PX.toFloat()
+        c.translate(cx, cy)
+        if (!along) c.rotate(-90f)
+        val r = RectF(-len / 2f + 4f, -wid / 2f + 6f, len / 2f - 4f, wid / 2f - 6f)
         val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0x80000000.toInt(); maskFilter = BlurMaskFilter(PX * 0.2f, BlurMaskFilter.Blur.NORMAL)
         }
@@ -249,13 +352,16 @@ object MapArt {
             c.drawRect(wx, r.top - 4f, wx + PX * 0.45f, r.top + 4f, p)
             c.drawRect(wx, r.bottom - 4f, wx + PX * 0.45f, r.bottom + 4f, p)
         }
-        p.color = 0xFF2F3A2C.toInt(); c.drawRoundRect(r, PX * 0.25f, PX * 0.25f, p)
-        p.color = 0xFF3C4A38.toInt()
+        val body = if (desert) 0xFF7A6A4A.toInt() else 0xFF2F3A2C.toInt()
+        val roof = if (desert) 0xFF8E7C58.toInt() else 0xFF3C4A38.toInt()
+        p.color = body; c.drawRoundRect(r, PX * 0.25f, PX * 0.25f, p)
+        p.color = roof
         c.drawRoundRect(RectF(r.left + 6, r.top + 6, r.right - PX * 0.9f, r.bottom - 6), PX * 0.15f, PX * 0.15f, p)
         p.color = 0xFF1B2733.toInt()
         c.drawRoundRect(RectF(r.right - PX * 0.8f, r.top + 8, r.right - PX * 0.35f, r.bottom - 8), PX * 0.1f, PX * 0.1f, p)
         p.color = 0x22FFFFFF
         for (k in 1..3) c.drawRect(r.left + k * PX * 0.6f, r.top + 8, r.left + k * PX * 0.6f + 2, r.bottom - 8, p)
+        c.restore()
     }
 
     private fun drawExtractLabel(c: Canvas, m: GameMap) {
