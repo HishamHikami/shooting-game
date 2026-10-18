@@ -48,6 +48,14 @@ you can replay any of them).
   look, each to a different spot and not all at once; the rest hold their
   posts and watch that way. A guard who loses you heads for his own side of
   where you were last seen.
+- **In a fight guards don't just charge.** Most move to cover (behind a
+  crate, vehicle, hedge or the corner of a wall, each to his own spot), duck,
+  reload and pop up to fire short bursts; after a few rounds the keener ones
+  push up to cover closer to you, the careful ones hold. Hit in the open, they
+  dive for cover; badly hurt, they **fall back** to cover further away,
+  calling for help. They throw **flashbangs** and **frags** at you when you
+  hide or slip out of sight, and some go in right after a flash. Shotgunners
+  still rush, often behind a flashbang.
 - **TAKEDOWN** appears when you're right behind (or next to an unaware or
   stunned) guard: an instant, near-silent kill.
 - Suppressed guns are heard only about 4–6 m away (the default loadout has a

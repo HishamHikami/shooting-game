@@ -81,6 +81,8 @@ class Actor(
     var hitFlash = 0f
     var muzzleFlash = 0f
     var frags = 0
+    /** Flashbangs (hostiles carry one or two). */
+    var flashes = 0
 
     var crouching = false
     /** Lying flat: lowest, slowest, quietest, steadiest. */

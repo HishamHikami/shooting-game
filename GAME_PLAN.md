@@ -361,6 +361,17 @@ attachments).
 - More named weapons in each class.
 - The campaign below, whose maps become the multiplayer maps.
 
+### Guards in a fight
+
+Hostiles fight from cover rather than standing in the open: they pick a spot
+near them that your bullets can't reach (each guard his own), duck behind it,
+reload there, and come up (over low cover) or step out (at a wall) to fire in
+bursts. Hit in the open, most dive for cover; under 45% health they fall back
+to cover further away and call for help. They throw frags and flashbangs where
+you hide or were last seen, and the bolder ones (each guard has a fixed
+temperament) push forward cover to cover or go in behind a flash. Shotgunners
+rush, often after a flashbang.
+
 ## 12. Campaign (draft for discussion)
 
 A single-player campaign of missions, one location each, played in order.

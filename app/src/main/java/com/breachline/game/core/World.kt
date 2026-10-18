@@ -252,6 +252,7 @@ class World(
             e.infiniteAmmo = true
             e.facing = rnd.nextFloat() * TAU
             if (role == Role.RIFLEMAN) e.frags = 1
+            e.flashes = if (role == Role.SHOTGUNNER || rnd.nextFloat() < 0.5f) 1 else 0
             e.brain = EnemyBrain(s.x, s.y, patrols = i % 2 == 0)
             actors.add(e)
         }
@@ -262,6 +263,7 @@ class World(
             e.weapons.add(WeaponState(if (rnd.nextFloat() < 0.4f) Arsenal.HORNET_MX else Arsenal.KESTREL_AR))
             e.infiniteAmmo = true
             e.frags = 1
+            e.flashes = if (rnd.nextFloat() < 0.5f) 1 else 0
             e.facing = atan2(pts[1].second - pts[0].second, pts[1].first - pts[0].first)
             e.brain = EnemyBrain(pts[0].first, pts[0].second, patrols = true, route = pts)
             actors.add(e)
@@ -519,6 +521,14 @@ class World(
                 dist(it.x, it.y, x, y) < d
         }
         return closer < EnemyBrain.MAX_RESPONDERS
+    }
+
+    /** Whether another guard is already using (or heading for) cover within a metre of (x, y). */
+    fun coverTaken(me: Actor, x: Float, y: Float): Boolean = actors.any {
+        if (it === me || !it.alive || it.team != me.team) return@any false
+        val b = it.brain as? EnemyBrain ?: return@any false
+        val cx = b.coverSpotX
+        (!cx.isNaN() && dist(cx, b.coverSpotY, x, y) < 1.2f) || dist(it.x, it.y, x, y) < 0.8f
     }
 
     /** What the hostiles know about you, worst first. */

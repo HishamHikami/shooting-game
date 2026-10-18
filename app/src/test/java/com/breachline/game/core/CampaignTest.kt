@@ -112,3 +112,68 @@ class CampaignTest {
         }
     }
 }
+
+class GuardTacticsTest {
+    /** The compound with only you and one guard, in the open courtyard near the crates. */
+    private fun duel(seed: Long = 11): Triple<World, Actor, EnemyBrain> {
+        val w = World(seed = seed, squad = false, level = Campaign.DUST_GATE)
+        val g = w.actors.first { it.team != w.playerTeam && it.role == Role.RIFLEMAN }
+        w.actors.removeAll { it.team != w.playerTeam && it !== g }
+        val p = w.player
+        p.x = 24.5f; p.y = 36.5f; p.facing = -PI_F / 2f
+        g.x = 27.5f; g.y = 30.5f; g.facing = PI_F / 2f
+        return Triple(w, g, g.brain as EnemyBrain)
+    }
+
+    private fun run(w: World, seconds: Float, until: () -> Boolean = { false }) {
+        var t = 0f
+        while (t < seconds && !until()) { w.update(1f / 60f, Input()); w.player.hp = 100f; t += 1f / 60f }
+    }
+
+    @Test
+    fun aGuardUnderFireGetsIntoCoverAndShootsFromIt() {
+        val (w, g, b) = duel()
+        val p = w.player
+        w.applyDamage(g, 15f, p, 0f, -1f, HitZone.TORSO)
+        run(w, 1f)
+        w.applyDamage(g, 15f, p, 0f, -1f, HitZone.TORSO)
+        run(w, 6f) { b.tactic == EnemyBrain.Tactic.HIDE }
+        assertEquals(EnemyBrain.Tactic.HIDE, b.tactic)
+        // Hidden: your bullets can't reach them there.
+        assertTrue("behind cover", !w.map.lineClear(p.x, p.y, g.x, g.y, Block.BULLET) || (g.inCover && !g.peeking))
+        // Then they come up to shoot, and duck again.
+        run(w, 6f) { b.tactic == EnemyBrain.Tactic.PEEK }
+        assertEquals(EnemyBrain.Tactic.PEEK, b.tactic)
+    }
+
+    @Test
+    fun aBadlyHurtGuardFallsBackInsteadOfStandingThere() {
+        val (w, g, b) = duel()
+        val p = w.player
+        w.applyDamage(g, 10f, p, 0f, -1f, HitZone.TORSO)
+        run(w, 0.5f)
+        val before = dist(p.x, p.y, g.x, g.y)
+        g.hp = 40f
+        w.applyDamage(g, 5f, p, 0f, -1f, HitZone.LEG)
+        assertEquals(EnemyBrain.Tactic.FALL_BACK, b.tactic)
+        run(w, 4f)
+        assertTrue("got further away: $before -> ${dist(p.x, p.y, g.x, g.y)}", dist(p.x, p.y, g.x, g.y) > before + 1.5f)
+    }
+
+    @Test
+    fun guardsThrowGrenadesAtSomeoneTheyCantSee() {
+        var thrown = 0
+        for (seed in 1L..4L) {
+            val (w, g, _) = duel(seed)
+            val p = w.player
+            g.frags = 1; g.flashes = 1
+            w.applyDamage(g, 10f, p, 0f, -1f, HitZone.TORSO)
+            run(w, 0.3f)
+            // You back off a few metres and stay out there.
+            p.x = 23.5f; p.y = 37.5f
+            run(w, 12f) { g.frags + g.flashes < 2 }
+            if (g.frags + g.flashes < 2) thrown++
+        }
+        assertTrue("at least some guards threw something ($thrown of 4)", thrown >= 2)
+    }
+}
