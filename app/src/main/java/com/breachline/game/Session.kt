@@ -16,9 +16,11 @@ import com.breachline.game.core.Team
 import com.breachline.game.core.World
 import com.breachline.game.core.angleDiff
 import com.breachline.game.core.dist
+import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.tan
@@ -193,7 +195,9 @@ class Session(
     }
 
     fun frame(dt: Float) {
-        view.mapRotates = settings.mapRotates
+        // The aim stick points across the screen, so the map stays north up while it's on.
+        val rotates = settings.mapRotates && !settings.aimStick
+        view.mapRotates = rotates
         view.viewHeight = settings.zoom
         view.blur = settings.graphics != Settings.GFX_LOW
         if (pendingStart) {
@@ -226,7 +230,8 @@ class Session(
                     snapshot = buildSnapshot()
                     return
                 }
-                if (!settings.mapRotates) screenRelativeMove(input)
+                if (!rotates) screenRelativeMove(input)
+                if (settings.aimStick) stickAim(input, dt)
                 val n = ceil(dt / (1f / 90f)).toInt().coerceAtLeast(1)
                 val sub = dt / n
                 for (i in 0 until n) {
@@ -260,6 +265,13 @@ class Session(
         val side = -sin(f) * wx + cos(f) * wy
         input.moveY = -fwd
         input.moveX = side
+    }
+
+    /** Twin-stick aiming: turn to face where the aim stick points on screen. */
+    private fun stickAim(input: Input, dt: Float) {
+        if (hypot(input.aimX, input.aimY) < 0.2f) return
+        val target = atan2(input.aimY, input.aimX) + view.screenUp + PI.toFloat() / 2f
+        input.lookDelta = angleDiff(world.player.facing, target) * min(1f, dt * 20f)
     }
 
     private fun buildSnapshot(): HudSnapshot {

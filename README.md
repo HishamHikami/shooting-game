@@ -25,14 +25,19 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
 
 You see the game **from above**: the map, soldiers drawn from the top, and
 your vision. What's in your line of sight is clear in the middle of your view
-and blurrier towards the sides and in the distance; only what walls hide from
-you is dark (rooms you've seen stay faintly visible). Hostiles show up when
+and blurrier towards the sides and in the distance. Nothing goes black: what
+walls hide from you is blurred and only slightly dimmed (a little more where
+you haven't been yet). Hostiles show up when
 you can see them. Sounds you can't see appear as rings.
 
 - The map stays **north up**: the move stick moves you across the screen, and
   dragging on the right side turns you. In Settings → View you can make the
   map **turn with you** instead (you always face up the screen and the stick is
   relative to you).
+- **Twin-stick aiming** (Settings → Controls → AIMING: AIM STICK): touch
+  anywhere on the right side and a second stick appears; point it to face that
+  way, push it to the edge to fire. The FIRE button still works, and the map
+  stays north up while the aim stick is on.
 - The crosshair sits a little ahead of you. Aiming height is automatic: at the
   chest of whoever you point at, or the head while aiming down sights (AIM),
   which also shows a laser and looks further ahead (much further through a

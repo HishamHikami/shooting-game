@@ -74,6 +74,9 @@ class Overlay(
     }
 
     private val move = Stick()
+    /** Twin-stick aiming: floats wherever you touch on the look side; past [AIM_FIRE] it fires. */
+    private val aim = Stick()
+    private var aimFiring = false
     private val buttons = Btn.values().map { Button(it) }
     private fun btn(id: Btn) = buttons.first { it.id == id }
     private var lookPointer = -1
@@ -178,6 +181,8 @@ class Overlay(
         move.radius = min(wf * 0.085f, hf * 0.19f) * scale
         custom("MOVE", sx(0.14f), hf * 0.7f).let { move.homeX = it.first; move.homeY = it.second }
         move.release()
+        aim.radius = move.radius
+        aim.release()
         fun place(id: Btn, nx: Float, ny: Float, r: Float, wide: Float = 0f) = btn(id).apply {
             val (x, y) = custom(id.name, sx(nx), ny * hf)
             cx = x; cy = y; this.r = r; this.w = wide
@@ -225,6 +230,8 @@ class Overlay(
 
     fun resetControls() {
         move.release()
+        aim.release()
+        aimFiring = false
         lookPointer = -1
         firePointer = -1
         firePointer2 = -1
@@ -234,7 +241,7 @@ class Overlay(
         crouch = false
         prone = false
         ads = false
-        shared.edit { moveX = 0f; moveY = 0f; fireHeld = false; this.crouch = false; this.prone = false; this.ads = false }
+        shared.edit { moveX = 0f; moveY = 0f; aimX = 0f; aimY = 0f; fireHeld = false; this.crouch = false; this.prone = false; this.ads = false }
     }
 
     // ---------------------------------------------------------------- touch
@@ -300,6 +307,7 @@ class Overlay(
                     val x = e.getX(i)
                     val y = e.getY(i)
                     if (id == move.pointer) move.drag(x, y)
+                    if (id == aim.pointer) { aim.drag(x, y); lastX[id] = x; lastY[id] = y; continue }
                     if (id == lookPointer || id == firePointer || id == firePointer2) {
                         look += x - (lastX[id] ?: x)
                         tilt += y - (lastY[id] ?: y)
@@ -309,7 +317,16 @@ class Overlay(
                 val sens = 0.0058f / d * settings.lookSensitivity * (if (ads) settings.aimSensitivity else 1f)
                 val vertical = settings.verticalSensitivity * (if (settings.invertLook) -1f else 1f)
                 // Drag right to turn right, drag up to look up.
-                shared.edit { moveX = move.vx; moveY = move.vy; lookDelta += look * sens; pitchDelta -= tilt * sens * vertical }
+                // Aim stick: pushed to the edge it pulls the trigger.
+                val fireNow = aim.active && hypot(aim.vx, aim.vy) > AIM_FIRE
+                val startFire = fireNow && !aimFiring
+                if (fireNow != aimFiring) aimFiring = fireNow
+                val held = aimFiring || firePointer >= 0 || firePointer2 >= 0
+                shared.edit {
+                    moveX = move.vx; moveY = move.vy; lookDelta += look * sens; pitchDelta -= tilt * sens * vertical
+                    aimX = aim.vx; aimY = aim.vy
+                    if (aim.active) { fireHeld = held; if (startFire) firePressed = true }
+                }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> up(e.getPointerId(e.actionIndex))
             MotionEvent.ACTION_CANCEL -> resetControls()
@@ -358,7 +375,10 @@ class Overlay(
         val moveSide = if (settings.leftHanded) x > width * 0.6f else x < width * 0.4f
         if (moveSide && y > height * 0.3f && !move.active) {
             move.begin(id, x, y)
-        } else if (lookPointer < 0) {
+        } else if (settings.aimStick && !aim.active) {
+            aim.homeX = x; aim.homeY = y
+            aim.begin(id, x, y)
+        } else if (!settings.aimStick && lookPointer < 0) {
             lookPointer = id
             // With the AIM button hidden, a quick double-tap on the look side aims down sights.
             val now = System.currentTimeMillis()
@@ -375,9 +395,10 @@ class Overlay(
     private fun up(id: Int) {
         if (id == move.pointer) { move.release(); shared.edit { moveX = 0f; moveY = 0f } }
         if (id == lookPointer) lookPointer = -1
+        if (id == aim.pointer) { aim.release(); aimFiring = false; shared.edit { aimX = 0f; aimY = 0f } }
         if (id == firePointer) firePointer = -1
         if (id == firePointer2) firePointer2 = -1
-        if (firePointer < 0 && firePointer2 < 0) shared.edit { fireHeld = false }
+        if (firePointer < 0 && firePointer2 < 0 && !aimFiring) shared.edit { fireHeld = false }
         if (id == adsPointer) {
             adsPointer = -1
             if (settings.aimMode == Settings.AIM_HOLD) { ads = false; shared.edit { this.ads = false } }
@@ -401,6 +422,8 @@ class Overlay(
     companion object {
         /** How long CROUCH must be held to go prone. */
         const val HOLD_MS = 350L
+        /** How far the aim stick goes (0..1) before it fires. */
+        const val AIM_FIRE = 0.82f
     }
 
     /** Contextual buttons (TAKE, TAKEDOWN) only show when they'd do something. */
@@ -870,10 +893,23 @@ class Overlay(
             p.color = if (move.active) 0x80FFFFFF.toInt() else 0x30FFFFFF
             c.drawCircle(move.knobX, move.knobY, move.radius * 0.38f, p)
         }
+        if (aim.active) {
+            p.color = 0x40000000
+            c.drawCircle(aim.baseX, aim.baseY, aim.radius, p)
+            stroke.strokeWidth = 1.5f * d
+            stroke.color = if (aimFiring) 0xC0FF6A50.toInt() else 0x70FFFFFF
+            c.drawCircle(aim.baseX, aim.baseY, aim.radius, stroke)
+            // Where the trigger starts.
+            stroke.strokeWidth = 1f * d
+            stroke.color = 0x38FFFFFF
+            c.drawCircle(aim.baseX, aim.baseY, aim.radius * AIM_FIRE, stroke)
+            p.color = if (aimFiring) 0xB0FF6A50.toInt() else 0x80FFFFFF.toInt()
+            c.drawCircle(aim.knobX, aim.knobY, aim.radius * 0.38f, p)
+        }
         if (!move.active && settings.moveStick == Settings.STICK_ALWAYS) {
             text.textAlign = Paint.Align.CENTER; text.textSize = move.radius * 0.16f; text.color = 0x50FFFFFF
             c.drawText("MOVE", move.homeX, move.homeY + move.radius + text.textSize * 1.3f, text)
-            if (lookPointer < 0 && firePointer < 0) c.drawText("DRAG TO LOOK", if (settings.leftHanded) w * 0.34f else w * 0.66f, height * 0.6f, text)
+            if (lookPointer < 0 && firePointer < 0 && !aim.active) c.drawText(if (settings.aimStick) "DRAG TO AIM · EDGE FIRES" else "DRAG TO LOOK", if (settings.leftHanded) w * 0.34f else w * 0.66f, height * 0.6f, text)
         }
 
         for (b in buttons) {

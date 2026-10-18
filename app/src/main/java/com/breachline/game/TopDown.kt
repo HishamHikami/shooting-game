@@ -84,6 +84,11 @@ class TopDown {
     private var viewW = 1f
     private var viewH = 1f
 
+    private var softBmp: Bitmap? = null
+    private var softCanvas: Canvas? = null
+    private var softPx: IntArray? = null
+    private var softTmp: IntArray? = null
+
     private var heavyNode: Any? = null
     private var lightNode: Any? = null
     private var blurW = 0
@@ -150,7 +155,7 @@ class TopDown {
         if (fogVersion == map.exploredVersion) return
         fogVersion = map.exploredVersion
         val px = fogPixels!!
-        for (i in px.indices) px[i] = if (map.explored[i]) 0 else 0xFF000000.toInt()
+        for (i in px.indices) px[i] = if (map.explored[i]) 0 else 0x30000000
         fogBmp!!.setPixels(px, 0, map.w, 0, 0, map.w, map.h)
     }
 
@@ -241,10 +246,7 @@ class TopDown {
             c.restore()
             c.restore()
         } else {
-            c.save()
-            applyCam(c, view)
-            drawWorld(c, w)
-            c.restore()
+            softWorld(c, w, view)
         }
 
         // 3. Sharp centre of vision.
@@ -258,10 +260,10 @@ class TopDown {
         c.restore()
         c.restore()
 
-        // 4. Darkness only behind walls. Explored rooms stay faintly visible; unexplored ones are black.
+        // 4. No black: what you can't see stays blurred, only a little dimmer (a touch more where you haven't been).
         c.saveLayer(view, null)
         applyCam(c, view)
-        c.drawColor(0xC8050709.toInt())
+        c.drawColor(0x40050709)
         c.drawBitmap(fogBmp!!, null, mapRect, bmpPaint)
         at(rangeShader, pl.x, pl.y)
         c.drawPath(visPath, fogCut)
@@ -277,6 +279,38 @@ class TopDown {
         drawOverlay(c, w)
         c.restore()
         c.restore()
+    }
+
+    /**
+     * The blurred world without RenderEffect (older Android, low graphics, software canvas): drawn small,
+     * box-blurred and stretched back up.
+     */
+    private fun softWorld(c: Canvas, w: World, view: RectF) {
+        val sw = max(1, (view.width() / SOFT).toInt())
+        val sh = max(1, (view.height() / SOFT).toInt())
+        var b = softBmp
+        if (b == null || b.width != sw || b.height != sh) {
+            b?.recycle()
+            b = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888)
+            softBmp = b
+            softCanvas = Canvas(b)
+            softPx = IntArray(sw * sh)
+            softTmp = IntArray(sw * sh)
+        }
+        val sc = softCanvas!!
+        sc.drawColor(0xFF07090C.toInt())
+        sc.save()
+        sc.scale(1f / SOFT, 1f / SOFT)
+        sc.translate(-view.left, -view.top)
+        applyCam(sc, view)
+        drawWorld(sc, w)
+        sc.restore()
+        val px = softPx!!
+        b!!.getPixels(px, 0, sw, 0, 0, sw, sh)
+        boxBlur(px, softTmp!!, sw, sh, 2)
+        b.setPixels(px, 0, sw, 0, 0, sw, sh)
+        tmpRect.set(view.left, view.top, view.left + sw * SOFT, view.top + sh * SOFT)
+        c.drawBitmap(b, null, tmpRect, bmpPaint)
     }
 
     /** Behind the title: the mission's map, slowly drifting, all of it visible. */
@@ -822,5 +856,35 @@ class TopDown {
     companion object {
         /** Rays for your field of view. */
         const val RAYS = 240
+        /** The blur fallback draws the world at 1/SOFT size. */
+        const val SOFT = 6f
+
+        /** Two-pass (horizontal then vertical) box blur of ARGB pixels in place, radius [r]. */
+        fun boxBlur(px: IntArray, tmp: IntArray, w: Int, h: Int, r: Int) {
+            pass(px, tmp, w, h, r, 1, w)
+            pass(tmp, px, h, w, r, w, 1)
+        }
+
+        /** Blurs [n] lines of [len] pixels; [step] walks along a line, [next] to the next line. */
+        private fun pass(src: IntArray, dst: IntArray, len: Int, n: Int, r: Int, step: Int, next: Int) {
+            val div = 2 * r + 1
+            for (line in 0 until n) {
+                val o = line * next
+                var a = 0; var rr = 0; var g = 0; var b = 0
+                for (i in -r..r) {
+                    val v = src[o + i.coerceIn(0, len - 1) * step]
+                    a += v ushr 24; rr += (v shr 16) and 255; g += (v shr 8) and 255; b += v and 255
+                }
+                for (i in 0 until len) {
+                    dst[o + i * step] = ((a / div) shl 24) or ((rr / div) shl 16) or ((g / div) shl 8) or (b / div)
+                    val out = src[o + (i - r).coerceIn(0, len - 1) * step]
+                    val inn = src[o + (i + r + 1).coerceIn(0, len - 1) * step]
+                    a += (inn ushr 24) - (out ushr 24)
+                    rr += ((inn shr 16) and 255) - ((out shr 16) and 255)
+                    g += ((inn shr 8) and 255) - ((out shr 8) and 255)
+                    b += (inn and 255) - (out and 255)
+                }
+            }
+        }
     }
 }

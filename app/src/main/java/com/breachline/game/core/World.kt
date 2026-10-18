@@ -57,6 +57,9 @@ class Input {
     var takedown = false
     /** Take cover against the wall next to you, or leave it. */
     var cover = false
+    /** Aim stick, if that control scheme is on: where to point on screen (x right, y down), 0,0 = untouched. */
+    var aimX = 0f
+    var aimY = 0f
 
     fun clearEdges() {
         lookDelta = 0f
@@ -77,6 +80,7 @@ class Input {
         fireHeld = o.fireHeld; firePressed = o.firePressed; ads = o.ads; crouch = o.crouch; prone = o.prone
         reload = o.reload; switchWeapon = o.switchWeapon; cycleMode = o.cycleMode
         tactical1 = o.tactical1; tactical2 = o.tactical2; pickUp = o.pickUp; takedown = o.takedown; cover = o.cover
+        aimX = o.aimX; aimY = o.aimY
     }
 }
 

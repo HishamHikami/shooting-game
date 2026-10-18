@@ -35,6 +35,8 @@ class Settings(context: Context) {
     var zoom = 10f
     /** The map turns so you always face up the screen (otherwise north stays up). */
     var mapRotates = false
+    /** Twin-stick aiming: a second stick on the right points you, and fires when pushed to the edge. */
+    var aimStick = false
     var crosshairStyle = 0
     var crosshairColor = 0
     var damageNumbers = true
@@ -83,6 +85,7 @@ class Settings(context: Context) {
         }
         zoom = prefs.getFloat("zoom", 10f)
         mapRotates = prefs.getBoolean("mapRotates", false)
+        aimStick = prefs.getBoolean("aimStick", false)
         crosshairStyle = prefs.getInt("crossStyle", 0)
         crosshairColor = prefs.getInt("crossColor", 0)
         damageNumbers = prefs.getBoolean("dmgNumbers", true)
@@ -110,7 +113,7 @@ class Settings(context: Context) {
             .putInt("stick", moveStick).putBoolean("aimButton", showAimButton)
             .putFloat("size", buttonSize).putFloat("opacity", buttonOpacity)
             .putString("layout", layout.entries.joinToString(";") { "${it.key}:${it.value.first},${it.value.second}" })
-            .putFloat("zoom", zoom).putBoolean("mapRotates", mapRotates).putInt("crossStyle", crosshairStyle).putInt("crossColor", crosshairColor)
+            .putFloat("zoom", zoom).putBoolean("mapRotates", mapRotates).putBoolean("aimStick", aimStick).putInt("crossStyle", crosshairStyle).putInt("crossColor", crosshairColor)
             .putBoolean("dmgNumbers", damageNumbers).putBoolean("popups", scorePopups)
             .putInt("graphics", graphics).putInt("fps", frameRate)
             .putFloat("volFx", effectsVolume).putFloat("volVoice", voiceVolume).putFloat("volSteps", footstepVolume)
@@ -127,7 +130,7 @@ class Settings(context: Context) {
     }
 
     fun resetView() {
-        zoom = 10f; mapRotates = false; crosshairStyle = 0; crosshairColor = 0; damageNumbers = true; scorePopups = true
+        zoom = 10f; mapRotates = false; aimStick = false; crosshairStyle = 0; crosshairColor = 0; damageNumbers = true; scorePopups = true
         graphics = GFX_HIGH; frameRate = FPS_60
     }
 
@@ -197,6 +200,7 @@ class SettingsPanel(
             Choice("CROUCH BUTTON", listOf("TAP: CROUCH · HOLD: PRONE", "TAP TO TOGGLE CROUCH", "HOLD TO CROUCH"), { settings.crouchMode }) { settings.crouchMode = it },
             toggle("LEFT-HANDED LAYOUT", { settings.leftHanded }, { settings.leftHanded = it; settings.layout.clear() }),
             toggle("EXTRA FIRE BUTTON", { settings.extraFire }, { settings.extraFire = it }),
+            Choice("AIMING", listOf("DRAG TO TURN", "AIM STICK"), { if (settings.aimStick) 1 else 0 }) { settings.aimStick = it == 1 },
             Choice("MOVE STICK", listOf("SHOW", "WHEN TOUCHING", "HIDDEN"), { settings.moveStick }) { settings.moveStick = it },
             toggle("AIM BUTTON VISIBLE", { settings.showAimButton }, { settings.showAimButton = it }, on = "SHOW", off = "HIDDEN · DOUBLE-TAP"),
         ),

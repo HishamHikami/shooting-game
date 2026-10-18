@@ -22,8 +22,9 @@ Status: **v0.5: stealth first, seen from above; a campaign; solo or with a squad
     soldiers are drawn from the top with their gear and team armbands, and
     hold simple top-down guns (a suppressor or scope shows when fitted).
   - Your vision: sharp in the centre, blurrier to the sides and far away,
-    dark only where walls block your sight. Sounds you can't see are rings.
+    blurred (never black) where walls block your sight. Sounds you can't see are rings.
   - North up by default, or turning with you (Settings → View).
+  - Aiming: drag to turn, or twin-stick (an aim stick that fires at its edge).
   - Bullets still fly in 3D (heads, bodies, legs, low cover): aiming height
     is automatic, at the chest of the soldier you point at, or the head
     while aiming down sights.
