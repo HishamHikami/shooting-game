@@ -126,7 +126,9 @@ class Overlay(
     /** The loadout screen, opened from the title screen. */
     var loadoutOpen = false
         private set
-    private val loadoutPanel = LoadoutPanel(settings, resources.displayMetrics.density)
+    private val loadoutPanel = LoadoutPanel(settings, resources.displayMetrics.density, WeaponPictures { name ->
+        try { context.assets.open(name).use { android.graphics.BitmapFactory.decodeStream(it) } } catch (e: java.io.IOException) { null }
+    })
     private val titleSolo = RectF()
     private var lastLookTap = 0L
     private var lastLookX = 0f
@@ -210,7 +212,8 @@ class Overlay(
         loadoutOpen = true
     }
 
-    fun closeLoadout() { loadoutOpen = false }
+    /** Back: from customizing a weapon to the loadout, or out of the loadout screen. */
+    fun closeLoadout() { if (!loadoutPanel.back()) loadoutOpen = false }
 
     fun closeSettings() {
         settingsOpen = false

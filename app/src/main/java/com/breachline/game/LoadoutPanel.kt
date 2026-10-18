@@ -20,22 +20,32 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * The loadout screen: four slots on the left (primary, secondary, two tacticals); on the right,
- * the choices for the selected slot: weapon classes, weapons, attachments per slot, and stats.
+ * The loadout screen. The loadout page has four slots on the left (primary, secondary, two tacticals);
+ * for a weapon slot the right side shows the weapons as pictures, and the one tapped large with its
+ * stats and two buttons: EQUIP, and CUSTOMIZE, which opens the weapon's own page where its attachments
+ * are fitted, one slot at a time, on a picture of the gun. Every weapon keeps its own attachments.
  */
-class LoadoutPanel(private val settings: Settings, private val baseDensity: Float) {
+class LoadoutPanel(private val settings: Settings, private val baseDensity: Float, private val pictures: WeaponPictures) {
     /** dp → pixels for this screen, shrunk to fit small screens (see [menuScale]). */
     private var density = baseDensity
     var loadout: Loadout = Loadout.decode(settings.loadout)
         private set
 
     private enum class Slot(val label: String) { PRIMARY("PRIMARY"), SECONDARY("SECONDARY"), TACTICAL1("TACTICAL 1"), TACTICAL2("TACTICAL 2") }
+    private enum class Page { LOADOUT, CUSTOMIZE }
 
+    private var page = Page.LOADOUT
     private var slot = Slot.PRIMARY
     /** The class tab shown for primaries. */
     private var viewClass = loadout.primary.weapon.cls
-    /** The last attachment or tactical tapped, to show what it does. */
+    /** The weapon shown large on the loadout page, and the one being customized. */
+    private var viewed: WeaponSpec = loadout.primary.weapon
+    /** On the customize page: the attachment slot being changed. */
+    private var attachSlot = AttachSlot.OPTIC
+    /** The last thing tapped, to say what it does. */
     private var note: String? = null
+    /** Every weapon's attachments, equipped or not. */
+    private val builds = HashMap<String, Build>()
 
     /** Something tappable drawn this frame. */
     private class Hit(val box: RectF, val action: () -> Unit)
@@ -50,22 +60,73 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
     }
     private val gold = 0xFFE8C547.toInt()
 
+    init { reload() }
+
     fun reload() {
         loadout = Loadout.decode(settings.loadout)
+        builds.clear()
+        settings.builds.split(';').mapNotNull { Build.decode(it) }.forEach { builds[it.weapon.id] = it }
+        builds[loadout.primary.weapon.id] = loadout.primary
+        builds[loadout.secondary.weapon.id] = loadout.secondary
         viewClass = loadout.primary.weapon.cls
+        viewed = equipped(slot == Slot.SECONDARY).weapon
+        page = Page.LOADOUT
+    }
+
+    /** Back from customizing to the loadout page; false when already there. */
+    fun back(): Boolean {
+        if (page != Page.CUSTOMIZE) return false
+        page = Page.LOADOUT
+        note = null
+        return true
     }
 
     private fun save() {
         settings.loadout = loadout.encode()
+        settings.builds = builds.values.joinToString(";") { it.encode() }
         settings.save()
     }
 
+    private fun equipped(secondary: Boolean) = if (secondary) loadout.secondary else loadout.primary
+    private fun isEquipped(w: WeaponSpec) = loadout.primary.weapon.id == w.id || loadout.secondary.weapon.id == w.id
+    private fun buildOf(w: WeaponSpec) = builds[w.id] ?: Build.default(w)
+
+    private fun equip(w: WeaponSpec) {
+        val b = buildOf(w)
+        loadout = if (w in Arsenal.secondaries) loadout.copy(secondary = b) else loadout.copy(primary = b)
+        note = "${w.name} equipped"
+        save()
+    }
+
+    /** Changes a weapon's attachments (and the loadout too, if it's the one equipped). */
+    private fun setBuild(b: Build) {
+        builds[b.weapon.id] = b
+        if (loadout.primary.weapon.id == b.weapon.id) loadout = loadout.copy(primary = b)
+        if (loadout.secondary.weapon.id == b.weapon.id) loadout = loadout.copy(secondary = b)
+        save()
+    }
+
+    private fun slotsFor(w: WeaponSpec) = AttachSlot.values().filter { s -> Attachment.values().any { it.slot == s && w.cls in it.fits } }
+
+    private fun customize(w: WeaponSpec) {
+        viewed = w
+        page = Page.CUSTOMIZE
+        attachSlot = slotsFor(w).firstOrNull() ?: AttachSlot.OPTIC
+        note = null
+    }
+
+    // ---------------------------------------------------------------- drawing
+
     fun draw(c: Canvas, w: Float, h: Float, topInset: Float) {
         density = menuScale(baseDensity, w, h)
-        val d = density
         hits.clear()
         p.color = 0xF2080A0E.toInt()
         c.drawRect(0f, 0f, w, h, p)
+        if (page == Page.CUSTOMIZE) drawCustomize(c, w, h, topInset) else drawLoadout(c, w, h, topInset)
+    }
+
+    private fun drawLoadout(c: Canvas, w: Float, h: Float, topInset: Float) {
+        val d = density
         val left = w * 0.04f
         val top = topInset + 30f * d
         text.textAlign = Paint.Align.LEFT
@@ -75,7 +136,7 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
         val sub = maxOf(110f * d, text.measureText("LOADOUT") + 18f * d)
         text.textSize = 11f * d
         text.color = 0x90FFFFFF.toInt()
-        c.drawFitted("Saved for every mission. Tap a slot, then pick.", left + sub, top - 2f * d, w - 2f * left - sub, text)
+        c.drawFitted("Saved for every mission. Tap a slot, then a weapon.", left + sub, top - 2f * d, w - 2f * left - sub, text)
 
         // Slot cards on the left.
         val colW = w * 0.25f
@@ -85,12 +146,12 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
             val box = RectF(left, y, left + colW, y + cardH - 8f * d)
             p.color = if (s == slot) 0x40E8C547 else 0x22FFFFFF
             c.drawRoundRect(box, 10f * d, 10f * d, p)
-            if (s == slot) { stroke(c, box, gold) }
+            if (s == slot) stroke(c, box, gold)
             text.textAlign = Paint.Align.LEFT
             text.textSize = 10f * d
             text.color = 0x99FFFFFF.toInt()
             c.drawText(s.label, box.left + 10f * d, box.top + 15f * d, text)
-            val (title, sub) = when (s) {
+            val (title, sub2) = when (s) {
                 Slot.PRIMARY -> loadout.primary.weapon.name to attachList(loadout.primary)
                 Slot.SECONDARY -> loadout.secondary.weapon.name to attachList(loadout.secondary)
                 Slot.TACTICAL1 -> loadout.tactical1.label to "×2"
@@ -101,18 +162,15 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
             c.drawFitted(title, box.left + 10f * d, box.top + 33f * d, box.width() - 20f * d, text)
             text.textSize = 9.5f * d
             text.color = gold
-            c.drawText(ellipsize(sub, box.width() - 20f * d), box.left + 10f * d, box.top + 47f * d, text)
-            hits.add(Hit(box) { slot = s; note = null; if (s == Slot.PRIMARY) viewClass = loadout.primary.weapon.cls })
+            c.drawFitted(sub2, box.left + 10f * d, box.top + 47f * d, box.width() - 20f * d, text)
+            hits.add(Hit(box) {
+                slot = s; note = null
+                if (s == Slot.PRIMARY || s == Slot.SECONDARY) {
+                    viewed = equipped(s == Slot.SECONDARY).weapon
+                    if (s == Slot.PRIMARY) viewClass = viewed.cls
+                }
+            })
             y += cardH
-        }
-
-        // The selected slot's options on the right.
-        val rx = left + colW + w * 0.03f
-        val rw = w - rx - left
-        when (slot) {
-            Slot.PRIMARY -> drawWeaponPicker(c, rx, top + 16f * d, rw, h, primary = true)
-            Slot.SECONDARY -> drawWeaponPicker(c, rx, top + 16f * d, rw, h, primary = false)
-            Slot.TACTICAL1, Slot.TACTICAL2 -> drawTacticals(c, rx, top + 16f * d, rw)
         }
 
         // Footer.
@@ -120,108 +178,202 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
         val footer = h - 46f * d
         done.set(w - left - bw, footer, w - left, footer + 36f * d)
         reset.set(done.left - bw - 12f * d, footer, done.left - 12f * d, footer + 36f * d)
-        p.color = 0x30FFFFFF
-        c.drawRoundRect(reset, 10f * d, 10f * d, p)
-        p.color = gold
-        c.drawRoundRect(done, 10f * d, 10f * d, p)
-        text.textAlign = Paint.Align.CENTER
-        text.textSize = 13f * d
-        text.color = Color.WHITE
-        c.drawFitted("DEFAULT", reset.centerX(), reset.centerY() + 5f * d, reset.width() - 12f * d, text)
-        text.color = 0xFF101010.toInt()
-        c.drawFitted("DONE", done.centerX(), done.centerY() + 5f * d, done.width() - 12f * d, text)
+        button(c, reset, "DEFAULT", false)
+        button(c, done, "DONE", true)
         note?.let {
             text.textAlign = Paint.Align.LEFT
             text.textSize = 11f * d
             text.color = 0xCCFFFFFF.toInt()
-            c.drawText(ellipsize(it, reset.left - left - 16f * d), left, footer + 23f * d, text)
+            c.drawFitted(it, left, footer + 23f * d, reset.left - left - 16f * d, text)
+        }
+
+        // The selected slot's choices on the right.
+        val rx = left + colW + w * 0.03f
+        val rw = w - rx - left
+        when (slot) {
+            Slot.PRIMARY -> drawArmory(c, rx, top + 16f * d, rw, footer - 10f * d, primary = true)
+            Slot.SECONDARY -> drawArmory(c, rx, top + 16f * d, rw, footer - 10f * d, primary = false)
+            Slot.TACTICAL1, Slot.TACTICAL2 -> drawTacticals(c, rx, top + 16f * d, rw)
         }
     }
 
-    private fun drawWeaponPicker(c: Canvas, x0: Float, y0: Float, w: Float, h: Float, primary: Boolean) {
+    /** Weapon pictures to choose from, and the one tapped large with EQUIP and CUSTOMIZE. */
+    private fun drawArmory(c: Canvas, x0: Float, y0: Float, w: Float, bottom: Float, primary: Boolean) {
         val d = density
         var y = y0
-        val build = if (primary) loadout.primary else loadout.secondary
-        // Class tabs (primary only).
         if (primary) {
             var x = x0
             text.textSize = 11.5f * d
             val tabsW = Arsenal.primaries.sumOf { (text.measureText(it.first.label.uppercase()) + 30f * d).toDouble() }.toFloat()
             if (tabsW > w) text.textSize *= (w / tabsW).coerceAtLeast(0.7f)
-            for ((cls, _) in Arsenal.primaries) {
+            for ((cls, list) in Arsenal.primaries) {
                 val label = cls.label.uppercase()
                 val tw = text.measureText(label) + 24f * d
                 val box = RectF(x, y, x + tw, y + 26f * d)
-                chip(c, box, label, cls == viewClass, cls == build.weapon.cls)
-                hits.add(Hit(box) { viewClass = cls })
+                chip(c, box, label, cls == viewClass, cls == loadout.primary.weapon.cls)
+                hits.add(Hit(box) { viewClass = cls; viewed = list.firstOrNull { isEquipped(it) } ?: list.first(); note = null })
                 x += tw + 6f * d
             }
             y += 34f * d
         }
-        // Weapons.
+
+        // The weapons, as pictures.
         val weapons = if (primary) Arsenal.primaries.first { it.first == viewClass }.second else Arsenal.secondaries
+        if (viewed !in weapons) viewed = weapons.firstOrNull { isEquipped(it) } ?: weapons.first()
+        val cardW = min(140f * d, (w - 8f * d * (weapons.size - 1)) / weapons.size)
         var x = x0
-        val cardW = min(150f * d, (w - 8f * d * (weapons.size - 1)) / weapons.size)
         for (wpn in weapons) {
-            val box = RectF(x, y, x + cardW, y + 40f * d)
-            val sel = build.weapon.id == wpn.id
+            val box = RectF(x, y, x + cardW, y + 60f * d)
+            val sel = viewed.id == wpn.id
             p.color = if (sel) 0x40E8C547 else 0x22FFFFFF
             c.drawRoundRect(box, 8f * d, 8f * d, p)
             if (sel) stroke(c, box, gold)
+            pictures.draw(c, buildOf(wpn), RectF(box.left + 8f * d, box.top + 6f * d, box.right - 8f * d, box.bottom - 20f * d))
             text.textAlign = Paint.Align.LEFT
-            text.textSize = 14f * d
+            text.textSize = 11f * d
             text.color = Color.WHITE
-            c.drawFitted(wpn.name, box.left + 10f * d, box.top + 18f * d, box.width() - 20f * d, text)
-            text.textSize = 9.5f * d
-            text.color = 0x99FFFFFF.toInt()
-            c.drawFitted(blurb(wpn), box.left + 10f * d, box.top + 32f * d, box.width() - 20f * d, text)
-            hits.add(Hit(box) { pick(wpn, primary) })
+            val equippedHere = equipped(!primary).weapon.id == wpn.id
+            c.drawFitted(wpn.name, box.left + 8f * d, box.bottom - 7f * d, box.width() - (if (equippedHere) 28f else 16f) * d, text)
+            if (equippedHere) {
+                text.textAlign = Paint.Align.RIGHT
+                text.color = gold
+                c.drawText("✓", box.right - 8f * d, box.bottom - 7f * d, text)
+            }
+            hits.add(Hit(box) { viewed = wpn; note = null })
             x += cardW + 8f * d
         }
-        y += 50f * d
+        y += 68f * d
 
-        // Attachments, one row per slot that fits this weapon; stats to the right.
-        val attW = w * 0.62f
-        val spec = build.spec
-        if (build.weapon.cls == WeaponClass.MELEE) {
+        // The weapon tapped, large: picture and name on the left, stats on the right.
+        val panel = RectF(x0, y, x0 + w, bottom)
+        p.color = 0x16FFFFFF
+        c.drawRoundRect(panel, 10f * d, 10f * d, p)
+        val pw = w * 0.58f
+        val build = buildOf(viewed)
+        text.textAlign = Paint.Align.LEFT
+        text.textSize = 15f * d
+        text.color = Color.WHITE
+        c.drawFitted(viewed.name, panel.left + 12f * d, panel.top + 20f * d, pw - 24f * d, text)
+        text.textSize = 9.5f * d
+        text.color = 0x99FFFFFF.toInt()
+        c.drawFitted("${viewed.cls.label} · ${blurb(viewed)}", panel.left + 12f * d, panel.top + 33f * d, pw - 24f * d, text)
+        val btnH = 30f * d
+        val pic = RectF(panel.left + 14f * d, panel.top + 40f * d, panel.left + pw - 8f * d, panel.bottom - btnH - 16f * d)
+        if (!pictures.draw(c, build, pic)) {
+            text.textAlign = Paint.Align.CENTER
+            text.textSize = 11f * d
+            text.color = 0x66FFFFFF
+            c.drawText(viewed.name, pic.centerX(), pic.centerY(), text)
+        }
+        // EQUIP and CUSTOMIZE under the picture.
+        val by = panel.bottom - btnH - 10f * d
+        val bw = (pw - 34f * d) / 2f
+        val equipBox = RectF(panel.left + 12f * d, by, panel.left + 12f * d + bw, by + btnH)
+        val on = equipped(!primary).weapon.id == viewed.id
+        button(c, equipBox, if (on) "EQUIPPED ✓" else "EQUIP", !on, dim = on)
+        if (!on) hits.add(Hit(equipBox) { equip(viewed) })
+        if (!viewed.melee) {
+            val custBox = RectF(equipBox.right + 10f * d, by, equipBox.right + 10f * d + bw, by + btnH)
+            button(c, custBox, "CUSTOMIZE  ›", false)
+            hits.add(Hit(custBox) { customize(viewed) })
+        }
+        drawStats(c, panel.left + pw + 6f * d, panel.top + 12f * d, w - pw - 18f * d, build.spec, viewed)
+    }
+
+    /** One weapon's own page: its picture with the attachments on, the slots, the choices, and stats. */
+    private fun drawCustomize(c: Canvas, w: Float, h: Float, topInset: Float) {
+        val d = density
+        val left = w * 0.04f
+        val top = topInset + 30f * d
+        val wpn = viewed
+        val build = buildOf(wpn)
+        text.textAlign = Paint.Align.LEFT
+        text.textSize = 20f * d
+        text.color = 0xFFE8D9A8.toInt()
+        val title = "CUSTOMIZE · ${wpn.name}"
+        c.drawFitted(title, left, top, w * 0.55f, text)
+        val titleW = min(text.measureText(title), w * 0.55f)
+        text.textSize = 11f * d
+        text.color = 0x90FFFFFF.toInt()
+        c.drawFitted("${wpn.cls.label} · ${blurb(wpn)}", left + titleW + 14f * d, top - 2f * d, w - 2f * left - titleW - 14f * d, text)
+
+        // Footer: BACK, and EQUIP if it isn't already.
+        val bw = 110f * d
+        val footer = h - 46f * d
+        done.set(w - left - bw, footer, w - left, footer + 36f * d)
+        reset.set(done.left - bw - 12f * d, footer, done.left - 12f * d, footer + 36f * d)
+        button(c, done, "‹  BACK", false)
+        val on = isEquipped(wpn)
+        button(c, reset, if (on) "EQUIPPED ✓" else "EQUIP", !on, dim = on)
+        note?.let {
             text.textAlign = Paint.Align.LEFT
-            text.textSize = 11.5f * d
+            text.textSize = 11f * d
             text.color = 0xCCFFFFFF.toInt()
-            c.drawFitted("FIRE to strike. Silent kill from behind or on anyone who hasn't seen you;", x0, y + 14f * d, attW, text)
-            c.drawFitted("a hard hit otherwise. Your hands are free: no reload, faster on your feet.", x0, y + 30f * d, attW, text)
-        } else for (slotType in AttachSlot.values()) {
-            val options = Attachment.values().filter { it.slot == slotType && build.weapon.cls in it.fits }
-            if (options.isEmpty()) continue
+            c.drawFitted(it, left, footer + 23f * d, reset.left - left - 16f * d, text)
+        }
+
+        // Attachment slots down the left.
+        val colW = w * 0.21f
+        var y = top + 16f * d
+        val slots = slotsFor(wpn)
+        val cardH = min(52f * d, (footer - 10f * d - y) / slots.size.coerceAtLeast(1))
+        for (s in slots) {
+            val box = RectF(left, y, left + colW, y + cardH - 7f * d)
+            val sel = s == attachSlot
+            p.color = if (sel) 0x40E8C547 else 0x22FFFFFF
+            c.drawRoundRect(box, 9f * d, 9f * d, p)
+            if (sel) stroke(c, box, gold)
             text.textAlign = Paint.Align.LEFT
             text.textSize = 9.5f * d
             text.color = 0x99FFFFFF.toInt()
-            // The chips start after the longest slot name, so "UNDERBARREL" never runs into them.
-            val labelW = AttachSlot.values().maxOf { text.measureText(it.label) } + 10f * d
-            c.drawText(slotType.label, x0, y + 16f * d, text)
-            var ax = x0 + labelW
-            text.textSize = 10.5f * d
-            // Shrink this row's chips if they wouldn't all fit.
-            val rowW = text.measureText("NONE") + 26f * d + options.sumOf { (text.measureText(it.label) + 26f * d).toDouble() }.toFloat()
-            if (rowW > attW - labelW) text.textSize *= ((attW - labelW) / rowW).coerceAtLeast(0.7f)
-            val current = build.attachments.firstOrNull { it.slot == slotType }
-            val none = RectF(ax, y, ax + text.measureText("NONE") + 20f * d, y + 24f * d)
-            chip(c, none, "NONE", current == null, false)
-            hits.add(Hit(none) { setBuild(primary, Build(build.weapon, build.attachments.filter { it.slot != slotType })); note = null })
-            ax = none.right + 6f * d
-            for (a in options) {
-                val tw = text.measureText(a.label) + 20f * d
-                if (ax + tw > x0 + attW) break
-                val box = RectF(ax, y, ax + tw, y + 24f * d)
-                chip(c, box, a.label, current == a, false)
-                hits.add(Hit(box) {
-                    if (current != a) setBuild(primary, build.toggle(a))
-                    note = "${a.label}: ${a.note}"
-                })
-                ax += tw + 6f * d
-            }
-            y += 31f * d
+            c.drawText(s.label, box.left + 10f * d, box.top + 14f * d, text)
+            val fitted = build.attachments.firstOrNull { it.slot == s }
+            text.textSize = 12.5f * d
+            text.color = if (fitted != null) Color.WHITE else 0x66FFFFFF
+            c.drawFitted(fitted?.label ?: "NONE", box.left + 10f * d, box.top + 31f * d, box.width() - 20f * d, text)
+            hits.add(Hit(box) { attachSlot = s; note = null })
+            y += cardH
         }
-        drawStats(c, x0 + attW + 14f * d, y0 + (if (primary) 84f else 50f) * d, w - attW - 14f * d, spec, build.weapon)
+
+        // The gun, with what's fitted, then the choices for the selected slot.
+        val cx = left + colW + w * 0.025f
+        val cw = w * 0.47f
+        val picBox = RectF(cx, top + 16f * d, cx + cw, top + 16f * d + (footer - top) * 0.42f)
+        p.color = 0x12FFFFFF
+        c.drawRoundRect(picBox, 10f * d, 10f * d, p)
+        pictures.draw(c, build, RectF(picBox.left + 14f * d, picBox.top + 10f * d, picBox.right - 14f * d, picBox.bottom - 10f * d))
+        val options = listOf<Attachment?>(null) + Attachment.values().filter { it.slot == attachSlot && wpn.cls in it.fits }
+        val current = build.attachments.firstOrNull { it.slot == attachSlot }
+        val cols = 2
+        val gap = 8f * d
+        val ow = (cw - gap) / cols
+        val oy = picBox.bottom + 10f * d
+        val rows = (options.size + cols - 1) / cols
+        val oh = min(46f * d, (footer - 10f * d - oy) / rows - gap * 0.6f)
+        for ((i, a) in options.withIndex()) {
+            val bx = cx + (i % cols) * (ow + gap)
+            val by = oy + (i / cols) * (oh + gap * 0.6f)
+            val box = RectF(bx, by, bx + ow, by + oh)
+            val sel = a == current
+            p.color = if (sel) gold else 0x22FFFFFF
+            c.drawRoundRect(box, 8f * d, 8f * d, p)
+            text.textAlign = Paint.Align.LEFT
+            text.textSize = 12.5f * d
+            text.color = if (sel) 0xFF101010.toInt() else Color.WHITE
+            c.drawFitted(a?.label ?: "NONE", box.left + 10f * d, box.top + oh * 0.42f, box.width() - 20f * d, text)
+            text.textSize = 9f * d
+            text.color = if (sel) 0xCC101010.toInt() else 0x99FFFFFF.toInt()
+            c.drawFitted(a?.note ?: "Nothing fitted", box.left + 10f * d, box.top + oh * 0.75f, box.width() - 20f * d, text)
+            hits.add(Hit(box) {
+                if (a == null) setBuild(Build(wpn, build.attachments.filter { it.slot != attachSlot }))
+                else if (current != a) setBuild(build.toggle(a))
+                note = if (a == null) "${attachSlot.label}: nothing fitted" else "${a.label}: ${a.note}"
+            })
+        }
+
+        // Stats on the right.
+        val sx = cx + cw + w * 0.025f
+        drawStats(c, sx, top + 20f * d, w - left - sx, build.spec, wpn)
     }
 
     private fun drawStats(c: Canvas, x: Float, y0: Float, w: Float, spec: WeaponSpec, base: WeaponSpec) {
@@ -254,14 +406,17 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
             c.drawRect(bx + bw * b - 1f * d, y + 1f * d, bx + bw * b + 1f * d, y + 11f * d, p)
             y += 17f * d
         }
+        text.textSize = 10f * d
+        text.color = 0xCCFFFFFF.toInt()
         if (!spec.melee) {
-            text.textSize = 10f * d
-            text.color = 0xCCFFFFFF.toInt()
             val modes = spec.modes.joinToString(" / ") { it.label }
             c.drawFitted("${spec.magSize} + ${spec.reserve} × ${spec.ammo.label} · $modes", x, y + 10f * d, w, text)
             c.drawFitted("Reload %.1f s · empty %.1f s".format(spec.reloadTime, spec.emptyReloadTime) +
                 if (spec.perShell) " (per shell)" else "", x, y + 24f * d, w, text)
             if (spec.suppressed) { text.color = 0xFF8FD18F.toInt(); c.drawFitted("Suppressed: heard ${spec.noise.roundToInt()} m away", x, y + 38f * d, w, text) }
+        } else {
+            c.drawFitted("Silent kill from behind, or on anyone", x, y + 10f * d, w, text)
+            c.drawFitted("who hasn't seen you. No reload.", x, y + 24f * d, w, text)
         }
     }
 
@@ -291,21 +446,6 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
         }
     }
 
-    private fun pick(wpn: WeaponSpec, primary: Boolean) {
-        val old = if (primary) loadout.primary else loadout.secondary
-        if (old.weapon.id == wpn.id) return
-        // Keep whatever attachments still fit; a sniper rifle always comes with its scope.
-        var b = Build(wpn, old.attachments.filter { wpn.cls in it.fits })
-        if (wpn.cls == WeaponClass.SNIPER && b.attachments.none { it.slot == AttachSlot.OPTIC }) b = b.toggle(Attachment.SCOPE_8X)
-        setBuild(primary, b)
-        note = "${wpn.name}: ${wpn.cls.label}"
-    }
-
-    private fun setBuild(primary: Boolean, b: Build) {
-        loadout = if (primary) loadout.copy(primary = b) else loadout.copy(secondary = b)
-        save()
-    }
-
     private fun blurb(w: WeaponSpec) = when (w.cls) {
         WeaponClass.MELEE -> "silent, no ammo"
         else -> "${w.magSize} rds · ${w.ammo.label} · ${w.modes.joinToString("/") { it.label.lowercase() }}"
@@ -313,6 +453,17 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
 
     private fun attachList(b: Build) = if (b.attachments.isEmpty()) (if (b.weapon.cls == WeaponClass.MELEE) "melee" else "no attachments")
         else b.attachments.joinToString(" · ") { it.label }
+
+    /** A button: gold for the main action, grey otherwise, faded when it does nothing. */
+    private fun button(c: Canvas, box: RectF, label: String, main: Boolean, dim: Boolean = false) {
+        val d = density
+        p.color = if (main) gold else if (dim) 0x18FFFFFF else 0x30FFFFFF
+        c.drawRoundRect(box, 10f * d, 10f * d, p)
+        text.textAlign = Paint.Align.CENTER
+        text.textSize = 13f * d
+        text.color = if (main) 0xFF101010.toInt() else if (dim) 0x99FFFFFF.toInt() else Color.WHITE
+        c.drawFitted(label, box.centerX(), box.centerY() + 5f * d, box.width() - 12f * d, text)
+    }
 
     private fun chip(c: Canvas, box: RectF, label: String, selected: Boolean, marked: Boolean) {
         val d = density
@@ -333,25 +484,26 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
         p.style = Paint.Style.FILL
     }
 
-    private fun ellipsize(s: String, max: Float): String {
-        if (text.measureText(s) <= max) return s
-        var t = s
-        while (t.isNotEmpty() && text.measureText("$t…") > max) t = t.dropLast(1)
-        return "$t…"
-    }
-
     /** Returns true when the player closes the screen. */
     fun onTouch(e: MotionEvent): Boolean {
         if (e.actionMasked != MotionEvent.ACTION_UP) return false
         val x = e.x
         val y = e.y
-        if (done.contains(x, y)) { save(); return true }
-        if (reset.contains(x, y)) {
-            loadout = Loadout.DEFAULT
-            viewClass = loadout.primary.weapon.cls
-            note = null
-            save()
-            return false
+        if (page == Page.LOADOUT) {
+            if (done.contains(x, y)) { save(); return true }
+            if (reset.contains(x, y)) {
+                loadout = Loadout.DEFAULT
+                builds[loadout.primary.weapon.id] = loadout.primary
+                builds[loadout.secondary.weapon.id] = loadout.secondary
+                viewClass = loadout.primary.weapon.cls
+                viewed = equipped(slot == Slot.SECONDARY).weapon
+                note = null
+                save()
+                return false
+            }
+        } else {
+            if (done.contains(x, y)) { back(); return false }
+            if (reset.contains(x, y)) { if (!isEquipped(viewed)) equip(viewed); return false }
         }
         hits.lastOrNull { it.box.contains(x, y) }?.action?.invoke()
         return false

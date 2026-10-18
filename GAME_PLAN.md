@@ -250,7 +250,9 @@ suppressor, frag and flashbang. **DEFAULT** on the loadout screen goes back to i
   to the head). No ammo, no reload, and you move faster with it.
 
 **Attachments:** one per slot, and each fits only the weapons it makes sense
-on. The loadout screen shows every stat bar (damage, fire rate, range,
+on. Each weapon has its own customize page (CUSTOMIZE beside EQUIP on the
+loadout screen) with a picture of the gun that shows the parts fitted, and
+every weapon keeps its own attachments. The screens show every stat bar (damage, fire rate, range,
 accuracy, control, mobility, stealth) changing as you fit them, green for
 better and red for worse, with a white tick at the weapon's own value.
 

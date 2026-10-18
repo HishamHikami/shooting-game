@@ -117,6 +117,14 @@ class ScreenshotTest {
             c.drawColor(android.graphics.Color.BLACK)
             o.draw(c)
             FileOutputStream(File(dir, "loadout_primary.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            // The customize page for the equipped rifle, on its muzzle slot.
+            val lp = o.javaClass.getDeclaredField("loadoutPanel").apply { isAccessible = true }.get(o)
+            fun set(n: String, v: Any) = lp.javaClass.getDeclaredField(n).apply { isAccessible = true }.set(lp, v)
+            set("page", Class.forName("com.breachline.game.LoadoutPanel\$Page").enumConstants[1])
+            set("attachSlot", com.breachline.game.core.AttachSlot.MUZZLE)
+            c.drawColor(android.graphics.Color.BLACK)
+            o.draw(c)
+            FileOutputStream(File(dir, "customize.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             ctx.getSharedPreferences("settings", 0).edit().clear().commit()
         }
         // Looking through the sniper scope.

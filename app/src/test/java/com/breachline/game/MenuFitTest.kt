@@ -35,6 +35,15 @@ class MenuFitTest {
         val h = (dm.widthPixels.coerceAtMost(dm.heightPixels))
         ctx.getSharedPreferences("settings", 0).edit().clear().commit()
         val st = Settings(ctx)
+        st.loadout = com.breachline.game.core.Loadout(
+            com.breachline.game.core.Build(com.breachline.game.core.Arsenal.KESTREL_AR, listOf(
+                com.breachline.game.core.Attachment.RED_DOT, com.breachline.game.core.Attachment.COMPENSATOR,
+                com.breachline.game.core.Attachment.LASER)),
+            com.breachline.game.core.Build(com.breachline.game.core.Arsenal.VIPER_9),
+            com.breachline.game.core.Tactical.FRAG, com.breachline.game.core.Tactical.FLASH,
+        ).encode()
+        st.builds = "TALON_7:SCOPE_2X,VERTICAL_GRIP,SUPPRESSOR"
+        st.save()
         val o = Overlay(ctx, SharedInput(), { null }, {}, st)
         o.animate = false
         o.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
@@ -63,8 +72,24 @@ class MenuFitTest {
         // The busiest primary: an LMG has every attachment slot.
         field(lp, "slot").set(lp, slots[0])
         field(lp, "viewClass").set(lp, com.breachline.game.core.WeaponClass.LMG)
+        field(lp, "viewed").set(lp, com.breachline.game.core.Arsenal.ANVIL_60)
         c.drawColor(0xFF000000.toInt())
         o.draw(c); save("loadout_lmg")
+        // Customizing it: every attachment slot.
+        val page = Class.forName("com.breachline.game.LoadoutPanel\$Page").enumConstants
+        field(lp, "page").set(lp, page[1])
+        for (a in com.breachline.game.core.AttachSlot.values()) {
+            field(lp, "attachSlot").set(lp, a)
+            c.drawColor(0xFF000000.toInt())
+            o.draw(c); save("customize_${a.name.lowercase()}")
+        }
+        // Parts drawn without a model: red dot, compensator, laser; and a grip on another rifle.
+        field(lp, "viewed").set(lp, com.breachline.game.core.Arsenal.KESTREL_AR)
+        c.drawColor(0xFF000000.toInt())
+        o.draw(c); save("customize_kestrel")
+        field(lp, "viewed").set(lp, com.breachline.game.core.Arsenal.TALON_7)
+        c.drawColor(0xFF000000.toInt())
+        o.draw(c); save("customize_talon")
         ctx.getSharedPreferences("settings", 0).edit().clear().commit()
     }
 }

@@ -68,6 +68,12 @@ Tap **LOADOUT** on the title screen. Pick:
   each one changes.
 - **Two tactical slots:** frag, flashbang, smoke or decoy (2 each).
 
+Tap a slot, then a weapon's picture: it shows large with its stats and two
+buttons. **EQUIP** puts it in the slot; **CUSTOMIZE** opens that weapon's own
+page, where you pick each attachment slot and see the part fitted on the
+picture of the gun as the stat bars change. Every weapon remembers its own
+attachments, equipped or not.
+
 It's saved and used for every mission. See [GAME_PLAN.md](GAME_PLAN.md) for
 every weapon's numbers.
 

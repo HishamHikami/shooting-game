@@ -74,3 +74,13 @@ hunched over too far, so it isn't used: crouching takes the idle or walk pose an
 leg IK (feet stay planted, knees forward, back nearly upright; `Anim.crouch`). Both arms are bent with
 two-bone IK so the palms hold the weapon model; team armbands are drawn on the upper arms. If the file is
 missing the game falls back to the built-in rounded soldiers.
+
+## Weapon pictures
+
+The loadout and customize screens show side-on pictures of the weapon models, rendered by
+
+    python3 tools/gunshots.py app/src/main/assets/models app/src/main/assets/weapons
+
+(muzzle to the right, transparent background, all at the same scale). Re-run it after changing a model.
+The suppressor and scope pictures are placed on the gun pictures by WeaponPictures.kt, which finds the
+muzzle, bore and rail on the picture itself; the other parts are drawn as simple shapes.
