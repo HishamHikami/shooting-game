@@ -51,9 +51,7 @@ android {
         unitTests.all {
             it.environment("SCREENSHOT_DIR", rootProject.file("build/screenshots").absolutePath)
             // Rendering screenshots needs a large Robolectric download; only do it when asked.
-            if (System.getenv("SCREENSHOTS") != "1") {
-                it.exclude("**/ScreenshotTest*")
-            }
+            if (System.getenv("SCREENSHOTS") != "1") it.exclude("**/ScreenshotTest*")
         }
     }
 }

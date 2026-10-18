@@ -42,8 +42,7 @@ jobs:
         continue-on-error: true
         env:
           SCREENSHOTS: "1"
-        run: |
-          ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' --tests '*MenuFitTest*' --console=plain
+        run: ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' --console=plain
 
       - name: Upload screenshots
         if: always()

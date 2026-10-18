@@ -60,12 +60,6 @@ class Actor(
     var hp = maxHp
     var alive = true
     var facing = -PI_F / 2f
-    /** Looking up (+) or down (-), radians. */
-    var pitch = 0f
-    var lastHitZone = HitZone.TORSO
-    var lastHitExplosive = false
-    /** When the player last hurt this soldier (for assists). */
-    var lastPlayerDamage = -99f
 
     val weapons = ArrayList<WeaponState>()
     var weaponIndex = 0
@@ -81,35 +75,8 @@ class Actor(
     var hitFlash = 0f
     var muzzleFlash = 0f
     var frags = 0
-    /** Flashbangs (hostiles carry one or two). */
-    var flashes = 0
 
     var crouching = false
-    /** Lying flat: lowest, slowest, quietest, steadiest. */
-    var prone = false
-    /** When the stance last changed to or from prone (you can't fire while getting down or up). */
-    var proneChangeTime = -9f
-    /** Aiming down sights (player only). */
-    var ads = false
-
-    // Cover (player only).
-    /** Back against a wall, or ducked behind low cover. */
-    var inCover = false
-    /** Outward normal of the cover you're against (one of the four axis directions). */
-    var coverNx = 0f
-    var coverNy = 0f
-    /** The cover is waist-high (desk, crate, hedge, window sill): duck behind it, rise to shoot over it. */
-    var coverLow = false
-    /** You're at the end of the wall: -1 / +1 along the wall (tangent = (-coverNy, coverNx)); 0 if not. */
-    var coverEdge = 0
-    /** Out of cover to shoot: aiming or firing from cover. */
-    var peeking = false
-    /** Weapon rested on a surface or a corner: much less recoil and sway. */
-    var mounted = false
-    /** Sideways offset of your head and shoulders while leaning round a corner. */
-    var leanX = 0f
-    var leanY = 0f
-    var switchTime = -9f
     var sprinting = false
     var stunTimer = 0f
     /** Revealed to the player by a flashbang even when out of sight. */
@@ -127,10 +94,5 @@ class Actor(
 
     var brain: Brain? = null
     var deathTime = 0f
-    /** Which way they fell (0..3) and the direction of the shot that killed them. */
-    var deathAnim = 0
-    var deathDir = 0f
-    /** Bots never run dry; the player counts every round. */
-    var infiniteAmmo = false
     var lastSpoke = -99f
 }

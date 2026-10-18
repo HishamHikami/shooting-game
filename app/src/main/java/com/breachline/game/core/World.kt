@@ -14,73 +14,25 @@ import kotlin.random.Random
 
 enum class Phase { PLAYING, WON, LOST }
 
-/** How tough the hostiles are. */
-enum class Difficulty(
-    /** Multiplies hostile spread (higher = they miss more). */
-    val enemySpread: Float,
-    /** Multiplies how long hostiles take to react. */
-    val reaction: Float,
-    /** Multiplies damage you take. */
-    val damageToYou: Float,
-    /** Whether a hostile headshot kills you outright. */
-    val headshotsKillYou: Boolean,
-) {
-    EASY(1.6f, 1.45f, 0.6f, false),
-    NORMAL(1f, 1f, 1f, true),
-    HARD(0.75f, 0.75f, 1.25f, true),
-}
-
 /** What the touch controls ask for this frame. */
 class Input {
-    /** Move stick: x = strafe right, y = back (screen down). Both -1..1. */
     var moveX = 0f
     var moveY = 0f
-    /** Turn since last frame, radians (positive = turn right). */
-    var lookDelta = 0f
-    /** Tilt since last frame, radians (positive = look up). */
-    var pitchDelta = 0f
-    var fireHeld = false
-    /** The FIRE button went down this frame. */
-    var firePressed = false
-    var ads = false
-    var crouch = false
-    var prone = false
-    var reload = false
-    var switchWeapon = false
-    var cycleMode = false
-    /** Throw what's in tactical slot 1 / slot 2. */
-    var tactical1 = false
-    var tactical2 = false
-    /** Swap your weapon for the one on the floor. */
-    var pickUp = false
-    /** Silent takedown on the hostile in front of you. */
-    var takedown = false
-    /** Take cover against the wall next to you, or leave it. */
-    var cover = false
-    /** Aim stick, if that control scheme is on: where to point on screen (x right, y down), 0,0 = untouched. */
     var aimX = 0f
     var aimY = 0f
+    /** 0..1 how far the aim stick is pushed. */
+    var aimLen = 0f
+    var crouch = false
+    var reload = false
+    var switchWeapon = false
+    var flash = false
+    var frag = false
 
     fun clearEdges() {
-        lookDelta = 0f
-        pitchDelta = 0f
-        firePressed = false
         reload = false
         switchWeapon = false
-        cycleMode = false
-        tactical1 = false
-        tactical2 = false
-        pickUp = false
-        takedown = false
-        cover = false
-    }
-
-    fun copyFrom(o: Input) {
-        moveX = o.moveX; moveY = o.moveY; lookDelta = o.lookDelta; pitchDelta = o.pitchDelta
-        fireHeld = o.fireHeld; firePressed = o.firePressed; ads = o.ads; crouch = o.crouch; prone = o.prone
-        reload = o.reload; switchWeapon = o.switchWeapon; cycleMode = o.cycleMode
-        tactical1 = o.tactical1; tactical2 = o.tactical2; pickUp = o.pickUp; takedown = o.takedown; cover = o.cover
-        aimX = o.aimX; aimY = o.aimY
+        flash = false
+        frag = false
     }
 }
 
@@ -90,65 +42,10 @@ class Stats {
     var kills = 0
     var squadKills = 0
     var alerts = 0
-    var headshots = 0
-    var damageDealt = 0
-    var hitsTaken = 0
-    /** Your hits on hostiles per body part (HitZone order). */
-    val zoneHits = IntArray(HitZone.values().size)
-    var score = 0
-    var takedowns = 0
-    /** Kills on hostiles who didn't know you were there. */
-    var unawareKills = 0
-    var alarmRaised = false
 }
 
-/** Points, so the end screen and HUD can show what you earned and why. */
-object Points {
-    const val PER_DAMAGE = 1
-    const val KILL = 100
-    const val HEADSHOT_KILL = 50
-    const val GRENADE_KILL = 25
-    const val ASSIST = 40
-    const val TAKEDOWN = 100
-    /** Killing a hostile who never knew you were there. */
-    const val UNAWARE = 50
-    /** Extracting without the alarm ever being raised. */
-    const val GHOST = 400
-    const val INTEL = 250
-    const val EXTRACT = 500
-    /** Cutting the radio before anyone used it. */
-    const val SABOTAGE = 200
-    /** Extraction time bonus: this many points per second under 10 minutes. */
-    const val TIME_BONUS_PER_SECOND = 1
-}
-
-/** A floating number where one of your bullets hit. */
-class DamageNumber(val x: Float, val y: Float, val z: Float, val amount: Int, val zone: HitZone, val lethal: Boolean) {
-    var life = 0.9f
-    val maxLife = 0.9f
-}
-
-/** "+100 KILL" style score messages. */
-class ScorePopup(val text: String) { var life = 1.6f }
-
-/** How much the hostiles know about you, for the HUD. */
-enum class Stealth(val label: String) { HIDDEN("HIDDEN"), SUSPICIOUS("SUSPICIOUS"), SPOTTED("SPOTTED"), ALARM("ALARM") }
-
-/**
- * One mission. [squad] = false plays it solo, with no teammates.
- */
-class World(
-    seed: Long = System.nanoTime(),
-    val difficulty: Difficulty = Difficulty.NORMAL,
-    val squad: Boolean = true,
-    /** What you carry: primary, secondary and two tactical slots. */
-    val loadout: Loadout = Loadout.DEFAULT,
-    /** Which campaign mission this is. */
-    val level: Level = Campaign.GLASS_LEDGER,
-) {
-    /** Played from above: aiming height is automatic (see [autoPitch]). */
-    var topDown = false
-    val map = GameMap(level.rows, level.theme)
+class World(seed: Long = System.nanoTime()) {
+    val map = GameMap(GameMap.KESTREL_EMBASSY)
     val rnd = Random(seed)
     val paths = Pathfinder(map)
     val actors = ArrayList<Actor>()
@@ -160,14 +57,6 @@ class World(
     var phase = Phase.PLAYING
     var phaseTime = 0f
     var intelTaken = false
-    /** How far the intel download has got (0..1); it keeps its progress if you step away. */
-    var intelProgress = 0f
-        private set
-    /** The optional sabotage: with the radio cut, nobody can call the alarm in. */
-    var radioCut = false
-        private set
-    var radioProgress = 0f
-        private set
 
     // Feedback for the renderer / HUD.
     var shake = 0f
@@ -175,7 +64,6 @@ class World(
     var damageDir = 0f
     var damageDirTimer = 0f
     var hitMarker = 0f
-    var headshotMarker = 0f
 
     val sounds = ArrayList<SoundEvent>()
     val voices = ArrayList<VoiceEvent>()
@@ -185,45 +73,15 @@ class World(
     val decals = ArrayList<Decal>()
     val grenades = ArrayList<Grenade>()
     val toasts = ArrayList<Toast>()
-    val damageNumbers = ArrayList<DamageNumber>()
-    val pickups = ArrayList<Pickup>()
-    /** The weapon on the floor you're standing over, for the HUD prompt. */
-    var nearPickup: Pickup? = null
-        private set
-    var nearPickupFull = false
-        private set
-    val scorePopups = ArrayList<ScorePopup>()
 
-    /** The alarm has been radioed in: every hostile is hunting for you. */
-    var alarm = false
-        private set
-    /** Bodies hostiles have already found (actor ids), so each one is reported once. */
-    val foundBodies = HashSet<Int>()
-    /** Your squad holds fire until the shooting starts. */
-    var weaponsFree = false
-        private set
-    /** Until when your last loud action (unsuppressed shot, grenade) keeps the squad weapons free. */
-    private var loudUntil = -99f
-    /** The hostile a silent takedown would hit right now, for the HUD prompt. */
-    var takedownTarget: Actor? = null
-        private set
-    /** There's a wall or low cover within reach to put your back to (for the COVER button). */
-    var coverAvailable = false
-        private set
-    /** While firing from cover you stay out for a moment after letting go. */
-    private var peekUntil = -9f
-    /** How long the stick has been pulling you away from the wall. */
-    private var coverPull = 0f
-
-    /** When you last did a takedown (drives the weapon strike animation). */
-    var takedownTime = -9f
-        private set
-
-    /** A tap of FIRE that arrived while the weapon was still cycling; fired as soon as it can. */
-    private var queuedShot = 0f
+    // Player vision: a full circle of line of sight.
+    val visPoly = FloatArray((VIS_RAYS + 1) * 2)
+    val lightPoly = FloatArray(LIGHT_RAYS * 2)
+    var lightActive = false
 
     private val lastLine = HashMap<VoiceLine, Float>()
     private var lastVoiceTime = -99f
+    private var anyAlerted = false
     private var lastSquadContact = -99f
     private var clearPending = false
     private var saidMoving = false
@@ -233,15 +91,14 @@ class World(
         val femaleNames = mutableListOf("VEGA", "NOVA", "SABLE", "WREN", "ECHO").apply { shuffle(rnd) }
         val maleNames = mutableListOf("ROOK", "BISHOP", "KNOX", "DRAKE", "HAWK").apply { shuffle(rnd) }
         player = Actor(nextId++, Role.PLAYER, playerTeam, map.playerX, map.playerY, "GHOST", rnd.nextBoolean(), Look.random(rnd))
-        player.weapons.add(WeaponState(loadout.primary.spec))
-        player.weapons.add(WeaponState(loadout.secondary.spec))
+        Arsenal.playerLoadout.forEach { player.weapons.add(WeaponState(it)) }
+        player.frags = 2
         actors.add(player)
-        if (squad) map.teammateSpawns.forEach { (x, y) ->
+        map.teammateSpawns.forEach { (x, y) ->
             val female = rnd.nextBoolean()
             val name = if (female) femaleNames.removeAt(0) else maleNames.removeAt(0)
             val t = Actor(nextId++, Role.TEAMMATE, playerTeam, x, y, name, female, Look.random(rnd))
             t.weapons.add(WeaponState(Arsenal.KESTREL_AR))
-            t.infiniteAmmo = true
             t.brain = TeammateBrain(actors.size - 1)
             actors.add(t)
         }
@@ -249,40 +106,19 @@ class World(
         map.enemySpawns.forEachIndexed { i, s ->
             val role = if (s.kind == SpawnKind.SHOTGUNNER) Role.SHOTGUNNER else Role.RIFLEMAN
             val e = Actor(nextId++, role, enemyTeam, s.x, s.y, "HOSTILE", rnd.nextFloat() < 0.35f, Look.random(rnd))
-            val gun = when {
-                role == Role.SHOTGUNNER -> Arsenal.MAUL_8
-                rnd.nextFloat() < 0.4f -> Arsenal.HORNET_MX
-                else -> Arsenal.KESTREL_AR
-            }
-            e.weapons.add(WeaponState(gun))
-            e.infiniteAmmo = true
+            e.weapons.add(WeaponState(if (role == Role.SHOTGUNNER) Arsenal.MAUL_8 else Arsenal.KESTREL_AR))
             e.facing = rnd.nextFloat() * TAU
             if (role == Role.RIFLEMAN) e.frags = 1
-            e.flashes = if (role == Role.SHOTGUNNER || rnd.nextFloat() < 0.5f) 1 else 0
             e.brain = EnemyBrain(s.x, s.y, patrols = i % 2 == 0)
             actors.add(e)
         }
-        // Guards who walk a route round the compound.
-        for (r in level.routes) {
-            val pts = r.map { (x, y) -> x + 0.5f to y + 0.5f }
-            val e = Actor(nextId++, Role.RIFLEMAN, enemyTeam, pts[0].first, pts[0].second, "HOSTILE", rnd.nextFloat() < 0.35f, Look.random(rnd))
-            e.weapons.add(WeaponState(if (rnd.nextFloat() < 0.4f) Arsenal.HORNET_MX else Arsenal.KESTREL_AR))
-            e.infiniteAmmo = true
-            e.frags = 1
-            e.flashes = if (rnd.nextFloat() < 0.5f) 1 else 0
-            e.facing = atan2(pts[1].second - pts[0].second, pts[1].first - pts[0].first)
-            e.brain = EnemyBrain(pts[0].first, pts[0].second, patrols = true, route = pts)
-            actors.add(e)
-        }
-        toast(if (squad) level.intro else "Solo: " + level.intro.replaceFirstChar { it.lowercase() })
+        toast("Secure the intel on the top floor")
+        computeVisibility()
     }
 
     val hostilesLeft get() = actors.count { it.alive && it.team != playerTeam }
-    /** Tactical items left in each slot. */
-    val tacticalLeft = intArrayOf(TACTICALS_PER_SLOT, TACTICALS_PER_SLOT)
-    val tacticals get() = arrayOf(loadout.tactical1, loadout.tactical2)
-    val smokes = ArrayList<Smoke>()
-    val decoys = ArrayList<Decoy>()
+    val flashbangs get() = flashLeft
+    private var flashLeft = 2
 
     fun toast(text: String) {
         toasts.add(Toast(text))
@@ -329,13 +165,8 @@ class World(
             input.clearEdges()
             return
         }
-        weaponsFree = alarm || time < loudUntil || actors.any {
-            it.alive && it.team != playerTeam && (it.brain as? EnemyBrain)?.hunting?.team == playerTeam
-        }
         updatePlayer(dt, input)
-        val wantPickUp = input.pickUp
         input.clearEdges()
-        input.pickUp = wantPickUp
         for (i in actors.indices) {
             val a = actors[i]
             if (a.alive && a !== player) a.brain?.update(this, a, dt)
@@ -347,11 +178,10 @@ class World(
             if (d.open >= 1f) d.opening = false
         }
         updateGrenades(dt)
-        updateSmokeAndDecoys(dt)
-        updatePickups(input)
+        computeVisibility()
         updateSeen(dt)
         squadChatter()
-        checkObjectives(dt)
+        checkObjectives()
     }
 
     private fun squadChatter() {
@@ -368,471 +198,53 @@ class World(
     private fun updatePlayer(dt: Float, input: Input) {
         val p = player
         if (!p.alive) return
-        p.facing += input.lookDelta
-        p.pitch = clamp(p.pitch + input.pitchDelta, -MAX_PITCH, MAX_PITCH)
-        p.ads = input.ads && !p.reloading
-        // Stick up = forward, sideways = strafe, all relative to where you look.
-        var fwd = -input.moveY
-        var side = input.moveX
-        val mlen = hypot(fwd, side)
-        if (mlen > 1f) { fwd /= mlen; side /= mlen }
-        if (input.prone != p.prone) {
-            p.prone = input.prone
-            p.proneChangeTime = time
-            sound(SoundId.STEP_CARPET, p.x, p.y, 0.4f) // gear rustling as you drop or get up
-        }
-        p.crouching = input.crouch && !p.prone
-        if (input.cover) { if (p.inCover) leaveCover(p) else enterCover(p) }
-        if (p.inCover && p.prone) leaveCover(p)
-        if (p.inCover) {
-            moveInCover(p, dt, input, fwd, side)
-        } else {
-            p.sprinting = fwd > 0.85f && !p.ads && !p.crouching && !p.prone && !input.fireHeld
-            var spd = 3.1f * p.weapon.spec.moveMul
-            when {
-                p.prone -> spd *= 0.28f
-                p.crouching -> spd *= 0.5f
-                p.sprinting -> spd *= 1.45f
-            }
-            // Can't move while getting down or back up.
-            if (time - p.proneChangeTime < PRONE_TIME) spd = 0f
-            if (p.ads) spd *= 0.6f
-            val fx = cos(p.facing)
-            val fy = sin(p.facing)
-            moveActor(p, (fx * fwd - fy * side) * spd * dt, (fy * fwd + fx * side) * spd * dt)
-            mountOutOfCover(p, dt)
-        }
-        coverAvailable = !p.inCover && findCover(p) != null
+        var mx = input.moveX
+        var my = input.moveY
+        val mlen = hypot(mx, my)
+        if (mlen > 1f) { mx /= mlen; my /= mlen }
+        val aiming = input.aimLen > 0.15f
+        p.crouching = input.crouch
+        p.sprinting = mlen > 0.9f && !aiming && !p.crouching
+        var spd = 3.1f * p.weapon.spec.moveMul
+        if (p.crouching) spd *= 0.5f else if (p.sprinting) spd *= 1.45f
+        if (aiming && !p.crouching) spd *= 0.85f
+        moveActor(p, mx * spd * dt, my * spd * dt)
 
-        p.facing += aimAssist(p, dt, input.lookDelta != 0f)
-        if (topDown) p.pitch = autoPitch(p) else p.pitch += pitchAssist(p, dt)
-
-        if (input.cycleMode && p.weapon.cycleMode()) sound(SoundId.MODE_CLICK, p.x, p.y, 0.6f)
-        takedownTarget = findTakedown()
-        if (input.takedown) takedownTarget?.let { takedown(it) }
-        firePlayerWeapon(input, dt)
+        if (aiming) {
+            var target = atan2(input.aimY, input.aimX)
+            target += aimAssist(p, target)
+            p.facing = turnTowards(p.facing, target, 16f * dt)
+            if (input.aimLen >= FIRE_THRESHOLD && abs(angleDiff(p.facing, target)) < 0.3f) tryFire(p)
+        } else if (mlen > 0.2f) {
+            p.facing = turnTowards(p.facing, atan2(my, mx), 9f * dt)
+        }
         if (input.reload) startReload(p)
         if (input.switchWeapon) switchWeapon(p)
-        for (slot in 0..1) {
-            val want = if (slot == 0) input.tactical1 else input.tactical2
-            if (!want || tacticalLeft[slot] <= 0 || p.cooldown > 0f) continue
-            tacticalLeft[slot]--
-            val t = tacticals[slot]
-            // Frags and flashbangs are loud; smoke and decoys don't give the squad the go-ahead.
-            if (t == Tactical.FRAG || t == Tactical.FLASH) loudUntil = time + LOUD_TIME
-            throwGrenade(p, t.kind, throwDistance(p, if (t == Tactical.FRAG) 7.5f else 7f))
+        if (input.flash && flashLeft > 0 && p.cooldown <= 0f) {
+            flashLeft--
+            throwGrenade(p, GrenadeKind.FLASH, 7f)
+        }
+        if (input.frag && p.frags > 0 && p.cooldown <= 0f) {
+            p.frags--
+            throwGrenade(p, GrenadeKind.FRAG, 7.5f)
         }
     }
 
-    /**
-     * A hostile you can take down silently: within arm's reach in front of you, and either
-     * unaware of you, stunned, or facing away.
-     */
-    private fun findTakedown(): Actor? {
-        val p = player
-        if (p.prone || p.stunTimer > 0f) return null
-        var best: Actor? = null
-        var bestD = TAKEDOWN_RANGE
-        for (e in actors) {
-            if (!e.alive || e.team == p.team) continue
-            val d = dist(p.x, p.y, e.x, e.y)
-            if (d > bestD) continue
-            if (abs(angleDiff(p.facing, atan2(e.y - p.y, e.x - p.x))) > rad(50f)) continue
-            if (!map.lineClear(p.x, p.y, e.x, e.y, Block.SIGHT)) continue
-            val brain = e.brain as? EnemyBrain
-            val behind = abs(angleDiff(e.facing, atan2(p.y - e.y, p.x - e.x))) > rad(105f)
-            val unaware = brain == null || brain.hunting == null
-            if (!(unaware || behind || e.stunTimer > 0f)) continue
-            best = e
-            bestD = d
-        }
-        return best
-    }
-
-    private fun takedown(v: Actor) {
-        val p = player
-        if (p.cooldown > 0f || time - p.proneChangeTime < PRONE_TIME) return
-        p.cooldown = 0.7f
-        p.reloadTimer = 0f
-        takedownTime = time
-        stats.takedowns++
-        val ang = atan2(v.y - p.y, v.x - p.x)
-        sound(SoundId.TAKEDOWN, v.x, v.y, 0.8f)
-        // Barely a sound: only someone right next to it would notice.
-        emitNoise(v.x, v.y, 1.8f, NoiseKind.STEP, p)
-        v.lastHitZone = HitZone.TORSO
-        v.lastHitExplosive = false
-        v.lastPlayerDamage = time
-        v.deathAnim = 2
-        kill(v, p, cos(ang), sin(ang), unaware = true, silent = true)
-    }
-
-    /** A knife strike: a silent kill on someone unaware, facing away or stunned; a hard hit otherwise. */
-    private fun knife(p: Actor) {
-        val spec = p.weapon.spec
-        var target: Actor? = null
-        var bestD = MELEE_RANGE
-        for (e in actors) {
-            if (!e.alive || e.team == p.team) continue
-            val d = dist(p.x, p.y, e.x, e.y)
-            if (d > bestD || abs(angleDiff(p.facing, atan2(e.y - p.y, e.x - p.x))) > rad(45f)) continue
-            if (!map.lineClear(p.x, p.y, e.x, e.y, Block.SIGHT)) continue
-            target = e
-            bestD = d
-        }
-        sound(SoundId.KNIFE, p.x, p.y, 0.7f)
-        takedownTime = time
-        val t = target
-        if (t == null) { p.cooldown = spec.interval; return }
-        if (t === findTakedown()) { takedown(t); return }
-        p.cooldown = spec.interval
-        val ang = atan2(t.y - p.y, t.x - p.x)
-        val zone = if (p.pitch > rad(12f)) HitZone.HEAD else HitZone.TORSO
-        emitNoise(t.x, t.y, spec.noise + 1.5f, NoiseKind.STEP, p)
-        applyDamage(t, spec.damage.base * (if (zone == HitZone.HEAD) 1.6f else 1f), p, cos(ang), sin(ang), zone, hitZ = if (zone == HitZone.HEAD) 1.6f else 1.2f)
-    }
-
-    /** A hostile has spotted a body: they report it, and come to look. */
-    fun bodyFound(finder: Actor, body: Actor) {
-        if (!foundBodies.add(body.id)) return
-        say(finder, VoiceLine.H_MAN_DOWN, 1f, 0f)
-        (finder.brain as? EnemyBrain)?.onBodyFound(this, finder, body)
-    }
-
-    /** A guard got the call out: every hostile now knows you're here. */
-    fun raiseAlarm(caller: Actor, x: Float, y: Float) {
-        if (alarm || !caller.alive) return
-        if (radioCut) {
-            // No radio: they can only shout for whoever is near (see EnemyBrain), not alert the compound.
-            if (time - noRadioToast > 8f) { noRadioToast = time; toast("THEIR RADIO IS DEAD") }
-            return
-        }
-        alarm = true
-        stats.alarmRaised = true
-        weaponsFree = true
-        say(caller, VoiceLine.INTRUDERS, 1f, 0f)
-        toast("ALARM RAISED")
-        for (a in actors) if (a.alive && a !== caller) (a.brain as? EnemyBrain)?.onAlarm(this, a, x, y)
-    }
-
-    /** How many guards (other than [except]) are already going to look at, or chasing someone near, (x, y). */
-    fun respondersNear(x: Float, y: Float, r: Float, except: Actor): Int =
-        actors.count { it !== except && it.alive && (it.brain as? EnemyBrain)?.headingFor(x, y, r) == true }
-
-    /** Whether [a] is among the few guards nearest to (x, y) who should go when the alarm sends someone. */
-    fun isNearestResponder(a: Actor, x: Float, y: Float): Boolean {
-        val d = dist(a.x, a.y, x, y)
-        val closer = actors.count {
-            it !== a && it.alive && it.team == a.team && (it.brain as? EnemyBrain)?.let { b -> b.state != EnemyBrain.State.COMBAT } == true &&
-                dist(it.x, it.y, x, y) < d
-        }
-        return closer < EnemyBrain.MAX_RESPONDERS
-    }
-
-    /** Whether another guard is already using (or heading for) cover within a metre of (x, y). */
-    fun coverTaken(me: Actor, x: Float, y: Float): Boolean = actors.any {
-        if (it === me || !it.alive || it.team != me.team) return@any false
-        val b = it.brain as? EnemyBrain ?: return@any false
-        val cx = b.coverSpotX
-        (!cx.isNaN() && dist(cx, b.coverSpotY, x, y) < 1.2f) || dist(it.x, it.y, x, y) < 0.8f
-    }
-
-    /** What the hostiles know about you, worst first. */
-    fun stealth(): Stealth {
-        if (alarm) return Stealth.ALARM
-        var suspicious = false
-        for (a in actors) {
-            if (!a.alive || a.team == playerTeam) continue
-            val b = a.brain as? EnemyBrain ?: continue
-            if (b.hunting?.team == playerTeam) return Stealth.SPOTTED
-            if (b.awareness > 0.25f || b.radioTimer > 0f) suspicious = true
-        }
-        return if (suspicious) Stealth.SUSPICIOUS else Stealth.HIDDEN
-    }
-
-    // ------------------------------------------------------------------ cover and mounting
-
-    /** A wall or low cover next to [a]: its outward normal, whether it's low, and the gap to it. */
-    class CoverSpot(val nx: Float, val ny: Float, val low: Boolean, val gap: Float)
-
-    /** Whether tile (x, y) is cover: true = low (desk, crate, hedge, window sill), false = high, null = not cover. */
-    fun coverKind(x: Int, y: Int): Boolean? {
-        if (!map.inBounds(x, y)) return null
-        return when (map.tile(x, y)) {
-            Tile.WALL, Tile.PILLAR, Tile.VAN -> false
-            Tile.CRATE, Tile.HEDGE, Tile.WINDOW -> true
-            else -> null
-        }
-    }
-
-    fun findCover(a: Actor): CoverSpot? {
-        if (a.prone || !a.alive) return null
-        var best: CoverSpot? = null
-        var bestScore = Float.MAX_VALUE
-        val tx0 = floor(a.x).toInt()
-        val ty0 = floor(a.y).toInt()
-        for (k in 0 until 4) {
-            val dx = intArrayOf(1, -1, 0, 0)[k]
-            val dy = intArrayOf(0, 0, 1, -1)[k]
-            // Distance from your centre to the face of the next tile that way.
-            val gap = when {
-                dx > 0 -> tx0 + 1 - a.x
-                dx < 0 -> a.x - tx0
-                dy > 0 -> ty0 + 1 - a.y
-                else -> a.y - ty0
-            }
-            if (gap > COVER_REACH) continue
-            val low = coverKind(tx0 + dx, ty0 + dy) ?: continue
-            // Prefer the one you're facing.
-            val score = gap - (cos(a.facing) * dx + sin(a.facing) * dy) * 0.3f
-            if (score < bestScore) {
-                bestScore = score
-                best = CoverSpot(-dx.toFloat(), -dy.toFloat(), low, gap)
-            }
-        }
-        return best
-    }
-
-    private fun enterCover(p: Actor) {
-        val c = findCover(p) ?: return
-        p.inCover = true
-        p.coverNx = c.nx
-        p.coverNy = c.ny
-        p.coverLow = c.low
-        p.peeking = false
-        coverPull = 0f
-        // Step back against it.
-        val back = c.gap - p.radius - 0.03f
-        if (back > 0f) moveActor(p, -c.nx * back, -c.ny * back)
-        // Facing a wall: turn to look along it instead (over low cover you keep looking ahead).
-        val fx = cos(p.facing)
-        val fy = sin(p.facing)
-        if (!c.low && -(fx * c.nx + fy * c.ny) > 0.6f) {
-            val tx = -c.ny
-            val ty = c.nx
-            val s = if (fx * tx + fy * ty >= 0f) 1f else -1f
-            p.facing = atan2(ty * s, tx * s)
-        }
-        sound(SoundId.STEP_CARPET, p.x, p.y, 0.35f)
-    }
-
-    private fun leaveCover(p: Actor) {
-        p.inCover = false
-        p.peeking = false
-        p.mounted = false
-        p.coverEdge = 0
-    }
-
-    /** Whether there's still cover behind a point on your line along the wall. */
-    private fun backed(p: Actor, px: Float, py: Float): Boolean {
-        val d = p.radius + 0.3f
-        return coverKind(floor(px - p.coverNx * d).toInt(), floor(py - p.coverNy * d).toInt()) != null
-    }
-
-    /**
-     * In cover: the stick slides you along the wall (quietly, stopping at its ends), pulling away
-     * leaves cover, and aiming or firing peeks out: over low cover, or round the corner at an end.
-     */
-    private fun moveInCover(p: Actor, dt: Float, input: Input, fwd: Float, side: Float) {
-        p.sprinting = false
-        val tX = -p.coverNy
-        val tY = p.coverNx
-        val fx = cos(p.facing)
-        val fy = sin(p.facing)
-        val mx = fx * fwd - fy * side
-        val my = fy * fwd + fx * side
-        val along = mx * tX + my * tY
-        val away = mx * p.coverNx + my * p.coverNy
-        if (away > 0.7f) {
-            coverPull += dt
-            if (coverPull > 0.25f) { leaveCover(p); return }
-        } else coverPull = 0f
-        if (input.fireHeld) peekUntil = time + 0.6f
-        p.peeking = input.ads || input.fireHeld || time < peekUntil
-        val tile = coverKind(floor(p.x - p.coverNx * (p.radius + 0.3f)).toInt(), floor(p.y - p.coverNy * (p.radius + 0.3f)).toInt())
-        if (tile == null) { leaveCover(p); return }
-        p.coverLow = tile
-        // Duck right down behind low cover; stand up to shoot over it.
-        p.crouching = if (p.coverLow) !p.peeking else input.crouch
-        if (!p.peeking && abs(along) > 0.2f && time - p.proneChangeTime >= PRONE_TIME) {
-            val s = if (along > 0f) 1f else -1f
-            val step = COVER_SPEED * abs(along) * dt
-            if (backed(p, p.x + tX * s * (step + 0.05f), p.y + tY * s * (step + 0.05f))) moveActor(p, tX * s * step, tY * s * step)
-        }
-        // Stay pressed against it.
-        val gap = when {
-            p.coverNx < 0f -> floor(p.x) + 1 - p.x
-            p.coverNx > 0f -> p.x - floor(p.x)
-            p.coverNy < 0f -> floor(p.y) + 1 - p.y
-            else -> p.y - floor(p.y)
-        }
-        val drift = gap - p.radius - 0.03f
-        if (drift > 0.01f) moveActor(p, -p.coverNx * min(drift, dt * 2f), -p.coverNy * min(drift, dt * 2f))
-        // Ends of the wall: that's where you can lean out.
-        val right = !backed(p, p.x + tX * 0.25f, p.y + tY * 0.25f)
-        val left = !backed(p, p.x - tX * 0.25f, p.y - tY * 0.25f)
-        p.coverEdge = when {
-            right && left -> if (fx * tX + fy * tY >= 0f) 1 else -1
-            right -> 1
-            left -> -1
-            else -> 0
-        }
-        var lx = 0f
-        var ly = 0f
-        if (p.peeking && !p.coverLow && p.coverEdge != 0) {
-            val e = p.coverEdge.toFloat()
-            for (d in floatArrayOf(LEAN, LEAN * 0.6f)) {
-                if (!map.blocks(floor(p.x + tX * e * d).toInt(), floor(p.y + tY * e * d).toInt(), Block.MOVE)) {
-                    lx = tX * e * d; ly = tY * e * d
-                    break
-                }
-            }
-        }
-        easeLean(p, lx, ly, dt)
-        p.mounted = p.peeking && (p.coverLow || p.coverEdge != 0)
-    }
-
-    /**
-     * Out of cover, aiming down sights with a surface or a wall corner right in front of you rests
-     * the weapon on it, and at a corner you lean out past it.
-     */
-    private fun mountOutOfCover(p: Actor, dt: Float) {
-        var mounted = false
-        var lx = 0f
-        var ly = 0f
-        if (p.ads && !p.prone && p.speed < 1.2f) {
-            val fx = cos(p.facing)
-            val fy = sin(p.facing)
-            val rx = -fy
-            val ry = fx
-            if (coverKind(floor(p.x + fx * 0.65f).toInt(), floor(p.y + fy * 0.65f).toInt()) == true) {
-                mounted = true // resting on a desk, crate, hedge or sill
-            } else {
-                for (s in intArrayOf(1, -1)) {
-                    val wall = coverKind(floor(p.x + fx * 0.55f + rx * s * 0.3f).toInt(), floor(p.y + fy * 0.55f + ry * s * 0.3f).toInt()) == false
-                    val open = !map.blocks(floor(p.x + fx * 0.55f - rx * s * 0.3f).toInt(), floor(p.y + fy * 0.55f - ry * s * 0.3f).toInt(), Block.MOVE)
-                    if (wall && open) {
-                        // A corner on that side: rest on its edge and lean out the other way.
-                        mounted = true
-                        val d = LEAN * 0.6f
-                        if (!map.blocks(floor(p.x - rx * s * d).toInt(), floor(p.y - ry * s * d).toInt(), Block.MOVE)) {
-                            lx = -rx * s * d; ly = -ry * s * d
-                        }
-                        break
-                    }
-                }
-            }
-        }
-        p.mounted = mounted
-        easeLean(p, lx, ly, dt)
-    }
-
-    private fun easeLean(p: Actor, lx: Float, ly: Float, dt: Float) {
-        val k = min(1f, dt * 9f)
-        p.leanX += (lx - p.leanX) * k
-        p.leanY += (ly - p.leanY) * k
-    }
-
-    /** Where someone's head and shoulders are (moved over when leaning round a corner). */
-    fun headX(a: Actor) = a.x + a.leanX
-    fun headY(a: Actor) = a.y + a.leanY
-
-    /** Look up to throw further, down to drop it close. */
-    private fun throwDistance(p: Actor, base: Float) = base * clamp(1f + p.pitch * 1.4f, 0.25f, 1.8f)
-
-    /** Single: one shot per tap. Burst: three rounds per tap. Auto: fires while held. */
-    private fun firePlayerWeapon(input: Input, dt: Float) {
-        val p = player
-        val ws = p.weapon
-        queuedShot = max(0f, queuedShot - dt)
-        if (input.firePressed) queuedShot = 0.2f
-        if (ws.spec.melee) {
-            if (queuedShot > 0f && p.cooldown <= 0f && time - p.proneChangeTime >= PRONE_TIME) { queuedShot = 0f; knife(p) }
-            return
-        }
-        when (ws.mode) {
-            FireMode.AUTO -> if (input.fireHeld) tryFire(p)
-            FireMode.SINGLE -> if (queuedShot > 0f && tryFire(p)) queuedShot = 0f
-            FireMode.BURST -> {
-                if (ws.burstLeft == 0 && queuedShot > 0f && p.cooldown <= 0f) {
-                    ws.burstLeft = 3
-                    queuedShot = 0f
-                }
-                if (ws.burstLeft > 0) {
-                    if (ws.mag == 0 || p.reloading) ws.burstLeft = 0
-                    else if (tryFire(p)) {
-                        ws.burstLeft--
-                        if (ws.burstLeft == 0) p.cooldown = max(p.cooldown, 0.22f)
-                    }
-                }
-            }
-        }
-    }
-
-    /** Gentle pull towards an enemy close to the crosshair, stronger when aiming down sights. */
-    private fun aimAssist(p: Actor, dt: Float, looking: Boolean): Float {
+    private fun aimAssist(p: Actor, aim: Float): Float {
         var best = 0f
-        var bestAbs = rad(if (p.ads) 6f else 4f)
+        var bestAbs = rad(9f)
         for (e in actors) {
             if (!e.alive || e.team == p.team || e.seen < 0.5f) continue
             val d = dist(p.x, p.y, e.x, e.y)
             if (d > p.weapon.spec.range) continue
-            val diff = angleDiff(p.facing, atan2(e.y - p.y, e.x - p.x))
+            val diff = angleDiff(aim, atan2(e.y - p.y, e.x - p.x))
             if (abs(diff) < bestAbs) {
                 bestAbs = abs(diff)
                 best = diff
             }
         }
-        val strength = (if (p.ads) 5f else 2.5f) * (if (looking) 1f else 0.5f)
-        return best * min(1f, strength * dt)
+        return best * 0.55f
     }
-
-    /**
-     * Seen from above you can't aim up or down: aim at the chest of whoever you're pointing at
-     * (the head while aiming down sights), or level when there's nobody there.
-     */
-    private fun autoPitch(p: Actor): Float {
-        var best: Actor? = null
-        var bestAbs = rad(if (p.ads) 7f else 10f)
-        for (e in actors) {
-            if (!e.alive || e.team == p.team) continue
-            val d = dist(p.x, p.y, e.x, e.y)
-            if (d > p.weapon.spec.range + 2f) continue
-            val off = abs(angleDiff(p.facing, atan2(e.y - p.y, e.x - p.x)))
-            if (off < bestAbs && map.lineClear(p.x, p.y, e.x, e.y, Block.SIGHT)) { bestAbs = off; best = e }
-        }
-        val e = best ?: return 0f
-        return aimPitch(p, e, if (p.ads) eyeHeight(e) else chestHeight(e))
-    }
-
-    /** Eases the aim up or down onto the chest of an enemy that's already near the crosshair. */
-    private fun pitchAssist(p: Actor, dt: Float): Float {
-        var best: Actor? = null
-        var bestAbs = rad(if (p.ads) 6f else 4f)
-        for (e in actors) {
-            if (!e.alive || e.team == p.team || e.seen < 0.5f) continue
-            val off = abs(angleDiff(p.facing, atan2(e.y - p.y, e.x - p.x)))
-            if (off < bestAbs) { bestAbs = off; best = e }
-        }
-        val e = best ?: return 0f
-        val want = aimPitch(p, e, chestHeight(e))
-        val diff = want - p.pitch
-        if (abs(diff) > rad(8f)) return 0f
-        return diff * min(1f, (if (p.ads) 3f else 1.5f) * dt)
-    }
-
-    /** Height of the eyes / weapon a soldier shoots from. */
-    fun eyeHeight(a: Actor) = when {
-        a.prone -> 0.42f
-        a.inCover && a.coverLow && !a.peeking -> HUNKER_EYE
-        a === player -> if (a.crouching) 1.12f else 1.62f
-        else -> if (a.crouching) 1.0f else 1.45f
-    }
-
-    fun chestHeight(a: Actor) = if (a.prone) 0.25f else if (a.crouching) 0.8f else 1.25f
-
-    /** The pitch needed for [a] to aim at height [h] on [t]. */
-    fun aimPitch(a: Actor, t: Actor, h: Float): Float = atan2(h - eyeHeight(a), max(0.3f, dist(a.x, a.y, t.x, t.y)))
 
     private fun updateActor(a: Actor, dt: Float) {
         a.cooldown -= dt
@@ -859,34 +271,13 @@ class World(
         if (a.stepDist > stride) {
             a.stepDist = 0f
             val radius = when {
-                a.prone -> 0.6f
                 a.crouching -> 1.2f
                 a.sprinting -> 9f
                 a.speed < 1.8f -> 2.5f
                 else -> 4.5f
             }
             emitNoise(a.x, a.y, radius, NoiseKind.STEP, a)
-            // Your own and your squad's steps are barely there; enemies' are what you listen for.
-            val loud = when {
-                a.prone -> 0.06f
-                a.crouching -> 0.15f
-                a.sprinting -> 1f
-                a.speed < 1.8f -> 0.45f
-                else -> 0.65f
-            } * (if (a === player) 0.18f else if (a.team == playerTeam) 0.3f else 1f)
-            sound(stepSound(a), a.x, a.y, loud)
-        }
-    }
-
-    private fun stepSound(a: Actor): SoundId {
-        val tx = floor(a.x).toInt()
-        val ty = floor(a.y).toInt()
-        return when (if (map.inBounds(tx, ty)) map.underlay[ty * map.w + tx] else Tile.CONCRETE) {
-            Tile.WOOD -> SoundId.STEP_WOOD
-            Tile.CARPET -> SoundId.STEP_CARPET
-            Tile.MARBLE -> SoundId.STEP_MARBLE
-            Tile.GRASS, Tile.SAND, Tile.DIRT -> SoundId.STEP_GRASS
-            else -> SoundId.STEP_CONCRETE
+            if (a === player && !a.crouching) sound(SoundId.STEP, a.x, a.y, if (a.sprinting) 0.5f else 0.3f)
         }
     }
 
@@ -1000,25 +391,14 @@ class World(
     // ------------------------------------------------------------------ combat
 
     fun canSee(a: Actor, t: Actor, halfFov: Float, range: Float): Boolean {
-        val ax = headX(a)
-        val ay = headY(a)
-        val tx = headX(t)
-        val ty = headY(t)
-        val d = dist(ax, ay, tx, ty)
+        val d = dist(a.x, a.y, t.x, t.y)
         if (d > range) return false
-        if (d > 1.6f && abs(angleDiff(a.facing, atan2(ty - ay, tx - ax))) > halfFov) return false
-        if (!map.lineClear(ax, ay, tx, ty, Block.SIGHT)) return false
-        if (d > 1.6f && smokeBetween(ax, ay, tx, ty)) return false
-        // Low cover hides whoever is ducked down behind it.
-        if (!t.alive || d < 0.5f) return true
-        val oz = eyeHeight(a)
-        val slope = (eyeHeight(t) + 0.05f - oz) / d
-        return map.castBullet(ax, ay, oz, (tx - ax) / d, (ty - ay) / d, slope, d) >= d - 0.45f
+        if (d > 1.6f && abs(angleDiff(a.facing, atan2(t.y - a.y, t.x - a.x))) > halfFov) return false
+        return map.lineClear(a.x, a.y, t.x, t.y, Block.SIGHT)
     }
 
     fun tryFire(a: Actor, extraSpread: Float = 0f): Boolean {
-        if (!a.alive || a.cooldown > 0f || a.stunTimer > 0f || a.weapon.spec.melee) return false
-        if (time - a.proneChangeTime < PRONE_TIME) return false
+        if (!a.alive || a.cooldown > 0f || a.stunTimer > 0f) return false
         val ws = a.weapon
         val spec = ws.spec
         if (a.reloading) {
@@ -1026,7 +406,7 @@ class World(
             if (spec.perShell && ws.mag > 0) a.reloadTimer = 0f else return false
         }
         if (ws.mag <= 0) {
-            if (ws.reserve > 0 || a.infiniteAmmo) startReload(a)
+            if (ws.reserve > 0) startReload(a)
             else if (a === player) { sound(SoundId.EMPTY, a.x, a.y, 0.6f); a.cooldown = 0.3f }
             return false
         }
@@ -1034,105 +414,59 @@ class World(
         a.cooldown = spec.interval
         var spread = spec.spread + a.bloom + extraSpread + rad(2.5f) * min(1f, a.speed / 4f)
         if (a.crouching) spread *= 0.7f
-        if (a.prone) spread *= 0.5f
-        spread *= if (a.ads) spec.adsSpread else spec.hipSpread
-        if (a.mounted) spread *= 0.55f
-        if (a.team != playerTeam) spread *= difficulty.enemySpread
         var anyHit = false
-        // Bots keep their vertical spread tight around the chest, so headshots on you stay rare.
-        val vertical = if (a === player) 0.7f else 0.25f
         repeat(spec.pellets) {
-            val off: Float
-            val offV: Float
-            if (spec.pellets > 1) {
-                off = (rnd.nextFloat() * 2f - 1f) * spread
-                offV = (rnd.nextFloat() * 2f - 1f) * spread * vertical
-            } else {
-                off = (rnd.nextFloat() - rnd.nextFloat()) * spread
-                offV = (rnd.nextFloat() - rnd.nextFloat()) * spread * vertical
-            }
-            if (fireRay(a, a.facing + off, a.pitch + offV, spec)) anyHit = true
+            val off = if (spec.pellets > 1) (rnd.nextFloat() * 2f - 1f) * spread
+            else (rnd.nextFloat() - rnd.nextFloat()) * spread
+            if (fireRay(a, a.facing + off, spec)) anyHit = true
         }
-        // Mounted, or braced on a bipod, the weapon barely moves.
-        val steady = min(if (a.mounted) 0.35f else 1f, if (spec.bipod && (a.mounted || a.prone || a.crouching)) 0.4f else 1f)
-        a.bloom = min(a.bloom + spec.kick * (if (ws.mode == FireMode.BURST) 0.6f else 1f) * steady, rad(9f))
+        a.bloom = min(a.bloom + spec.kick, rad(9f))
         a.muzzleFlash = 0.06f
         // Brass ejects to the right of the weapon.
         val ex = cos(a.facing + PI_F / 2f)
         val ey = sin(a.facing + PI_F / 2f)
         particles.add(Particle(a.x + cos(a.facing) * 0.25f, a.y + sin(a.facing) * 0.25f,
             ex * (2f + rnd.nextFloat()), ey * (2f + rnd.nextFloat()), 0.45f, PKind.CASING, 0.06f,
-            rnd.nextFloat() * TAU, 20f, z = eyeHeight(a) - 0.2f, vz = 1.5f))
-        val sid = if (spec.suppressed) SoundId.SHOT_SUPPRESSED else when (spec.cls) {
+            rnd.nextFloat() * TAU, 20f))
+        val sid = when (spec.cls) {
             WeaponClass.PISTOL -> SoundId.SHOT_PISTOL
             WeaponClass.SMG -> SoundId.SHOT_SMG
             WeaponClass.SHOTGUN -> SoundId.SHOT_SHOTGUN
-            WeaponClass.RIFLE, WeaponClass.LMG -> SoundId.SHOT_RIFLE
-            WeaponClass.SNIPER -> SoundId.SHOT_SNIPER
-            WeaponClass.MELEE -> SoundId.KNIFE
+            WeaponClass.RIFLE -> SoundId.SHOT_RIFLE
         }
         sound(sid, a.x, a.y)
         if (spec.cls == WeaponClass.SHOTGUN) sound(SoundId.PUMP, a.x, a.y, 0.5f)
         emitNoise(a.x, a.y, spec.noise, NoiseKind.SHOT, a)
         if (a === player) {
-            if (!spec.suppressed) loudUntil = time + LOUD_TIME
             stats.shots++
             if (anyHit) stats.hits++
             shake = min(0.5f, shake + spec.kick * 4f)
-            // Recoil climbs the aim a little; you pull it back down.
-            a.pitch = min(MAX_PITCH, a.pitch + spec.kick * (if (a.ads) 0.18f else 0.3f) * steady)
         }
         return true
     }
 
-    /** Which part of [t] is at height [z], or null if the bullet passes over or under them. */
-    fun zoneAt(t: Actor, z: Float, sideOffset: Float): HitZone? {
-        val k = when {
-            t.prone -> 0.26f
-            t.inCover && t.coverLow && !t.peeking -> 0.4f // ducked right down behind it
-            t.crouching -> 0.62f
-            else -> 1f
-        }
-        val headTop = 1.84f * k
-        return when {
-            z < 0f || z > headTop -> null
-            z > 1.55f * k -> HitZone.HEAD
-            z < 0.9f * k -> HitZone.LEG
-            sideOffset > t.radius * 0.6f -> HitZone.ARM
-            else -> HitZone.TORSO
-        }
-    }
-
-    private fun fireRay(a: Actor, ang: Float, pitch: Float, spec: WeaponSpec): Boolean {
+    private fun fireRay(a: Actor, ang: Float, spec: WeaponSpec): Boolean {
         val dx = cos(ang)
         val dy = sin(ang)
-        val slope = kotlin.math.tan(pitch)
-        val oz = eyeHeight(a)
-        val ox = headX(a)
-        val oy = headY(a)
-        val wallD = map.castBullet(ox, oy, oz, dx, dy, slope, spec.range)
-        val surface = map.hitSurface
+        val wallD = map.castRay(a.x, a.y, dx, dy, spec.range, Block.BULLET)
         val nx = map.hitNx
         val ny = map.hitNy
         var victim: Actor? = null
-        var zone = HitZone.TORSO
         var bestT = wallD
         for (t in actors) {
             if (!t.alive || t.team == a.team) continue
-            val fx = headX(t) - ox
-            val fy = headY(t) - oy
+            val fx = t.x - a.x
+            val fy = t.y - a.y
             val along = fx * dx + fy * dy
             if (along < 0f || along > bestT) continue
             val perp2 = fx * fx + fy * fy - along * along
             val rr = t.radius + 0.04f
             if (perp2 > rr * rr) continue
-            val hitT = max(0f, along - sqrt(rr * rr - perp2))
-            if (hitT >= bestT) continue
-            // Check the height where the bullet reaches them, and a bit further in.
-            val z = zoneAt(t, oz + slope * hitT, sqrt(perp2)) ?: zoneAt(t, oz + slope * along, sqrt(perp2)) ?: continue
-            bestT = hitT
-            victim = t
-            zone = z
+            val hitT = along - sqrt(rr * rr - perp2)
+            if (hitT < bestT) {
+                bestT = max(0f, hitT)
+                victim = t
+            }
         }
         // A near miss cracks past your head.
         if (a.team != player.team && victim !== player && player.alive) {
@@ -1143,66 +477,42 @@ class World(
                 sound(SoundId.WHIZ, player.x, player.y, 0.55f)
             }
         }
-        val mx = ox + dx * 0.55f
-        val my = oy + dy * 0.55f
-        val hx = ox + dx * bestT
-        val hy = oy + dy * bestT
-        val hz = oz + slope * bestT
-        tracers.add(Tracer(mx, my, hx, hy, a.team, oz - 0.15f + slope * 0.55f, hz))
+        val mx = a.x + dx * 0.55f
+        val my = a.y + dy * 0.55f
+        val hx = a.x + dx * bestT
+        val hy = a.y + dy * bestT
+        tracers.add(Tracer(mx, my, hx, hy, a.team))
         if (victim != null) {
-            val hit = Damage.compute(spec.damage, zone, bestT)
-            repeat(if (zone == HitZone.HEAD) 8 else 4) {
+            var dmg = spec.damage
+            if (spec.cls == WeaponClass.SHOTGUN) dmg *= clamp(1f - (bestT - 3f) / (spec.range - 3f) * 0.7f, 0.3f, 1f)
+            else if (bestT > spec.range * 0.7f) dmg *= 0.8f
+            repeat(4) {
                 particles.add(Particle(hx, hy, dx * (1.5f + rnd.nextFloat() * 2f) + (rnd.nextFloat() - 0.5f) * 1.5f,
                     dy * (1.5f + rnd.nextFloat() * 2f) + (rnd.nextFloat() - 0.5f) * 1.5f,
-                    0.35f + rnd.nextFloat() * 0.2f, PKind.BLOOD, 0.05f + rnd.nextFloat() * 0.05f, z = hz))
+                    0.35f + rnd.nextFloat() * 0.2f, PKind.BLOOD, 0.05f + rnd.nextFloat() * 0.05f))
             }
-            applyDamage(victim, hit.amount, a, dx, dy, zone, hit.lethal, hz)
+            applyDamage(victim, dmg, a, dx, dy)
             return true
         }
-        if (surface >= 0) {
-            val sz = map.hitZ
-            // Floor and ceiling hits kick dust straight up or down.
-            val vz = when (surface) { 1 -> 1f; 2 -> -1f; else -> 0f }
+        if (wallD < spec.range) {
             repeat(3) {
                 particles.add(Particle(hx, hy, (nx + (rnd.nextFloat() - 0.5f) * 1.6f) * 2.5f,
-                    (ny + (rnd.nextFloat() - 0.5f) * 1.6f) * 2.5f, 0.18f, PKind.SPARK, 0.12f, z = sz, vz = vz * 2f))
+                    (ny + (rnd.nextFloat() - 0.5f) * 1.6f) * 2.5f, 0.18f, PKind.SPARK, 0.12f))
             }
-            particles.add(Particle(hx, hy, nx * 0.4f, ny * 0.4f, 0.6f, PKind.DUST, 0.15f, z = sz, vz = vz * 0.4f))
+            particles.add(Particle(hx, hy, nx * 0.4f, ny * 0.4f, 0.6f, PKind.DUST, 0.15f))
         }
         return false
     }
 
-    fun applyDamage(
-        v: Actor, dmg: Float, src: Actor?, dx: Float, dy: Float,
-        zone: HitZone = HitZone.TORSO, lethal: Boolean = false, hitZ: Float = 1.3f, explosive: Boolean = false,
-    ) {
+    fun applyDamage(v: Actor, dmg: Float, src: Actor?, dx: Float, dy: Float) {
         if (!v.alive) return
-        var dmg = dmg
-        var lethal = lethal
-        if (v === player && src != null && src.team != playerTeam) {
-            dmg *= difficulty.damageToYou
-            if (lethal && !difficulty.headshotsKillYou) { lethal = false; dmg *= ZoneTable.STANDARD.head }
-        }
-        val headshot = zone == HitZone.HEAD
-        val dealt = if (lethal) v.hp else min(v.hp, dmg)
-        v.hp -= if (lethal) v.hp + 1f else dmg
-        v.lastHitZone = zone
-        if (src === player && v.team != playerTeam) {
-            v.lastPlayerDamage = time
-            stats.damageDealt += dealt.toInt()
-            stats.zoneHits[zone.ordinal]++
-            addScore(dealt.toInt() * Points.PER_DAMAGE)
-            damageNumbers.add(DamageNumber(v.x, v.y, hitZ, dealt.toInt().coerceAtLeast(1), zone, v.hp <= 0f))
-            if (damageNumbers.size > 30) damageNumbers.removeAt(0)
-        }
-        v.lastHitExplosive = explosive
+        v.hp -= dmg
         v.timeSinceHit = 0f
         v.hitFlash = 0.12f
         v.x += dx * 0.03f
         v.y += dy * 0.03f
         pushOut(v)
         if (v === player) {
-            stats.hitsTaken++
             shake = min(0.6f, shake + 0.25f)
             if (src != null && src !== v) {
                 damageDir = atan2(src.y - v.y, src.x - v.x)
@@ -1217,59 +527,32 @@ class World(
         }
         if (src === player && v.team != playerTeam) {
             hitMarker = 0.15f
-            if (headshot) {
-                headshotMarker = 1.2f
-                stats.headshots++
-                sound(SoundId.HEADSHOT, player.x, player.y, 0.8f)
-            } else sound(SoundId.HITMARK, v.x, v.y, 0.5f)
+            sound(SoundId.HITMARK, v.x, v.y, 0.5f)
         }
-        val unaware = (v.brain as? EnemyBrain)?.let { it.hunting == null } ?: false
-        // A killing shot drops them before they can shout or turn.
-        if (v.hp <= 0f) kill(v, src, dx, dy, unaware && v.team != playerTeam)
-        else if (src != null && src !== v) v.brain?.onDamaged(this, v, src)
+        if (src != null && src !== v) v.brain?.onDamaged(this, v, src)
+        if (v.hp <= 0f) kill(v, src, dx, dy)
     }
 
-    private fun kill(v: Actor, src: Actor?, dx: Float, dy: Float, unaware: Boolean = false, silent: Boolean = false) {
+    private fun kill(v: Actor, src: Actor?, dx: Float, dy: Float) {
         v.alive = false
         v.hp = 0f
         v.deathTime = time
-        v.deathDir = atan2(dy, dx)
-        // Four ways to go down, so bodies don't all look the same; explosions throw them.
-        if (!silent) v.deathAnim = when {
-            v.lastHitExplosive -> 0
-            v.lastHitZone == HitZone.HEAD -> if (rnd.nextBoolean()) 0 else 2
-            v.lastHitZone == HitZone.LEG -> 2
-            else -> rnd.nextInt(4)
-        }
-        val slide = if (silent) 0.05f else if (v.lastHitExplosive) 1.1f else if (v.deathAnim == 0) 0.35f else 0.15f
-        for (k in 0 until 6) { v.x += dx * slide / 6f; v.y += dy * slide / 6f; pushOut(v) }
-        if (v !== player) dropWeapon(v)
         val rot = atan2(dy, dx)
         decals.add(Decal(v.x + dx * 0.2f, v.y + dy * 0.2f, rnd.nextFloat() * TAU, DecalKind.BLOOD, 0.45f + rnd.nextFloat() * 0.2f))
         decals.add(Decal(v.x + dx * 0.25f, v.y + dy * 0.25f, rot, DecalKind.CORPSE, 1f, v))
-        sound(SoundId.DEATH, v.x, v.y, if (silent) 0.3f else 0.8f)
+        sound(SoundId.DEATH, v.x, v.y, 0.8f)
         if (v.team != playerTeam) {
-            if (src === player) {
-                stats.kills++
-                addScore(Points.KILL, "+${Points.KILL} KILL")
-                if (v.lastHitZone == HitZone.HEAD && !v.lastHitExplosive) addScore(Points.HEADSHOT_KILL, "+${Points.HEADSHOT_KILL} HEADSHOT")
-                if (v.lastHitExplosive) addScore(Points.GRENADE_KILL, "+${Points.GRENADE_KILL} GRENADE")
-                if (silent) addScore(Points.TAKEDOWN, "+${Points.TAKEDOWN} SILENT TAKEDOWN")
-                else if (unaware) addScore(Points.UNAWARE, "+${Points.UNAWARE} UNAWARE")
-                if (unaware) stats.unawareKills++
-            } else if (src?.team == playerTeam) {
-                stats.squadKills++
-                if (time - v.lastPlayerDamage < 5f) addScore(Points.ASSIST, "+${Points.ASSIST} ASSIST")
-            }
+            if (src === player) stats.kills++ else if (src?.team == playerTeam) stats.squadKills++
             clearPending = true
             when {
                 src?.role == Role.TEAMMATE -> say(src, VoiceLine.TANGO_DOWN, 0.8f)
                 src === player -> randomTeammate()?.let { say(it, VoiceLine.NICE_SHOT, 0.35f, 6f) }
             }
-            // A hostile who saw it happen has found the body.
-            actors.filter { it.alive && it.team == v.team && canSee(it, v, rad(65f), 12f) }
+            // A nearby hostile who saw it shouts to the others.
+            actors.filter { it.alive && it.team == v.team && dist(it.x, it.y, v.x, v.y) < 10f &&
+                map.lineClear(it.x, it.y, v.x, v.y, Block.SIGHT) }
                 .minByOrNull { dist2(it.x, it.y, v.x, v.y) }
-                ?.let { bodyFound(it, v) }
+                ?.let { say(it, VoiceLine.H_MAN_DOWN, 0.6f) }
             if (hostilesLeft == 0) toast("Building clear")
         } else {
             nearestTeammate(v.x, v.y)?.let { say(it, VoiceLine.MAN_DOWN, 1f, 0f) }
@@ -1282,96 +565,10 @@ class World(
         if (decals.size > 400) decals.removeAt(0)
     }
 
-    /** The weapon falls to the floor with what's in the magazine plus some spare rounds. */
-    private fun dropWeapon(v: Actor) {
-        val ws = v.weapons.getOrNull(v.weaponIndex) ?: return
-        val spec = ws.spec
-        val spare = if (v.infiniteAmmo) {
-            if (spec.perShell) 3 + rnd.nextInt(6) else spec.magSize * (1 + rnd.nextInt(2)) / (if (rnd.nextBoolean()) 2 else 1)
-        } else ws.reserve
-        val a = rnd.nextFloat() * TAU
-        val p = Pickup(v.x + cos(a) * 0.45f, v.y + sin(a) * 0.45f, rnd.nextFloat() * TAU, spec, ws.mag + spare)
-        val x0 = p.x
-        val y0 = p.y
-        if (map.blocks(floor(x0).toInt(), floor(y0).toInt(), Block.MOVE)) { p.x = v.x; p.y = v.y }
-        pickups.add(p)
-        sound(SoundId.WEAPON_DROP, p.x, p.y, 0.6f)
-        if (pickups.size > 40) pickups.removeAt(0)
-    }
-
-    /**
-     * Walking over a dropped weapon takes its ammo for any of your guns that use the same round,
-     * up to the most you can carry. Standing on one you don't have lets you swap for it.
-     */
-    private fun updatePickups(input: Input) {
-        val p = player
-        nearPickup = null
-        nearPickupFull = false
-        val swap = input.pickUp
-        input.pickUp = false
-        if (!p.alive) return
-        var best: Pickup? = null
-        var bestD = 1.3f
-        for (pk in pickups) {
-            val d = dist(p.x, p.y, pk.x, pk.y)
-            if (d < bestD) { bestD = d; best = pk }
-        }
-        val pk = best ?: return
-        nearPickup = pk
-        if (pk.ammo > 0) {
-            var taken = 0
-            // The weapon in your hands first, then the others.
-            val order = listOf(p.weapon) + p.weapons.filter { it !== p.weapon }
-            for (ws in order) {
-                if (ws.spec.ammo != pk.spec.ammo) continue
-                val space = ws.spec.reserve - ws.reserve
-                if (space <= 0) continue
-                val take = min(space, pk.ammo)
-                ws.reserve += take
-                pk.ammo -= take
-                taken += take
-                if (pk.ammo == 0) break
-            }
-            if (taken > 0) {
-                sound(SoundId.AMMO, p.x, p.y, 0.8f)
-                addScore(0, "+$taken ${pk.spec.ammo.label}")
-            } else if (p.weapons.any { it.spec.ammo == pk.spec.ammo }) {
-                nearPickupFull = true
-            }
-        }
-        val owned = p.weapons.any { it.spec.same(pk.spec) }
-        if (swap && !owned) {
-            val old = p.weapon
-            pickups.add(Pickup(p.x, p.y, rnd.nextFloat() * TAU, old.spec, old.mag + old.reserve))
-            val ws = WeaponState(pk.spec)
-            ws.mag = min(pk.spec.magSize, pk.ammo)
-            ws.reserve = min(pk.spec.reserve, pk.ammo - ws.mag)
-            p.weapons[p.weaponIndex] = ws
-            pickups.remove(pk)
-            p.reloadTimer = 0f
-            p.cooldown = 0.4f
-            p.switchTime = time
-            sound(SoundId.SWITCH, p.x, p.y, 0.8f)
-            toast("Picked up ${pk.spec.name}")
-            nearPickup = null
-        } else if (owned && pk.ammo == 0) {
-            pickups.remove(pk) // nothing left worth having
-            nearPickup = null
-        }
-    }
-
-    fun addScore(points: Int, popup: String? = null) {
-        stats.score += points
-        if (popup != null) {
-            scorePopups.add(ScorePopup(popup))
-            if (scorePopups.size > 4) scorePopups.removeAt(0)
-        }
-    }
-
     fun startReload(a: Actor) {
         val ws = a.weapon
         val spec = ws.spec
-        if (a.reloading || ws.mag >= spec.magSize || (ws.reserve <= 0 && !a.infiniteAmmo)) return
+        if (a.reloading || ws.mag >= spec.magSize || ws.reserve <= 0) return
         val t = when {
             spec.perShell -> spec.emptyReloadTime + spec.reloadTime
             ws.mag == 0 -> spec.emptyReloadTime
@@ -1382,8 +579,8 @@ class World(
         val sid = when (spec.cls) {
             WeaponClass.PISTOL -> SoundId.RELOAD_PISTOL
             WeaponClass.SMG -> SoundId.RELOAD_SMG
-            WeaponClass.RIFLE, WeaponClass.LMG, WeaponClass.SNIPER -> SoundId.RELOAD_RIFLE
-            WeaponClass.SHOTGUN, WeaponClass.MELEE -> null
+            WeaponClass.RIFLE -> SoundId.RELOAD_RIFLE
+            WeaponClass.SHOTGUN -> null
         }
         if (sid != null) sound(sid, a.x, a.y, if (a === player) 0.8f else 0.4f)
         when {
@@ -1397,21 +594,21 @@ class World(
         val ws = a.weapon
         val spec = ws.spec
         if (spec.perShell) {
-            if ((ws.reserve > 0 || a.infiniteAmmo) && ws.mag < spec.magSize) {
+            if (ws.reserve > 0 && ws.mag < spec.magSize) {
                 ws.mag++
-                if (!a.infiniteAmmo) ws.reserve--
+                ws.reserve--
                 sound(SoundId.SHELL_IN, a.x, a.y, if (a === player) 0.7f else 0.35f)
             }
-            if (ws.mag < spec.magSize && (ws.reserve > 0 || a.infiniteAmmo)) {
+            if (ws.mag < spec.magSize && ws.reserve > 0) {
                 a.reloadTimer = spec.reloadTime
                 a.reloadTotal = spec.reloadTime
             } else {
                 sound(SoundId.PUMP, a.x, a.y, if (a === player) 0.7f else 0.35f)
             }
         } else {
-            val take = if (a.infiniteAmmo) spec.magSize - ws.mag else min(spec.magSize - ws.mag, ws.reserve)
+            val take = min(spec.magSize - ws.mag, ws.reserve)
             ws.mag += take
-            if (!a.infiniteAmmo) ws.reserve -= take
+            ws.reserve -= take
         }
     }
 
@@ -1421,8 +618,6 @@ class World(
         a.reloadTimer = 0f
         a.cooldown = 0.35f
         a.bloom = 0f
-        a.weapon.burstLeft = 0
-        a.switchTime = time
         sound(SoundId.SWITCH, a.x, a.y, 0.6f)
     }
 
@@ -1437,9 +632,7 @@ class World(
         a.cooldown = 0.5f
         sound(SoundId.PIN, a.x, a.y, if (a === player) 0.7f else 0.4f)
         sound(SoundId.THROW, a.x, a.y, 0.6f)
-        // Smoke and decoys go out quietly.
-        if (a.team == playerTeam && kind == GrenadeKind.FRAG) say(a, VoiceLine.FRAG_OUT, 1f, 1f)
-        if (a.team == playerTeam && kind == GrenadeKind.FLASH) say(a, VoiceLine.FLASH_OUT, 1f, 1f)
+        if (a.team == playerTeam) say(a, if (kind == GrenadeKind.FRAG) VoiceLine.FRAG_OUT else VoiceLine.FLASH_OUT, 1f, 1f)
     }
 
     private fun updateGrenades(dt: Float) {
@@ -1462,59 +655,10 @@ class World(
             g.vx *= f
             g.vy *= f
             if (g.fuse <= 0f) {
-                when (g.kind) {
-                    GrenadeKind.FRAG -> explodeFrag(g)
-                    GrenadeKind.FLASH -> explodeFlash(g)
-                    GrenadeKind.SMOKE -> {
-                        smokes.add(Smoke(g.x, g.y))
-                        sound(SoundId.SMOKE_HISS, g.x, g.y, 0.8f)
-                        // A hiss, not a bang: only someone close notices.
-                        emitNoise(g.x, g.y, 4f, NoiseKind.DOOR, g.owner)
-                    }
-                    GrenadeKind.DECOY -> decoys.add(Decoy(g.x, g.y, g.owner))
-                }
+                if (g.kind == GrenadeKind.FRAG) explodeFrag(g) else explodeFlash(g)
                 it.remove()
             }
         }
-    }
-
-    /** Smoke clouds billow; decoys make noise that brings guards over to look. */
-    private fun updateSmokeAndDecoys(dt: Float) {
-        smokes.removeAll { it.life -= dt; it.life <= 0f }
-        for (c in smokes) {
-            val r = c.radius
-            if (r < 0.3f || rnd.nextFloat() > dt * 14f) continue
-            val a = rnd.nextFloat() * TAU
-            val k = sqrt(rnd.nextFloat()) * r * 0.8f
-            particles.add(Particle(c.x + cos(a) * k, c.y + sin(a) * k, (rnd.nextFloat() - 0.5f) * 0.3f, (rnd.nextFloat() - 0.5f) * 0.3f,
-                2.5f + rnd.nextFloat() * 1.5f, PKind.SMOKE, 1.1f + rnd.nextFloat() * 0.6f, z = 0.3f + rnd.nextFloat() * 1.6f, vz = 0.05f))
-        }
-        val it = decoys.iterator()
-        while (it.hasNext()) {
-            val d = it.next()
-            d.life -= dt
-            d.nextPing -= dt
-            if (d.life <= 0f) { it.remove(); continue }
-            if (d.nextPing <= 0f) {
-                d.nextPing = 1.5f
-                sound(SoundId.DECOY, d.x, d.y, 0.8f)
-                emitNoise(d.x, d.y, DECOY_RADIUS, NoiseKind.DOOR, d.owner)
-            }
-        }
-    }
-
-    /** True if a smoke cloud is in the way between two points. */
-    fun smokeBetween(ax: Float, ay: Float, bx: Float, by: Float): Boolean {
-        for (c in smokes) {
-            val r = c.radius * 0.85f
-            if (r < 0.3f) continue
-            val dx = bx - ax
-            val dy = by - ay
-            val l2 = dx * dx + dy * dy
-            val t = if (l2 < 1e-6f) 0f else clamp(((c.x - ax) * dx + (c.y - ay) * dy) / l2, 0f, 1f)
-            if (dist2(ax + dx * t, ay + dy * t, c.x, c.y) < r * r) return true
-        }
-        return false
     }
 
     private fun explodeFrag(g: Grenade) {
@@ -1543,7 +687,7 @@ class World(
             if (d > FRAG_RADIUS || !map.lineClear(g.x, g.y, a.x, a.y, Block.BULLET)) continue
             val dmg = 170f * (1f - d / FRAG_RADIUS).pow(1.2f)
             val len = max(d, 0.01f)
-            applyDamage(a, dmg, g.owner, (a.x - g.x) / len, (a.y - g.y) / len, explosive = true)
+            applyDamage(a, dmg, g.owner, (a.x - g.x) / len, (a.y - g.y) / len)
         }
     }
 
@@ -1614,20 +758,51 @@ class World(
 
     // ------------------------------------------------------------------ vision
 
-    /** How directly a point is in front of the player: 1 on screen, fading just past the edges. */
+    fun computeVisibility() {
+        val p = player
+        val ex = p.x
+        val ey = p.y
+        visPoly[0] = ex
+        visPoly[1] = ey
+        val step = TAU / VIS_RAYS
+        for (i in 0 until VIS_RAYS) {
+            val a = p.facing + i * step
+            val c = cos(a)
+            val s = sin(a)
+            var d = map.castRay(ex, ey, c, s, VIEW_RANGE, Block.SIGHT, mark = true)
+            if (d < VIEW_RANGE) d = min(d + 0.45f, VIEW_RANGE)
+            visPoly[2 + i * 2] = ex + c * d
+            visPoly[3 + i * 2] = ey + s * d
+        }
+        lightActive = p.muzzleFlash > 0f
+        if (lightActive) {
+            for (i in 0 until LIGHT_RAYS) {
+                val a = i * TAU / LIGHT_RAYS
+                val c = cos(a)
+                val s = sin(a)
+                var d = map.castRay(ex, ey, c, s, LIGHT_R, Block.SIGHT)
+                if (d < LIGHT_R) d = min(d + 0.35f, LIGHT_R)
+                lightPoly[i * 2] = ex + c * d
+                lightPoly[i * 2 + 1] = ey + s * d
+            }
+        }
+    }
+
+    /** How sharply a point is seen: 1 in the centre of view, fading towards the sides (ignores walls). */
     fun coneFactor(x: Float, y: Float): Float {
         val p = player
         val d = dist(p.x, p.y, x, y)
         if (d > VIEW_RANGE) return 0f
         val diff = abs(angleDiff(p.facing, atan2(y - p.y, x - p.x)))
-        return when {
+        var v = when {
             diff <= SHARP_HALF -> 1f
             diff >= FADE_HALF -> 0f
             else -> (FADE_HALF - diff) / (FADE_HALF - SHARP_HALF)
         }
+        if (d > VIEW_RANGE * 0.75f) v *= (VIEW_RANGE - d) / (VIEW_RANGE * 0.25f)
+        return v
     }
 
-    /** "Seen" = on the player's screen with a clear line of sight (drives markers and aim assist). */
     private fun updateSeen(dt: Float) {
         val p = player
         for (a in actors) {
@@ -1635,49 +810,36 @@ class World(
             if (!a.alive) { a.seen = 0f; continue }
             var target = 0f
             val d = dist(p.x, p.y, a.x, a.y)
-            if (d < VIEW_RANGE && map.lineClear(headX(p), headY(p), a.x, a.y, Block.SIGHT) &&
-                (d < 1.6f || !smokeBetween(headX(p), headY(p), a.x, a.y))) target = coneFactor(a.x, a.y)
+            if (d < VIEW_RANGE && map.lineClear(p.x, p.y, a.x, a.y, Block.SIGHT)) {
+                // Anything in line of sight is at least faintly visible, blurred at the edges of view.
+                val far = clamp((VIEW_RANGE - d) / (VIEW_RANGE * 0.3f), 0f, 1f)
+                target = max(coneFactor(a.x, a.y), PERIPHERAL_SEEN * far)
+                if (lightActive && d < LIGHT_R) target = max(target, 0.8f)
+            }
             if (a.revealTimer > 0f) target = max(target, 0.9f)
             a.seen = if (target > a.seen) min(target, a.seen + dt * 10f) else max(target, a.seen - dt * 3f)
         }
     }
 
-    private var noRadioToast = -99f
-
-    /** Standing at the intel (or the radio) works on it; it's done when the bar fills. */
-    private fun checkObjectives(dt: Float) {
+    private fun checkObjectives() {
         val p = player
-        if (map.hasRadio && !radioCut && dist(p.x, p.y, map.radioX, map.radioY) < 1.1f) {
-            if (radioProgress == 0f) toast("Cutting the radio…")
-            radioProgress = min(1f, radioProgress + dt / RADIO_CUT_TIME)
-            if (radioProgress >= 1f) {
-                radioCut = true
-                if (!alarm) addScore(Points.SABOTAGE, "+${Points.SABOTAGE} RADIO CUT")
-                toast(if (alarm) "Radio cut" else "Radio cut: nobody can call the alarm in")
-                sound(SoundId.PICKUP, p.x, p.y)
-            }
-        }
-        val reach = if (level.intelTime > 0f) 1.1f else 0.9f
-        if (!intelTaken && dist(p.x, p.y, map.intelX, map.intelY) < reach) {
-            if (level.intelTime > 0f && intelProgress == 0f) toast("Downloading… stay with it")
-            intelProgress = if (level.intelTime > 0f) min(1f, intelProgress + dt / level.intelTime) else 1f
-        }
-        if (!intelTaken && intelProgress >= 1f) {
+        if (!intelTaken && dist(p.x, p.y, map.intelX, map.intelY) < 0.9f) {
             intelTaken = true
-            addScore(Points.INTEL, "+${Points.INTEL} INTEL")
-            toast(level.intelDone)
+            toast("Intel secured. Extract at the van")
             sound(SoundId.PICKUP, p.x, p.y)
             randomTeammate()?.let { say(it, VoiceLine.INTEL, 1f, 0f) }
         }
         if (intelTaken && map.tile(floor(p.x).toInt(), floor(p.y).toInt()) == Tile.EXTRACT) {
             phase = Phase.WON
             phaseTime = 0f
-            addScore(Points.EXTRACT, "+${Points.EXTRACT} EXTRACTED")
-            if (!alarm) addScore(Points.GHOST, "+${Points.GHOST} GHOST: NO ALARM")
-            val bonus = max(0, (600f - time).toInt()) * Points.TIME_BONUS_PER_SECOND
-            if (bonus > 0) addScore(bonus, "+$bonus TIME BONUS")
             toast("Mission complete")
         }
+    }
+
+    fun noteFirstAlert(): Boolean {
+        val first = !anyAlerted
+        anyAlerted = true
+        return first
     }
 
     // ------------------------------------------------------------------ fx
@@ -1687,9 +849,6 @@ class World(
         whiteout = max(0f, whiteout - dt * 0.9f)
         damageDirTimer = max(0f, damageDirTimer - dt)
         hitMarker = max(0f, hitMarker - dt)
-        headshotMarker = max(0f, headshotMarker - dt)
-        damageNumbers.removeAll { it.life -= dt; it.life <= 0f }
-        scorePopups.removeAll { it.life -= dt; it.life <= 0f }
         tracers.removeAll { it.life -= dt; it.life <= 0f }
         ripples.removeAll { it.life -= dt; it.life <= 0f }
         toasts.removeAll { it.life -= dt; it.life <= 0f }
@@ -1706,8 +865,6 @@ class World(
             }
             p.x += p.vx * dt
             p.y += p.vy * dt
-            p.z = max(0.01f, p.z + p.vz * dt)
-            if (p.kind == PKind.BLOOD || p.kind == PKind.CASING || p.kind == PKind.SPARK) p.vz -= 9f * dt
             p.rot += p.spin * dt
             val drag = when (p.kind) {
                 PKind.CASING, PKind.BLOOD -> 6f
@@ -1725,29 +882,17 @@ class World(
 
     companion object {
         const val VIEW_RANGE = 17f
-        /** Half the horizontal field of view in first person. */
-        val SHARP_HALF = rad(36f)
-        val FADE_HALF = rad(44f)
+        /** Sharp centre of vision, each side. */
+        val SHARP_HALF = rad(60f)
+        /** Beyond this, things are only seen blurred. */
+        val FADE_HALF = rad(100f)
+        /** How visible something in line of sight is when it's only in the blurred periphery. */
+        const val PERIPHERAL_SEEN = 0.38f
+        const val VIS_RAYS = 400
+        const val LIGHT_R = 6f
+        const val LIGHT_RAYS = 96
+        const val FIRE_THRESHOLD = 0.72f
         const val GRENADE_DRAG = 2.4f
-        val MAX_PITCH = rad(70f)
-        /** Seconds to drop prone or get back up. */
-        const val PRONE_TIME = 0.45f
         const val FRAG_RADIUS = 5f
-        const val TACTICALS_PER_SLOT = 2
-        /** How far a decoy's noise carries. */
-        const val DECOY_RADIUS = 10f
-        const val TAKEDOWN_RANGE = 1.5f
-        /** How close a wall or low cover must be to take cover against it. */
-        const val COVER_REACH = 0.85f
-        /** Sliding along a wall in cover, metres per second. */
-        const val COVER_SPEED = 1.4f
-        /** How far you lean out round a corner. */
-        const val LEAN = 0.5f
-        /** Eye height ducked right down behind low cover. */
-        const val HUNKER_EYE = 0.62f
-        /** Seconds your squad stays weapons free after you fire an unsuppressed shot or throw a grenade. */
-        const val LOUD_TIME = 12f
-        /** Seconds at the radio set to cut it. */
-        const val RADIO_CUT_TIME = 2.5f
     }
 }

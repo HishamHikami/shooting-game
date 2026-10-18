@@ -7,19 +7,14 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import com.breachline.game.core.GameMap
-import com.breachline.game.core.Theme
 import com.breachline.game.core.Tile
 import kotlin.random.Random
 
-/** Paints the static map (floors, walls, furniture, vehicles, shadows) once into a bitmap. */
+/** Paints the static building (floors, walls, furniture, shadows) once into a bitmap. */
 object MapArt {
-    /** Pixels per metre of the painted map: less on big maps, to keep the bitmap a sensible size. */
-    var PX = 48
-        private set
+    const val PX = 48
 
     fun build(m: GameMap): Bitmap {
-        PX = if (m.w * m.h > 2000) 40 else 48
-        desert = m.theme == Theme.DESERT
         val bmp = Bitmap.createBitmap(m.w * PX, m.h * PX, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -47,7 +42,7 @@ object MapArt {
                 else -> {}
             }
         }
-        drawVans(c, p, m)
+        drawVan(c, p, m)
 
         for (y in 0 until m.h) for (x in 0 until m.w) {
             when (m.tile(x, y)) {
@@ -67,7 +62,7 @@ object MapArt {
         for (y in 0 until m.h) for (x in 0 until m.w) {
             val t = m.tile(x, y)
             if (t != Tile.WALL && t != Tile.WINDOW) continue
-            p.color = if (desert) 0xFF4E4232.toInt() else 0xFF23272E.toInt()
+            p.color = 0xFF23272E.toInt()
             c.drawRect(x * PX.toFloat(), y * PX.toFloat(), (x + 1f) * PX, (y + 1f) * PX, p)
             if (t == Tile.WINDOW) {
                 p.color = 0xFF2F3640.toInt()
@@ -78,7 +73,7 @@ object MapArt {
                 c.drawRect((x + 0.15f) * PX, (y + 0.44f) * PX, (x + 0.45f) * PX, (y + 0.48f) * PX, p)
             }
         }
-        p.color = if (desert) 0xFF8C7656.toInt() else 0xFF4A515C.toInt()
+        p.color = 0xFF4A515C.toInt()
         val e = PX * 0.07f
         for (y in 0 until m.h) for (x in 0 until m.w) {
             if (m.tile(x, y) != Tile.WALL) continue
@@ -92,8 +87,6 @@ object MapArt {
         drawExtractLabel(c, m)
         return bmp
     }
-
-    private var desert = false
 
     private fun open(m: GameMap, x: Int, y: Int): Boolean {
         if (!m.inBounds(x, y)) return false
@@ -154,16 +147,6 @@ object MapArt {
                 c.drawRect(l, tp, r, tp + 1f, p)
                 c.drawRect(l, tp, l + 1f, b, p)
             }
-            Tile.SAND -> {
-                p.color = 0xFFB89A68.toInt()
-                c.drawRect(l, tp, r, b, p)
-                specks(c, p, x, y, 0xFFB89A68.toInt(), 40, 12, 2f, rnd)
-            }
-            Tile.DIRT -> {
-                p.color = 0xFF8A6E4C.toInt()
-                c.drawRect(l, tp, r, b, p)
-                specks(c, p, x, y, 0xFF8A6E4C.toInt(), 45, 14, 2.5f, rnd)
-            }
             Tile.GRASS -> {
                 p.color = 0xFF46632F.toInt()
                 c.drawRect(l, tp, r, b, p)
@@ -181,7 +164,7 @@ object MapArt {
                 p.color = 0xFF34363A.toInt()
                 c.drawRect(l, tp, r, b, p)
                 specks(c, p, x, y, 0xFF34363A.toInt(), 40, 9, 2f, rnd)
-                if (!desert && y == m.h - 2 && x % 2 == 0) {
+                if (y == m.h - 2 && x % 2 == 0) {
                     p.color = 0xAAD8D2B8.toInt()
                     c.drawRect(l + PX * 0.1f, tp + PX * 0.45f, r - PX * 0.1f, tp + PX * 0.55f, p)
                 }
@@ -250,38 +233,13 @@ object MapArt {
         }
     }
 
-    /** Every separate block of van tiles is one vehicle, cab towards the long side's end. */
-    private fun drawVans(c: Canvas, p: Paint, m: GameMap) {
-        val seen = BooleanArray(m.w * m.h)
-        for (y in 0 until m.h) for (x in 0 until m.w) {
-            if (m.tile(x, y) != Tile.VAN || seen[y * m.w + x]) continue
-            var minX = x; var minY = y; var maxX = x; var maxY = y
-            val stack = ArrayList<Int>()
-            stack.add(y * m.w + x); seen[y * m.w + x] = true
-            while (stack.isNotEmpty()) {
-                val cell = stack.removeAt(stack.size - 1)
-                val cx = cell % m.w; val cy = cell / m.w
-                minX = minOf(minX, cx); minY = minOf(minY, cy); maxX = maxOf(maxX, cx); maxY = maxOf(maxY, cy)
-                for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
-                    val nx = cx + dx; val ny = cy + dy
-                    if (m.inBounds(nx, ny) && m.tile(nx, ny) == Tile.VAN && !seen[ny * m.w + nx]) { seen[ny * m.w + nx] = true; stack.add(ny * m.w + nx) }
-                }
-            }
-            drawVan(c, p, minX, minY, maxX, maxY)
+    private fun drawVan(c: Canvas, p: Paint, m: GameMap) {
+        var minX = Int.MAX_VALUE; var minY = Int.MAX_VALUE; var maxX = -1; var maxY = -1
+        for (y in 0 until m.h) for (x in 0 until m.w) if (m.tile(x, y) == Tile.VAN) {
+            minX = minOf(minX, x); minY = minOf(minY, y); maxX = maxOf(maxX, x); maxY = maxOf(maxY, y)
         }
-    }
-
-    private fun drawVan(c: Canvas, p: Paint, minX: Int, minY: Int, maxX: Int, maxY: Int) {
-        val along = maxX - minX >= maxY - minY
-        c.save()
-        // Draw it lengthways along x, turned a quarter for vehicles parked north-south (cab to the north).
-        val cx = (minX + maxX + 1) * PX / 2f
-        val cy = (minY + maxY + 1) * PX / 2f
-        val len = (if (along) maxX - minX + 1 else maxY - minY + 1) * PX.toFloat()
-        val wid = (if (along) maxY - minY + 1 else maxX - minX + 1) * PX.toFloat()
-        c.translate(cx, cy)
-        if (!along) c.rotate(-90f)
-        val r = RectF(-len / 2f + 4f, -wid / 2f + 6f, len / 2f - 4f, wid / 2f - 6f)
+        if (maxX < 0) return
+        val r = RectF(minX * PX + 4f, minY * PX + 6f, (maxX + 1) * PX - 4f, (maxY + 1) * PX - 6f)
         val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0x80000000.toInt(); maskFilter = BlurMaskFilter(PX * 0.2f, BlurMaskFilter.Blur.NORMAL)
         }
@@ -291,16 +249,13 @@ object MapArt {
             c.drawRect(wx, r.top - 4f, wx + PX * 0.45f, r.top + 4f, p)
             c.drawRect(wx, r.bottom - 4f, wx + PX * 0.45f, r.bottom + 4f, p)
         }
-        val body = if (desert) 0xFF7A6A4A.toInt() else 0xFF2F3A2C.toInt()
-        val roof = if (desert) 0xFF8E7C58.toInt() else 0xFF3C4A38.toInt()
-        p.color = body; c.drawRoundRect(r, PX * 0.25f, PX * 0.25f, p)
-        p.color = roof
+        p.color = 0xFF2F3A2C.toInt(); c.drawRoundRect(r, PX * 0.25f, PX * 0.25f, p)
+        p.color = 0xFF3C4A38.toInt()
         c.drawRoundRect(RectF(r.left + 6, r.top + 6, r.right - PX * 0.9f, r.bottom - 6), PX * 0.15f, PX * 0.15f, p)
         p.color = 0xFF1B2733.toInt()
         c.drawRoundRect(RectF(r.right - PX * 0.8f, r.top + 8, r.right - PX * 0.35f, r.bottom - 8), PX * 0.1f, PX * 0.1f, p)
         p.color = 0x22FFFFFF
         for (k in 1..3) c.drawRect(r.left + k * PX * 0.6f, r.top + 8, r.left + k * PX * 0.6f + 2, r.bottom - 8, p)
-        c.restore()
     }
 
     private fun drawExtractLabel(c: Canvas, m: GameMap) {
