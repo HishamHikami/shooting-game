@@ -118,6 +118,7 @@ class Renderer3D(
         glassVao = litVao(level.glass).also { glassCount = level.glass.size / MeshBuilder.STRIDE }
         val cube = MeshBuilder.unitCube()
         cubeVao = litVao(cube).also { cubeCount = cube.size / MeshBuilder.STRIDE }
+        initShapes()
 
         fxVao = gl.genVertexArray()
         gl.bindVertexArray(fxVao)
@@ -334,11 +335,11 @@ class Renderer3D(
         gl.uniform3f(u["uAmbient"]!!, 0f, 0f, 0f)
         gl.uniform1f(u["uShade"]!!, 0f)
         gl.uniform1f(u["uEmissive"]!!, 0f)
-        gl.bindVertexArray(levelVao)
+        bindVao(levelVao)
         gl.drawArrays(GL.TRIANGLES, 0, levelCount)
 
         // Moving things, all made of boxes.
-        gl.bindVertexArray(cubeVao)
+        bindVao(cubeVao)
         gl.uniform1f(u["uShade"]!!, 1f)
         // Doors move, so they come from the world being played, not the layout the level was built from.
         for (d in w.map.doors) drawDoor(d)
@@ -379,7 +380,7 @@ class Renderer3D(
         gl.uniform3f(u["uAmbient"]!!, 0f, 0f, 0f)
         gl.uniform1f(u["uShade"]!!, 0f)
         gl.disable(GL.CULL_FACE)
-        gl.bindVertexArray(glassVao)
+        bindVao(glassVao)
         gl.drawArrays(GL.TRIANGLES, 0, glassCount)
         gl.enable(GL.CULL_FACE)
 
@@ -395,7 +396,7 @@ class Renderer3D(
             gl.clear(GL.DEPTH_BUFFER_BIT)
             drawViewmodel(w, cam, dt)
         }
-        gl.bindVertexArray(0)
+        bindVao(0)
     }
 
     private fun near(cam: Camera, px: Float, pz: Float, r: Float) = abs(px - cam.x) < r && abs(pz - cam.z) < r
@@ -403,6 +404,7 @@ class Renderer3D(
     private fun setAmbient() = gl.uniform3f(u["uAmbient"]!!, amb[0], amb[1], amb[2])
 
     private fun cube(color: Int, layer: Tex = Tex.WHITE, emissive: Float = 0f, alpha: Float = 1f) {
+        bindVao(cubeVao)
         gl.uniformMatrix4fv(u["uModel"]!!, x.m)
         gl.uniform4f(u["uTint"]!!, ((color shr 16) and 255) / 255f, ((color shr 8) and 255) / 255f, (color and 255) / 255f, alpha)
         gl.uniform1f(u["uLayer"]!!, layer.ordinal.toFloat())
@@ -508,13 +510,22 @@ class Renderer3D(
         val kneeling = !a.alive && a.deathAnim == 2 && dying < 0.5f
         val crouch = (a.crouching && a.alive) || kneeling
         val move = if (a.alive) min(1f, a.speed / 3.5f) else 0f
-        val hip = if (crouch) 0.58f else 0.9f
-        val bulk = if (a.role == Role.SHOTGUNNER) 1.12f else 1f
+        val hip = if (crouch) 0.6f else 0.93f
+        val bulk = if (a.role == Role.SHOTGUNNER) 1.1f else 1f
         val half = (PI / 2).toFloat()
+        val skin = c(lk.skin)
+        val hair = c(hairColor(a))
+        val pants = c(lk.uniform)
+        val shirt = c(shade(lk.uniform, 1.04f))
+        val vest = c(lk.vest)
+        val boots = c(0xFF2A2622.toInt())
+        val gloves = c(0xFF2E2A26.toInt())
 
         x.reset().translate(a.x, 0f, a.y)
         if (a.alive) {
             x.rotY(-facing)
+            // Lean into a run; a slight bob with each step.
+            x.translate(0f, abs(sin(a.walkPhase)) * 0.025f * move, 0f)
         } else {
             // Fall about the feet in a direction that depends on the death animation.
             val fall = when (a.deathAnim) { 2 -> clamp((dying - 0.4f) / 0.6f, 0f, 1f); else -> dying }
@@ -528,71 +539,205 @@ class Renderer3D(
             x.rotY(-dir).translate(0f, 0.14f * eased, 0f).rotZ(-eased * half).rotY(dir - a.facing + twist)
         }
 
-        // Legs: thigh + shin, swinging as they walk; folded when crouching.
+        // Legs: thigh, knee, shin and boot, swinging as they walk; folded when crouching.
         for (side in intArrayOf(-1, 1)) {
             val phase = a.walkPhase + if (side < 0) 0f else PI.toFloat()
-            val thigh = if (crouch) 1.15f else sin(phase) * 0.55f * move
-            val knee = if (crouch) 1.75f else max(0f, -cos(phase)) * 0.9f * move
-            x.push().translate(0f, hip, side * 0.11f).rotZ(thigh)
-            x.push().translate(0f, -0.22f, 0f).scale(0.17f, 0.46f, 0.17f); cube(c(lk.uniform)); x.pop()
+            val thigh = if (crouch) 1.2f else sin(phase) * 0.55f * move
+            val knee = if (crouch) 1.85f else max(0f, -cos(phase)) * 0.95f * move
+            x.push().translate(0f, hip, side * 0.1f).rotZ(thigh)
+            seg(0f, 0.02f, 0f, 0f, -0.44f, 0f, 0.085f, 0.064f, pants)
+            ball(0f, -0.44f, 0f, 0.064f, pants)
             x.translate(0f, -0.44f, 0f).rotZ(-knee)
-            x.push().translate(0f, -0.22f, 0f).scale(0.15f, 0.46f, 0.15f); cube(c(shade(lk.uniform, 0.9f))); x.pop()
-            x.push().translate(0.05f, -0.45f, 0f).scale(0.27f, 0.09f, 0.15f); cube(c(0xFF2A2622.toInt())); x.pop()
+            seg(0f, 0f, 0f, 0f, -0.4f, 0f, 0.062f, 0.046f, pants)
+            // Boot: ankle, a rounded shoe and the toe cap.
+            seg(0f, -0.36f, 0f, 0f, -0.44f, 0f, 0.055f, 0.055f, boots)
+            x.push().translate(0.05f, -0.445f, 0f).scale(0.24f, 0.08f, 0.11f); cube(boots); x.pop()
+            ball(0.16f, -0.445f, 0f, 0.058f, boots, sy = 0.075f / 0.116f)
             x.pop()
         }
-        // Torso, vest, backpack.
-        x.push().translate(0f, hip + 0.3f, 0f).scale(0.25f, 0.62f, 0.44f * bulk); cube(c(lk.uniform)); x.pop()
-        x.push().translate(0.02f, hip + 0.36f, 0f).scale(0.3f, 0.44f, 0.46f * bulk); cube(c(lk.vest)); x.pop()
-        if (lk.backpack) { x.push().translate(-0.22f, hip + 0.38f, 0f).scale(0.18f, 0.44f, 0.36f); cube(c(shade(lk.vest, 0.85f))); x.pop() }
-        // Head and headgear.
-        val headY = hip + 0.76f
-        x.push().translate(0f, hip + 0.64f, 0f).scale(0.1f, 0.08f, 0.1f); cube(c(lk.skin)); x.pop()
-        x.push().translate(0.01f, headY, 0f).scale(0.22f, 0.24f, 0.21f); cube(c(lk.skin)); x.pop()
-        x.push().translate(0.115f, headY + 0.02f, 0f).scale(0.01f, 0.035f, 0.14f); cube(0xFF1A1A1A.toInt()); x.pop()
-        when (lk.headgear) {
-            0 -> {
-                x.push().translate(0f, headY + 0.1f, 0f).scale(0.28f, 0.14f, 0.27f); cube(c(lk.helmet)); x.pop()
-                x.push().translate(0f, headY + 0.04f, 0f).scale(0.3f, 0.03f, 0.29f); cube(c(shade(lk.helmet, 0.85f))); x.pop()
-            }
-            1 -> {
-                x.push().translate(0f, headY + 0.12f, 0f).scale(0.24f, 0.08f, 0.23f); cube(c(lk.helmet)); x.pop()
-                x.push().translate(0.17f, headY + 0.09f, 0f).scale(0.14f, 0.02f, 0.2f); cube(c(lk.helmet)); x.pop()
-            }
-            2 -> { x.push().translate(0f, headY + 0.11f, 0f).scale(0.24f, 0.11f, 0.23f); cube(c(shade(lk.uniform, 0.7f))); x.pop() }
-            else -> {
-                x.push().translate(-0.01f, headY + 0.13f, 0f).scale(0.23f, 0.04f, 0.22f); cube(0xFF2A211B.toInt()); x.pop()
-                x.push().translate(-0.1f, headY + 0.03f, 0f).scale(0.04f, 0.18f, 0.22f); cube(0xFF2A211B.toInt()); x.pop()
-            }
+
+        // Hips and belt, a tapered torso, shoulders, and the vest over it.
+        ball(0f, hip + 0.03f, 0f, 0.17f, pants, sx = 0.75f, sz = 1.05f * bulk, sy = 0.62f)
+        seg(0f, hip + 0.1f, 0f, 0f, hip + 0.5f, 0f, 0.15f, 0.19f, shirt, depth = 0.72f, width = bulk)
+        ball(0f, hip + 0.49f, 0f, 0.2f, shirt, sx = 0.66f, sy = 0.45f, sz = 1.02f * bulk)
+        seg(0f, hip + 0.1f, 0f, 0f, hip + 0.13f, 0f, 0.16f, 0.16f, c(0xFF2A2622.toInt()), depth = 0.75f, width = bulk * 1.02f) // belt
+        seg(0f, hip + 0.15f, 0f, 0f, hip + 0.49f, 0f, 0.175f, 0.192f, vest, depth = 0.86f, width = bulk * 1.02f)
+        for (k in -1..1) {
+            x.push().translate(0.15f, hip + 0.24f, k * 0.085f).scale(0.06f, 0.09f, 0.075f); cube(c(shade(lk.vest, 0.82f))); x.pop()
         }
+        if (lk.backpack) {
+            x.push().translate(-0.2f, hip + 0.33f, 0f).scale(0.16f, 0.4f, 0.3f); cube(c(shade(lk.vest, 0.85f))); x.pop()
+            seg(-0.2f, hip + 0.58f, -0.16f, -0.2f, hip + 0.58f, 0.16f, 0.06f, 0.06f, c(shade(lk.uniform, 0.8f))) // rolled mat
+        }
+
+        // Neck and head: jaw, nose, eyes, brows, ears.
+        val headY = hip + 0.76f
+        seg(0f, hip + 0.53f, 0f, 0f, hip + 0.68f, 0f, 0.055f, 0.05f, skin)
+        ball(0.01f, headY, 0f, 0.12f, skin, sx = 0.88f, sy = 1.06f, sz = 0.8f)
+        ball(0.03f, headY - 0.065f, 0f, 0.064f, skin, sx = 1f, sy = 0.7f, sz = 1.1f)
+        ball(0.103f, headY - 0.015f, 0f, 0.019f, skin, sy = 1.5f)
+        ball(0.094f, headY - 0.065f, 0f, 0.011f, c(shade(lk.skin, 0.7f)), sx = 0.6f, sz = 3f)
+        for (side in intArrayOf(-1, 1)) {
+            ball(0.092f, headY + 0.01f, side * 0.04f, 0.015f, c(0xFF1C1612.toInt()), sx = 0.7f, sy = 0.75f)
+            x.push().translate(0.098f, headY + 0.033f, side * 0.042f).scale(0.018f, 0.01f, 0.045f); cube(hair); x.pop()
+            ball(-0.005f, headY + 0.005f, side * 0.097f, 0.03f, c(shade(lk.skin, 0.92f)), sx = 0.8f, sy = 1.4f, sz = 0.6f)
+        }
+        // Hair shows under every headgear; a ponytail or bun on some.
+        dome(-0.012f, headY + 0.005f, 0f, 0.122f, hair, sx = 0.95f, sy = 1.15f, sz = 0.84f)
+        if (a.female && lk.headgear != 0) ball(-0.115f, headY - 0.03f, 0f, 0.05f, hair, sy = 1.4f)
+        when (lk.headgear) {
+            0 -> { // Helmet: a shell with a rim.
+                dome(-0.005f, headY + 0.04f, 0f, 0.142f, c(lk.helmet), sx = 0.98f, sy = 0.95f, sz = 0.92f)
+                seg(-0.14f, headY + 0.045f, 0f, 0.13f, headY + 0.045f, 0f, 0.128f, 0.128f, c(shade(lk.helmet, 0.85f)), depth = 0.12f, width = 0.92f)
+            }
+            1 -> { // Cap with a peak.
+                dome(0f, headY + 0.03f, 0f, 0.128f, c(lk.helmet), sx = 0.96f, sy = 0.8f, sz = 0.88f)
+                x.push().translate(0.13f, headY + 0.035f, 0f).scale(0.12f, 0.014f, 0.16f); cube(c(lk.helmet)); x.pop()
+            }
+            2 -> { // Beanie with a folded band.
+                dome(-0.005f, headY + 0.02f, 0f, 0.13f, c(shade(lk.uniform, 0.7f)), sx = 0.95f, sy = 1.15f, sz = 0.88f)
+                seg(-0.12f, headY + 0.035f, 0f, 0.12f, headY + 0.035f, 0f, 0.115f, 0.115f, c(shade(lk.uniform, 0.62f)), depth = 0.28f, width = 0.92f)
+            }
+            else -> {}
+        }
+
+        // Arms: shoulder, upper arm with the team armband, elbow, forearm, gloved hand.
+        val gunY = hip + 0.36f
+        val len = gunLength(a.weapon.spec.cls)
+        val rightHand: FloatArray
+        val leftHand: FloatArray
         if (!a.alive) {
             // The weapon has been dropped; arms go limp.
-            limb(0f, hip + 0.55f, 0.24f * bulk, -0.05f, hip + 0.25f, 0.55f, lk.uniform, team, hit)
-            limb(0f, hip + 0.55f, -0.24f * bulk, 0.15f, hip + 0.3f, -0.6f, lk.uniform, team, hit)
-            return
+            rightHand = floatArrayOf(0.05f, hip + 0.1f, 0.42f)
+            leftHand = floatArrayOf(0.2f, hip + 0.12f, -0.4f)
+        } else {
+            // Weapon held at the chest; dips while reloading.
+            x.push().translate(0.16f, gunY, 0.07f)
+            if (!a.reloading) x.rotZ(a.pitch.coerceIn(-0.6f, 0.6f)) else x.rotZ(-0.6f)
+            x.push().translate(len / 2f, 0f, 0f).scale(len, 0.075f, 0.055f); cube(0xFF1C1E21.toInt()); x.pop()
+            x.push().translate(len * 0.3f, -0.08f, 0f).scale(0.055f, 0.13f, 0.04f); cube(0xFF26282B.toInt()); x.pop()
+            if (a.weapon.spec.cls != WeaponClass.PISTOL && a.weapon.spec.cls != WeaponClass.MELEE) {
+                x.push().translate(-0.1f, -0.02f, 0f).scale(0.2f, 0.09f, 0.05f); cube(0xFF26282B.toInt()); x.pop()
+            }
+            x.pop()
+            val pitch = if (a.reloading) -0.6f else a.pitch.coerceIn(-0.6f, 0.6f)
+            val reach = if (a.weapon.spec.cls == WeaponClass.PISTOL) 0.12f else len * 0.55f
+            rightHand = floatArrayOf(0.16f + 0.06f * cos(pitch), gunY - 0.03f + 0.06f * sin(pitch), 0.08f)
+            leftHand = floatArrayOf(0.16f + reach * cos(pitch), gunY - 0.01f + reach * sin(pitch), 0.03f)
         }
-        // Weapon held at the chest; dips while reloading.
-        val gunY = hip + 0.38f
-        val len = gunLength(a.weapon.spec.cls)
-        x.push().translate(0.18f, gunY, 0.07f)
-        if (a.alive && !a.reloading) x.rotZ(a.pitch.coerceIn(-0.6f, 0.6f))
-        if (a.reloading) x.rotZ(-0.6f)
-        if (!a.alive) x.rotZ(-0.9f)
-        x.push().translate(len / 2f, 0f, 0f).scale(len, 0.08f, 0.06f); cube(0xFF1C1E21.toInt()); x.pop()
-        x.push().translate(len * 0.3f, -0.08f, 0f).scale(0.06f, 0.14f, 0.04f); cube(0xFF26282B.toInt()); x.pop()
-        x.pop()
-        // Arms from the shoulders to the gun, with team armbands.
-        limb(-0.0f, hip + 0.55f, 0.24f * bulk, 0.22f, gunY - 0.02f, 0.1f, lk.uniform, team, hit)
-        limb(-0.0f, hip + 0.55f, -0.24f * bulk, 0.18f + len * 0.6f, gunY, 0.02f, lk.uniform, team, hit)
+        arm(1, hip, bulk, rightHand, shirt, team, gloves)
+        arm(-1, hip, bulk, leftHand, shirt, team, gloves)
     }
 
-    private fun limb(ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float, color: Int, band: Int, hit: Boolean) {
+    private val elbow = FloatArray(3)
+
+    /** One arm from the shoulder to [hand], bending the elbow down and out like a real arm. */
+    private fun arm(side: Int, hip: Float, bulk: Float, hand: FloatArray, sleeve: Int, band: Int, glove: Int) {
+        val sx = 0f; val sy = hip + 0.5f; val sz = side * 0.185f * bulk
+        val l1 = 0.29f; val l2 = 0.27f
+        var dx = hand[0] - sx; var dy = hand[1] - sy; var dz = hand[2] - sz
+        var d = sqrt(dx * dx + dy * dy + dz * dz)
+        d = clamp(d, 0.08f, (l1 + l2) * 0.999f)
+        val dl = sqrt(dx * dx + dy * dy + dz * dz).coerceAtLeast(1e-4f)
+        dx /= dl; dy /= dl; dz /= dl
+        val hx = sx + dx * d; val hy = sy + dy * d; val hz = sz + dz * d
+        // Two-bone IK: the elbow sits on a circle around the shoulder-hand line, towards the pole.
+        val along = (l1 * l1 - l2 * l2 + d * d) / (2f * d)
+        val h = sqrt(max(0f, l1 * l1 - along * along))
+        var px = -0.35f; var py = -1f; var pz = side * 0.7f
+        val dot = px * dx + py * dy + pz * dz
+        px -= dot * dx; py -= dot * dy; pz -= dot * dz
+        val pl = sqrt(px * px + py * py + pz * pz).coerceAtLeast(1e-4f)
+        elbow[0] = sx + dx * along + px / pl * h
+        elbow[1] = sy + dy * along + py / pl * h
+        elbow[2] = sz + dz * along + pz / pl * h
+        ball(sx, sy, sz, 0.068f, sleeve)
+        seg(sx, sy, sz, elbow[0], elbow[1], elbow[2], 0.06f, 0.048f, sleeve)
+        // Team armband a third of the way down the upper arm.
+        val bx = sx + (elbow[0] - sx) * 0.3f; val by = sy + (elbow[1] - sy) * 0.3f; val bz = sz + (elbow[2] - sz) * 0.3f
+        val ex = sx + (elbow[0] - sx) * 0.48f; val ey = sy + (elbow[1] - sy) * 0.48f; val ez = sz + (elbow[2] - sz) * 0.48f
+        seg(bx, by, bz, ex, ey, ez, 0.06f, 0.056f, band)
+        ball(elbow[0], elbow[1], elbow[2], 0.05f, sleeve)
+        seg(elbow[0], elbow[1], elbow[2], hx, hy, hz, 0.047f, 0.037f, sleeve)
+        ball(hx, hy, hz, 0.045f, glove, sx = 1.2f, sz = 0.8f)
+    }
+
+    private fun hairColor(a: Actor): Int {
+        val dark = (a.look.skin and 255) < 0x80
+        return when ((a.id * 7 + 3) % 5) {
+            0 -> 0xFF14100C.toInt()
+            1 -> 0xFF2A1C12.toInt()
+            2 -> if (dark) 0xFF120E0A.toInt() else 0xFF5A3C22.toInt()
+            3 -> if (dark) 0xFF1E1610.toInt() else 0xFF8A6A3E.toInt()
+            else -> 0xFF3A2A1C.toInt()
+        }
+    }
+
+    // ---------------------------------------------------------------- rounded body parts
+
+    private var sphereVao = 0
+    private var sphereCount = 0
+    private var domeVao = 0
+    private var domeCount = 0
+    private val frustumTapers = floatArrayOf(0.6f, 0.7f, 0.8f, 0.9f, 1f, 1.12f, 1.25f, 1.4f)
+    private val frustumVaos = IntArray(frustumTapers.size)
+    private var frustumCount = 0
+    private var boundVao = -1
+
+    private fun initShapes() {
+        val sp = MeshBuilder.sphere()
+        sphereVao = litVao(sp); sphereCount = sp.size / MeshBuilder.STRIDE
+        val dm = MeshBuilder.sphere(dome = true)
+        domeVao = litVao(dm); domeCount = dm.size / MeshBuilder.STRIDE
+        for ((i, k) in frustumTapers.withIndex()) {
+            val f = MeshBuilder.frustum(k)
+            frustumVaos[i] = litVao(f); frustumCount = f.size / MeshBuilder.STRIDE
+        }
+    }
+
+    private fun bindVao(vao: Int) {
+        if (boundVao != vao) { gl.bindVertexArray(vao); boundVao = vao }
+    }
+
+    private fun drawMesh(vao: Int, count: Int, color: Int) {
+        bindVao(vao)
+        gl.uniformMatrix4fv(u["uModel"]!!, x.m)
+        gl.uniform4f(u["uTint"]!!, ((color shr 16) and 255) / 255f, ((color shr 8) and 255) / 255f, (color and 255) / 255f, 1f)
+        gl.uniform1f(u["uLayer"]!!, Tex.WHITE.ordinal.toFloat())
+        gl.uniform1f(u["uEmissive"]!!, 0f)
+        gl.drawArrays(GL.TRIANGLES, 0, count)
+    }
+
+    /** A rounded blob of radius [r] at (px, py, pz), stretched by sx/sy/sz. */
+    private fun ball(px: Float, py: Float, pz: Float, r: Float, color: Int, sx: Float = 1f, sy: Float = 1f, sz: Float = 1f) {
+        x.push().translate(px, py, pz).scale(2f * r * sx, 2f * r * sy, 2f * r * sz)
+        drawMesh(sphereVao, sphereCount, color)
+        x.pop()
+    }
+
+    /** The top half of a ball: helmets, caps and hair. */
+    private fun dome(px: Float, py: Float, pz: Float, r: Float, color: Int, sx: Float = 1f, sy: Float = 1f, sz: Float = 1f) {
+        x.push().translate(px, py, pz).scale(2f * r * sx, 2f * r * sy, 2f * r * sz)
+        drawMesh(domeVao, domeCount, color)
+        x.pop()
+    }
+
+    /**
+     * A smooth tapered limb from a (radius [r1]) to b (radius [r2]). [depth] and [width] squash the
+     * cross-section (a torso is wider than it is deep).
+     */
+    private fun seg(ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float, r1: Float, r2: Float, color: Int,
+                    depth: Float = 1f, width: Float = 1f) {
         val dx = bx - ax; val dy = by - ay; val dz = bz - az
         val hlen = hypot(dx, dz)
         val len = sqrt(dx * dx + dy * dy + dz * dz)
+        if (len < 1e-4f) return
+        val k = r2 / r1
+        var best = 0
+        for (i in frustumTapers.indices) if (abs(frustumTapers[i] - k) < abs(frustumTapers[best] - k)) best = i
         x.push().translate(ax, ay, az).rotY(-atan2(dz, dx)).rotZ(atan2(dy, hlen))
-        x.push().translate(len / 2f, 0f, 0f).scale(len, 0.11f, 0.11f); cube(if (hit) -1 else color); x.pop()
-        x.push().translate(len * 0.18f, 0f, 0f).scale(0.1f, 0.125f, 0.125f); cube(band); x.pop()
-        x.push().translate(len, 0f, 0f).scale(0.08f, 0.08f, 0.08f); cube(0xFF2E2A26.toInt()); x.pop()
+        x.translate(len / 2f, 0f, 0f).scale(len, 2f * r1 * depth, 2f * r1 * width)
+        drawMesh(frustumVaos[best], frustumCount, color)
         x.pop()
     }
 
@@ -612,7 +757,7 @@ class Renderer3D(
         // The weapon uses its own fixed vertical field of view so it looks the same on any screen shape.
         val aspect = width / height.toFloat()
         Mat4.perspective(proj, (50 * PI / 180).toFloat(), aspect, 0.01f, 5f)
-        gl.bindVertexArray(cubeVao)
+        bindVao(cubeVao)
         gl.uniformMatrix4fv(u["uViewProj"]!!, proj)
         gl.uniform3f(u["uEye"]!!, 0f, 0f, 0f)
         gl.uniform1f(u["uFogDensity"]!!, 0f)
@@ -853,7 +998,7 @@ class Renderer3D(
         fxBuffer.clear()
         fxBuffer.put(fxData, 0, fxFloats).position(0)
         fxBuffer.limit(fxFloats)
-        gl.bindVertexArray(fxVao)
+        bindVao(fxVao)
         gl.bindBuffer(GL.ARRAY_BUFFER, fxVbo)
         gl.bufferData(GL.ARRAY_BUFFER, fxBuffer, GL.DYNAMIC_DRAW)
         gl.drawArrays(GL.TRIANGLES, 0, fxFloats / 9)

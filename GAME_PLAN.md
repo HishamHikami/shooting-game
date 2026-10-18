@@ -17,7 +17,10 @@ Status: **v0.4: stealth first, with full 3D aiming; solo or with a squad.** Ever
   cross the garden, then fight through the lobby, offices and corridors to the
   intel on the top floor, and get back to the van.
 - **First person, real 3D:**
-  - Low-poly look with lighting baked into the level: ceiling lamps per room,
+  - Soldiers are smooth, human-shaped figures: rounded head with a face (eyes,
+    brows, nose, ears), hair, neck, shoulders, a tapered torso under the vest,
+    arms that bend at the elbow to hold the weapon, knees, and boots.
+  - Low-poly level with lighting baked in: ceiling lamps per room,
     sunlight and shadows outside, and darker corners.
   - Muzzle flashes and explosions light up their surroundings.
   - Walls naturally hide what's behind them, so a closed room stays a mystery

@@ -18,7 +18,8 @@ out vec3 vUvl;
 void main() {
     vec4 w = uModel * vec4(aPos, 1.0);
     vWorld = w.xyz;
-    vNormal = mat3(uModel) * aNormal;
+    // Correct normals under non-uniform scale (round body parts are squashed spheres).
+    vNormal = transpose(inverse(mat3(uModel))) * aNormal;
     vColor = aColor;
     vLight = aLight;
     vUvl = vec3(aUvl.xy, uLayer >= 0.0 ? uLayer : aUvl.z);

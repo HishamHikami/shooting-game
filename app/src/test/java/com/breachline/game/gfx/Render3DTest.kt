@@ -182,6 +182,26 @@ class Render3DTest {
         world.smokes.add(com.breachline.game.core.Smoke(12.5f, 35f).apply { life = 10f })
         run(120)
         shot("3d_18_smoke")
+        // Soldiers up close: different looks, one walking, one crouched, one aiming up.
+        world.smokes.clear()
+        world.particles.clear()
+        p2.x = 12.5f; p2.y = 36.5f; p2.facing = -PI_F / 2f; p2.pitch = 0f
+        p2.lastX = p2.x; p2.lastY = p2.y
+        val posed = world.actors.filter { it.alive && it !== p2 }.take(4)
+        posed.forEachIndexed { i, e ->
+            e.brain = null
+            e.x = 11.0f + i * 1.0f; e.y = 33.6f + (i % 2) * 0.3f
+            e.lastX = e.x; e.lastY = e.y
+            e.facing = PI_F / 2f + (i - 1.5f) * 0.35f
+            e.crouching = i == 2
+            e.pitch = if (i == 3) 0.3f else 0f
+            e.speed = if (i == 1) 3f else 0f
+            e.walkPhase = 0.9f
+        }
+        run(1)
+        posed[1].speed = 3f
+        world.actors.forEach { it.hitFlash = 0f }
+        shot("3d_19_soldiers_close")
         GLFW.glfwDestroyWindow(win)
         GLFW.glfwTerminate()
     }
