@@ -126,6 +126,44 @@ object Anim {
         globals(sk, p)
     }
 
+    /**
+     * Crouches the posed body: the hips go down to [hipY] (if they're higher) and back a little, the body
+     * leans forward by [lean] radians, and each leg ([legs]: thigh, shin, foot, for both sides) bends at
+     * the knee so its foot stays where the clip put it, flat as before. [k] eases it in (0 = off, 1 = full).
+     */
+    fun crouch(sk: Skeleton, p: Pose, hips: Int, legs: IntArray, hipY: Float, lean: Float, k: Float) {
+        if (k <= 0f || hips < 0 || legs.any { it < 0 }) return
+        val sides = legs.size / 3
+        val feet = FloatArray(sides * 3)
+        val feetQ = FloatArray(sides * 4)
+        for (s in 0 until sides) {
+            val f = legs[s * 3 + 2]
+            for (c in 0 until 3) feet[s * 3 + c] = p.gp[f * 3 + c]
+            for (c in 0 until 4) feetQ[s * 4 + c] = p.gq[f * 4 + c]
+        }
+        val drop = max(0f, p.t[hips * 3 + 1] - hipY) * k
+        p.t[hips * 3 + 1] -= drop
+        p.t[hips * 3 + 2] -= drop * 0.35f
+        // Lean forward: a turn about the body's sideways (X) axis, in model space.
+        val a = lean * k * 0.5f
+        val q = floatArrayOf(sin(a), 0f, 0f, kotlin.math.cos(a))
+        val r = p.r.copyOfRange(hips * 4, hips * 4 + 4)
+        qmul(q, 0, r, 0, p.r, hips * 4)
+        globals(sk, p)
+        val none = FloatArray(3)
+        for (s in 0 until sides) {
+            val up = legs[s * 3]; val low = legs[s * 3 + 1]; val f = legs[s * 3 + 2]
+            // Knees forward and a little out.
+            val out = if (p.gp[up * 3] > p.gp[hips * 3]) 0.25f else -0.25f
+            reach(sk, p, up, low, f, none, feet[s * 3], feet[s * 3 + 1], feet[s * 3 + 2], out, 0f, 1f)
+            // The foot keeps its own turn rather than following the shin.
+            val par = sk.parent[f]
+            val inv = floatArrayOf(-p.gq[par * 4], -p.gq[par * 4 + 1], -p.gq[par * 4 + 2], p.gq[par * 4 + 3])
+            qmul(inv, 0, feetQ, s * 4, p.r, f * 4)
+            globals(sk, p)
+        }
+    }
+
     /** Model-space position of [off] given in bone [j]'s space. */
     fun end(p: Pose, j: Int, off: FloatArray): FloatArray {
         val r = FloatArray(3)

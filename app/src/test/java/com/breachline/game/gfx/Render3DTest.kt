@@ -205,6 +205,21 @@ class Render3DTest {
         posed[1].speed = 3f
         world.actors.forEach { it.hitFlash = 0f }
         shot("3d_19_soldiers_close")
+        // Side on: standing, crouched still, crouched walking.
+        posed.forEachIndexed { i, e ->
+            e.x = 11.6f + i * 0.9f; e.y = 33.8f
+            e.lastX = e.x; e.lastY = e.y
+            e.facing = 0f
+            e.crouching = i >= 1
+            e.pitch = 0f
+            e.speed = if (i >= 2) 1.2f else 0f
+        }
+        p2.y = 39.2f; p2.lastY = p2.y; p2.pitch = -0.12f
+        world.actors.filter { it !in posed && it !== p2 && it.alive }.forEach { it.x = 30f; it.y = 5f; it.lastX = it.x; it.lastY = it.y }
+        run(30)
+        posed.forEach { it.speed = if (posed.indexOf(it) >= 2) 1.2f else 0f; it.lastX = it.x; it.lastY = it.y }
+        world.actors.forEach { it.hitFlash = 0f }
+        shot("3d_20_crouch")
         GLFW.glfwDestroyWindow(win)
         GLFW.glfwTerminate()
     }

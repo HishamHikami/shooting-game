@@ -17,14 +17,35 @@ class CharacterTest {
 
     @Test
     fun theSoldierHasEveryClipAndStandsUpright() {
-        for (c in listOf("idle", "walk", "crouch", "run", "death_back", "death_fwd")) assertTrue(c, c in bls.clips)
+        for (c in listOf("idle", "walk", "run", "death_back", "death_fwd")) assertTrue(c, c in bls.clips)
         val sk = bls.skeleton
         val head = sk.find("Head")
         val idle = posed("idle", 0f)
         println("idle head y=${idle.gp[head * 3 + 1]} hips y=${idle.gp[1]}")
         assertTrue(idle.gp[head * 3 + 1] in 1.4f..1.8f)
-        val crouch = posed("crouch", 0.3f)
-        assertTrue("crouched head lower", crouch.gp[head * 3 + 1] < idle.gp[head * 3 + 1] - 0.2f)
+    }
+
+    @Test
+    fun crouchingBendsTheKneesAndKeepsTheFeetPlanted() {
+        val sk = bls.skeleton
+        val head = sk.find("Head")
+        val hips = sk.find("Hips")
+        val legs = intArrayOf(sk.find("LeftUpLeg"), sk.find("LeftLeg"), sk.find("LeftFoot"), sk.find("RightUpLeg"), sk.find("RightLeg"), sk.find("RightFoot"))
+        for (clip in listOf("idle", "walk")) {
+            val stand = posed(clip, 0.4f)
+            val p = posed(clip, 0.4f)
+            Anim.crouch(sk, p, hips, legs, 0.66f, 0.15f, 1f)
+            println("$clip crouched head y=${p.gp[head * 3 + 1]} hips y=${p.gp[hips * 3 + 1]}")
+            assertTrue("$clip: head lower", p.gp[head * 3 + 1] < stand.gp[head * 3 + 1] - 0.12f)
+            assertTrue("$clip: still above 0.95 m", p.gp[head * 3 + 1] > 0.95f)
+            for (f in listOf(legs[2], legs[5])) {
+                var d = 0f
+                for (c in 0 until 3) d += (p.gp[f * 3 + c] - stand.gp[f * 3 + c]).let { it * it }
+                assertTrue("$clip: foot stays put", d < 0.01f * 0.01f)
+            }
+            // Knees bend forward, in front of the hips.
+            assertTrue("$clip: knee forward", p.gp[legs[1] * 3 + 2] > p.gp[hips * 3 + 2])
+        }
     }
 
     @Test

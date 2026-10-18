@@ -727,6 +727,8 @@ class Renderer3D(
         val chest = sk.find("Spine")
         val rArm = sk.find("RightArm"); val rFore = sk.find("RightForeArm"); val rHand = sk.find("RightHand")
         val lArm = sk.find("LeftArm"); val lFore = sk.find("LeftForeArm"); val lHand = sk.find("LeftHand")
+        val hips = sk.find("Hips")
+        val legs = intArrayOf(sk.find("LeftUpLeg"), sk.find("LeftLeg"), sk.find("LeftFoot"), sk.find("RightUpLeg"), sk.find("RightLeg"), sk.find("RightFoot"))
         /** Where each palm is, in its hand bone's space (the rig's hand joint sits partway down the forearm). */
         val rPalm = palm(rHand)
         val lPalm = palm(lHand)
@@ -765,11 +767,16 @@ class Renderer3D(
         var prevTime = 0f
         /** World time when the current clip started. */
         var since = -99f
+        /** How far into a crouch they are (0 standing, 1 crouched), eased. */
+        var crouchT = 0f
         val pose = Pose(n)
         val from = Pose(n)
     }
 
     private var character: Character? = null
+    /** Crouched: the height the hips go down to, and how far the body leans forward (radians). */
+    private val CROUCH_HIP_Y = 0.66f
+    private val CROUCH_LEAN = 0.15f
     private var skinProg = 0
     private val us = HashMap<String, Int>()
     private val animStates = HashMap<Int, AnimState>()
@@ -811,7 +818,8 @@ class Renderer3D(
 
     /**
      * A soldier as the generated, animated character: the clip follows what they're doing (idle, walk,
-     * crouch, run, one of two deaths), cross-fading between clips; then both arms are bent onto the weapon.
+     * run, one of two deaths), cross-fading between clips. Crouching bends the idle or walk pose down at the
+     * knees with the back kept fairly straight. Then both arms are bent onto the weapon.
      * Character space: +Z forward, +Y up, -X to their right.
      */
     private fun drawCharacter(ch: Character, a: Actor, time: Float, facing: Float) {
@@ -821,7 +829,8 @@ class Renderer3D(
         val rate: Float
         when {
             !a.alive -> { want = if (a.deathAnim == 0 || a.deathAnim == 3) "death_back" else "death_fwd"; rate = 1f }
-            a.crouching -> { want = "crouch"; rate = if (a.speed < 0.15f) 0f else a.speed / 0.9f }
+            a.crouching && a.speed > 0.15f -> { want = "walk"; rate = a.speed / 0.9f }
+            a.crouching -> { want = "idle"; rate = 1f }
             a.speed > 3.3f -> { want = "run"; rate = a.speed / 4.6f }
             a.speed > 0.25f -> { want = "walk"; rate = a.speed / 1.15f }
             else -> { want = "idle"; rate = 1f }
@@ -845,6 +854,8 @@ class Renderer3D(
             st.from.t.copyInto(st.pose.t); st.from.r.copyInto(st.pose.r)
         }
         Anim.globals(sk, st.pose)
+        st.crouchT = if (!a.alive) 0f else st.crouchT + ((if (a.crouching) 1f else 0f) - st.crouchT) * min(1f, frameDt * 8f)
+        Anim.crouch(sk, st.pose, ch.hips, ch.legs, CROUCH_HIP_Y, CROUCH_LEAN, st.crouchT)
 
         // Where the body faces: a backward fall faces the shooter, a forward fall faces away.
         val bodyFacing = if (a.alive) facing else if (st.clip == "death_back") a.deathDir + PI.toFloat() else a.deathDir

@@ -256,9 +256,9 @@ better and red for worse, with a white tick at the weapon's own value.
 
 | Slot | Attachment | Effect | Fits |
 |------|-----------|--------|------|
-| Optic | **Red dot** | steadier aim, slight zoom | all guns |
+| Optic | **Red dot** | steadier aim, slight zoom | all guns but the sniper |
 | Optic | **2.5× scope** | zoom for medium range, steadier aim | SMG, assault rifle, LMG, sniper |
-| Optic | **8× scope** | full-screen scope view, long-range zoom (sniper rifles come with it) | sniper |
+| Optic | **8× scope** | full-screen scope view, long-range zoom (the sniper rifle's built-in scope; it always aims through it, and the 2.5× setting just zooms less) | sniper |
 | Muzzle | **Suppressor** | guards hear it only about 4–6 m away; slightly less range; no muzzle flash | all guns |
 | Muzzle | **Compensator** | 30% less recoil | all but shotguns |
 | Muzzle | **Choke** | tighter pellet spread, longer reach | shotguns |

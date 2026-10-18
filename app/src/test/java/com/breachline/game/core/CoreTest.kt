@@ -647,6 +647,12 @@ class CoreTest {
         assertTrue(base.with(listOf(Attachment.COMPENSATOR, Attachment.VERTICAL_GRIP)).kick < base.kick * 0.6f)
         assertTrue(base.with(listOf(Attachment.SCOPE_2X)).adsZoom < base.with(listOf(Attachment.RED_DOT)).adsZoom)
         assertTrue(Arsenal.HALCYON_338.with(listOf(Attachment.SCOPE_8X)).scope)
+        // The sniper rifle's scope is built in: aiming always looks through it, even with no optic chosen
+        // or an old loadout that carried a red dot over from another gun.
+        assertTrue(Arsenal.HALCYON_338.scope)
+        val carried = Loadout.decode("HALCYON_338:RED_DOT;VIPER_9:;FRAG;FLASH").primary.spec
+        assertTrue(carried.scope && carried.adsZoom <= 0.2f)
+        assertTrue(Arsenal.HALCYON_338.with(listOf(Attachment.SCOPE_2X)).let { it.scope && it.adsZoom > 0.2f })
         // Attachments that don't fit are ignored.
         assertEquals(base.magSize, Arsenal.FANG.with(listOf(Attachment.EXTENDED_MAG)).magSize.let { if (it == 0) base.magSize else -1 })
     }

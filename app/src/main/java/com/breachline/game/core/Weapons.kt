@@ -76,7 +76,7 @@ private val GUNS = setOf(WeaponClass.PISTOL, WeaponClass.SMG, WeaponClass.SHOTGU
 
 /** Attachments, one per slot, each fitting only the kinds of weapon it makes sense on. */
 enum class Attachment(val slot: AttachSlot, val label: String, val note: String, val fits: Set<WeaponClass>) {
-    RED_DOT(AttachSlot.OPTIC, "RED DOT", "Clean sight picture: steadier aim, slight zoom", GUNS),
+    RED_DOT(AttachSlot.OPTIC, "RED DOT", "Clean sight picture: steadier aim, slight zoom", GUNS - WeaponClass.SNIPER),
     SCOPE_2X(AttachSlot.OPTIC, "2.5× SCOPE", "Zoom for medium range, steadier aim",
         setOf(WeaponClass.SMG, WeaponClass.RIFLE, WeaponClass.LMG, WeaponClass.SNIPER)),
     SCOPE_8X(AttachSlot.OPTIC, "8× SCOPE", "Long-range scope", setOf(WeaponClass.SNIPER)),
@@ -176,6 +176,8 @@ object Arsenal {
         damage = DamageProfile(base = 105f, falloffStart = 25f, falloffEnd = 45f, minFactor = 0.85f, headshotKillRange = 45f), interval = 1.3f,
         magSize = 5, reserve = 30, ammo = AmmoType.MAGNUM, spread = rad(7f), pellets = 1, reloadTime = 2.8f, emptyReloadTime = 3.4f, perShell = false,
         range = 45f, noise = 24f, kick = rad(6f), moveMul = 0.88f, adsSpread = 0.015f,
+        // Its scope is part of the rifle: aiming always looks through it, whichever power is fitted.
+        adsZoom = 0.2f, scope = true,
     )
 
     // ---- Shotguns

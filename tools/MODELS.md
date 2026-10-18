@@ -49,6 +49,8 @@ The red dot, compensator, choke, grip, laser and extended/fast mags are still dr
            --clip walk=c_walk.glb --clip idle=c_idle.glb --clip crouch=c_crouch.glb \
            --clip run=c_run.glb --clip death_back=c_dback.glb --clip death_fwd=c_dfwd.glb
 
-In game the clip follows what the soldier is doing (cross-faded over 0.2 s), and both arms are bent with
+In game the clip follows what the soldier is doing (cross-faded over 0.2 s). The generated crouch clip
+hunched over too far, so it isn't used: crouching takes the idle or walk pose and lowers the hips with
+leg IK (feet stay planted, knees forward, back nearly upright; `Anim.crouch`). Both arms are bent with
 two-bone IK so the palms hold the weapon model; team armbands are drawn on the upper arms. If the file is
 missing the game falls back to the built-in rounded soldiers.
