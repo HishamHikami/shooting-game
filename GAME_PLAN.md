@@ -363,22 +363,27 @@ attachments).
 
 ## 12. Campaign (draft for discussion)
 
-A single-player campaign of six missions, one location each, played in order.
+A single-player campaign of missions, one location each, played in order.
+**Built so far: 1 Dust Gate and 2 Glass Ledger** (pick either on the title
+screen; winning one moves on to the next). Levels are data (`core/Campaign.kt`):
+map rows, patrol routes, objectives, briefing and look (city or desert).
 Each map is built so it can later be reused for multiplayer (several entry
 points, loops instead of dead ends, two team spawn areas).
 
-**Story:** the intel from the Kestrel Embassy names *Ash Meridian*, a private
-network selling stolen weapons guidance systems. Each mission follows the trail
-one step further.
+**Story:** *Ash Meridian* is a private network selling stolen weapons guidance
+systems. The ledger taken from their desert courier compound (Dust Gate) points
+to the Kestrel Embassy; the embassy's intel names the network, and each mission
+after follows the trail one step further.
 
 | # | Operation | Location | Main objective | New idea it brings |
 |---|-----------|----------|----------------|--------------------|
-| 1 | Glass Ledger | Kestrel Embassy (day) | Steal the intel, extract | (done) the basics: stealth, alarm, takedowns |
-| 2 | Night Tide | Harbour container yard (night) | Plant a tracker on a shipment, get out unseen | Darkness: shadows hide you, lights and flashlights don't; shoot out lights |
-| 3 | Cold Archive | Mountain relay station (snow) | Copy a server, which takes 60 s while you hold the room | Hacking/holding a spot; footprints in snow; cameras |
-| 4 | Velvet Room | Hotel gala, kitchens and rooftop | Find and photograph the buyer, then take him quietly | Civilians who panic and report you; carry and hide bodies |
-| 5 | Undertow | Offshore platform in a storm | Rescue a captured agent and escort them to the boat | Escort; several floors; rain covers footsteps |
-| 6 | Last Line | Ash Meridian's mountain estate | Capture the leader alive | Everything together; the leader runs if the alarm goes off |
+| 1 | Dust Gate | Courier compound, desert (day) | Download the ledger in the HQ, extract by the back gate | (done) a big open compound: two ways in, patrol routes, an optional radio to cut so nobody can call the alarm in |
+| 2 | Glass Ledger | Kestrel Embassy (day) | Steal the intel, extract | (done) the basics: stealth, alarm, takedowns |
+| 3 | Night Tide | Harbour container yard (night) | Plant a tracker on a shipment, get out unseen | Darkness: shadows hide you, lights and flashlights don't; shoot out lights |
+| 4 | Cold Archive | Mountain relay station (snow) | Copy a server, which takes 60 s while you hold the room | Hacking/holding a spot; footprints in snow; cameras |
+| 5 | Velvet Room | Hotel gala, kitchens and rooftop | Find and photograph the buyer, then take him quietly | Civilians who panic and report you; carry and hide bodies |
+| 6 | Undertow | Offshore platform in a storm | Rescue a captured agent and escort them to the boat | Escort; several floors; rain covers footsteps |
+| 7 | Last Line | Ash Meridian's mountain estate | Capture the leader alive | Everything together; the leader runs if the alarm goes off |
 
 **Across the campaign:**
 - **Loadout screen** before each mission: pick a primary, a sidearm and

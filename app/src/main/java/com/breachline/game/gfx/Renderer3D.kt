@@ -11,6 +11,7 @@ import com.breachline.game.core.GrenadeKind
 import com.breachline.game.core.PKind
 import com.breachline.game.core.Role
 import com.breachline.game.core.Team
+import com.breachline.game.core.Theme
 import com.breachline.game.core.Tile
 import com.breachline.game.core.WeaponClass
 import com.breachline.game.core.World
@@ -59,7 +60,7 @@ class ScreenMarker(val x: Float, val y: Float, val actor: Actor, val distance: F
 class Renderer3D(
     private val gl: Gl,
     /** Only the static layout is used from this map; anything that changes is read from the World each frame. */
-    private val map: GameMap,
+    private var map: GameMap,
     /** Reads a file from the app's assets (generated weapon models); null if it isn't there. */
     private val assets: (String) -> ByteArray? = { null },
 ) {
@@ -116,8 +117,7 @@ class Renderer3D(
             "uFogColor", "uFogDensity", "uLightCount", "uLightPos", "uLightColor")) u[n] = gl.uniformLocation(lit, n)
         uf["uViewProj"] = gl.uniformLocation(fx, "uViewProj")
 
-        levelVao = litVao(level.opaque).also { levelCount = level.opaque.size / MeshBuilder.STRIDE }
-        glassVao = litVao(level.glass).also { glassCount = level.glass.size / MeshBuilder.STRIDE }
+        buildLevel()
         val cube = MeshBuilder.unitCube()
         cubeVao = litVao(cube).also { cubeCount = cube.size / MeshBuilder.STRIDE }
         initShapes()
@@ -152,6 +152,28 @@ class Renderer3D(
         gl.generateMipmap(GL.TEXTURE_2D_ARRAY)
     }
 
+    private var levelVbo = 0
+    private var glassVbo = 0
+    /** Where the extraction zone is, for its markings. */
+    private val extractTiles = ArrayList<Int>()
+
+    private fun buildLevel() {
+        level = LevelMesh(map)
+        levelVao = litVao(level.opaque).also { levelCount = level.opaque.size / MeshBuilder.STRIDE; levelVbo = lastVbo }
+        glassVao = litVao(level.glass).also { glassCount = level.glass.size / MeshBuilder.STRIDE; glassVbo = lastVbo }
+        extractTiles.clear()
+        for (y in 0 until map.h) for (x in 0 until map.w) if (map.tile(x, y) == Tile.EXTRACT) extractTiles.add(y * map.w + x)
+    }
+
+    /** A mission on a different map: rebuild the 3D level (only the layout counts, not the World). */
+    private fun useMap(m: GameMap) {
+        gl.deleteVertexArray(levelVao); gl.deleteBuffer(levelVbo)
+        gl.deleteVertexArray(glassVao); gl.deleteBuffer(glassVbo)
+        map = m
+        buildLevel()
+        boundVao = -1
+    }
+
     private fun program(vs: String, fs: String): Int {
         fun compile(type: Int, src: String): Int {
             val s = gl.createShader(type)
@@ -171,10 +193,17 @@ class Renderer3D(
     private fun floatBuffer(n: Int): FloatBuffer =
         ByteBuffer.allocateDirect(n * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
 
+    private var lastVbo = 0
+
+    /** Sky, and the haze far things fade into outdoors: blue in the city, warm and dusty in the desert. */
+    private val sky get() = if (map.theme == Theme.DESERT) DESERT_SKY else CITY_SKY
+    private val haze get() = if (map.theme == Theme.DESERT) DESERT_HAZE else CITY_SKY
+
     private fun litVao(data: FloatArray): Int {
         val vao = gl.genVertexArray()
         gl.bindVertexArray(vao)
         val vbo = gl.genBuffer()
+        lastVbo = vbo
         gl.bindBuffer(GL.ARRAY_BUFFER, vbo)
         val fb = floatBuffer(data.size)
         fb.put(data).position(0)
@@ -303,6 +332,7 @@ class Renderer3D(
     // ---------------------------------------------------------------- frame
 
     fun render(w: World, cam: Camera, showViewmodel: Boolean) {
+        if (w.map.rows !== map.rows) useMap(w.map)
         val dt = (w.time - lastTime).coerceIn(0f, 0.1f)
         frameDt = dt
         lastTime = w.time
@@ -311,7 +341,7 @@ class Renderer3D(
             val tx = cam.x.toInt().coerceIn(0, map.w - 1); val tz = cam.z.toInt().coerceIn(0, map.h - 1)
             lg[(tz * map.w + tx) * 3 + 2] > 0.7f
         }
-        gl.clearColor(0.66f, 0.74f, 0.82f, 1f)
+        gl.clearColor(sky[0], sky[1], sky[2], 1f)
         gl.clear(GL.COLOR_BUFFER_BIT or GL.DEPTH_BUFFER_BIT)
         gl.enable(GL.DEPTH_TEST)
         gl.enable(GL.CULL_FACE)
@@ -325,7 +355,7 @@ class Renderer3D(
         gl.uniformMatrix4fv(u["uViewProj"]!!, viewProj)
         gl.uniform1i(u["uTex"]!!, 0)
         gl.uniform3f(u["uEye"]!!, cam.x, cam.y, cam.z)
-        if (outdoor) gl.uniform3f(u["uFogColor"]!!, 0.66f, 0.74f, 0.82f) else gl.uniform3f(u["uFogColor"]!!, 0.1f, 0.1f, 0.12f)
+        if (outdoor) gl.uniform3f(u["uFogColor"]!!, haze[0], haze[1], haze[2]) else gl.uniform3f(u["uFogColor"]!!, 0.1f, 0.1f, 0.12f)
         gl.uniform1f(u["uFogDensity"]!!, if (outdoor) 0.012f else 0.03f)
         gl.uniform1i(u["uLightCount"]!!, lightCount)
         gl.uniform4fv(u["uLightPos"]!!, 8, lightPos)
@@ -338,7 +368,7 @@ class Renderer3D(
             gl.uniformMatrix4fv(us["uViewProj"]!!, viewProj)
             gl.uniform1i(us["uTex"]!!, 0)
             gl.uniform3f(us["uEye"]!!, cam.x, cam.y, cam.z)
-            if (outdoor) gl.uniform3f(us["uFogColor"]!!, 0.66f, 0.74f, 0.82f) else gl.uniform3f(us["uFogColor"]!!, 0.1f, 0.1f, 0.12f)
+            if (outdoor) gl.uniform3f(us["uFogColor"]!!, haze[0], haze[1], haze[2]) else gl.uniform3f(us["uFogColor"]!!, 0.1f, 0.1f, 0.12f)
             gl.uniform1f(us["uFogDensity"]!!, if (outdoor) 0.012f else 0.03f)
             gl.uniform1i(us["uLightCount"]!!, lightCount)
             gl.uniform4fv(us["uLightPos"]!!, 8, lightPos)
@@ -364,6 +394,7 @@ class Renderer3D(
         // Doors move, so they come from the world being played, not the layout the level was built from.
         for (d in w.map.doors) drawDoor(d)
         drawIntel(w)
+        drawRadio(w)
         for (g in w.grenades) {
             level.lightAt(g.x, g.y, amb); setAmbient()
             val speed = hypot(g.vx, g.vy)
@@ -490,6 +521,23 @@ class Renderer3D(
         val pulse = 0.6f + 0.4f * sin(w.time * 4f)
         x.reset().translate(ix - 0.11f, 0.88f, iz).rotZ(-0.25f).scale(0.022f, 0.2f, 0.3f)
         cube(0xFF5AA0FF.toInt(), emissive = pulse)
+    }
+
+    /** The radio set on its table: a green light while it works, dark once it's cut. */
+    private fun drawRadio(w: World) {
+        if (!map.hasRadio) return
+        val rx = map.radioX
+        val rz = map.radioY
+        level.lightAt(rx, rz, amb); setAmbient()
+        x.reset().translate(rx, 0.37f, rz).scale(0.7f, 0.74f, 0.5f); cube(0xFF3A3632.toInt(), Tex.DESK)
+        x.reset().translate(rx, 0.9f, rz).scale(0.46f, 0.28f, 0.3f); cube(0xFF3E4A3A.toInt(), Tex.METAL)
+        x.reset().translate(rx - 0.05f, 0.9f, rz + 0.155f).scale(0.3f, 0.16f, 0.01f); cube(0xFF202420.toInt())
+        x.reset().translate(rx + 0.16f, 1.3f, rz - 0.08f).scale(0.015f, 0.55f, 0.015f); cube(0xFF202020.toInt())
+        val on = !w.radioCut
+        x.reset().translate(rx + 0.17f, 0.97f, rz + 0.16f).scale(0.03f, 0.03f, 0.01f)
+        cube(if (on) 0xFF40FF60.toInt() else 0xFF302020.toInt(), emissive = if (on) 0.6f + 0.4f * sin(w.time * 5f) else 0f)
+        // A handset on its cable.
+        x.reset().translate(rx - 0.24f, 0.8f, rz + 0.1f).scale(0.06f, 0.05f, 0.18f); cube(0xFF1A1A1A.toInt())
     }
 
     private fun gunLength(c: WeaponClass) = when (c) {
@@ -1278,6 +1326,9 @@ class Renderer3D(
             Team.BLUE to listOf("models/soldier.bls", "models/operator.bls"),
             Team.RED to listOf("models/mercenary.bls", "models/guard.bls"),
         )
+        val CITY_SKY = floatArrayOf(0.66f, 0.74f, 0.82f)
+        val DESERT_SKY = floatArrayOf(0.70f, 0.76f, 0.84f)
+        val DESERT_HAZE = floatArrayOf(0.80f, 0.75f, 0.66f)
         /** Height of a red dot's sight line above the rail. */
         const val RED_DOT_AXIS = 0.03f
     }
@@ -1423,9 +1474,7 @@ class Renderer3D(
         }
         if (w.intelTaken) {
             val pulse = 0.25f + 0.2f * sin(w.time * 3f)
-            for (yy in map.h - 6 until map.h) for (xx in 0 until map.w) if (map.tile(xx, yy) == Tile.EXTRACT) {
-                floorMark(xx + 0.5f, yy + 0.5f, 0.5f, 0.015f, 0xFFFFD050.toInt(), pulse, round = false)
-            }
+            for (i in extractTiles) floorMark(i % map.w + 0.5f, i / map.w + 0.5f, 0.5f, 0.015f, 0xFFFFD050.toInt(), pulse, round = false)
         }
         for (pt in w.particles) {
             if (!near(cam, pt.x, pt.y, 25f)) continue

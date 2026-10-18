@@ -52,6 +52,9 @@ class ScreenshotTest {
                 HudDamage(980f, 600f, 15, com.breachline.game.core.HitZone.LEG, false, 0.6f),
             ),
             stealth = com.breachline.game.core.Stealth.SUSPICIOUS, canTakedown = true,
+            levelNumber = 1, operation = "DUST GATE", objective = "DOWNLOAD THE LEDGER · HQ",
+            optional = "OPTIONAL: CUT THE RADIO · COMMS SHED · 23m", hasRadio = true,
+            progressLabel = "DOWNLOADING", progress = 0.62f, nextOperation = "LEVEL 2 · GLASS LEDGER",
         )
         val ctx = RuntimeEnvironment.getApplication()
         val overlay = Overlay(ctx, SharedInput(), { snap }, {})
@@ -60,7 +63,7 @@ class ScreenshotTest {
         overlay.layout(0, 0, w, h)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        val bg = File(dir, "3d_02_courtyard.png")
+        val bg = File(dir, "4l1_03_courtyard.png").takeIf { it.exists() } ?: File(dir, "3d_02_courtyard.png")
         if (bg.exists()) BitmapFactory.decodeFile(bg.path)?.let { c.drawBitmap(it, null, Rect(0, 0, w, split), null) }
         overlay.draw(c)
         dir.mkdirs()
@@ -74,14 +77,19 @@ class ScreenshotTest {
                 hitMarker = 0f, headshotMarker = 0f, damageTimer = 0f, toasts = emptyList()),
             "mounted_hud" to snap.copy(ads = true, mounted = true, canTakedown = false, damage = emptyList(),
                 hitMarker = 0f, headshotMarker = 0f, damageTimer = 0f, toasts = emptyList()),
-            "results" to snap.copy(screen = Screen.END, screenTime = 3f, won = true, alerts = 0, takedowns = 4, unawareKills = 6, solo = true),
+            "results" to snap.copy(screen = Screen.END, screenTime = 3f, won = true, alerts = 0, takedowns = 4, unawareKills = 6, solo = true, radioCut = true),
         )) {
             var cur = s2
             val o = Overlay(ctx, SharedInput(), { cur }, {})
             o.animate = false
             o.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
             o.layout(0, 0, w, h)
-            val bgName = if (name == "cover_hud") "3d_09_cover_van.png" else if (name == "mounted_hud") "3d_10_lean_out.png" else bg.name
+            val bgName = when (name) {
+                "cover_hud" -> "3d_09_cover_van.png"
+                "mounted_hud" -> "3d_10_lean_out.png"
+                "title" -> "4l1_02_main_gate.png"
+                else -> bg.name
+            }
             File(dir, bgName).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }?.let { c.drawBitmap(it, null, Rect(0, 0, w, split), null) }
             o.draw(c)
             FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }

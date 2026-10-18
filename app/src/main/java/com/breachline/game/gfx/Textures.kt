@@ -9,6 +9,7 @@ import kotlin.random.Random
 enum class Tex(val scale: Float) {
     WHITE(1f), CONCRETE(2f), WOOD(2f), CARPET(2f), MARBLE(2f), GRASS(2f), PATH(2f), ASPHALT(3f), EXTRACT(1f),
     PLASTER(2f), BRICK(2f), CRATE(1f), DESK(1f), HEDGE(1f), CEILING(2f), DOOR(1f), METAL(1f), GLASS(1f), SKIN(1f),
+    SAND(3f), DIRT(2f), STUCCO(2f),
 }
 
 /** Paints every texture layer procedurally, so the game needs no image files. */
@@ -124,6 +125,18 @@ object Textures {
                 }
                 Tex.METAL -> shade(rgb(190, 192, 194), 0.9f + f * 0.12f)
                 Tex.GLASS -> rgb(170, 205, 225, 90)
+                Tex.SAND -> {
+                    // Wind ripples over fine grain.
+                    val ripple = 0.5f + 0.5f * sin(((v + f * 0.3f) * 26f).toDouble()).toFloat()
+                    shade(rgb(206, 178, 130), 0.86f + ripple * 0.06f + fine * 0.12f + f * 0.08f)
+                }
+                Tex.DIRT -> {
+                    val pebble = noise[3].at(u * 3f, v * 3f) > 0.78f
+                    val c = shade(rgb(150, 122, 88), 0.78f + f * 0.3f + fine * 0.1f)
+                    if (pebble) shade(c, 0.78f) else c
+                }
+                // Sand-coloured render, patchy.
+                Tex.STUCCO -> shade(rgb(196, 170, 128), 0.86f + f * 0.2f + fine * 0.06f)
             }
         }
         return px

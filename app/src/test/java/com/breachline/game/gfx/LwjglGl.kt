@@ -23,6 +23,8 @@ class LwjglGl : Gl {
     override fun bindBuffer(target: Int, buffer: Int) = GLES20.glBindBuffer(target, buffer)
     override fun bufferData(target: Int, data: FloatBuffer, usage: Int) = GLES20.glBufferData(target, data, usage)
     override fun genVertexArray() = GLES30.glGenVertexArrays()
+    override fun deleteBuffer(id: Int) = GLES20.glDeleteBuffers(id)
+    override fun deleteVertexArray(id: Int) = GLES30.glDeleteVertexArrays(id)
     override fun bindVertexArray(vao: Int) = GLES30.glBindVertexArray(vao)
     override fun enableVertexAttribArray(index: Int) = GLES20.glEnableVertexAttribArray(index)
     override fun vertexAttribPointer(index: Int, size: Int, type: Int, normalized: Boolean, stride: Int, offset: Int) =

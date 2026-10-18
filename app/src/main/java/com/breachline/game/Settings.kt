@@ -53,6 +53,9 @@ class Settings(context: Context) {
     var loadout = ""
     /** Each weapon's attachments, as customized, whether or not it's equipped (see Build.encode). */
     var builds = ""
+    /** The campaign mission chosen on the title screen, and the ones finished. */
+    var level = 1
+    val completed = HashSet<Int>()
 
     init { load() }
 
@@ -90,6 +93,9 @@ class Settings(context: Context) {
         solo = prefs.getBoolean("solo", false)
         loadout = prefs.getString("loadout", "") ?: ""
         builds = prefs.getString("builds", "") ?: ""
+        level = prefs.getInt("level", 1)
+        completed.clear()
+        prefs.getString("completed", "")!!.split(',').mapNotNull { it.toIntOrNull() }.forEach { completed.add(it) }
     }
 
     fun save() {
@@ -105,6 +111,7 @@ class Settings(context: Context) {
             .putInt("graphics", graphics).putInt("fps", frameRate)
             .putFloat("volFx", effectsVolume).putFloat("volVoice", voiceVolume).putFloat("volSteps", footstepVolume)
             .putInt("vibration", vibration).putInt("difficulty", difficulty).putBoolean("solo", solo).putString("loadout", loadout).putString("builds", builds)
+            .putInt("level", level).putString("completed", completed.joinToString(","))
             .apply()
     }
 

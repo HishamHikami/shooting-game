@@ -236,6 +236,28 @@ class Render3DTest {
         run(30)
         world.actors.forEach { it.hitFlash = 0f }
         shot("3d_21_lineup")
+        // Level 1: the desert compound, on the same renderer (it rebuilds the 3D level for the new map).
+        val dust = World(seed = 5, level = com.breachline.game.core.Campaign.DUST_GATE)
+        val t0 = System.nanoTime()
+        r.render(dust, cam, false)
+        println("compound level built and drawn in ${(System.nanoTime() - t0) / 1_000_000} ms")
+        repeat(30) { dust.update(1f / 60f, Input()) }
+        fun view(name: String, x: Float, z: Float, yaw: Float, pitch: Float = 0f, y: Float = 1.65f) {
+            cam.x = x; cam.z = z; cam.y = y; cam.yaw = yaw; cam.pitch = pitch; cam.fovH = Camera.DEFAULT_FOV
+            r.render(dust, cam, false)
+            save(File(dir, "$name.png"))
+        }
+        val north = -PI_F / 2f
+        view("4l1_01_insertion", 11.5f, 53f, north + 0.5f)
+        view("4l1_02_main_gate", 30.9f, 50f, north)
+        view("4l1_03_courtyard", 30.5f, 38f, north)
+        view("4l1_04_hq_lobby", 28.5f, 20f, north + 0.3f)
+        view("4l1_05_commander_office", 33f, 13.5f, north + 0.6f, pitch = -0.15f)
+        view("4l1_06_comms_shed", 11.5f, 12.5f, PI_F - 0.3f, pitch = -0.1f)
+        view("4l1_07_warehouse", 43.5f, 16.5f, 0.2f)
+        view("4l1_08_motor_pool", 44.5f, 44f, -0.6f)
+        view("4l1_09_west_breach", 2f, 32f, -1.2f)
+        view("4l1_10_overview", 31f, 60f, north, pitch = -0.62f, y = 26f)
         GLFW.glfwDestroyWindow(win)
         GLFW.glfwTerminate()
     }

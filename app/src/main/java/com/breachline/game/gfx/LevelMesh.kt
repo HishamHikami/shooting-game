@@ -2,6 +2,7 @@ package com.breachline.game.gfx
 
 import com.breachline.game.core.Block
 import com.breachline.game.core.GameMap
+import com.breachline.game.core.Theme
 import com.breachline.game.core.Tile
 import kotlin.math.abs
 import kotlin.math.cos
@@ -24,6 +25,8 @@ class LevelMesh(private val map: GameMap) {
 
     private val lamps = ArrayList<FloatArray>() // x, y, z, range
     private val sunDir = norm(-0.45f, 0.78f, -0.35f) // direction *towards* the sun
+    /** Outside walls: brick in the city, sand-coloured render in the desert. */
+    private val exterior = if (map.theme == Theme.DESERT) Tex.STUCCO else Tex.BRICK
 
     init {
         placeLamps()
@@ -51,7 +54,7 @@ class LevelMesh(private val map: GameMap) {
 
     // ---------------------------------------------------------------- classification
 
-    private fun outdoor(t: Tile) = t == Tile.GRASS || t == Tile.PATH || t == Tile.ASPHALT || t == Tile.EXTRACT
+    private fun outdoor(t: Tile) = t.isOutdoorFloor
     private fun isOutdoor(x: Int, y: Int): Boolean {
         if (!map.inBounds(x, y)) return false
         val t = map.tile(x, y)
@@ -65,6 +68,8 @@ class LevelMesh(private val map: GameMap) {
         Tile.GRASS -> Tex.GRASS
         Tile.PATH -> Tex.PATH
         Tile.ASPHALT -> Tex.ASPHALT
+        Tile.SAND -> Tex.SAND
+        Tile.DIRT -> Tex.DIRT
         Tile.EXTRACT -> Tex.EXTRACT
         else -> Tex.CONCRETE
     }
@@ -249,7 +254,7 @@ class LevelMesh(private val map: GameMap) {
     }
 
     private fun wallTex(x: Int, y: Int): Tex {
-        for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) if (isOutdoor(x + dx, y + dy)) return Tex.BRICK
+        for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) if (isOutdoor(x + dx, y + dy)) return exterior
         return Tex.PLASTER
     }
 
@@ -262,7 +267,7 @@ class LevelMesh(private val map: GameMap) {
             if (!map.inBounds(nx, ny)) continue
             val n = map.tile(nx, ny)
             if (solidWall(n) || n == Tile.WINDOW) continue
-            val tex = if (isOutdoor(nx, ny)) Tex.BRICK else Tex.PLASTER
+            val tex = if (isOutdoor(nx, ny)) exterior else Tex.PLASTER
             val col = tint(x, y, 0.05f)
             when {
                 dx == 1 -> b.face(fx + 1f, 0f, fz, 0f, 0f, 1f, 0f, H, 0f, 1f, 0f, 0f, col, tex, sv = 3)
@@ -369,14 +374,32 @@ class LevelMesh(private val map: GameMap) {
         }
     }
 
+    /** Every separate block of van tiles is one vehicle, facing along its long side. */
     private fun van(b: MeshBuilder) {
-        var minX = Int.MAX_VALUE; var minY = Int.MAX_VALUE; var maxX = -1; var maxY = -1
-        for (y in 0 until map.h) for (x in 0 until map.w) if (map.tile(x, y) == Tile.VAN) {
-            minX = min(minX, x); minY = min(minY, y); maxX = max(maxX, x); maxY = max(maxY, y)
+        val seen = BooleanArray(map.w * map.h)
+        for (y in 0 until map.h) for (x in 0 until map.w) {
+            if (map.tile(x, y) != Tile.VAN || seen[y * map.w + x]) continue
+            var minX = x; var minY = y; var maxX = x; var maxY = y
+            val stack = ArrayList<Int>()
+            stack.add(y * map.w + x); seen[y * map.w + x] = true
+            while (stack.isNotEmpty()) {
+                val c = stack.removeAt(stack.size - 1)
+                val cx = c % map.w; val cy = c / map.w
+                minX = min(minX, cx); minY = min(minY, cy); maxX = max(maxX, cx); maxY = max(maxY, cy)
+                for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
+                    val nx = cx + dx; val ny = cy + dy
+                    if (map.inBounds(nx, ny) && map.tile(nx, ny) == Tile.VAN && !seen[ny * map.w + nx]) {
+                        seen[ny * map.w + nx] = true; stack.add(ny * map.w + nx)
+                    }
+                }
+            }
+            if (maxX - minX >= maxY - minY) vehicleAlongX(b, minX + 0.05f, maxX + 0.95f, minY + 0.15f, maxY + 0.85f)
+            else vehicleAlongZ(b, minX + 0.15f, maxX + 0.85f, minY + 0.05f, maxY + 0.95f)
         }
-        if (maxX < 0) return
-        val x0 = minX + 0.05f; val x1 = maxX + 0.95f
-        val z0 = minY + 0.15f; val z1 = maxY + 0.85f
+    }
+
+    /** A van with its cab at the +x end. */
+    private fun vehicleAlongX(b: MeshBuilder, x0: Float, x1: Float, z0: Float, z1: Float) {
         val body = 0xFF3E4A3A.toInt()
         b.box(x0, 0.35f, z0, x1, 2.0f, z1, body, Tex.METAL, bottom = true)
         b.box(x1 - 0.9f, 1.2f, z0 - 0.01f, x1 - 0.15f, 1.75f, z1 + 0.01f, 0xFF1A2430.toInt(), Tex.WHITE) // cab windows
@@ -384,6 +407,18 @@ class LevelMesh(private val map: GameMap) {
         b.box(x0 + 0.3f, 1.3f, z0 - 0.01f, x1 - 1.1f, 1.6f, z1 + 0.01f, 0xFF26302A.toInt(), Tex.WHITE)   // side stripe
         for (wx in floatArrayOf(x0 + 0.5f, x1 - 0.9f)) for (wz in floatArrayOf(z0 - 0.02f, z1 - 0.2f)) {
             b.box(wx, 0f, wz, wx + 0.6f, 0.6f, wz + 0.22f, 0xFF161616.toInt(), Tex.WHITE)
+        }
+    }
+
+    /** The same van turned to face north (cab at the -z end); sand-coloured in the desert. */
+    private fun vehicleAlongZ(b: MeshBuilder, x0: Float, x1: Float, z0: Float, z1: Float) {
+        val body = if (map.theme == Theme.DESERT) 0xFF8A7A5A.toInt() else 0xFF3E4A3A.toInt()
+        b.box(x0, 0.35f, z0, x1, 2.0f, z1, body, Tex.METAL, bottom = true)
+        b.box(x0 - 0.01f, 1.2f, z0 + 0.15f, x1 + 0.01f, 1.75f, z0 + 0.9f, 0xFF1A2430.toInt(), Tex.WHITE) // cab windows
+        b.box(x0 + 0.1f, 1.15f, z0 - 0.01f, x1 - 0.1f, 1.8f, z0 + 0.01f, 0xFF1A2430.toInt(), Tex.WHITE)   // windscreen
+        b.box(x0 - 0.01f, 1.3f, z0 + 1.1f, x1 + 0.01f, 1.6f, z1 - 0.3f, 0xFF5A4E3A.toInt(), Tex.WHITE)   // side stripe
+        for (wz in floatArrayOf(z0 + 0.3f, z1 - 0.9f)) for (wx in floatArrayOf(x0 - 0.02f, x1 - 0.2f)) {
+            b.box(wx, 0f, wz, wx + 0.22f, 0.6f, wz + 0.6f, 0xFF161616.toInt(), Tex.WHITE)
         }
     }
 

@@ -32,6 +32,8 @@ class AndroidGl : Gl {
     override fun bufferData(target: Int, data: FloatBuffer, usage: Int) =
         GLES30.glBufferData(target, data.remaining() * 4, data, usage)
     override fun genVertexArray(): Int { GLES30.glGenVertexArrays(1, one, 0); return one[0] }
+    override fun deleteBuffer(id: Int) { one[0] = id; GLES30.glDeleteBuffers(1, one, 0) }
+    override fun deleteVertexArray(id: Int) { one[0] = id; GLES30.glDeleteVertexArrays(1, one, 0) }
     override fun bindVertexArray(vao: Int) = GLES30.glBindVertexArray(vao)
     override fun enableVertexAttribArray(index: Int) = GLES30.glEnableVertexAttribArray(index)
     override fun vertexAttribPointer(index: Int, size: Int, type: Int, normalized: Boolean, stride: Int, offset: Int) =

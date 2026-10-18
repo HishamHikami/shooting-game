@@ -1,5 +1,6 @@
 package com.breachline.game
 
+import com.breachline.game.core.Campaign
 import com.breachline.game.core.Actor
 import com.breachline.game.core.Difficulty
 import com.breachline.game.core.GrenadeKind
@@ -133,6 +134,20 @@ data class HudSnapshot(
     val melee: Boolean = false,
     /** The camera is over your shoulder (in cover, not peeking). */
     val thirdPerson: Boolean = false,
+    /** The campaign mission: number and operation name. */
+    val levelNumber: Int = 1,
+    val operation: String = "",
+    /** What to do now, and the optional objective line (empty if there's none). */
+    val objective: String = "",
+    val optional: String = "",
+    /** A download or sabotage under way: its label and 0..1, or -1 when nothing is. */
+    val progressLabel: String = "",
+    val progress: Float = -1f,
+    /** The map has a radio to cut, and whether it was cut. */
+    val hasRadio: Boolean = false,
+    val radioCut: Boolean = false,
+    /** The mission after this one, if there is one (for the end screen). */
+    val nextOperation: String? = null,
 )
 
 /** Owns the world and renderer on the GL thread. */
@@ -147,7 +162,7 @@ class Session(
     @Volatile var snapshot: HudSnapshot? = null
         private set
 
-    private var world = World()
+    private var world = World(level = Campaign.level(settings.level))
     private var screen = Screen.TITLE
     private var screenTime = 0f
     private val input = Input()
@@ -180,7 +195,7 @@ class Session(
         if (pendingStart) {
             pendingStart = false
             world = World(difficulty = Difficulty.values()[settings.difficulty.coerceIn(0, 2)], squad = !settings.solo,
-                loadout = Loadout.decode(settings.loadout))
+                loadout = Loadout.decode(settings.loadout), level = Campaign.level(settings.level))
             screen = Screen.PLAYING
             screenTime = 0f
             paused = false
@@ -197,11 +212,13 @@ class Session(
         when (screen) {
             Screen.TITLE -> {
                 titleTime += dt
-                // A slow look across the garden at the embassy.
-                cam.x = 12.5f + sin(titleTime * 0.15f) * 4f
-                cam.z = 40.2f
+                // The chosen mission behind the title: a slow look across its approach.
+                if (world.level.number != settings.level) world = World(level = Campaign.level(settings.level))
+                val (vx, vz, vyaw) = world.level.titleView
+                cam.x = vx + sin(titleTime * 0.15f) * 4f
+                cam.z = vz
                 cam.y = 1.7f
-                cam.yaw = -Math.PI.toFloat() / 2f + sin(titleTime * 0.2f) * 0.35f
+                cam.yaw = vyaw + sin(titleTime * 0.2f) * 0.35f
                 cam.pitch = 0.05f
                 cam.fovH = Camera.DEFAULT_FOV
                 renderer.render(world, cam, showViewmodel = false)
@@ -228,6 +245,7 @@ class Session(
                 if (screen == Screen.PLAYING && world.phase != Phase.PLAYING && world.phaseTime > 1.6f) {
                     screen = Screen.END
                     screenTime = 0f
+                    if (world.phase == Phase.WON) { settings.completed.add(world.level.number); settings.save() }
                 }
                 renderer.playerCamera(world, cam, dt)
                 renderer.render(world, cam, showViewmodel = screen == Screen.PLAYING)
@@ -267,7 +285,21 @@ class Session(
         }
         val gx: Float
         val gy: Float
-        if (!w.intelTaken) { gx = w.map.intelX; gy = w.map.intelY } else { gx = 12.5f; gy = w.map.h - 2.5f }
+        if (!w.intelTaken) { gx = w.map.intelX; gy = w.map.intelY } else { gx = w.map.extractX; gy = w.map.extractY }
+        val lv = w.level
+        val optional = when {
+            !w.map.hasRadio -> ""
+            w.radioCut -> "RADIO CUT ✓"
+            else -> "OPTIONAL: CUT THE RADIO · COMMS SHED · ${dist(p.x, p.y, w.map.radioX, w.map.radioY).toInt()}m"
+        }
+        val (progressLabel, progress) = when {
+            !w.intelTaken && w.intelProgress > 0f && lv.intelTime > 0f && dist(p.x, p.y, w.map.intelX, w.map.intelY) < 1.4f ->
+                "DOWNLOADING" to w.intelProgress
+            w.map.hasRadio && !w.radioCut && w.radioProgress > 0f && dist(p.x, p.y, w.map.radioX, w.map.radioY) < 1.4f ->
+                "CUTTING THE RADIO" to w.radioProgress
+            else -> "" to -1f
+        }
+        val next = Campaign.levels.firstOrNull { it.number == lv.number + 1 }
         // Crosshair gap in pixels from the current spread.
         val spread = ws.spec.spread + p.bloom + 0.044f * min(1f, p.speed / 4f)
         val k = (if (p.crouching) 0.7f else if (p.prone) 0.5f else 1f) * (if (p.ads) 0.45f else 1f)
@@ -316,6 +348,10 @@ class Session(
             mounted = p.mounted && p.alive, thirdPerson = renderer.thirdT > 0.5f,
             tac1 = w.tacticals[0].label, tac2 = w.tacticals[1].label,
             scoped = p.ads && ws.spec.scope && p.alive && renderer.adsAmount > 0.85f, melee = ws.spec.melee,
+            levelNumber = lv.number, operation = lv.operation,
+            objective = if (!w.intelTaken) lv.intelGoal else lv.extractGoal, optional = optional,
+            progressLabel = progressLabel, progress = progress, hasRadio = w.map.hasRadio, radioCut = w.radioCut,
+            nextOperation = next?.let { "LEVEL ${it.number} · ${it.operation}" },
         )
     }
 }

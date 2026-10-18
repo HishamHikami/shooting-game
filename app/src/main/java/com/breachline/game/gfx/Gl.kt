@@ -25,6 +25,8 @@ interface Gl {
     fun bindBuffer(target: Int, buffer: Int)
     fun bufferData(target: Int, data: FloatBuffer, usage: Int)
     fun genVertexArray(): Int
+    fun deleteBuffer(id: Int)
+    fun deleteVertexArray(id: Int)
     fun bindVertexArray(vao: Int)
     fun enableVertexAttribArray(index: Int)
     fun vertexAttribPointer(index: Int, size: Int, type: Int, normalized: Boolean, stride: Int, offset: Int)

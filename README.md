@@ -1,7 +1,8 @@
 # Breach Line
 
-A landscape, first-person stealth shooter for Android. Get into an embassy
-held by hostiles, take the intel and get out, with a bot squad or solo.
+A landscape, first-person stealth shooter for Android: a campaign of missions,
+each a place held by hostiles where you take the intel and get out, with a bot
+squad or solo.
 Sneak through unseen with a suppressed pistol and silent takedowns, or go in
 loud. Wear headphones: footsteps and gunfire tell you where the enemy is. See
 [GAME_PLAN.md](GAME_PLAN.md) for the full design.
@@ -20,6 +21,22 @@ publishing on the Play Store.
 
 To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
 
+## Campaign
+
+Pick the mission on the title screen with the ‹ › arrows; each one shows its
+briefing. Winning one takes you on to the next (finished ones are marked ✓, and
+you can replay any of them).
+
+1. **Dust Gate:** a walled desert compound: gatehouse, barracks, headquarters,
+   warehouse, motor pool and comms shed, with 19 guards on posts and patrol
+   routes. Get in by the open main gate or the collapsed stretch of the west
+   wall, **download the ledger** from the commander's laptop in the HQ (stand
+   at it for 4 seconds; you can step away and come back), and leave by the
+   back gate to the landing zone. **Optional:** cut the radio in the comms
+   shed (2.5 s) and no guard can call the alarm in.
+2. **Glass Ledger:** the Kestrel Embassy: take the intel from the top floor
+   and get back to the van.
+
 ## Stealth
 
 - Guards slowly notice you if they see you; a chevron around the crosshair
@@ -27,6 +44,10 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
 - A guard who spots you takes 3 seconds to **radio the alarm**. Kill him first
   and nobody else knows. The top bar shows HIDDEN / SUSPICIOUS / SPOTTED / ALARM.
 - Guards who find a body come to look and radio it in.
+- When something gives you away, only the **three nearest guards** come to
+  look, each to a different spot and not all at once; the rest hold their
+  posts and watch that way. A guard who loses you heads for his own side of
+  where you were last seen.
 - **TAKEDOWN** appears when you're right behind (or next to an unaware or
   stunned) guard: an instant, near-silent kill.
 - Suppressed guns are heard only about 4–6 m away (the default loadout has a

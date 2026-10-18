@@ -112,6 +112,8 @@ object Points {
     const val GHOST = 400
     const val INTEL = 250
     const val EXTRACT = 500
+    /** Cutting the radio before anyone used it. */
+    const val SABOTAGE = 200
     /** Extraction time bonus: this many points per second under 10 minutes. */
     const val TIME_BONUS_PER_SECOND = 1
 }
@@ -137,8 +139,10 @@ class World(
     val squad: Boolean = true,
     /** What you carry: primary, secondary and two tactical slots. */
     val loadout: Loadout = Loadout.DEFAULT,
+    /** Which campaign mission this is. */
+    val level: Level = Campaign.GLASS_LEDGER,
 ) {
-    val map = GameMap(GameMap.KESTREL_EMBASSY)
+    val map = GameMap(level.rows, level.theme)
     val rnd = Random(seed)
     val paths = Pathfinder(map)
     val actors = ArrayList<Actor>()
@@ -150,6 +154,14 @@ class World(
     var phase = Phase.PLAYING
     var phaseTime = 0f
     var intelTaken = false
+    /** How far the intel download has got (0..1); it keeps its progress if you step away. */
+    var intelProgress = 0f
+        private set
+    /** The optional sabotage: with the radio cut, nobody can call the alarm in. */
+    var radioCut = false
+        private set
+    var radioProgress = 0f
+        private set
 
     // Feedback for the renderer / HUD.
     var shake = 0f
@@ -243,7 +255,18 @@ class World(
             e.brain = EnemyBrain(s.x, s.y, patrols = i % 2 == 0)
             actors.add(e)
         }
-        toast(if (squad) "Secure the intel on the top floor" else "Solo: secure the intel on the top floor")
+        // Guards who walk a route round the compound.
+        for (r in level.routes) {
+            val pts = r.map { (x, y) -> x + 0.5f to y + 0.5f }
+            val e = Actor(nextId++, Role.RIFLEMAN, enemyTeam, pts[0].first, pts[0].second, "HOSTILE", rnd.nextFloat() < 0.35f, Look.random(rnd))
+            e.weapons.add(WeaponState(if (rnd.nextFloat() < 0.4f) Arsenal.HORNET_MX else Arsenal.KESTREL_AR))
+            e.infiniteAmmo = true
+            e.frags = 1
+            e.facing = atan2(pts[1].second - pts[0].second, pts[1].first - pts[0].first)
+            e.brain = EnemyBrain(pts[0].first, pts[0].second, patrols = true, route = pts)
+            actors.add(e)
+        }
+        toast(if (squad) level.intro else "Solo: " + level.intro.replaceFirstChar { it.lowercase() })
     }
 
     val hostilesLeft get() = actors.count { it.alive && it.team != playerTeam }
@@ -320,7 +343,7 @@ class World(
         updatePickups(input)
         updateSeen(dt)
         squadChatter()
-        checkObjectives()
+        checkObjectives(dt)
     }
 
     private fun squadChatter() {
@@ -471,12 +494,31 @@ class World(
     /** A guard got the call out: every hostile now knows you're here. */
     fun raiseAlarm(caller: Actor, x: Float, y: Float) {
         if (alarm || !caller.alive) return
+        if (radioCut) {
+            // No radio: they can only shout for whoever is near (see EnemyBrain), not alert the compound.
+            if (time - noRadioToast > 8f) { noRadioToast = time; toast("THEIR RADIO IS DEAD") }
+            return
+        }
         alarm = true
         stats.alarmRaised = true
         weaponsFree = true
         say(caller, VoiceLine.INTRUDERS, 1f, 0f)
         toast("ALARM RAISED")
         for (a in actors) if (a.alive && a !== caller) (a.brain as? EnemyBrain)?.onAlarm(this, a, x, y)
+    }
+
+    /** How many guards (other than [except]) are already going to look at, or chasing someone near, (x, y). */
+    fun respondersNear(x: Float, y: Float, r: Float, except: Actor): Int =
+        actors.count { it !== except && it.alive && (it.brain as? EnemyBrain)?.headingFor(x, y, r) == true }
+
+    /** Whether [a] is among the few guards nearest to (x, y) who should go when the alarm sends someone. */
+    fun isNearestResponder(a: Actor, x: Float, y: Float): Boolean {
+        val d = dist(a.x, a.y, x, y)
+        val closer = actors.count {
+            it !== a && it.alive && it.team == a.team && (it.brain as? EnemyBrain)?.let { b -> b.state != EnemyBrain.State.COMBAT } == true &&
+                dist(it.x, it.y, x, y) < d
+        }
+        return closer < EnemyBrain.MAX_RESPONDERS
     }
 
     /** What the hostiles know about you, worst first. */
@@ -809,7 +851,7 @@ class World(
             Tile.WOOD -> SoundId.STEP_WOOD
             Tile.CARPET -> SoundId.STEP_CARPET
             Tile.MARBLE -> SoundId.STEP_MARBLE
-            Tile.GRASS -> SoundId.STEP_GRASS
+            Tile.GRASS, Tile.SAND, Tile.DIRT -> SoundId.STEP_GRASS
             else -> SoundId.STEP_CONCRETE
         }
     }
@@ -1566,12 +1608,30 @@ class World(
         }
     }
 
-    private fun checkObjectives() {
+    private var noRadioToast = -99f
+
+    /** Standing at the intel (or the radio) works on it; it's done when the bar fills. */
+    private fun checkObjectives(dt: Float) {
         val p = player
-        if (!intelTaken && dist(p.x, p.y, map.intelX, map.intelY) < 0.9f) {
+        if (map.hasRadio && !radioCut && dist(p.x, p.y, map.radioX, map.radioY) < 1.1f) {
+            if (radioProgress == 0f) toast("Cutting the radio…")
+            radioProgress = min(1f, radioProgress + dt / RADIO_CUT_TIME)
+            if (radioProgress >= 1f) {
+                radioCut = true
+                if (!alarm) addScore(Points.SABOTAGE, "+${Points.SABOTAGE} RADIO CUT")
+                toast(if (alarm) "Radio cut" else "Radio cut: nobody can call the alarm in")
+                sound(SoundId.PICKUP, p.x, p.y)
+            }
+        }
+        val reach = if (level.intelTime > 0f) 1.1f else 0.9f
+        if (!intelTaken && dist(p.x, p.y, map.intelX, map.intelY) < reach) {
+            if (level.intelTime > 0f && intelProgress == 0f) toast("Downloading… stay with it")
+            intelProgress = if (level.intelTime > 0f) min(1f, intelProgress + dt / level.intelTime) else 1f
+        }
+        if (!intelTaken && intelProgress >= 1f) {
             intelTaken = true
             addScore(Points.INTEL, "+${Points.INTEL} INTEL")
-            toast("Intel secured. Extract at the van")
+            toast(level.intelDone)
             sound(SoundId.PICKUP, p.x, p.y)
             randomTeammate()?.let { say(it, VoiceLine.INTEL, 1f, 0f) }
         }
@@ -1653,5 +1713,7 @@ class World(
         const val HUNKER_EYE = 0.62f
         /** Seconds your squad stays weapons free after you fire an unsuppressed shot or throw a grenade. */
         const val LOUD_TIME = 12f
+        /** Seconds at the radio set to cut it. */
+        const val RADIO_CUT_TIME = 2.5f
     }
 }

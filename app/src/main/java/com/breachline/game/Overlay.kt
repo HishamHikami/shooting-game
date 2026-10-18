@@ -14,6 +14,7 @@ import android.graphics.Typeface
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import com.breachline.game.core.Campaign
 import com.breachline.game.core.HitZone
 import com.breachline.game.core.Stealth
 import kotlin.math.abs
@@ -130,6 +131,8 @@ class Overlay(
         try { context.assets.open(name).use { android.graphics.BitmapFactory.decodeStream(it) } } catch (e: java.io.IOException) { null }
     })
     private val titleSolo = RectF()
+    private val titlePrev = RectF()
+    private val titleNext = RectF()
     private var lastLookTap = 0L
     private var lastLookX = 0f
     private var lastLookY = 0f
@@ -254,13 +257,25 @@ class Overlay(
             Screen.TITLE -> if (e.actionMasked == MotionEvent.ACTION_UP && snap.screenTime > 0.4f) {
                 when {
                     titleSettings.contains(e.x, e.y) -> openSettings()
+                    titlePrev.contains(e.x, e.y) || titleNext.contains(e.x, e.y) -> {
+                        // Choose another mission (the title view changes to it).
+                        val list = Campaign.levels
+                        val i = list.indexOfFirst { it.number == settings.level }.coerceAtLeast(0)
+                        val step = if (titleNext.contains(e.x, e.y)) 1 else list.size - 1
+                        settings.level = list[(i + step) % list.size].number
+                        settings.save()
+                    }
                     titleLoadout.contains(e.x, e.y) -> openLoadout()
                     titleSquad.contains(e.x, e.y) -> { settings.solo = false; settings.save(); start() }
                     titleSolo.contains(e.x, e.y) -> { settings.solo = true; settings.save(); start() }
                     else -> start() // anywhere else: deploy the way you did last time
                 }
             }
-            Screen.END -> if (e.actionMasked == MotionEvent.ACTION_UP && snap.screenTime > 1.2f) start()
+            Screen.END -> if (e.actionMasked == MotionEvent.ACTION_UP && snap.screenTime > 1.2f) {
+                // After a win, on to the next mission; otherwise try this one again.
+                if (snap.won) Campaign.levels.firstOrNull { it.number == snap.levelNumber + 1 }?.let { settings.level = it.number; settings.save() }
+                start()
+            }
             Screen.PLAYING -> playTouch(e)
         }
         return true
@@ -501,10 +516,28 @@ class Overlay(
     private fun cx() = width / 2f
     private fun cy() = split / 2f
 
+    /** A download or sabotage under way: a bar below the crosshair. */
+    private fun drawProgress(c: Canvas, s: HudSnapshot) {
+        val bw = 180f * d
+        val x0 = cx() - bw / 2f
+        val y0 = split * 0.62f
+        p.color = 0x99000000.toInt()
+        c.drawRoundRect(x0 - 8f * d, y0 - 22f * d, x0 + bw + 8f * d, y0 + 14f * d, 8f * d, 8f * d, p)
+        text.textAlign = Paint.Align.CENTER
+        text.textSize = 11f * d
+        text.color = 0xFFE8C547.toInt()
+        c.drawText("${s.progressLabel}  ${(s.progress * 100).toInt()}%", cx(), y0 - 7f * d, text)
+        p.color = 0x40FFFFFF
+        c.drawRect(x0, y0, x0 + bw, y0 + 6f * d, p)
+        p.color = 0xFFE8C547.toInt()
+        c.drawRect(x0, y0, x0 + bw * s.progress, y0 + 6f * d, p)
+    }
+
     private fun drawHud(c: Canvas, s: HudSnapshot) {
         val w = width.toFloat()
         if (s.scoped) drawScope(c)
         c.drawRect(0f, 0f, w, split, vignette!!)
+        if (s.progress >= 0f) drawProgress(c, s)
 
         // Markers above heads: squad callsigns in blue, spotted enemies in red.
         for (m in s.markers) {
@@ -659,7 +692,7 @@ class Overlay(
         text.textAlign = Paint.Align.LEFT
         text.textSize = 13f * d
         text.color = 0xFFE8C547.toInt()
-        val obj = if (!s.intelTaken) "SECURE THE INTEL · TOP FLOOR" else "EXTRACT · BACK TO THE VAN"
+        val obj = s.objective.ifEmpty { if (!s.intelTaken) "SECURE THE INTEL" else "EXTRACT" }
         c.save()
         c.translate(22f * d + sideInset, top + 10f * d)
         c.rotate(Math.toDegrees(s.objectiveAngle.toDouble()).toFloat())
@@ -667,11 +700,21 @@ class Overlay(
         p.color = 0xFFE8C547.toInt()
         c.drawPath(path, p)
         c.restore()
-        c.drawText(obj, 36f * d + sideInset, top + 14f * d, text)
+        val leftW = cx() - 36f * d - sideInset - 90f * d
+        c.drawFitted(obj, 36f * d + sideInset, top + 14f * d, leftW, text)
         plain.textAlign = Paint.Align.LEFT
         plain.textSize = 11f * d
         plain.color = 0xB0FFFFFF.toInt()
-        c.drawText("%dm · %d:%02d".format(s.objectiveDist.toInt(), (s.time / 60).toInt(), (s.time % 60).toInt()), 36f * d + sideInset, top + 30f * d, plain)
+        val sub = "%dm · %d:%02d".format(s.objectiveDist.toInt(), (s.time / 60).toInt(), (s.time % 60).toInt())
+        c.drawText(sub, 36f * d + sideInset, top + 30f * d, plain)
+        if (s.optional.isNotEmpty()) {
+            // The optional objective after the distance and clock, smaller.
+            val ox = 36f * d + sideInset + plain.measureText(sub) + 12f * d
+            plain.color = if (s.radioCut) 0xFF8FD18F.toInt() else 0x99FFFFFF.toInt()
+            plain.textSize = 10f * d
+            c.drawFitted(s.optional, ox, top + 30f * d, cx() - 90f * d - ox, plain)
+            plain.textSize = 11f * d
+        }
         text.textAlign = Paint.Align.CENTER
         text.textSize = 15f * d
         text.color = 0xFFFFD65A.toInt()
@@ -926,30 +969,48 @@ class Overlay(
         text.color = 0xFFE8D9A8.toInt()
         text.textSize = 46f * d
         text.letterSpacing = 0.18f
-        c.drawText("BREACH LINE", w / 2, h * 0.2f + topInset, text)
-        plain.textAlign = Paint.Align.CENTER
-        plain.color = 0xC0FFFFFF.toInt()
-        plain.textSize = 14f * d
-        plain.letterSpacing = 0.12f
-        c.drawText("OPERATION GLASS LEDGER", w / 2, h * 0.2f + topInset + 28f * d, plain)
-        plain.letterSpacing = 0.02f
-        val lines = listOf(
-            "Kestrel Embassy. Hostiles hold the building.",
-            "Take the intel from the top floor and get back to the van.",
-            "Slip through unseen, or go in loud: your call.",
-            "A guard who spots you radios the alarm in. Stop him first.",
-            "",
-            "Wear headphones: footsteps tell you where the enemy is.",
-        )
-        var y = h * 0.37f
-        for (l in lines) {
-            plain.color = if (l.startsWith("Wear")) 0xFFE8C547.toInt() else 0xDDFFFFFF.toInt()
-            c.drawText(l, w / 2, y, plain)
-            y += 21f * d
+        c.drawText("BREACH LINE", w / 2, h * 0.17f + topInset, text)
+        text.letterSpacing = 0.06f
+
+        // The campaign mission, with arrows to choose another.
+        val lv = Campaign.level(settings.level)
+        val ly = h * 0.17f + topInset + 40f * d
+        val arrow = 40f * d
+        val half = min(230f * d, w / 2 - arrow - 24f * d)
+        titlePrev.set(w / 2 - half - arrow, ly - 8f * d, w / 2 - half, ly + 32f * d)
+        titleNext.set(w / 2 + half, ly - 8f * d, w / 2 + half + arrow, ly + 32f * d)
+        val many = Campaign.levels.size > 1
+        if (many) for ((r, label) in listOf(titlePrev to "‹", titleNext to "›")) {
+            p.color = 0x40FFFFFF
+            c.drawRoundRect(r, 10f * d, 10f * d, p)
+            text.textSize = 22f * d
+            text.color = Color.WHITE
+            c.drawText(label, r.centerX(), r.centerY() + 8f * d, text)
         }
+        text.textSize = 16f * d
+        text.letterSpacing = 0.12f
+        text.color = 0xFFE8C547.toInt()
+        c.drawFitted("LEVEL ${lv.number} · OPERATION ${lv.operation}", w / 2, ly + 10f * d, half * 2f - 16f * d, text)
+        plain.textAlign = Paint.Align.CENTER
+        plain.letterSpacing = 0.04f
+        plain.textSize = 11.5f * d
+        plain.color = 0xB0FFFFFF.toInt()
+        val done = if (lv.number in settings.completed) "  ·  COMPLETED ✓" else ""
+        c.drawFitted(lv.location.uppercase() + done, w / 2, ly + 27f * d, half * 2f - 16f * d, plain)
+        plain.letterSpacing = 0.02f
+        plain.textSize = 13.5f * d
+        var y = ly + 56f * d
+        for (l in lv.briefing) {
+            plain.color = 0xDDFFFFFF.toInt()
+            c.drawFitted(l, w / 2, y, w - 2f * sideInset - 40f * d, plain)
+            y += 19f * d
+        }
+        plain.color = 0xFFE8C547.toInt()
+        c.drawFitted("Slip through unseen, or go in loud: your call. Wear headphones.", w / 2, y + 8f * d, w - 2f * sideInset - 40f * d, plain)
+        val controlsY = maxOf(h * 0.75f, y + 30f * d)
         plain.color = 0x90FFFFFF.toInt()
         plain.textSize = 12f * d
-        c.drawText("LEFT THUMB: MOVE  ·  RIGHT THUMB: LOOK (ALL DIRECTIONS) + FIRE", w / 2, h * 0.73f, plain)
+        if (controlsY < h * 0.8f - 6f * d) c.drawFitted("LEFT THUMB: MOVE  ·  RIGHT THUMB: LOOK (ALL DIRECTIONS) + FIRE", w / 2, controlsY, w - 2f * sideInset - 40f * d, plain)
         // Deploy with the squad, or alone.
         val bw = 170f * d
         val bh = 46f * d
@@ -1003,6 +1064,13 @@ class Overlay(
         text.color = if (s.won) 0xFFE8C547.toInt() else 0xFFFF6A5A.toInt()
         val top = height * 0.13f + topInset
         c.drawText(if (s.won) "MISSION COMPLETE" else "K.I.A.", w / 2, top, text)
+        if (s.operation.isNotEmpty()) {
+            plain.textAlign = Paint.Align.CENTER
+            plain.textSize = 12f * d
+            plain.letterSpacing = 0.14f
+            plain.color = 0x99FFFFFF.toInt()
+            c.drawText("LEVEL ${s.levelNumber} · OPERATION ${s.operation}", w / 2, top + 18f * d, plain)
+        }
         val z = s.zoneHits
         val rows = listOf(
             "SCORE" to "${s.score}",
@@ -1015,16 +1083,16 @@ class Overlay(
             "TAKEDOWNS · UNAWARE" to "${s.takedowns} · ${s.unawareKills}",
             (if (s.solo) "SOLO · INTEL" else "SQUAD ALIVE · INTEL") to
                 "${if (s.solo) "" else "${s.squadAlive}/${s.squadTotal} · "}${if (s.intelTaken) "SECURED" else "LOST"}",
-        )
+        ) + (if (s.hasRadio) listOf("OPTIONAL: RADIO" to if (s.radioCut) "CUT" else "LEFT WORKING") else emptyList())
         plain.textSize = 16f * d
         plain.letterSpacing = 0.08f
-        var y = top + 42f * d
+        var y = top + 44f * d
         for ((k, v) in rows) {
             plain.textAlign = Paint.Align.LEFT; plain.color = 0x99FFFFFF.toInt()
             c.drawText(k, w / 2 - 210f * d, y, plain)
             plain.textAlign = Paint.Align.RIGHT; plain.color = Color.WHITE
             c.drawText(v, w / 2 + 210f * d, y, plain)
-            y += 21f * d
+            y += 19.5f * d
         }
         if (s.won) {
             // One star for finishing, one for never letting the alarm go off, one for never being seen.
@@ -1039,9 +1107,10 @@ class Overlay(
         }
         if (s.screenTime > 1.2f) {
             val blink = 0.55f + 0.45f * sin(s.screenTime * 3.5f)
-            text.textSize = 18f * d; text.letterSpacing = 0.25f
+            text.textSize = 15f * d; text.letterSpacing = 0.18f
             text.color = Color.argb((255 * blink).toInt(), 232, 217, 168)
-            c.drawText("TAP TO REDEPLOY", w / 2, height * 0.93f, text)
+            val next = s.nextOperation
+            c.drawFitted(if (s.won && next != null) "TAP: NEXT · $next" else "TAP TO REDEPLOY", w / 2, height * 0.95f, w - 40f * d, text)
         }
         text.letterSpacing = 0.06f
         plain.letterSpacing = 0f

@@ -129,7 +129,18 @@ abstract class Brain {
     }
 }
 
-class EnemyBrain(private val homeX: Float, private val homeY: Float, private val patrols: Boolean) : Brain() {
+/**
+ * A guard. [patrols] lets a posted guard wander near its post; a [route] makes it walk those points round
+ * and round. When something happens, only a few of the nearest guards go to look, each to a different
+ * spot around it and setting off at slightly different moments; the rest hold their ground and watch
+ * that way, so they never arrive as one crowd.
+ */
+class EnemyBrain(
+    private val homeX: Float,
+    private val homeY: Float,
+    private val patrols: Boolean,
+    private val route: List<Pair<Float, Float>>? = null,
+) : Brain() {
     enum class State { PATROL, INVESTIGATE, COMBAT, SEARCH }
 
     var state = State.PATROL
@@ -167,6 +178,20 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
     private var searchTimer = 0f
     private var searchBase = 0f
     private var everAlerted = false
+    /** Waiting a moment before setting off to look (so responders don't move in step). */
+    private var setOff = 0f
+    /** Holding the post and watching a spot instead of going there. */
+    private var watchX = 0f
+    private var watchY = 0f
+    private var watchTimer = 0f
+    private var routeIdx = 0
+
+    /** Whether this guard is on its way to (or chasing someone near) a spot within [r] of (x, y). */
+    fun headingFor(x: Float, y: Float, r: Float): Boolean = when (state) {
+        State.INVESTIGATE -> urgent && dist(goalX, goalY, x, y) < r
+        State.COMBAT -> !targetVisible && dist(lastKnownX, lastKnownY, x, y) < r
+        else -> false
+    }
 
     override fun update(w: World, a: Actor, dt: Float) {
         a.sprinting = false
@@ -193,6 +218,9 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
             State.INVESTIGATE -> {
                 if (awareness > 0.3f) {
                     a.facing = turnTowards(a.facing, atan2(suspectY - a.y, suspectX - a.x), 3f * dt)
+                } else if (setOff > 0f) {
+                    setOff -= dt
+                    a.facing = turnTowards(a.facing, atan2(goalY - a.y, goalX - a.x), 4f * dt)
                 } else if (navigate(w, a, goalX, goalY, if (urgent) 2.7f else 1.5f, dt)) {
                     enterSearch(w, a)
                 }
@@ -259,6 +287,7 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
             state = State.INVESTIGATE
             goalX = best.x; goalY = best.y
             urgent = false
+            setOff = 0f
             resetNav()
         }
     }
@@ -274,14 +303,26 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
     fun onBodyFound(w: World, a: Actor, body: Actor) {
         everAlerted = true
         if (!w.alarm && radioTimer <= 0f) radioTimer = RADIO_TIME * w.difficulty.reaction
-        if (state != State.COMBAT) investigate(body.x, body.y, true, 0.5f)
+        if (state != State.COMBAT) investigate(w, a, body.x, body.y, true, 0.5f, spread = false)
     }
 
-    /** The alarm is up: everyone is on edge, and the guards nearby go to look. */
+    /** The alarm is up: everyone is on edge; a few of the nearest go to look, the rest hold and watch. */
     fun onAlarm(w: World, a: Actor, x: Float, y: Float) {
         everAlerted = true
         radioTimer = 0f
-        if (state != State.COMBAT && dist(a.x, a.y, x, y) < 22f) investigate(x, y, true, 0.5f)
+        if (state == State.COMBAT) return
+        if (dist(a.x, a.y, x, y) < 22f && w.isNearestResponder(a, x, y)) investigate(w, a, x, y, true, 0.5f)
+        else watch(x, y, 30f)
+    }
+
+    /** Stay at the post, facing the trouble. */
+    private fun watch(x: Float, y: Float, time: Float) {
+        if (state == State.INVESTIGATE) return
+        watchX = x; watchY = y
+        watchTimer = time
+        state = State.PATROL
+        waitTimer = 0f
+        resetNav()
     }
 
     private fun enterCombat(w: World, a: Actor, t: Actor) {
@@ -307,6 +348,8 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
     companion object {
         /** Seconds a guard needs to radio the alarm in after spotting you or finding a body. */
         const val RADIO_TIME = 3f
+        /** At most this many guards go to look at the same thing; the rest hold and watch. */
+        const val MAX_RESPONDERS = 3
     }
 
     private fun enterSearch(w: World, a: Actor) {
@@ -366,7 +409,9 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
             maybeThrowFrag(w, a, dt)
             if (lostTimer > 0.5f) {
                 a.sprinting = a.role == Role.SHOTGUNNER
-                val there = navigate(w, a, lastKnownX, lastKnownY, 2.8f, dt)
+                // Each to its own side of where they were last seen, not all to the same spot.
+                spreadPoint(w, a, lastKnownX, lastKnownY)
+                val there = navigate(w, a, spreadX, spreadY, 2.8f, dt)
                 if (there || lostTimer > 7f) {
                     enterSearch(w, a)
                     searchTimer = 4f
@@ -390,6 +435,15 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
     }
 
     private fun patrol(w: World, a: Actor, dt: Float) {
+        if (watchTimer > 0f) {
+            // Back to the post, then keep an eye on where the trouble was.
+            watchTimer -= dt
+            if (dist(a.x, a.y, homeX, homeY) > 1.2f && route == null) { navigate(w, a, homeX, homeY, 2.2f, dt); return }
+            val toward = atan2(watchY - a.y, watchX - a.x)
+            a.facing = turnTowards(a.facing, toward + sin(w.time * 0.9f + homeX) * 0.5f, 2.5f * dt)
+            return
+        }
+        if (route != null) { walkRoute(w, a, dt); return }
         if (waitTimer > 0f) {
             waitTimer -= dt
             if (lookAngle.isNaN() || w.rnd.nextFloat() < dt * 0.4f) lookAngle = w.rnd.nextFloat() * TAU
@@ -400,6 +454,23 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
         }
         if (navigate(w, a, goalX, goalY, 1.25f, dt)) {
             waitTimer = 2f + w.rnd.nextFloat() * 2.5f
+            lookAngle = Float.NaN
+        }
+    }
+
+    /** Round the route: a short pause and a look about at each point. */
+    private fun walkRoute(w: World, a: Actor, dt: Float) {
+        val r = route ?: return
+        if (waitTimer > 0f) {
+            waitTimer -= dt
+            if (lookAngle.isNaN()) lookAngle = a.facing + (w.rnd.nextFloat() - 0.5f) * 2f
+            a.facing = turnTowards(a.facing, lookAngle, 1.6f * dt)
+            return
+        }
+        val (gx, gy) = r[routeIdx % r.size]
+        if (navigate(w, a, gx, gy, 1.25f, dt)) {
+            routeIdx = (routeIdx + 1) % r.size
+            waitTimer = 1f + w.rnd.nextFloat() * 1.5f
             lookAngle = Float.NaN
         }
     }
@@ -432,24 +503,64 @@ class EnemyBrain(private val homeX: Float, private val homeY: Float, private val
             return
         }
         when (kind) {
-            NoiseKind.SHOT, NoiseKind.KICK, NoiseKind.FLASH -> investigate(x, y, true, 0.6f)
+            NoiseKind.SHOT, NoiseKind.KICK, NoiseKind.FLASH -> respond(w, a, x, y, 0.6f)
             NoiseKind.SHOUT -> {
                 val other = source?.brain as? EnemyBrain
-                if (other?.target != null) investigate(other.lastKnownX, other.lastKnownY, true, 0.7f)
-                else investigate(x, y, true, 0.5f)
+                if (other?.target != null) respond(w, a, other.lastKnownX, other.lastKnownY, 0.7f)
+                else respond(w, a, x, y, 0.5f)
             }
             NoiseKind.STEP, NoiseKind.DOOR -> if (fromSquad) {
                 awareness = min(0.9f, awareness + 0.3f)
                 if (state == State.PATROL) w.say(a, VoiceLine.NOISE, 0.5f)
-                investigate(x, y, false, awareness)
+                investigate(w, a, x, y, false, awareness, spread = false)
             }
         }
     }
 
-    private fun investigate(x: Float, y: Float, urgent: Boolean, minAwareness: Float) {
+    private var spreadX = 0f
+    private var spreadY = 0f
+
+    /** This guard's own spot a couple of metres round (x, y), on its own side, reachable from it. */
+    private fun spreadPoint(w: World, a: Actor, x: Float, y: Float) {
+        spreadX = x; spreadY = y
+        val ang = a.id * 2.4f
+        val r = 1.6f + (a.id % 3) * 0.9f
+        val m = w.map
+        for (k in 0 until 6) {
+            val tx = x + cos(ang + k * 1.05f) * r
+            val ty = y + sin(ang + k * 1.05f) * r
+            if (m.tile(floor(tx).toInt(), floor(ty).toInt()).isFloor && m.lineClear(x, y, tx, ty, Block.MOVE)) {
+                spreadX = tx; spreadY = ty
+                return
+            }
+        }
+    }
+
+    /** Go and look if enough others aren't already on their way; otherwise hold and watch. */
+    private fun respond(w: World, a: Actor, x: Float, y: Float, minAwareness: Float) {
+        if (state == State.INVESTIGATE && urgent) return
+        if (w.respondersNear(x, y, 7f, a) >= MAX_RESPONDERS) {
+            everAlerted = true
+            awareness = max(awareness, 0.2f)
+            watch(x, y, 15f)
+        } else investigate(w, a, x, y, true, minAwareness)
+    }
+
+    /**
+     * Head for (x, y) to look. With [spread], each guard picks its own spot a couple of metres round it
+     * (different sides, so they come at it from different directions) and sets off after a short pause.
+     */
+    private fun investigate(w: World, a: Actor, x: Float, y: Float, urgent: Boolean, minAwareness: Float, spread: Boolean = true) {
         state = State.INVESTIGATE
-        goalX = x
-        goalY = y
+        if (spread && urgent) {
+            spreadPoint(w, a, x, y)
+            goalX = spreadX; goalY = spreadY
+            setOff = 0.2f + w.rnd.nextFloat() * 1.3f
+        } else {
+            goalX = x; goalY = y
+            setOff = 0f
+        }
+        watchTimer = 0f
         this.urgent = urgent || this.urgent
         awareness = max(awareness, minAwareness)
         // Hearing gives a place, not a face: walk there instead of staring.
