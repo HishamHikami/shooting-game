@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.MotionEvent
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Player preferences, kept on the phone between sessions. */
@@ -152,7 +153,7 @@ class Settings(context: Context) {
 /** The settings screen: tabs along the top, two columns of sliders and options. Drawn over the paused game. */
 class SettingsPanel(
     private val settings: Settings,
-    private val density: Float,
+    private val baseDensity: Float,
     private val onChanged: () -> Unit,
     private val onEditLayout: () -> Unit,
 ) {
@@ -206,6 +207,8 @@ class SettingsPanel(
         ),
     )
 
+    /** dp → pixels for this screen, shrunk to fit small screens (see [menuScale]). */
+    private var density = baseDensity
     private var tab = 0
     private val tabBoxes = tabs.map { RectF() }
     private val reset = RectF()
@@ -228,8 +231,9 @@ class SettingsPanel(
     )
 
     fun draw(c: Canvas, w: Float, h: Float, topInset: Float) {
+        density = menuScale(baseDensity, w, h)
         val d = density
-        p.color = 0xEA080A0E.toInt()
+        p.color = 0xF2080A0E.toInt()
         c.drawRect(0f, 0f, w, h, p)
         val left = w * 0.05f
         val top = topInset + 30f * d
@@ -238,9 +242,11 @@ class SettingsPanel(
         text.color = 0xFFE8D9A8.toInt()
         c.drawText("SETTINGS", left, top, text)
 
-        // Tabs.
-        var tx = left + 130f * d
+        // Tabs, after the title, shrunk together if a wide font would push them off the screen.
+        var tx = left + maxOf(130f * d, text.measureText("SETTINGS") + 20f * d)
         text.textSize = 12f * d
+        val tabsW = tabs.sumOf { (text.measureText(it.first) + 34f * d).toDouble() }.toFloat()
+        if (tabsW > w - left - tx) text.textSize *= ((w - left - tx) / tabsW).coerceAtLeast(0.7f)
         for ((i, t) in tabs.withIndex()) {
             val tw = text.measureText(t.first) + 26f * d
             tabBoxes[i].set(tx, top - 20f * d, tx + tw, top + 6f * d)
@@ -273,7 +279,7 @@ class SettingsPanel(
             text.textSize = 10f * d
             text.color = 0x90FFFFFF.toInt()
             var hy = footer - 8f * d - (lines.size - 1) * 13f * d
-            for (l in lines) { c.drawText(l, left, hy, text); hy += 13f * d }
+            for (l in lines) { c.drawFitted(l, left, hy, w - 2f * left, text); hy += 13f * d }
         }
 
         // Footer buttons.
@@ -287,9 +293,9 @@ class SettingsPanel(
         text.textAlign = Paint.Align.CENTER
         text.textSize = 13f * d
         text.color = Color.WHITE
-        c.drawText("RESET TAB", reset.centerX(), reset.centerY() + 5f * d, text)
+        c.drawFitted("RESET TAB", reset.centerX(), reset.centerY() + 5f * d, reset.width() - 12f * d, text)
         text.color = 0xFF101010.toInt()
-        c.drawText("DONE", done.centerX(), done.centerY() + 5f * d, text)
+        c.drawFitted("DONE", done.centerX(), done.centerY() + 5f * d, done.width() - 12f * d, text)
     }
 
     private fun drawItem(c: Canvas, item: Item) {
@@ -298,12 +304,14 @@ class SettingsPanel(
         when (item) {
             is Slider -> {
                 text.textSize = 11.5f * d
+                val value = item.format(item.get())
+                val valueW = text.measureText(value)
                 text.textAlign = Paint.Align.LEFT
                 text.color = 0xDDFFFFFF.toInt()
-                c.drawText(item.label, b.left, b.top + 12f * d, text)
+                c.drawFitted(item.label, b.left, b.top + 12f * d, b.width() - valueW - 12f * d, text)
                 text.textAlign = Paint.Align.RIGHT
                 text.color = 0xFFE8C547.toInt()
-                c.drawText(item.format(item.get()), b.right, b.top + 12f * d, text)
+                c.drawText(value, b.right, b.top + 12f * d, text)
                 val ty = b.top + 22f * d
                 fill.set(b.left, ty, b.right, ty + 5f * d)
                 p.color = 0x40FFFFFF
@@ -318,13 +326,17 @@ class SettingsPanel(
                 p.color = if (item is Action) 0x40E8C547 else 0x26FFFFFF
                 c.drawRoundRect(b, 8f * d, 8f * d, p)
                 text.textSize = 11.5f * d
+                val inner = b.width() - 20f * d
+                // The value gets up to just over half the row; the label has the rest.
+                val value = if (item is Choice) item.options[item.get().coerceIn(0, item.options.size - 1)] else ""
+                val valueW = min(text.measureText(value), inner * 0.55f)
                 text.textAlign = Paint.Align.LEFT
                 text.color = 0xDDFFFFFF.toInt()
-                c.drawText(item.label, b.left + 10f * d, b.centerY() + 4f * d, text)
+                c.drawFitted(item.label, b.left + 10f * d, b.centerY() + 4f * d, inner - valueW - (if (value.isEmpty()) 0f else 12f * d), text)
                 if (item is Choice) {
                     text.textAlign = Paint.Align.RIGHT
                     text.color = 0xFFE8C547.toInt()
-                    c.drawText(item.options[item.get().coerceIn(0, item.options.size - 1)], b.right - 10f * d, b.centerY() + 4f * d, text)
+                    c.drawFitted(value, b.right - 10f * d, b.centerY() + 4f * d, valueW, text)
                 }
             }
         }

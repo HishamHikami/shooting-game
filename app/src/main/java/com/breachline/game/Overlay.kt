@@ -466,11 +466,13 @@ class Overlay(
 
     override fun onDraw(c: Canvas) {
         val s = snapshot()
-        if (s != null) when (s.screen) {
+        // An open menu covers the screen: nothing of the HUD or title shows through it.
+        val menu = settingsOpen || loadoutOpen
+        if (s != null && !menu) when (s.screen) {
             Screen.TITLE -> drawTitle(c, s)
             Screen.PLAYING -> { drawHud(c, s); drawControls(c, s) }
             Screen.END -> { drawHud(c, s); drawControls(c, s); drawEnd(c, s) }
-        } else {
+        } else if (s == null) {
             c.drawColor(Color.BLACK)
         }
         if (settingsOpen) panel.draw(c, width.toFloat(), height.toFloat(), topInset)

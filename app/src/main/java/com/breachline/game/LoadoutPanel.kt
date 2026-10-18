@@ -23,7 +23,9 @@ import kotlin.math.roundToInt
  * The loadout screen: four slots on the left (primary, secondary, two tacticals); on the right,
  * the choices for the selected slot: weapon classes, weapons, attachments per slot, and stats.
  */
-class LoadoutPanel(private val settings: Settings, private val density: Float) {
+class LoadoutPanel(private val settings: Settings, private val baseDensity: Float) {
+    /** dp → pixels for this screen, shrunk to fit small screens (see [menuScale]). */
+    private var density = baseDensity
     var loadout: Loadout = Loadout.decode(settings.loadout)
         private set
 
@@ -59,9 +61,10 @@ class LoadoutPanel(private val settings: Settings, private val density: Float) {
     }
 
     fun draw(c: Canvas, w: Float, h: Float, topInset: Float) {
+        density = menuScale(baseDensity, w, h)
         val d = density
         hits.clear()
-        p.color = 0xF0080A0E.toInt()
+        p.color = 0xF2080A0E.toInt()
         c.drawRect(0f, 0f, w, h, p)
         val left = w * 0.04f
         val top = topInset + 30f * d
@@ -69,9 +72,10 @@ class LoadoutPanel(private val settings: Settings, private val density: Float) {
         text.textSize = 20f * d
         text.color = 0xFFE8D9A8.toInt()
         c.drawText("LOADOUT", left, top, text)
+        val sub = maxOf(110f * d, text.measureText("LOADOUT") + 18f * d)
         text.textSize = 11f * d
         text.color = 0x90FFFFFF.toInt()
-        c.drawText("Saved for every mission. Tap a slot, then pick.", left + 110f * d, top - 2f * d, text)
+        c.drawFitted("Saved for every mission. Tap a slot, then pick.", left + sub, top - 2f * d, w - 2f * left - sub, text)
 
         // Slot cards on the left.
         val colW = w * 0.25f
@@ -94,7 +98,7 @@ class LoadoutPanel(private val settings: Settings, private val density: Float) {
             }
             text.textSize = 15f * d
             text.color = Color.WHITE
-            c.drawText(title, box.left + 10f * d, box.top + 33f * d, text)
+            c.drawFitted(title, box.left + 10f * d, box.top + 33f * d, box.width() - 20f * d, text)
             text.textSize = 9.5f * d
             text.color = gold
             c.drawText(ellipsize(sub, box.width() - 20f * d), box.left + 10f * d, box.top + 47f * d, text)
@@ -123,9 +127,9 @@ class LoadoutPanel(private val settings: Settings, private val density: Float) {
         text.textAlign = Paint.Align.CENTER
         text.textSize = 13f * d
         text.color = Color.WHITE
-        c.drawText("DEFAULT", reset.centerX(), reset.centerY() + 5f * d, text)
+        c.drawFitted("DEFAULT", reset.centerX(), reset.centerY() + 5f * d, reset.width() - 12f * d, text)
         text.color = 0xFF101010.toInt()
-        c.drawText("DONE", done.centerX(), done.centerY() + 5f * d, text)
+        c.drawFitted("DONE", done.centerX(), done.centerY() + 5f * d, done.width() - 12f * d, text)
         note?.let {
             text.textAlign = Paint.Align.LEFT
             text.textSize = 11f * d
@@ -142,6 +146,8 @@ class LoadoutPanel(private val settings: Settings, private val density: Float) {
         if (primary) {
             var x = x0
             text.textSize = 11.5f * d
+            val tabsW = Arsenal.primaries.sumOf { (text.measureText(it.first.label.uppercase()) + 30f * d).toDouble() }.toFloat()
+            if (tabsW > w) text.textSize *= (w / tabsW).coerceAtLeast(0.7f)
             for ((cls, _) in Arsenal.primaries) {
                 val label = cls.label.uppercase()
                 val tw = text.measureText(label) + 24f * d
@@ -155,8 +161,9 @@ class LoadoutPanel(private val settings: Settings, private val density: Float) {
         // Weapons.
         val weapons = if (primary) Arsenal.primaries.first { it.first == viewClass }.second else Arsenal.secondaries
         var x = x0
+        val cardW = min(150f * d, (w - 8f * d * (weapons.size - 1)) / weapons.size)
         for (wpn in weapons) {
-            val box = RectF(x, y, x + 150f * d, y + 40f * d)
+            val box = RectF(x, y, x + cardW, y + 40f * d)
             val sel = build.weapon.id == wpn.id
             p.color = if (sel) 0x40E8C547 else 0x22FFFFFF
             c.drawRoundRect(box, 8f * d, 8f * d, p)
@@ -164,12 +171,12 @@ class LoadoutPanel(private val settings: Settings, private val density: Float) {
             text.textAlign = Paint.Align.LEFT
             text.textSize = 14f * d
             text.color = Color.WHITE
-            c.drawText(wpn.name, box.left + 10f * d, box.top + 18f * d, text)
+            c.drawFitted(wpn.name, box.left + 10f * d, box.top + 18f * d, box.width() - 20f * d, text)
             text.textSize = 9.5f * d
             text.color = 0x99FFFFFF.toInt()
-            c.drawText(blurb(wpn), box.left + 10f * d, box.top + 32f * d, text)
+            c.drawFitted(blurb(wpn), box.left + 10f * d, box.top + 32f * d, box.width() - 20f * d, text)
             hits.add(Hit(box) { pick(wpn, primary) })
-            x += 158f * d
+            x += cardW + 8f * d
         }
         y += 50f * d
 
@@ -180,22 +187,27 @@ class LoadoutPanel(private val settings: Settings, private val density: Float) {
             text.textAlign = Paint.Align.LEFT
             text.textSize = 11.5f * d
             text.color = 0xCCFFFFFF.toInt()
-            c.drawText("FIRE to strike. Silent kill from behind or on anyone who hasn't seen you;", x0, y + 14f * d, text)
-            c.drawText("a hard hit otherwise. Your hands are free: no reload, faster on your feet.", x0, y + 30f * d, text)
+            c.drawFitted("FIRE to strike. Silent kill from behind or on anyone who hasn't seen you;", x0, y + 14f * d, attW, text)
+            c.drawFitted("a hard hit otherwise. Your hands are free: no reload, faster on your feet.", x0, y + 30f * d, attW, text)
         } else for (slotType in AttachSlot.values()) {
             val options = Attachment.values().filter { it.slot == slotType && build.weapon.cls in it.fits }
             if (options.isEmpty()) continue
             text.textAlign = Paint.Align.LEFT
             text.textSize = 9.5f * d
             text.color = 0x99FFFFFF.toInt()
+            // The chips start after the longest slot name, so "UNDERBARREL" never runs into them.
+            val labelW = AttachSlot.values().maxOf { text.measureText(it.label) } + 10f * d
             c.drawText(slotType.label, x0, y + 16f * d, text)
-            var ax = x0 + 78f * d
+            var ax = x0 + labelW
             text.textSize = 10.5f * d
+            // Shrink this row's chips if they wouldn't all fit.
+            val rowW = text.measureText("NONE") + 26f * d + options.sumOf { (text.measureText(it.label) + 26f * d).toDouble() }.toFloat()
+            if (rowW > attW - labelW) text.textSize *= ((attW - labelW) / rowW).coerceAtLeast(0.7f)
             val current = build.attachments.firstOrNull { it.slot == slotType }
-            val none = RectF(ax, y, ax + 52f * d, y + 24f * d)
+            val none = RectF(ax, y, ax + text.measureText("NONE") + 20f * d, y + 24f * d)
             chip(c, none, "NONE", current == null, false)
             hits.add(Hit(none) { setBuild(primary, Build(build.weapon, build.attachments.filter { it.slot != slotType })); note = null })
-            ax += 58f * d
+            ax = none.right + 6f * d
             for (a in options) {
                 val tw = text.measureText(a.label) + 20f * d
                 if (ax + tw > x0 + attW) break
@@ -229,7 +241,7 @@ class LoadoutPanel(private val settings: Settings, private val density: Float) {
             text.textAlign = Paint.Align.LEFT
             text.textSize = 9.5f * d
             text.color = 0x99FFFFFF.toInt()
-            c.drawText(label, x, y + 9f * d, text)
+            c.drawFitted(label, x, y + 9f * d, 60f * d, text)
             val bx = x + 66f * d
             val bw = w - 66f * d
             val v = f(spec)
@@ -246,10 +258,10 @@ class LoadoutPanel(private val settings: Settings, private val density: Float) {
             text.textSize = 10f * d
             text.color = 0xCCFFFFFF.toInt()
             val modes = spec.modes.joinToString(" / ") { it.label }
-            c.drawText("${spec.magSize} + ${spec.reserve} × ${spec.ammo.label} · $modes", x, y + 10f * d, text)
-            c.drawText("Reload %.1f s · empty %.1f s".format(spec.reloadTime, spec.emptyReloadTime) +
-                if (spec.perShell) " (per shell)" else "", x, y + 24f * d, text)
-            if (spec.suppressed) { text.color = 0xFF8FD18F.toInt(); c.drawText("Suppressed: heard ${spec.noise.roundToInt()} m away", x, y + 38f * d, text) }
+            c.drawFitted("${spec.magSize} + ${spec.reserve} × ${spec.ammo.label} · $modes", x, y + 10f * d, w, text)
+            c.drawFitted("Reload %.1f s · empty %.1f s".format(spec.reloadTime, spec.emptyReloadTime) +
+                if (spec.perShell) " (per shell)" else "", x, y + 24f * d, w, text)
+            if (spec.suppressed) { text.color = 0xFF8FD18F.toInt(); c.drawFitted("Suppressed: heard ${spec.noise.roundToInt()} m away", x, y + 38f * d, w, text) }
         }
     }
 
@@ -266,10 +278,10 @@ class LoadoutPanel(private val settings: Settings, private val density: Float) {
             text.textAlign = Paint.Align.LEFT
             text.textSize = 15f * d
             text.color = Color.WHITE
-            c.drawText(t.label, box.left + 12f * d, box.top + 20f * d, text)
+            c.drawFitted(t.label, box.left + 12f * d, box.top + 20f * d, box.width() - 24f * d, text)
             text.textSize = 10.5f * d
             text.color = 0xAAFFFFFF.toInt()
-            c.drawText(t.note, box.left + 12f * d, box.top + 36f * d, text)
+            c.drawFitted(t.note, box.left + 12f * d, box.top + 36f * d, box.width() - 24f * d, text)
             hits.add(Hit(box) {
                 loadout = if (slot == Slot.TACTICAL1) loadout.copy(tactical1 = t) else loadout.copy(tactical2 = t)
                 note = "${t.label}: ${t.note}"
@@ -309,7 +321,7 @@ class LoadoutPanel(private val settings: Settings, private val density: Float) {
         if (marked && !selected) stroke(c, box, gold)
         text.textAlign = Paint.Align.CENTER
         text.color = if (selected) 0xFF101010.toInt() else Color.WHITE
-        c.drawText(label, box.centerX(), box.centerY() + text.textSize * 0.35f, text)
+        c.drawFitted(label, box.centerX(), box.centerY() + text.textSize * 0.35f, box.width() - 10f * d, text)
         p.style = Paint.Style.FILL
     }
 

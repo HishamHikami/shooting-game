@@ -89,6 +89,7 @@ class ScreenshotTest {
 
         // The settings screen over the paused game.
         overlay.openSettings()
+        c.drawColor(android.graphics.Color.BLACK)
         overlay.draw(c)
         FileOutputStream(File(dir, "settings.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
 
@@ -113,6 +114,7 @@ class ScreenshotTest {
             o.draw(c)
             FileOutputStream(File(dir, "title_loadout.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             o.openLoadout()
+            c.drawColor(android.graphics.Color.BLACK)
             o.draw(c)
             FileOutputStream(File(dir, "loadout_primary.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             ctx.getSharedPreferences("settings", 0).edit().clear().commit()
