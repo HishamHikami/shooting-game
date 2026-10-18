@@ -29,6 +29,7 @@ class LwjglGl : Gl {
         GLES20.glVertexAttribPointer(index, size, type, normalized, stride, offset.toLong())
     override fun drawArrays(mode: Int, first: Int, count: Int) = GLES20.glDrawArrays(mode, first, count)
     override fun uniformMatrix4fv(location: Int, m: FloatArray) = GLES20.glUniformMatrix4fv(location, false, m)
+    override fun uniformMatrix4fvArray(location: Int, count: Int, m: FloatArray) = GLES20.glUniformMatrix4fv(location, false, m.copyOf(count * 16))
     override fun uniform1f(location: Int, v: Float) = GLES20.glUniform1f(location, v)
     override fun uniform1i(location: Int, v: Int) = GLES20.glUniform1i(location, v)
     override fun uniform3f(location: Int, x: Float, y: Float, z: Float) = GLES20.glUniform3f(location, x, y, z)

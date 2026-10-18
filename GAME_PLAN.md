@@ -17,9 +17,13 @@ Status: **v0.4: stealth first, with full 3D aiming; solo or with a squad.** Ever
   cross the garden, then fight through the lobby, offices and corridors to the
   intel on the top floor, and get back to the van.
 - **First person, real 3D:**
-  - Soldiers are smooth, human-shaped figures: rounded head with a face (eyes,
-    brows, nose, ears), hair, neck, shoulders, a tapered torso under the vest,
-    arms that bend at the elbow to hold the weapon, knees, and boots.
+  - Soldiers are a realistic generated character (made with Higgsfield):
+    textured, rigged with a 24-bone skeleton and animated with real motion
+    clips (idle, sneaking walk, crouched walk, rifle run, falling backward or
+    forward when killed), blended smoothly. Their arms are posed every frame so
+    both hands hold the weapon, which aims up and down with them. Team
+    armbands (blue / red) are on both upper arms, and each soldier's colours
+    vary slightly.
   - Weapons are realistic generated 3D models (made with Higgsfield): every
     gun, the knife, grenades, the suppressor and scopes, in your hands, in
     soldiers' hands and lying on the floor. Aiming down sights looks through
@@ -334,8 +338,9 @@ attachments).
 
 - Kotlin with OpenGL ES 3.0. No game engine. The level, soldiers, textures and
   sound effects are generated in code. The weapon models (`assets/models`,
-  converted from GLB by `tools/glb2blm.py`) and the voice lines
-  (`assets/voice`) are files. The APK is about 7 MB.
+  converted from GLB by `tools/glb2blm.py`), the animated soldier
+  (`tools/glb2skin.py`, skinned on the GPU) and the voice lines
+  (`assets/voice`) are files. The APK is about 9 MB.
 - `core/` holds the game logic (map, line of sight, A* pathfinding, AI,
   weapons, hearing) and is unit-tested on the JVM.
 - `gfx/` is the 3D renderer. It talks to OpenGL through a small interface, so

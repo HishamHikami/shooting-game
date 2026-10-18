@@ -31,6 +31,8 @@ interface Gl {
     fun drawArrays(mode: Int, first: Int, count: Int)
 
     fun uniformMatrix4fv(location: Int, m: FloatArray)
+    /** [count] matrices packed one after another in [m] (skeleton bones). */
+    fun uniformMatrix4fvArray(location: Int, count: Int, m: FloatArray)
     fun uniform1f(location: Int, v: Float)
     fun uniform1i(location: Int, v: Int)
     fun uniform3f(location: Int, x: Float, y: Float, z: Float)

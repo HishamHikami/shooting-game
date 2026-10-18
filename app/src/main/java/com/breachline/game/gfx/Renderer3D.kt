@@ -122,6 +122,7 @@ class Renderer3D(
         cubeVao = litVao(cube).also { cubeCount = cube.size / MeshBuilder.STRIDE }
         initShapes()
         preloadModels()
+        initCharacter()
 
         fxVao = gl.genVertexArray()
         gl.bindVertexArray(fxVao)
@@ -303,6 +304,7 @@ class Renderer3D(
 
     fun render(w: World, cam: Camera, showViewmodel: Boolean) {
         val dt = (w.time - lastTime).coerceIn(0f, 0.1f)
+        frameDt = dt
         lastTime = w.time
         gl.viewport(0, 0, width, height)
         val outdoor = level.lightGrid.let { lg ->
@@ -330,6 +332,21 @@ class Renderer3D(
         gl.uniform4fv(u["uLightColor"]!!, 8, lightCol)
         gl.activeTexture(GL.TEXTURE0)
         gl.bindTexture(GL.TEXTURE_2D_ARRAY, texture)
+        if (character != null) {
+            // The animated-character shader shares the frame's camera, fog and lights.
+            gl.useProgram(skinProg)
+            gl.uniformMatrix4fv(us["uViewProj"]!!, viewProj)
+            gl.uniform1i(us["uTex"]!!, 0)
+            gl.uniform3f(us["uEye"]!!, cam.x, cam.y, cam.z)
+            if (outdoor) gl.uniform3f(us["uFogColor"]!!, 0.66f, 0.74f, 0.82f) else gl.uniform3f(us["uFogColor"]!!, 0.1f, 0.1f, 0.12f)
+            gl.uniform1f(us["uFogDensity"]!!, if (outdoor) 0.012f else 0.03f)
+            gl.uniform1i(us["uLightCount"]!!, lightCount)
+            gl.uniform4fv(us["uLightPos"]!!, 8, lightPos)
+            gl.uniform4fv(us["uLightColor"]!!, 8, lightCol)
+            gl.uniform1f(us["uShade"]!!, 1f)
+            gl.uniform1f(us["uEmissive"]!!, 0f)
+            gl.useProgram(lit)
+        }
 
         // Static level.
         gl.uniformMatrix4fv(u["uModel"]!!, identity)
@@ -521,6 +538,7 @@ class Renderer3D(
         level.lightAt(a.x, a.y, amb)
         if (a.muzzleFlash > 0f) { amb[0] += 0.5f; amb[1] += 0.4f; amb[2] += 0.2f }
         setAmbient()
+        character?.let { drawCharacter(it, a, time, facing); return }
         val hit = a.hitFlash > 0f
         fun c(col: Int) = if (hit) -1 else col
         val team = if (a.team == Team.BLUE) 0xFF3D8BFF.toInt() else 0xFFE5483B.toInt()
@@ -698,6 +716,198 @@ class Renderer3D(
             2 -> if (dark) 0xFF120E0A.toInt() else 0xFF5A3C22.toInt()
             3 -> if (dark) 0xFF1E1610.toInt() else 0xFF8A6A3E.toInt()
             else -> 0xFF3A2A1C.toInt()
+        }
+    }
+
+    // ---------------------------------------------------------------- animated characters
+
+    /** The generated, rigged soldier (assets/models/soldier.bls), if it loaded. */
+    private class Character(val vao: Int, val count: Int, val tex: Int, val bls: Bls) {
+        val sk get() = bls.skeleton
+        val chest = sk.find("Spine")
+        val rArm = sk.find("RightArm"); val rFore = sk.find("RightForeArm"); val rHand = sk.find("RightHand")
+        val lArm = sk.find("LeftArm"); val lFore = sk.find("LeftForeArm"); val lHand = sk.find("LeftHand")
+        /** Where each palm is, in its hand bone's space (the rig's hand joint sits partway down the forearm). */
+        val rPalm = palm(rHand)
+        val lPalm = palm(lHand)
+
+        private fun palm(hand: Int): FloatArray {
+            if (hand < 0) return floatArrayOf(0f, 0f, 0f)
+            val rest = Pose(sk.n)
+            sk.restT.copyInto(rest.t); sk.restR.copyInto(rest.r)
+            Anim.globals(sk, rest)
+            // The vertices that move with the hand bone; the palm is a little short of the farthest ones (fingertips).
+            val v = bls.vertices
+            val hx = rest.gp[hand * 3]; val hy = rest.gp[hand * 3 + 1]; val hz = rest.gp[hand * 3 + 2]
+            val pts = ArrayList<FloatArray>()
+            var i = 0
+            while (i < v.size) {
+                if (v[i + 8].toInt() == hand && v[i + 12] > 0.6f) pts.add(floatArrayOf(v[i] - hx, v[i + 1] - hy, v[i + 2] - hz))
+                i += Bls.STRIDE
+            }
+            if (pts.isEmpty()) return floatArrayOf(0f, 0f, 0f)
+            pts.sortByDescending { it[0] * it[0] + it[1] * it[1] + it[2] * it[2] }
+            val tips = pts.take(30)
+            val tip = FloatArray(3) { c -> tips.map { it[c] }.average().toFloat() * 0.72f }
+            // Into the bone's own space.
+            val q = floatArrayOf(-rest.gq[hand * 4], -rest.gq[hand * 4 + 1], -rest.gq[hand * 4 + 2], rest.gq[hand * 4 + 3])
+            val out = FloatArray(3)
+            Anim.rotate(q, 0, tip[0], tip[1], tip[2], out)
+            return out
+        }
+    }
+
+    /** Each soldier's animation: the clip playing, how far in, and the one it's fading from. */
+    private class AnimState(n: Int) {
+        var clip = "idle"
+        var time = 0f
+        var prev: String? = null
+        var prevTime = 0f
+        /** World time when the current clip started. */
+        var since = -99f
+        val pose = Pose(n)
+        val from = Pose(n)
+    }
+
+    private var character: Character? = null
+    private var skinProg = 0
+    private val us = HashMap<String, Int>()
+    private val animStates = HashMap<Int, AnimState>()
+    private var frameDt = 0f
+
+    private fun initCharacter() {
+        try {
+            val b = Bls.parse(assets(CHARACTER) ?: return)
+            skinProg = program(Shaders.SKIN_VS.replace("MAX_BONES", "${b.skeleton.n}"), Shaders.LIT_FS)
+            for (n in listOf("uViewProj", "uModel", "uBones", "uTex", "uTint", "uAmbient", "uShade", "uEmissive", "uEye",
+                "uFogColor", "uFogDensity", "uLightCount", "uLightPos", "uLightColor")) us[n] = gl.uniformLocation(skinProg, n)
+            val tex = gl.genTexture()
+            gl.bindTexture(GL.TEXTURE_2D_ARRAY, tex)
+            gl.texImage3D(GL.TEXTURE_2D_ARRAY, GL.RGBA8, b.texSize, b.texSize, 1, GL.RGBA, GL.UNSIGNED_BYTE, b.texture)
+            gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_MIN_FILTER, GL.LINEAR_MIPMAP_LINEAR)
+            gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_MAG_FILTER, GL.LINEAR)
+            gl.generateMipmap(GL.TEXTURE_2D_ARRAY)
+            gl.bindTexture(GL.TEXTURE_2D_ARRAY, texture)
+            val vao = gl.genVertexArray()
+            gl.bindVertexArray(vao)
+            val vbo = gl.genBuffer()
+            gl.bindBuffer(GL.ARRAY_BUFFER, vbo)
+            val fb = floatBuffer(b.vertices.size)
+            fb.put(b.vertices).position(0)
+            gl.bufferData(GL.ARRAY_BUFFER, fb, GL.STATIC_DRAW)
+            val stride = Bls.STRIDE * 4
+            gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, GL.FLOAT, false, stride, 0)
+            gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, GL.FLOAT, false, stride, 12)
+            gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, GL.FLOAT, false, stride, 24)
+            gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, GL.FLOAT, false, stride, 32)
+            gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, GL.FLOAT, false, stride, 48)
+            gl.bindVertexArray(0)
+            boundVao = -1
+            character = Character(vao, b.vertexCount, tex, b)
+        } catch (e: Exception) {
+            character = null
+        }
+    }
+
+    /**
+     * A soldier as the generated, animated character: the clip follows what they're doing (idle, walk,
+     * crouch, run, one of two deaths), cross-fading between clips; then both arms are bent onto the weapon.
+     * Character space: +Z forward, +Y up, -X to their right.
+     */
+    private fun drawCharacter(ch: Character, a: Actor, time: Float, facing: Float) {
+        val sk = ch.sk
+        val st = animStates.getOrPut(a.id) { AnimState(sk.n) }
+        val want: String
+        val rate: Float
+        when {
+            !a.alive -> { want = if (a.deathAnim == 0 || a.deathAnim == 3) "death_back" else "death_fwd"; rate = 1f }
+            a.crouching -> { want = "crouch"; rate = if (a.speed < 0.15f) 0f else a.speed / 0.9f }
+            a.speed > 3.3f -> { want = "run"; rate = a.speed / 4.6f }
+            a.speed > 0.25f -> { want = "walk"; rate = a.speed / 1.15f }
+            else -> { want = "idle"; rate = 1f }
+        }
+        if (want != st.clip) {
+            st.prev = st.clip; st.prevTime = st.time; st.clip = want; st.time = 0f
+            // A death starts when they died, even if they weren't on screen at that moment.
+            st.since = if (a.alive) time else a.deathTime
+        }
+        // Deaths are played faster and from just after the hit, so bodies drop quickly.
+        if (a.alive) st.time += frameDt * rate
+        else st.time = 0.3f + max(0f, time - a.deathTime) * (if (st.clip == "death_back") 1.9f else 1.4f)
+        // Cross-fade over 0.2 s of game time (not frames).
+        val fade = clamp((time - st.since) / 0.2f, 0f, 1f)
+        val clip = ch.bls.clips[st.clip] ?: return
+        Anim.sample(sk, clip, st.time, a.alive, st.pose)
+        val prev = st.prev?.let { ch.bls.clips[it] }
+        if (fade < 1f && prev != null) {
+            Anim.sample(sk, prev, st.prevTime + (time - st.since), true, st.from)
+            Anim.blend(st.from, st.pose, fade, sk.n)
+            st.from.t.copyInto(st.pose.t); st.from.r.copyInto(st.pose.r)
+        }
+        Anim.globals(sk, st.pose)
+
+        // Where the body faces: a backward fall faces the shooter, a forward fall faces away.
+        val bodyFacing = if (a.alive) facing else if (st.clip == "death_back") a.deathDir + PI.toFloat() else a.deathDir
+        x.reset().translate(a.x, 0f, a.y).rotY(-bodyFacing).rotY(PI.toFloat() / 2f)
+
+        // Weapon at the chest, both hands on it.
+        val gd = GunModels.weapons[a.weapon.spec.id]
+        val gm = gd?.let { model(it.file) }
+        var gx = 0f; var gy = 0f; var gz = 0f
+        val pitch = if (a.reloading) -0.6f else a.pitch.coerceIn(-0.6f, 0.6f)
+        if (a.alive && ch.chest >= 0) {
+            gx = st.pose.gp[ch.chest * 3] - 0.1f
+            gy = st.pose.gp[ch.chest * 3 + 1] - 0.2f
+            gz = st.pose.gp[ch.chest * 3 + 2] + 0.26f
+            Anim.reach(sk, st.pose, ch.rArm, ch.rFore, ch.rHand, ch.rPalm, gx, gy - 0.01f, gz, -0.7f, -1f, -0.3f)
+            val cls = a.weapon.spec.cls
+            if (cls == WeaponClass.PISTOL) {
+                Anim.reach(sk, st.pose, ch.lArm, ch.lFore, ch.lHand, ch.lPalm, gx + 0.04f, gy - 0.03f, gz - 0.01f, 0.7f, -1f, -0.3f)
+            } else if (cls != WeaponClass.MELEE) {
+                // The fore-end, turned with the aim.
+                var fy = 0f; var fz = 0.3f
+                if (gd != null && gm != null) { fy = gm.y(gd.foreY) - gm.y(gd.gripY); fz = gm.z(gd.gripZ) - gm.z(gd.foreZ) }
+                val cp = cos(pitch); val sp = sin(pitch)
+                Anim.reach(sk, st.pose, ch.lArm, ch.lFore, ch.lHand, ch.lPalm, gx, gy + cp * fy + sp * fz - 0.03f, gz - sp * fy + cp * fz, 0.7f, -1f, -0.3f)
+            }
+        }
+        Anim.skin(sk, st.pose)
+
+        // The body.
+        gl.useProgram(skinProg)
+        bindVao(ch.vao)
+        gl.bindTexture(GL.TEXTURE_2D_ARRAY, ch.tex)
+        gl.uniformMatrix4fv(us["uModel"]!!, x.m)
+        gl.uniformMatrix4fvArray(us["uBones"]!!, sk.n, st.pose.skin)
+        gl.uniform3f(us["uAmbient"]!!, amb[0], amb[1], amb[2])
+        // A little colour variation per soldier, and a white flash when hit.
+        val k = if (a.hitFlash > 0f) 2.2f else 1f
+        val u = a.look.uniform
+        gl.uniform4f(us["uTint"]!!, k * (0.88f + 0.24f * ((u shr 16) and 255) / 255f), k * (0.88f + 0.24f * ((u shr 8) and 255) / 255f),
+            k * (0.88f + 0.24f * (u and 255) / 255f), 1f)
+        gl.drawArrays(GL.TRIANGLES, 0, ch.count)
+        gl.bindTexture(GL.TEXTURE_2D_ARRAY, texture)
+        gl.useProgram(lit)
+
+        // Team armbands on both upper arms.
+        val team = if (a.team == Team.BLUE) 0xFF3D8BFF.toInt() else 0xFFE5483B.toInt()
+        for ((up, lo) in listOf(ch.rArm to ch.rFore, ch.lArm to ch.lFore)) {
+            if (up < 0 || lo < 0) continue
+            val p = st.pose.gp
+            fun at(f: Float, c: Int) = p[up * 3 + c] + (p[lo * 3 + c] - p[up * 3 + c]) * f
+            seg(at(0.3f, 0), at(0.3f, 1), at(0.3f, 2), at(0.55f, 0), at(0.55f, 1), at(0.55f, 2), 0.052f, 0.049f, team)
+        }
+
+        if (!a.alive) return
+        if (gd != null && gm != null) {
+            x.push().translate(gx, gy, gz).rotX(-pitch).rotY(PI.toFloat()).translate(-gm.cx, -gm.y(gd.gripY), -gm.z(gd.gripZ))
+            drawModel(gm)
+            x.pop()
+        } else {
+            val len = gunLength(a.weapon.spec.cls)
+            x.push().translate(gx, gy, gz).rotX(-pitch).translate(0f, 0f, len / 2f).scale(0.055f, 0.075f, len)
+            cube(0xFF1C1E21.toInt())
+            x.pop()
         }
     }
 
@@ -1036,6 +1246,7 @@ class Renderer3D(
     companion object {
         /** How much the gun in your hands is scaled when it's a generated (real-size) model. */
         const val MODEL_VM_SCALE = 0.62f
+        const val CHARACTER = "models/soldier.bls"
         /** Height of a red dot's sight line above the rail. */
         const val RED_DOT_AXIS = 0.03f
     }

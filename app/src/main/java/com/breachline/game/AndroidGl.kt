@@ -38,6 +38,7 @@ class AndroidGl : Gl {
         GLES30.glVertexAttribPointer(index, size, type, normalized, stride, offset)
     override fun drawArrays(mode: Int, first: Int, count: Int) = GLES30.glDrawArrays(mode, first, count)
     override fun uniformMatrix4fv(location: Int, m: FloatArray) = GLES30.glUniformMatrix4fv(location, 1, false, m, 0)
+    override fun uniformMatrix4fvArray(location: Int, count: Int, m: FloatArray) = GLES30.glUniformMatrix4fv(location, count, false, m, 0)
     override fun uniform1f(location: Int, v: Float) = GLES30.glUniform1f(location, v)
     override fun uniform1i(location: Int, v: Int) = GLES30.glUniform1i(location, v)
     override fun uniform3f(location: Int, x: Float, y: Float, z: Float) = GLES30.glUniform3f(location, x, y, z)

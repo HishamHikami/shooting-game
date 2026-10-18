@@ -29,3 +29,26 @@ To replace a model: generate a GLB, then convert it so the muzzle points along -
 | scope_8x | 8× scope | long sniper scope with rings | 0,-90,0 | 0.32 | 256 |
 
 The red dot, compensator, choke, grip, laser and extended/fast mags are still drawn from simple shapes.
+
+## The soldier (test character)
+
+`assets/models/soldier.bls` is a generated, rigged and animated character:
+
+1. Meshy 6 text-to-3D with rigging (24-bone humanoid, 1.8 m, A-pose): "realistic modern special forces
+   soldier, tactical helmet, plate carrier vest with magazine pouches, multicam combat uniform, gloves,
+   combat boots, empty hands" (it came with a rifle slung on the chest).
+2. Its animation was stripped to leave the A-pose (`soldier_apose.glb`), uploaded, and re-rigged once per
+   animation clip with Meshy rigging, so every clip shares the same rest pose:
+   walk = Sneaky_Walk_inplace (671), idle = Idle (0), crouch = Cautious_Crouch_Walk_Forward_inplace (616),
+   run = Rifle_Charge_inplace (654), death_back = Shot_and_Fall_Backward (183),
+   death_fwd = Shot_and_Fall_Forward (184).
+3. Converted with `tools/glb2skin.py`, which bakes every clip at 30 fps and retargets it onto the first
+   skeleton through world-space bone rotations:
+
+       python3 tools/glb2skin.py soldier.glb app/src/main/assets/models/soldier.bls \
+           --clip walk=c_walk.glb --clip idle=c_idle.glb --clip crouch=c_crouch.glb \
+           --clip run=c_run.glb --clip death_back=c_dback.glb --clip death_fwd=c_dfwd.glb
+
+In game the clip follows what the soldier is doing (cross-faded over 0.2 s), and both arms are bent with
+two-bone IK so the palms hold the weapon model; team armbands are drawn on the upper arms. If the file is
+missing the game falls back to the built-in rounded soldiers.

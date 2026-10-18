@@ -115,7 +115,10 @@ class Render3DTest {
             e.deathAnim = i
         }
         input.moveY = 0f
-        run(70)
+        run(150)
+        // Move the squad out of the shot so the bodies show.
+        world.squadmates().forEachIndexed { i, t -> t.x = 3.5f + i; t.y = 42.5f; t.lastX = t.x; t.lastY = t.y }
+        run(2)
         shot("3d_08_bodies")
         // Cover: back against the van, camera over the shoulder.
         p2.x = 8.5f; p2.y = 41.5f; p2.facing = PI_F; p2.pitch = 0f
