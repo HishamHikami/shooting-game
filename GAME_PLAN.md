@@ -20,6 +20,10 @@ Status: **v0.4: stealth first, with full 3D aiming; solo or with a squad.** Ever
   - Soldiers are smooth, human-shaped figures: rounded head with a face (eyes,
     brows, nose, ears), hair, neck, shoulders, a tapered torso under the vest,
     arms that bend at the elbow to hold the weapon, knees, and boots.
+  - Weapons are realistic generated 3D models (made with Higgsfield): every
+    gun, the knife, grenades, the suppressor and scopes, in your hands, in
+    soldiers' hands and lying on the floor. Aiming down sights looks through
+    the gun's real sights or optic. See `tools/MODELS.md`.
   - Low-poly level with lighting baked in: ceiling lamps per room,
     sunlight and shadows outside, and darker corners.
   - Muzzle flashes and explosions light up their surroundings.
@@ -328,9 +332,10 @@ attachments).
 
 ## 10. Technology
 
-- Kotlin with OpenGL ES 3.0. No game engine. Textures, models and sound effects
-  are generated in code; only the voice lines are audio files
-  (`assets/voice`). The APK is about 0.6 MB.
+- Kotlin with OpenGL ES 3.0. No game engine. The level, soldiers, textures and
+  sound effects are generated in code. The weapon models (`assets/models`,
+  converted from GLB by `tools/glb2blm.py`) and the voice lines
+  (`assets/voice`) are files. The APK is about 7 MB.
 - `core/` holds the game logic (map, line of sight, A* pathfinding, AI,
   weapons, hearing) and is unit-tested on the JVM.
 - `gfx/` is the 3D renderer. It talks to OpenGL through a small interface, so

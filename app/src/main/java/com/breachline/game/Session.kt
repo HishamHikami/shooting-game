@@ -136,7 +136,14 @@ data class HudSnapshot(
 )
 
 /** Owns the world and renderer on the GL thread. */
-class Session(private val gl: Gl, private val audio: Audio, private val shared: SharedInput, private val settings: Settings) {
+class Session(
+    private val gl: Gl,
+    private val audio: Audio,
+    private val shared: SharedInput,
+    private val settings: Settings,
+    /** Reads a file from the app's assets (generated weapon models). */
+    private val assets: (String) -> ByteArray? = { null },
+) {
     @Volatile var snapshot: HudSnapshot? = null
         private set
 
@@ -159,7 +166,7 @@ class Session(private val gl: Gl, private val audio: Audio, private val shared: 
     fun requestTitle() { pendingTitle = true }
 
     fun onSurfaceCreated() {
-        renderer = Renderer3D(gl, world.map)
+        renderer = Renderer3D(gl, world.map, assets)
         renderer.init()
     }
 

@@ -35,7 +35,7 @@ class MainActivity : Activity() {
             setRenderer(object : GLSurfaceView.Renderer {
                 private var last = 0L
                 override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-                    val s = session ?: Session(AndroidGl(), audio, shared, settings).also { session = it }
+                    val s = session ?: Session(AndroidGl(), audio, shared, settings) { name -> try { assets.open(name).use { it.readBytes() } } catch (e: java.io.IOException) { null } }.also { session = it }
                     s.onSurfaceCreated()
                     last = 0L
                 }

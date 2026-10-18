@@ -1,0 +1,31 @@
+# Generated weapon models
+
+The weapons, grenades, suppressor and scopes in `app/src/main/assets/models` were generated with
+Higgsfield (Meshy 6 text-to-3D, "standard" model type, textured) and converted with
+`tools/glb2blm.py`. Positions of the grip, rail, bore and fore-end on each model are in
+`app/src/main/java/com/breachline/game/gfx/GunModels.kt`.
+
+To replace a model: generate a GLB, then convert it so the muzzle points along -Z (check the
+`--preview` image: in the side view the muzzle is on the left), at its real length:
+
+    python3 tools/glb2blm.py gun.glb app/src/main/assets/models/<name>.blm --rot 0,-90,0 --length 0.84 --preview side.png
+
+| File | Weapon | Prompt (abridged) | --rot | --length | --tex |
+|------|--------|-------------------|-------|----------|-------|
+| hornet_mx | HORNET MX | compact 9mm SMG, black, straight 30-round mag, folding stock, top rail | 0,90,0 | 0.6 | 512 |
+| kestrel_ar | KESTREL AR | 5.56 assault rifle, M4 style, black, curved mag, collapsible stock | 0,-90,0 | 0.84 | 512 |
+| talon_7 | TALON-7 | 7.62 battle rifle, SCAR-H style, tan polymer, 20-round mag | 0,-90,0 | 0.95 | 512 |
+| wasp_45 | WASP-45 | .45 SMG, UMP style, black polymer, 25-round mag | 0,-90,0 | 0.68 | 512 |
+| anvil_60 | ANVIL-60 | belt-fed LMG, heavy barrel, ammo box, bipod, carry handle | 0,-90,0 | 1.04 | 512 |
+| halcyon_338 | HALCYON .338 | bolt-action sniper, olive chassis, fluted barrel (came with a scope) | 0,-90,0 | 1.2 | 512 |
+| breaker_12 | BREAKER-12 | pump 12 gauge, black synthetic stock and pump | 0,-90,0 | 1.0 | 512 |
+| maul_8 | MAUL-8 | compact combat shotgun, wooden stock and fore-end | 0,-90,0 | 0.9 | 512 |
+| viper_9 | VIPER-9 | 9mm pistol, Glock style, black | 0,-90,0 | 0.19 | 512 |
+| fang | FANG KNIFE | tactical combat knife, black blade, rubber grip | 0,-90,0 | 0.3 | 256 |
+| frag | frag grenade | olive fragmentation grenade with spoon and pin | 0,0,0 | 0.11 | 256 |
+| canister | flash / smoke / decoy | grey stun grenade canister with spoon and pin | 0,0,0 | 0.13 | 256 |
+| suppressor | suppressor | black rifle suppressor | 0,-90,0 | 0.17 | 256 |
+| scope_2x | 2.5× scope | ACOG-style compact scope | 0,-90,0 | 0.16 | 256 |
+| scope_8x | 8× scope | long sniper scope with rings | 0,-90,0 | 0.32 | 256 |
+
+The red dot, compensator, choke, grip, laser and extended/fast mags are still drawn from simple shapes.

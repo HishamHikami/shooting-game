@@ -60,6 +60,8 @@ class Renderer3D(
     private val gl: Gl,
     /** Only the static layout is used from this map; anything that changes is read from the World each frame. */
     private val map: GameMap,
+    /** Reads a file from the app's assets (generated weapon models); null if it isn't there. */
+    private val assets: (String) -> ByteArray? = { null },
 ) {
     lateinit var level: LevelMesh
         private set
@@ -119,6 +121,7 @@ class Renderer3D(
         val cube = MeshBuilder.unitCube()
         cubeVao = litVao(cube).also { cubeCount = cube.size / MeshBuilder.STRIDE }
         initShapes()
+        preloadModels()
 
         fxVao = gl.genVertexArray()
         gl.bindVertexArray(fxVao)
@@ -349,7 +352,11 @@ class Renderer3D(
             val speed = hypot(g.vx, g.vy)
             val h = 0.08f + min(1.2f, speed * 0.09f)
             x.reset().translate(g.x, h, g.y).rotY(g.spin).rotX(g.spin * 0.7f)
-            if (g.kind == GrenadeKind.FRAG) {
+            val gm = model(if (g.kind == GrenadeKind.FRAG) GunModels.FRAG else GunModels.CANISTER)
+            if (gm != null) {
+                // Flash, smoke and decoy share the canister, tinted so you can tell them apart.
+                drawModel(gm, when (g.kind) { GrenadeKind.SMOKE -> 0xFFB8C8B8.toInt(); GrenadeKind.DECOY -> 0xFFD8C890.toInt(); else -> -1 })
+            } else if (g.kind == GrenadeKind.FRAG) {
                 x.scale(0.12f, 0.12f, 0.12f); cube(0xFF3B4A2C.toInt())
             } else {
                 x.scale(0.16f, 0.09f, 0.09f); cube(0xFF8E948A.toInt())
@@ -482,6 +489,18 @@ class Renderer3D(
     private fun drawPickup(pk: com.breachline.game.core.Pickup, time: Float) {
         level.lightAt(pk.x, pk.y, amb); setAmbient()
         val len = gunLength(pk.spec.cls)
+        val gm = GunModels.weapons[pk.spec.id]?.let { model(it.file) }
+        if (gm != null) {
+            // Lying on its side on the floor.
+            x.reset().translate(pk.x, (gm.max[0] - gm.min[0]) / 2f + 0.005f, pk.y).rotY(pk.rot).rotZ(PI.toFloat() / 2f)
+            drawModel(gm)
+            if (pk.ammo > 0) {
+                val glint = 0.4f + 0.6f * ((sin(time * 3f + pk.rot * 5f) + 1f) / 2f)
+                x.reset().translate(pk.x, (gm.max[0] - gm.min[0]) + 0.012f, pk.y).rotY(pk.rot)
+                    .scale(0.02f, 0.01f, (gm.max[2] - gm.min[2]) * 0.5f); cube(0xFFFFD27A.toInt(), emissive = glint)
+            }
+            return
+        }
         x.reset().translate(pk.x, 0.045f, pk.y).rotY(pk.rot)
         x.push().scale(len, 0.07f, 0.06f); cube(0xFF1C1E21.toInt()); x.pop()
         x.push().translate(len * 0.1f, -0.005f, 0.07f).scale(0.06f, 0.05f, 0.14f); cube(0xFF26282B.toInt()); x.pop()
@@ -614,10 +633,19 @@ class Renderer3D(
             // Weapon held at the chest; dips while reloading.
             x.push().translate(0.16f, gunY, 0.07f)
             if (!a.reloading) x.rotZ(a.pitch.coerceIn(-0.6f, 0.6f)) else x.rotZ(-0.6f)
+            val gd = GunModels.weapons[a.weapon.spec.id]
+            val gm = gd?.let { model(it.file) }
+            if (gd != null && gm != null) {
+                // The real weapon, muzzle forward, grip in the right hand.
+                x.push().rotY(-PI.toFloat() / 2f).translate(-gm.cx, -gm.y(gd.gripY), -gm.z(gd.gripZ))
+                drawModel(gm)
+                x.pop()
+            } else {
             x.push().translate(len / 2f, 0f, 0f).scale(len, 0.075f, 0.055f); cube(0xFF1C1E21.toInt()); x.pop()
             x.push().translate(len * 0.3f, -0.08f, 0f).scale(0.055f, 0.13f, 0.04f); cube(0xFF26282B.toInt()); x.pop()
             if (a.weapon.spec.cls != WeaponClass.PISTOL && a.weapon.spec.cls != WeaponClass.MELEE) {
                 x.push().translate(-0.1f, -0.02f, 0f).scale(0.2f, 0.09f, 0.05f); cube(0xFF26282B.toInt()); x.pop()
+            }
             }
             x.pop()
             val pitch = if (a.reloading) -0.6f else a.pitch.coerceIn(-0.6f, 0.6f)
@@ -671,6 +699,58 @@ class Renderer3D(
             3 -> if (dark) 0xFF1E1610.toInt() else 0xFF8A6A3E.toInt()
             else -> 0xFF3A2A1C.toInt()
         }
+    }
+
+    // ---------------------------------------------------------------- generated models
+
+    /** A generated model uploaded to the GPU, with its bounding box (see [GunModel] for the layout). */
+    class Model(val vao: Int, val count: Int, val tex: Int, val min: FloatArray, val max: FloatArray) {
+        val cx get() = (min[0] + max[0]) / 2f
+        fun y(f: Float) = min[1] + (max[1] - min[1]) * f
+        fun z(f: Float) = min[2] + (max[2] - min[2]) * f
+    }
+
+    private val models = HashMap<String, Model?>()
+
+    /** Loads a generated model the first time it's needed (null if the file is missing or broken). */
+    private fun model(file: String): Model? = models.getOrPut(file) {
+        try {
+            val bytes = assets(file) ?: return@getOrPut null
+            val b = Blm.parse(bytes)
+            val tex = gl.genTexture()
+            gl.bindTexture(GL.TEXTURE_2D_ARRAY, tex)
+            gl.texImage3D(GL.TEXTURE_2D_ARRAY, GL.RGBA8, b.texSize, b.texSize, 1, GL.RGBA, GL.UNSIGNED_BYTE, b.texture)
+            gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_MIN_FILTER, GL.LINEAR_MIPMAP_LINEAR)
+            gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_MAG_FILTER, GL.LINEAR)
+            gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_WRAP_S, GL.REPEAT)
+            gl.texParameteri(GL.TEXTURE_2D_ARRAY, GL.TEXTURE_WRAP_T, GL.REPEAT)
+            gl.generateMipmap(GL.TEXTURE_2D_ARRAY)
+            gl.bindTexture(GL.TEXTURE_2D_ARRAY, texture)
+            val vao = litVao(b.vertices)
+            boundVao = -1
+            Model(vao, b.vertexCount, tex, b.min, b.max)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Loads every weapon model up front so nothing stalls mid-mission. */
+    private fun preloadModels() {
+        GunModels.weapons.values.forEach { model(it.file) }
+        GunModels.attachments.values.forEach { model(it) }
+        model(GunModels.FRAG)
+        model(GunModels.CANISTER)
+    }
+
+    private fun drawModel(m: Model, tint: Int = -1) {
+        bindVao(m.vao)
+        gl.bindTexture(GL.TEXTURE_2D_ARRAY, m.tex)
+        gl.uniformMatrix4fv(u["uModel"]!!, x.m)
+        gl.uniform4f(u["uTint"]!!, ((tint shr 16) and 255) / 255f, ((tint shr 8) and 255) / 255f, (tint and 255) / 255f, 1f)
+        gl.uniform1f(u["uLayer"]!!, 0f)
+        gl.uniform1f(u["uEmissive"]!!, 0f)
+        gl.drawArrays(GL.TRIANGLES, 0, m.count)
+        gl.bindTexture(GL.TEXTURE_2D_ARRAY, texture)
     }
 
     // ---------------------------------------------------------------- rounded body parts
@@ -776,14 +856,36 @@ class Renderer3D(
         val st = (w.time - w.takedownTime) / 0.45f
         val strike = if (st in 0f..1f) sin(PI.toFloat() * st) else 0f
 
-        val hipX = 0.2f; val hipY = -0.16f; val hipZ = -0.42f
-        val adsX = 0f; val adsY = -0.068f; val adsZ = -0.32f
+        // A generated weapon model sits with its pistol grip in the right hand.
+        val gd = GunModels.weapons[spec.id]
+        val gm = gd?.let { model(it.file) }
+        val handX = 0f; val handY = -0.075f; val handZ = 0.04f
+        var offX = 0f; var offY = 0f; var offZ = 0f
+        var adsY = -0.068f
+        if (gd != null && gm != null) {
+            offX = handX - gm.cx; offY = handY - gm.y(gd.gripY); offZ = handZ - gm.z(gd.gripZ)
+            // Aim down the real sights: the line of sight runs along the top rail (or the optic on it).
+            val optic = spec.attachments.firstOrNull { it.slot == AttachSlot.OPTIC }
+            val sightAbove = if (gd.opticY >= 0f) gm.y(gd.opticY) - gm.y(gd.railY) else when (optic) {
+                Attachment.RED_DOT -> RED_DOT_AXIS
+                Attachment.SCOPE_2X -> opticHeight(Attachment.SCOPE_2X, 0.05f)
+                Attachment.SCOPE_8X -> opticHeight(Attachment.SCOPE_8X, 0.055f)
+                else -> 0.012f
+            }
+            adsY = -(offY + gm.y(gd.railY) + sightAbove) * MODEL_VM_SCALE
+        }
+        // Real-sized generated weapons sit a little smaller and further forward than the built-in shapes.
+        val vmScale = if (gm != null) MODEL_VM_SCALE else 0.75f
+        val hipX = if (gm != null) 0.16f else 0.2f
+        val hipY = if (gm != null && spec.melee) -0.105f else if (gm != null) -0.14f else -0.16f
+        val hipZ = if (gm != null) -0.36f else -0.42f
+        val adsX = 0f; val adsZ = -0.32f
         x.reset().translate(
             lerp(hipX, adsX, adsT) + sin(bob * 0.5f) * 0.012f * move,
             lerp(hipY, adsY, adsT) - abs(cos(bob * 0.5f)) * 0.012f * move - reload * 0.12f - switching * 0.25f - sprint * 0.04f,
             lerp(hipZ, adsZ, adsT) + kick * 0.05f - strike * 0.2f,
         )
-        x.rotX(kick * 0.12f + sprint * -0.25f - strike * 0.6f).rotZ(-reload * 0.8f + sprint * 0.35f).scale(0.75f, 0.75f, 0.75f)
+        x.rotX(kick * 0.12f + sprint * -0.25f - strike * 0.6f).rotZ(-reload * 0.8f + sprint * 0.35f).scale(vmScale, vmScale, vmScale)
         // Model space for the gun: barrel points along -z.
         val dark = 0xFF1E2023.toInt()
         val mid = 0xFF34373C.toInt()
@@ -796,7 +898,26 @@ class Renderer3D(
         val extMag = spec.attachments.contains(Attachment.EXTENDED_MAG)
         val olive = 0xFF4A5233.toInt()
         val wood = 0xFF5A3E26.toInt()
-        when (spec.cls) {
+        if (gd != null && gm != null) {
+            // A knife is held with the blade tipped up a little so you can see it.
+            if (spec.melee) x.push().translate(handX, handY, handZ).rotX(0.35f).translate(-handX, -handY, -handZ)
+            x.push().translate(offX, offY, offZ); drawModel(gm); x.pop()
+            if (spec.melee) x.pop()
+            tip = offZ + gm.min[2]; barrelY = offY + gm.y(gd.barrelY)
+            railY = offY + gm.y(gd.railY); railZ = offZ + gm.z(gd.railZ)
+            underY = offY + gm.y(gd.foreY) - 0.015f; underZ = offZ + gm.z(gd.foreZ)
+            magH = 0f
+            // Right hand round the grip; the left on the fore-end, or cupping the right on a pistol.
+            part(0.005f, handY + 0.005f, handZ + 0.005f, 0.075f, 0.085f, 0.09f, skin)
+            part(0.045f, handY - 0.07f, handZ + 0.12f, 0.06f, 0.065f, 0.2f, sleeve, rx = 0.6f)
+            if (spec.cls == WeaponClass.PISTOL) {
+                part(-0.04f, handY - 0.005f, handZ - 0.015f, 0.06f, 0.07f, 0.08f, skin)
+                part(-0.07f, handY - 0.075f, handZ + 0.075f, 0.055f, 0.06f, 0.2f, sleeve, rx = 0.6f, ry = -0.4f)
+            } else if (spec.cls != WeaponClass.MELEE) {
+                part(-0.01f, underY - 0.02f, underZ, 0.07f, 0.06f, 0.08f, skin)
+                part(-0.065f, underY - 0.075f, underZ + 0.14f, 0.055f, 0.06f, 0.26f, sleeve, rx = 0.45f, ry = -0.55f)
+            }
+        } else when (spec.cls) {
             WeaponClass.PISTOL -> {
                 tip = -0.145f; barrelY = 0.022f; railY = 0.045f; railZ = -0.06f; underY = -0.0f; underZ = -0.1f
                 part(0f, 0.02f, -0.05f, 0.04f, 0.045f, 0.19f, dark)
@@ -894,14 +1015,49 @@ class Renderer3D(
     private fun drawAttachments(spec: com.breachline.game.core.WeaponSpec, tip: Float, barrelY: Float, railY: Float, railZ: Float, underY: Float, underZ: Float) {
         val dark = 0xFF15171A.toInt()
         val mid = 0xFF34373C.toInt()
-        for (a in spec.attachments) when (a) {
+        // Parts the generated model already has aren't added again.
+        val gd = GunModels.weapons[spec.id]?.takeIf { model(it.file) != null }
+        for (a in spec.attachments) {
+            if (gd != null && gd.opticY >= 0f && a.slot == AttachSlot.OPTIC) continue
+            if (gd != null && gd.bipod && a == Attachment.BIPOD) continue
+            val am = GunModels.attachments[a]?.let { model(it) }
+            if (am != null) {
+                // Generated model: the suppressor screws onto the muzzle, optics sit on the rail.
+                if (a == Attachment.SUPPRESSOR) x.push().translate(-am.cx, barrelY - (am.min[1] + am.max[1]) / 2f, tip - am.max[2] + 0.005f)
+                else x.push().translate(-am.cx, railY - am.min[1] - 0.004f, railZ - (am.min[2] + am.max[2]) / 2f)
+                drawModel(am)
+                x.pop()
+                continue
+            }
+            drawAttachment(a, tip, barrelY, railY, railZ, underY, underZ, dark, mid)
+        }
+    }
+
+    companion object {
+        /** How much the gun in your hands is scaled when it's a generated (real-size) model. */
+        const val MODEL_VM_SCALE = 0.62f
+        /** Height of a red dot's sight line above the rail. */
+        const val RED_DOT_AXIS = 0.03f
+    }
+
+    private fun opticHeight(a: Attachment, fallback: Float): Float {
+        val m = GunModels.attachments[a]?.let { model(it) } ?: return fallback
+        return (m.max[1] - m.min[1]) * (GunModels.opticAxis[a] ?: 0.5f)
+    }
+
+    private fun drawAttachment(a: Attachment, tip: Float, barrelY: Float, railY: Float, railZ: Float, underY: Float, underZ: Float, dark: Int, mid: Int) {
+        when (a) {
             Attachment.SUPPRESSOR -> part(0f, barrelY, tip - 0.08f, 0.04f, 0.04f, 0.16f, dark)
             Attachment.COMPENSATOR -> part(0f, barrelY, tip - 0.035f, 0.036f, 0.036f, 0.07f, mid)
             Attachment.CHOKE -> part(0f, barrelY, tip - 0.02f, 0.06f, 0.06f, 0.04f, mid)
             Attachment.RED_DOT -> {
-                part(0f, railY, railZ, 0.035f, 0.012f, 0.06f, dark)
-                part(0f, railY + 0.025f, railZ - 0.02f, 0.035f, 0.04f, 0.008f, dark)
-                part(0f, railY + 0.025f, railZ - 0.019f, 0.004f, 0.004f, 0.004f, 0xFFFF3A2A.toInt(), emissive = 1f)
+                // An open reflex sight: a base, a hood round the window, and the glowing dot.
+                val h = RED_DOT_AXIS
+                part(0f, railY + 0.005f, railZ, 0.032f, 0.01f, 0.055f, dark)
+                part(0.016f, railY + h / 2f + 0.005f, railZ - 0.012f, 0.004f, h + 0.012f, 0.02f, dark)
+                part(-0.016f, railY + h / 2f + 0.005f, railZ - 0.012f, 0.004f, h + 0.012f, 0.02f, dark)
+                part(0f, railY + h + 0.012f, railZ - 0.012f, 0.036f, 0.004f, 0.02f, dark)
+                part(0f, railY + h, railZ - 0.03f, 0.0025f, 0.0025f, 0.002f, 0xFFFF2A1A.toInt(), emissive = 1f)
             }
             Attachment.SCOPE_2X -> {
                 part(0f, railY + 0.03f, railZ, 0.038f, 0.038f, 0.16f, dark)

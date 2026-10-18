@@ -48,7 +48,7 @@ class Render3DTest {
 
         val world = World(seed = 3)
         // Like the app: the renderer is built from a different World (the title screen's) than the one played.
-        val r = Renderer3D(LwjglGl(), World(seed = 99).map)
+        val r = Renderer3D(LwjglGl(), World(seed = 99).map) { File("src/main/assets/$it").takeIf { f -> f.exists() }?.readBytes() }
         r.init()
         r.resize(w, h)
         val cam = Camera()
