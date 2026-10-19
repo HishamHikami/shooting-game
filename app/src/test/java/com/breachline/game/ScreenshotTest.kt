@@ -163,5 +163,17 @@ class ScreenshotTest {
             m.emote(listOf(com.breachline.game.core.Emote.TALK, com.breachline.game.core.Emote.GRENADE, com.breachline.game.core.Emote.OK)[i % 3], 9f)
         }
         shot(bub, "08_bubbles", controls, false)
+
+        // Squad orders: the menu open, and an order just given.
+        val sq = World(Campaign.GLASS_LEDGER, seed = 3)
+        sq.player.x = 12.5f; sq.player.y = 36.5f
+        sq.squadmates().forEachIndexed { i, m -> m.x = 11.5f + i; m.y = 38.5f }
+        sq.command(com.breachline.game.core.Order.SPREAD)
+        run(sq, Input(), 1.2f)
+        sq.command(com.breachline.game.core.Order.SILENT)
+        run(sq, Input(), 0.2f)
+        controls.squadOpen = true
+        shot(sq, "09_squad_orders", controls, false)
+        controls.squadOpen = false
     }
 }

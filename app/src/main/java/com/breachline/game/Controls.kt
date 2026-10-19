@@ -9,6 +9,7 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.view.MotionEvent
 import com.breachline.game.core.Input
+import com.breachline.game.core.Order
 import com.breachline.game.core.World
 import kotlin.math.hypot
 import kotlin.math.min
@@ -84,6 +85,12 @@ class Controls(private val density: Float) {
     private var wantTac2 = false
     private var wantMode = false
 
+    // Squad orders: a SQUAD button at the bottom right of the view opens a small grid of order chips.
+    private val squadBtn = RectF()
+    var squadOpen = false
+    private val chips = Order.values().map { it to RectF() }
+    private var wantOrder: Order? = null
+
     private var width = 1f
     private var panelTop = 0f
     private var height = 1f
@@ -120,6 +127,21 @@ class Controls(private val density: Float) {
         place(Btn.CROUCH, width * 0.08f, top + ph * 0.24f)
         place(Btn.TAC1, width * 0.5f, top + ph * 0.55f)
         place(Btn.TAC2, width * 0.5f, top + ph * 0.84f)
+        val bw = 84f * density
+        squadBtn.set(width - 10f * density - bw, top - 52f * density, width - 10f * density, top - 10f * density)
+        // Two rows of three, to the left of the button: firing orders and movement orders mixed, labels short.
+        val gap = 6f * density
+        val cw = min(96f * density, (squadBtn.left - gap - 10f * density - 2 * gap) / 3f)
+        val ch = 34f * density
+        val order = listOf(Order.SILENT, Order.ON_ME, Order.SPREAD, Order.LOUD, Order.HOLD, Order.PUSH)
+        for ((i, o) in order.withIndex()) {
+            val col = i % 3
+            val row = i / 3
+            val r = chips.first { it.first == o }.second
+            val right = squadBtn.left - gap - (2 - col) * (cw + gap)
+            val bottom = squadBtn.bottom - (1 - row) * (ch + gap)
+            r.set(right - cw, bottom - ch, right, bottom)
+        }
         panelPaint.shader = LinearGradient(0f, top, 0f, height, 0xFF10141A.toInt(), 0xFF07090C.toInt(), Shader.TileMode.CLAMP)
         dashed.pathEffect = DashPathEffect(floatArrayOf(6f * density, 6f * density), 0f)
     }
@@ -143,6 +165,11 @@ class Controls(private val density: Float) {
     }
 
     private fun down(id: Int, x: Float, y: Float) {
+        if (squadBtn.contains(x, y)) { squadOpen = !squadOpen; return }
+        if (squadOpen) {
+            chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) -> wantOrder = o; squadOpen = false; return }
+            if (y < panelTop) { squadOpen = false; return }
+        }
         // A little grace above the panel so a thumb landing high still counts.
         if (y < panelTop - 24f * density) return
         for (b in buttons) if (b.hit(x, y)) {
@@ -179,12 +206,15 @@ class Controls(private val density: Float) {
         if (wantTac1) input.tac1 = true
         if (wantTac2) input.tac2 = true
         if (wantMode) input.cycleMode = true
+        wantOrder?.let { input.order = it }
+        wantOrder = null
         wantReload = false; wantSwitch = false; wantTac1 = false; wantTac2 = false; wantMode = false
     }
 
     fun reset() {
         move.release(); aim.release()
         crouch = false
+        squadOpen = false
     }
 
     fun draw(c: Canvas, w: World, dt: Float) {
@@ -192,6 +222,7 @@ class Controls(private val density: Float) {
         fill.color = 0x14FFFFFF
         c.drawRect(0f, panelTop, width, panelTop + 1.5f * density, fill)
 
+        drawSquad(c, w)
         drawStick(c, move, "MOVE", false, 0f)
         val firing = aim.active && hypot(aim.vx, aim.vy) >= World.FIRE_THRESHOLD
         drawStick(c, aim, if (w.player.weapon.spec.melee) "AIM · STAB" else "AIM · FIRE", firing, World.FIRE_THRESHOLD)
@@ -272,6 +303,35 @@ class Controls(private val density: Float) {
                     } else c.drawText(label, b.cx, b.cy + text.textSize * 0.35f, text)
                 }
             }
+        }
+    }
+
+    /** The SQUAD button (showing the standing orders) and, when open, the order chips. */
+    private fun drawSquad(c: Canvas, w: World) {
+        val anyone = w.squadmates().isNotEmpty()
+        fill.color = if (squadOpen) 0xCC1E2A3A.toInt() else 0x99000000.toInt()
+        c.drawRoundRect(squadBtn, 10f * density, 10f * density, fill)
+        stroke.color = if (squadOpen) 0xFF6AB8FF.toInt() else 0x806AB8FF.toInt()
+        stroke.strokeWidth = 1.5f * density
+        c.drawRoundRect(squadBtn, 10f * density, 10f * density, stroke)
+        text.textSize = 13f * density
+        text.color = if (anyone) 0xFF8CC8FF.toInt() else 0x60FFFFFF
+        c.drawText("SQUAD", squadBtn.centerX(), squadBtn.top + 18f * density, text)
+        text.textSize = 9.5f * density
+        text.color = if (anyone) 0xCCFFFFFF.toInt() else 0x50FFFFFF
+        val state = "${w.squadMove.label} · ${if (w.squadSilent) "SILENT" else "LOUD"}"
+        c.drawText(state, squadBtn.centerX(), squadBtn.top + 33f * density, text)
+        if (!squadOpen) return
+        for ((o, r) in chips) {
+            val active = if (o.movement) w.squadMove == o else (o == Order.SILENT) == w.squadSilent
+            fill.color = if (active) 0xE06AB8FF.toInt() else 0xCC0E141C.toInt()
+            c.drawRoundRect(r, 8f * density, 8f * density, fill)
+            stroke.color = 0xAA6AB8FF.toInt()
+            stroke.strokeWidth = 1.2f * density
+            c.drawRoundRect(r, 8f * density, 8f * density, stroke)
+            text.textSize = 12.5f * density
+            text.color = if (active) 0xFF0A1420.toInt() else 0xFFE6F0FF.toInt()
+            c.drawText(o.label, r.centerX(), r.centerY() + 4.5f * density, text)
         }
     }
 

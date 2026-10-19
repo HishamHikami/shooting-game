@@ -837,9 +837,11 @@ class Renderer(private val density: Float) {
         c.translate(cx, cy)
         c.scale(scale, scale)
         val alpha = (255 * fade).toInt()
-        // The bubble, with a tail down towards the head.
+        // The bubble, with a tail down towards the head. An order is a word, so its bubble is wider.
+        glyph.textSize = 0.2f
+        val hw = if (e == com.breachline.game.core.Emote.ORDER) max(0.26f, glyph.measureText(a.emoteText) / 2f + 0.1f) else 0.26f
         bubblePath.rewind()
-        bubblePath.addRoundRect(-0.26f, -0.21f, 0.26f, 0.21f, 0.14f, 0.14f, Path.Direction.CW)
+        bubblePath.addRoundRect(-hw, -0.21f, hw, 0.21f, 0.14f, 0.14f, Path.Direction.CW)
         bubblePath.moveTo(-0.12f, 0.15f)
         bubblePath.lineTo(-0.2f, 0.36f)
         bubblePath.lineTo(-0.01f, 0.18f)
@@ -880,6 +882,11 @@ class Renderer(private val density: Float) {
                 p.color = 0xFFD8352A.toInt(); p.alpha = alpha
                 c.drawRect(-0.035f, -0.13f, 0.035f, 0.13f, p)
                 c.drawRect(-0.13f, -0.035f, 0.13f, 0.035f, p)
+            }
+            com.breachline.game.core.Emote.ORDER -> {
+                glyph.textSize = 0.2f
+                glyph.color = 0xFF1E2A3A.toInt(); glyph.alpha = alpha
+                c.drawText(a.emoteText, 0f, 0.07f, glyph)
             }
             com.breachline.game.core.Emote.OK -> {
                 p.style = Paint.Style.STROKE

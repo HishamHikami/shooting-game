@@ -137,8 +137,19 @@ Every weapon keeps its own attachments.
 
 ## 5. Bots
 
-- **Squad:** three AI teammates. They follow you in formation, cover your
-  flanks, call out contacts and shoot hostiles they can see.
+- **Squad:** three AI teammates. You lead and they follow your orders
+  (`core/Orders.kt`, given from the SQUAD button):
+  - **Firing:** SILENT (hold fire until the enemy is alerted, you fire, or
+    they're hit; move crouched) or LOUD.
+  - **Movement:**
+    - ON ME: tight formation, covering the flanks.
+    - SPREAD: a wide formation, fighting from cover.
+    - HOLD: stay at the spot where the order was given, fighting from cover.
+    - PUSH: take point ahead of you and close in on whoever you're fighting.
+  - **Fighting from cover:** they pick a spot within 4 m where something
+    solid is between them and the enemy, with a place beside it that has a
+    clear shot. They duck for about a second, then lean out to shoot for
+    about two, and stay down while reloading.
 - **Hostiles:** riflemen and shotgunners.
   - They stand guard or walk patrol routes.
   - They slowly notice you if they see you.

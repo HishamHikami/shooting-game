@@ -28,8 +28,11 @@ class Input {
     /** Throw what's in tactical slot 1 / slot 2. */
     var tac1 = false
     var tac2 = false
+    /** An order for the squad, given this frame. */
+    var order: Order? = null
 
     fun clearEdges() {
+        order = null
         reload = false
         switchWeapon = false
         cycleMode = false
@@ -100,6 +103,27 @@ class World(
     /** Muzzle flash lighting up the room around you. */
     val lightPoly = FloatArray(LIGHT_RAYS * 2)
     var lightActive = false
+
+    // ------------------------------------------------------------------ the squad
+
+    /** How the squad moves (ON ME, SPREAD, HOLD or PUSH) and whether it holds its fire. */
+    var squadMove = Order.ON_ME
+        private set
+    var squadSilent = false
+        private set
+    /** When you last fired (a silent squad opens up once you do). */
+    var lastPlayerShot = -99f
+        private set
+
+    /** You give an order: it shows over your head, and each teammate answers and does it. */
+    fun command(o: Order) {
+        if (o.movement) squadMove = o else squadSilent = o == Order.SILENT
+        if (o == Order.PUSH) squadSilent = false
+        player.emote(Emote.ORDER, time)
+        player.emoteText = o.label
+        voices.add(VoiceEvent(player, VoiceLine.ORDER))
+        for (m in squadmates()) (m.brain as? TeammateBrain)?.onOrder(this, m, o)
+    }
 
     val tactical1 = loadout.tactical1
     val tactical2 = loadout.tactical2
@@ -399,6 +423,7 @@ class World(
         }
         triggerWas = trigger
 
+        input.order?.let { command(it) }
         if (input.reload) startReload(p)
         if (input.switchWeapon) { switchWeapon(p); pendingShot = false }
         if (input.cycleMode && p.weapon.cycleMode()) sound(SoundId.SWITCH, p.x, p.y, 0.4f)
@@ -637,6 +662,7 @@ class World(
         if (spec.cls == WeaponClass.SHOTGUN) sound(SoundId.PUMP, a.x, a.y, 0.5f)
         emitNoise(a.x, a.y, spec.noise, NoiseKind.SHOT, a)
         if (a === player) {
+            lastPlayerShot = time
             stats.shots++
             if (anyHit) stats.hits++
             shake = min(0.5f, shake + spec.kick * 4f)

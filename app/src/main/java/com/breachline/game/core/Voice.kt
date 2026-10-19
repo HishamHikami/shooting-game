@@ -4,7 +4,7 @@ package com.breachline.game.core
 enum class Mood { CHAT, ALERT, QUESTION, HURT, URGENT, CHEER }
 
 /** The picture in the bubble over someone's head when they say something or notice something. */
-enum class Emote { ALERT, QUESTION, TALK, GRENADE, DOWN, OK }
+enum class Emote { ALERT, QUESTION, TALK, GRENADE, DOWN, OK, ORDER }
 
 /**
  * Things soldiers say. Nobody speaks real words: each line is a bubble over the speaker's head and a
@@ -12,7 +12,9 @@ enum class Emote { ALERT, QUESTION, TALK, GRENADE, DOWN, OK }
  */
 enum class VoiceLine(val text: String, val mood: Mood, val emote: Emote, val hostile: Boolean = false) {
     CONTACT("Contact! Enemy spotted!", Mood.ALERT, Emote.ALERT),
-    ROGER("Roger that, I'm with you.", Mood.CHAT, Emote.TALK),
+    ROGER("Roger that, I'm with you.", Mood.CHAT, Emote.OK),
+    /** You giving an order (the bubble shows the order itself). */
+    ORDER("Listen up.", Mood.URGENT, Emote.ORDER),
     RELOADING("Reloading! Cover me!", Mood.URGENT, Emote.TALK),
     TANGO_DOWN("Tango down.", Mood.CHEER, Emote.OK),
     FRAG_OUT("Frag out!", Mood.URGENT, Emote.GRENADE),

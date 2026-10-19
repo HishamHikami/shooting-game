@@ -103,6 +103,8 @@ class Actor(
     /** The bubble over their head (null = none) and when it appeared (world time). */
     var emote: Emote? = null
     var emoteAt = -99f
+    /** Words in the bubble, for an [Emote.ORDER] (kept short). */
+    var emoteText = ""
     /** For hostiles: the player has spotted them at least once (for the player's own "!" bubble). */
     var spotted = false
 

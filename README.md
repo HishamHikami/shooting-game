@@ -58,6 +58,17 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   There are no recorded voices any more. Everyone babbles in made-up
   Sims-style speech, synthesised in the game: chatty, alarmed, questioning,
   hurt or cheerful, each soldier at their own pitch.
+- **Squad orders:** you lead. Tap **SQUAD** (bottom right of the view) and pick
+  an order. It shows in a bubble over your head and the squad answers with a ✓:
+  - **SILENT:** hold fire unless the enemy already knows you're there or you
+    open up, and move crouched. **LOUD:** fire at will.
+  - **ON ME:** stay close. **SPREAD:** fan out wide, and fight from cover.
+  - **HOLD:** stay where you are and defend from cover (duck behind
+    something, lean out to shoot). **PUSH:** take point ahead of you and close
+    in on the enemy.
+
+  The SQUAD button always shows the standing orders, for example
+  "SPREAD · SILENT".
 - **No footstep sounds.** Guards still hear your steps (louder in water and on
   broken glass), but you don't.
 - **Chemistry and physics:**
