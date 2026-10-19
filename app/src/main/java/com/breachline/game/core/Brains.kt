@@ -225,7 +225,24 @@ class EnemyBrain(
         }
     }
 
+    /** Saw a mate killed: go for whoever did it if they're in sight, otherwise rush to the body. */
+    fun onWitness(w: World, a: Actor, victim: Actor, killer: Actor?) {
+        w.say(a, VoiceLine.H_MAN_DOWN, 1f, 0f)
+        w.decals.lastOrNull { it.actor === victim }?.found = true
+        if (killer != null && killer.alive && w.canSee(a, killer, rad(80f), 15f)) {
+            enterCombat(w, a, killer)
+        } else if (state != State.COMBAT) {
+            investigate(victim.x, victim.y, true, 0.7f)
+        }
+    }
+
     private fun perceive(w: World, a: Actor, step: Float) {
+        // Coming across a body puts a guard on edge and sends them to look.
+        if (state != State.COMBAT) w.findBody(a)?.let { body ->
+            w.say(a, VoiceLine.H_MAN_DOWN, 1f, 0f)
+            investigate(body.x, body.y, true, 0.6f)
+            return
+        }
         var best: Actor? = null
         var bestD = Float.MAX_VALUE
         for (t in w.actors) {

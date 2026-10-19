@@ -4,10 +4,10 @@ enum class NoiseKind { STEP, SHOT, DOOR, KICK, SHOUT, FLASH }
 
 enum class SoundId {
     SHOT_PISTOL, SHOT_SMG, SHOT_SHOTGUN, SHOT_RIFLE,
-    RELOAD_PISTOL, RELOAD_SMG, RELOAD_RIFLE, SHELL_IN, PUMP, EMPTY, STEP,
+    RELOAD_PISTOL, RELOAD_SMG, RELOAD_RIFLE, SHELL_IN, PUMP, EMPTY,
     DOOR_OPEN, DOOR_KICK, HIT, HITMARK, HURT, FLASH_BANG, EXPLOSION, PIN, BOUNCE, WHIZ,
     PICKUP, SWITCH, THROW, DEATH,
-    GLASS, CLANG, HISS, IGNITE, SPLASH, WOOD_BREAK, KNIFE, RADIO_CUT, SIZZLE,
+    GLASS, CLANG, HISS, IGNITE, WOOD_BREAK, KNIFE, RADIO_CUT, SIZZLE,
 }
 
 class SoundEvent(val id: SoundId, val x: Float, val y: Float, val volume: Float)
@@ -37,6 +37,8 @@ enum class DecalKind { BLOOD, CORPSE, CASING, SCORCH, SPLINTERS, GLASS }
 /** Marks on the floor. Bodies can still slide (thrown by a blast) until friction stops them. */
 class Decal(var x: Float, var y: Float, var rot: Float, val kind: DecalKind, val size: Float, val actor: Actor? = null) {
     var age = 0f
+    /** A body some guard has already found. */
+    var found = false
     var vx = 0f
     var vy = 0f
 }

@@ -46,7 +46,7 @@ class Audio(context: Context) {
         val assets = context.assets
         Thread {
             for (s in SoundId.values()) {
-                val f = File(dir, "sfx_v3_${s.name.lowercase()}.wav")
+                val f = File(dir, "sfx_v4_${s.name.lowercase()}.wav")
                 if (!f.exists()) writeWav(f, Synth.make(s))
                 ids[s.ordinal] = pool.load(f.path, 1)
             }
@@ -133,7 +133,6 @@ private object Synth {
         SoundId.BOUNCE -> mix(0.5f, tone(0.12f, 1500f, 0.03f, 0.35f), tone(0.12f, 2300f, 0.02f, 0.2f))
         SoundId.WHIZ -> whiz()
         SoundId.EMPTY -> mix(0.1f, click(0.015f, 0.5f, 0f))
-        SoundId.STEP -> noise(0.09f, 0.025f, 0.12f, 0.35f)
         SoundId.DOOR_OPEN -> creak()
         SoundId.DOOR_KICK -> shot(0.4f, 0.07f, 0.25f, 65f, 1f, 0.9f)
         SoundId.HIT -> shot(0.12f, 0.025f, 0.3f, 220f, 0.7f, 0.5f)
@@ -148,7 +147,6 @@ private object Synth {
         SoundId.CLANG -> mix(0.55f, tone(0.4f, 420f, 0.12f, 0.4f), tone(0.4f, 1130f, 0.07f, 0.3f), tone(0.3f, 1870f, 0.04f, 0.2f), click(0.02f, 0.6f, 0f))
         SoundId.HISS -> hiss()
         SoundId.IGNITE -> whoomp()
-        SoundId.SPLASH -> splash()
         SoundId.WOOD_BREAK -> mix(0.6f, click(0.04f, 0.9f, 0f), click(0.05f, 0.8f, 0.05f), click(0.04f, 0.7f, 0.12f), tone(0.2f, 140f, 0.06f, 0.5f))
         SoundId.KNIFE -> whoosh()
         SoundId.RADIO_CUT -> mix(0.5f, click(0.03f, 0.9f, 0f), tone(0.25f, 2600f, 0.05f, 0.25f), click(0.03f, 0.7f, 0.1f))
@@ -322,18 +320,6 @@ private object Synth {
             val env = min(1f, t / 0.08f) * exp(-t / 0.35f)
             val crackle = if (rnd.nextFloat() < 0.002f) 0.6f else 0f
             b[i] = y * env * 5f + crackle * exp(-t / 0.5f)
-        }
-        return pcm(b)
-    }
-
-    private fun splash(): ShortArray {
-        val b = buf(0.25f)
-        var y = 0f
-        for (i in b.indices) {
-            val t = i.toFloat() / RATE
-            y += 0.3f * (rnd.nextFloat() * 2f - 1f - y)
-            val bubble = sin(2.0 * PI * (500.0 + 900.0 * t) * t).toFloat() * exp(-t / 0.04f) * 0.4f
-            b[i] = (y * 1.5f + bubble) * exp(-t / 0.07f)
         }
         return pcm(b)
     }

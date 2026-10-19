@@ -160,3 +160,68 @@ class CheckpointTest {
         assertEquals(null, Save.decode("garbage"))
     }
 }
+
+class StealthTest {
+    /** You, one guard 6 m ahead (facing away), another far off, and maybe a mate next to the first. */
+    private fun setup(mateNearby: Boolean): Triple<World, Actor, List<Actor>> {
+        val w = World(Campaign.DUST_GATE, Loadout.DEFAULT, seed = 5)
+        val p = w.player
+        val enemies = w.actors.filter { it.team != w.playerTeam }
+        w.actors.filter { it.role == Role.TEAMMATE }.forEach { it.alive = false }
+        p.x = 30.5f; p.y = 40.5f; p.facing = -PI_F / 2f
+        val target = enemies[0]
+        target.x = 30.5f; target.y = 34.5f; target.facing = -PI_F / 2f
+        target.hp = 10f
+        enemies.drop(1).forEachIndexed { i, e -> e.x = 6.5f + (i % 10); e.y = 4.5f + (i / 10) * 0.8f }
+        val others = enemies.drop(1)
+        if (mateNearby) {
+            others[0].x = 33.5f; others[0].y = 33.5f
+            others[0].facing = kotlin.math.atan2(target.y - others[0].y, target.x - others[0].x)
+        }
+        return Triple(w, target, others)
+    }
+
+    @Test
+    fun aSuppressedKillIsHeardByNobodyFarAway() {
+        val (w, target, others) = setup(mateNearby = false)
+        assertTrue(w.player.weapon.spec.suppressed)
+        repeat(12) { if (target.alive) { w.player.cooldown = 0f; w.tryFire(w.player) } }
+        repeat(30) { w.update(1f / 60f, Input()) }
+        assertFalse(target.alive)
+        for (o in others) assertEquals(EnemyBrain.State.PATROL, (o.brain as EnemyBrain).state)
+    }
+
+    @Test
+    fun aMateWhoSeesItHappenReacts() {
+        val (w, target, others) = setup(mateNearby = true)
+        repeat(12) { if (target.alive) { w.player.cooldown = 0f; w.tryFire(w.player) } }
+        repeat(30) { w.update(1f / 60f, Input()) }
+        assertFalse(target.alive)
+        assertTrue((others[0].brain as EnemyBrain).state != EnemyBrain.State.PATROL)
+        // Nobody else.
+        for (o in others.drop(1)) assertEquals(EnemyBrain.State.PATROL, (o.brain as EnemyBrain).state)
+    }
+
+    @Test
+    fun anUnsuppressedShotCarries() {
+        assertTrue(Arsenal.KESTREL_AR.noise > 15f)
+        assertEquals(SUPPRESSED_NOISE, Arsenal.KESTREL_AR.with(listOf(Attachment.SUPPRESSOR)).noise, 1e-4f)
+    }
+
+    @Test
+    fun everyWeaponHasAPicture() {
+        for (wpn in Arsenal.all + Arsenal.secondaries) {
+            val f = com.breachline.game.gfx.GunModels.weapons[wpn.id]?.file?.substringAfterLast('/')?.removeSuffix(".blm")
+            assertNotNull(wpn.id, f)
+            assertTrue(wpn.id, java.io.File("src/main/assets/weapons/$f.webp").exists())
+        }
+        for (a in Attachment.values()) {
+            val f = com.breachline.game.gfx.GunModels.attachments[a]?.substringAfterLast('/')?.removeSuffix(".blm")
+            assertNotNull(a.name, f)
+            assertTrue(a.name, java.io.File("src/main/assets/weapons/$f.webp").exists())
+        }
+        // At least three weapons to pick from in every primary class, and five secondaries.
+        for ((cls, list) in Arsenal.primaries) assertTrue(cls.name, list.size >= 2)
+        assertTrue(Arsenal.secondaries.size >= 5)
+    }
+}

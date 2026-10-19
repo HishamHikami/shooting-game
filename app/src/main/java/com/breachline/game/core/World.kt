@@ -128,7 +128,8 @@ class World(
             val female = rnd.nextBoolean()
             val name = if (female) femaleNames.removeAt(0) else maleNames.removeAt(0)
             val t = Actor(nextId++, Role.TEAMMATE, playerTeam, x, y, name, female, Look.random(rnd))
-            t.weapons.add(WeaponState(Arsenal.KESTREL_AR).apply { reserve = 9999 })
+            // The squad's rifles are suppressed too, so they don't give you away.
+            t.weapons.add(WeaponState(Arsenal.KESTREL_AR.with(listOf(Attachment.SUPPRESSOR))).apply { reserve = 9999 })
             t.brain = TeammateBrain(actors.size - 1)
             actors.add(t)
         }
@@ -462,11 +463,11 @@ class World(
                 a.speed < 1.8f -> 2.5f
                 else -> 4.5f
             }
-            // Water splashes and broken glass crunches: both carry much further.
+            // Footsteps make no sound you hear, but guards hear them, and water and broken glass carry further.
             when (map.tile(floor(a.x).toInt(), floor(a.y).toInt())) {
-                Tile.PUDDLE -> { radius = max(radius * 1.8f, 5f); sound(SoundId.SPLASH, a.x, a.y, if (a === player) 0.5f else 0.35f) }
-                Tile.SHATTERED -> { radius = max(radius * 2f, 6f); sound(SoundId.GLASS, a.x, a.y, 0.25f) }
-                else -> if (a === player && !a.crouching) sound(SoundId.STEP, a.x, a.y, if (a.sprinting) 0.5f else 0.3f)
+                Tile.PUDDLE -> radius = max(radius * 1.8f, 5f)
+                Tile.SHATTERED -> radius = max(radius * 2f, 6f)
+                else -> {}
             }
             emitNoise(a.x, a.y, radius, NoiseKind.STEP, a)
         }
@@ -799,11 +800,14 @@ class World(
                 src?.role == Role.TEAMMATE -> say(src, VoiceLine.TANGO_DOWN, 0.8f)
                 src === player -> randomTeammate()?.let { say(it, VoiceLine.NICE_SHOT, 0.35f, 6f) }
             }
-            // A nearby hostile who saw it shouts to the others.
-            actors.filter { it.alive && it.team == v.team && dist(it.x, it.y, v.x, v.y) < 10f &&
-                sightClear(it.x, it.y, v.x, v.y) }
-                .minByOrNull { dist2(it.x, it.y, v.x, v.y) }
-                ?.let { say(it, VoiceLine.H_MAN_DOWN, 0.6f) }
+            // Only a mate who actually sees him drop knows: a quiet kill stays quiet for everyone else.
+            for (m in actors) {
+                if (!m.alive || m.team != v.team || m === v) continue
+                val d = dist(m.x, m.y, v.x, v.y)
+                if (d > WITNESS_RANGE || !sightClear(m.x, m.y, v.x, v.y)) continue
+                if (d > 2.5f && abs(angleDiff(m.facing, atan2(v.y - m.y, v.x - m.x))) > rad(80f)) continue
+                (m.brain as? EnemyBrain)?.onWitness(this, m, v, src)
+            }
             if (hostilesLeft == 0) toast("Area clear")
         } else {
             nearestTeammate(v.x, v.y)?.let { say(it, VoiceLine.MAN_DOWN, 1f, 0f) }
@@ -1176,6 +1180,19 @@ class World(
         randomTeammate()?.let { say(it, VoiceLine.INTEL, 1f, 0f) }
     }
 
+    /** A body of [a]'s side that [a] can see and nobody has found yet (and marks it found). */
+    fun findBody(a: Actor): Decal? {
+        for (d in decals) {
+            if (d.kind != DecalKind.CORPSE || d.found || d.actor?.team != a.team) continue
+            val dd = dist(a.x, a.y, d.x, d.y)
+            if (dd > BODY_RANGE || abs(angleDiff(a.facing, atan2(d.y - a.y, d.x - a.x))) > rad(65f)) continue
+            if (!sightClear(a.x, a.y, d.x, d.y)) continue
+            d.found = true
+            return d
+        }
+        return null
+    }
+
     fun noteFirstAlert(): Boolean {
         val first = !anyAlerted
         anyAlerted = true
@@ -1252,6 +1269,10 @@ class World(
         const val FIRE_THRESHOLD = 0.72f
         const val GRENADE_DRAG = 2.4f
         const val FRAG_RADIUS = 5f
+        /** How far away a guard can see a mate killed. */
+        const val WITNESS_RANGE = 14f
+        /** How far a guard notices a body lying on the floor. */
+        const val BODY_RANGE = 9f
         /** At most this many guards go to check one loud noise. */
         const val MAX_RESPONDERS = 3
         /** Seconds a guard needs on the radio to call the alarm in. */

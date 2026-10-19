@@ -26,10 +26,23 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
      and leave by the back gate.
   2. **Operation Glass Ledger:** the Kestrel Embassy. Take the intel from the
      top floor and get back to the van.
-- **Loadout** (title screen): a primary (assault rifle, SMG, LMG, sniper rifle
-  or shotgun), a pistol or knife, and two tacticals (frag, flash, smoke, decoy
-  or incendiary). Each weapon has a picture with **EQUIP** and **CUSTOMIZE**;
-  customizing fits optics, muzzles, magazines and underbarrel parts.
+- **Loadout** (title screen), with a picture of every weapon and part (the
+  newer ones generated with Higgsfield) and **EQUIP** and **CUSTOMIZE**:
+  - **Primary:**
+    - assault rifles: KESTREL AR, TALON-7, ORCA 556, VALKYRIE 762;
+    - SMGs: HORNET MX, WASP-45, SPECTER V, WARDEN PDW;
+    - LMGs: ANVIL-60, BRUTE 249;
+    - sniper rifles: HALCYON .338, WRAITH DMR, LANCE .50;
+    - shotguns: BREAKER-12, MAUL-8, RAMPART AUTO, COACH SxS.
+  - **Secondary:** VIPER-9, MAMBA .45, RATTLER MP, FANG knife, MACHETE.
+  - **Two tacticals:** frag, flash, smoke, decoy or incendiary.
+  - Customizing fits optics, muzzles, magazines and underbarrel parts, each
+    with its own picture.
+- **Silent kills:** a suppressed shot carries only 2.5 m. Only a guard who
+  sees his mate drop, or later finds the body, reacts; nobody else hears a
+  thing. Your squad's rifles are suppressed too.
+- **No footstep sounds.** Guards still hear your steps (louder in water and on
+  broken glass), but you don't.
 - **Chemistry and physics:**
   - Grass, desert scrub, wood floors, carpet, crates, doors and spilled fuel
     burn, and fire spreads between them. Sand, stone and water never burn.
@@ -42,8 +55,7 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   - Glass shatters when it's shot (loud, and you can climb through after).
     Crates break under fire.
   - Walking into boxes pushes them.
-  - Water splashes and broken glass crunches underfoot, so guards hear you
-    further away.
+  - Guards hear footsteps in water and on broken glass from further away.
 - **Enemies:** everyone is always drawn where they really are, so nobody
   appears out of thin air. A loud noise sends only the three nearest guards
   to look; the rest stay at their posts, alert. Patrols walk set routes.

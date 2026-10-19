@@ -9,7 +9,7 @@ enum class WeaponClass(val label: String) {
 
 /** Ammo is shared between weapons that fire the same round. */
 enum class AmmoType(val label: String) {
-    NINE_MM("9mm"), ACP(".45"), RIFLE("5.56"), HEAVY("7.62"), MAGNUM(".338"), SHELLS("12 gauge"), NONE(""),
+    NINE_MM("9mm"), ACP(".45"), PDW("5.7"), RIFLE("5.56"), HEAVY("7.62"), MAGNUM(".338"), FIFTY(".50"), SHELLS("12 gauge"), NONE(""),
 }
 
 enum class FireMode(val label: String) { AUTO("AUTO"), BURST("BURST"), SINGLE("SINGLE") }
@@ -100,7 +100,8 @@ fun WeaponSpec.with(atts: List<Attachment>): WeaponSpec {
         Attachment.SCOPE_2X -> s.copy(adsSpread = s.adsSpread * 0.7f, adsZoom = 0.42f)
         Attachment.SCOPE_8X -> s.copy(adsZoom = 0.2f, scope = true)
         Attachment.SUPPRESSOR -> s.copy(
-            suppressed = true, noise = max(4f, s.noise * 0.25f),
+            // Suppressed: only someone right next to you hears the shot.
+            suppressed = true, noise = SUPPRESSED_NOISE,
             damage = s.damage.copy(falloffStart = s.damage.falloffStart * 0.85f, falloffEnd = s.damage.falloffEnd * 0.85f),
         )
         Attachment.COMPENSATOR -> s.copy(kick = s.kick * 0.7f)
@@ -195,22 +196,118 @@ object Arsenal {
         range = 9f, noise = 19f, kick = rad(4f), moveMul = 1f,
     )
 
-    /** Primary weapons by class, in the order the loadout screen shows them. */
-    val primaries: List<Pair<WeaponClass, List<WeaponSpec>>> = listOf(
-        WeaponClass.RIFLE to listOf(KESTREL_AR, TALON_7),
-        WeaponClass.SMG to listOf(HORNET_MX, WASP_45),
-        WeaponClass.LMG to listOf(ANVIL_60),
-        WeaponClass.SNIPER to listOf(HALCYON_338),
-        WeaponClass.SHOTGUN to listOf(BREAKER_12, MAUL_8),
+    // ---- More pistols, and a machete
+    val MAMBA_45 = WeaponSpec(
+        id = "MAMBA_45", name = "MAMBA .45", cls = WeaponClass.PISTOL,
+        // A heavy pistol: fewer, harder-hitting rounds.
+        damage = DamageProfile(base = 46f, falloffStart = 10f, falloffEnd = 18f, minFactor = 0.7f), interval = 0.3f,
+        magSize = 8, reserve = 48, ammo = AmmoType.ACP, spread = rad(1.8f), pellets = 1, reloadTime = 1.5f, emptyReloadTime = 2.0f, perShell = false,
+        range = 18f, noise = 15f, kick = rad(3.6f), moveMul = 1.04f,
+    )
+    val RATTLER_MP = WeaponSpec(
+        id = "RATTLER_MP", name = "RATTLER MP", cls = WeaponClass.PISTOL,
+        // A machine pistol: a secondary that sprays.
+        damage = DamageProfile(base = 16f, falloffStart = 6f, falloffEnd = 14f, minFactor = 0.55f), interval = 0.06f,
+        magSize = 20, reserve = 120, ammo = AmmoType.NINE_MM, spread = rad(3.8f), pellets = 1, reloadTime = 1.6f, emptyReloadTime = 2.1f, perShell = false,
+        range = 14f, noise = 13f, kick = rad(1.6f), moveMul = 1.06f, modes = AUTOMATIC,
+    )
+    val MACHETE = WeaponSpec(
+        id = "MACHETE", name = "MACHETE", cls = WeaponClass.MELEE,
+        // Slower than the knife, but longer reach and it hits harder.
+        damage = DamageProfile(base = 75f, falloffStart = 2.2f, falloffEnd = 3f, minFactor = 1f), interval = 0.8f,
+        magSize = 0, reserve = 0, ammo = AmmoType.NONE, spread = 0f, pellets = 1, reloadTime = 0f, emptyReloadTime = 0f, perShell = false,
+        range = 2.2f, noise = 2.5f, kick = 0f, moveMul = 1.05f,
     )
 
-    /** Secondary: a pistol or a knife. */
-    val secondaries = listOf(VIPER_9, FANG)
+    // ---- More SMGs
+    val SPECTER_V = WeaponSpec(
+        id = "SPECTER_V", name = "SPECTER V", cls = WeaponClass.SMG,
+        // Very fast, very little kick.
+        damage = DamageProfile(base = 19f, falloffStart = 7f, falloffEnd = 15f, minFactor = 0.6f), interval = 0.055f,
+        magSize = 25, reserve = 125, ammo = AmmoType.ACP, spread = rad(2.6f), pellets = 1, reloadTime = 1.9f, emptyReloadTime = 2.4f, perShell = false,
+        range = 15f, noise = 15f, kick = rad(0.7f), moveMul = 1f, modes = AUTOMATIC,
+    )
+    val WARDEN_PDW = WeaponSpec(
+        id = "WARDEN_PDW", name = "WARDEN PDW", cls = WeaponClass.SMG,
+        // A fifty-round top magazine; slow to reload.
+        damage = DamageProfile(base = 18f, falloffStart = 9f, falloffEnd = 18f, minFactor = 0.65f), interval = 0.07f,
+        magSize = 50, reserve = 150, ammo = AmmoType.PDW, spread = rad(2.8f), pellets = 1, reloadTime = 2.6f, emptyReloadTime = 3.1f, perShell = false,
+        range = 18f, noise = 15f, kick = rad(0.8f), moveMul = 0.99f, modes = AUTOMATIC,
+    )
 
-    /** Every gun in the game (for the damage table). Add new weapons here too. */
-    val all get() = listOf(VIPER_9) + primaries.flatMap { it.second }
+    // ---- More assault rifles
+    val ORCA_556 = WeaponSpec(
+        id = "ORCA_556", name = "ORCA 556", cls = WeaponClass.RIFLE,
+        // A bullpup: accurate and steady, slower to reload.
+        damage = DamageProfile(base = 15f, falloffStart = 12f, falloffEnd = 20f, minFactor = 0.7f), interval = 0.11f,
+        magSize = 30, reserve = 150, ammo = AmmoType.RIFLE, spread = rad(2.8f), pellets = 1, reloadTime = 2.6f, emptyReloadTime = 3.2f, perShell = false,
+        range = 20f, noise = 17f, kick = rad(0.85f), moveMul = 1f, modes = AUTOMATIC,
+    )
+    val VALKYRIE_762 = WeaponSpec(
+        id = "VALKYRIE_762", name = "VALKYRIE 762", cls = WeaponClass.RIFLE,
+        // Hits hard, kicks hard.
+        damage = DamageProfile(base = 22f, falloffStart = 11f, falloffEnd = 20f, minFactor = 0.75f), interval = 0.1f,
+        magSize = 30, reserve = 120, ammo = AmmoType.HEAVY, spread = rad(3.6f), pellets = 1, reloadTime = 2.5f, emptyReloadTime = 3.1f, perShell = false,
+        range = 20f, noise = 19f, kick = rad(1.6f), moveMul = 0.96f, modes = AUTOMATIC,
+    )
 
-    fun byId(id: String): WeaponSpec? = (all + FANG).firstOrNull { it.id == id }
+    // ---- Another LMG
+    val BRUTE_249 = WeaponSpec(
+        id = "BRUTE_249", name = "BRUTE 249", cls = WeaponClass.LMG,
+        // Lighter rounds, a 150-round box and a high rate of fire.
+        damage = DamageProfile(base = 14f, falloffStart = 12f, falloffEnd = 22f, minFactor = 0.7f), interval = 0.075f,
+        magSize = 150, reserve = 300, ammo = AmmoType.RIFLE, spread = rad(4.8f), pellets = 1, reloadTime = 5.5f, emptyReloadTime = 6.3f, perShell = false,
+        range = 22f, noise = 19f, kick = rad(0.8f), moveMul = 0.85f, modes = listOf(FireMode.AUTO), bipod = true,
+    )
+
+    // ---- More long guns
+    val WRAITH_DMR = WeaponSpec(
+        id = "WRAITH_DMR", name = "WRAITH DMR", cls = WeaponClass.SNIPER,
+        // Semi-automatic marksman rifle: quick follow-up shots, no scope unless you fit one.
+        damage = DamageProfile(base = 55f, falloffStart = 20f, falloffEnd = 35f, minFactor = 0.8f), interval = 0.3f,
+        magSize = 20, reserve = 100, ammo = AmmoType.HEAVY, spread = rad(4f), pellets = 1, reloadTime = 2.5f, emptyReloadTime = 3.0f, perShell = false,
+        range = 35f, noise = 21f, kick = rad(2.4f), moveMul = 0.93f, adsSpread = 0.1f,
+    )
+    val LANCE_50 = WeaponSpec(
+        id = "LANCE_50", name = "LANCE .50", cls = WeaponClass.SNIPER,
+        // Anti-materiel: kills anyone, smashes crates and drums, and everyone hears it.
+        damage = DamageProfile(base = 160f, falloffStart = 35f, falloffEnd = 55f, minFactor = 0.9f), interval = 1.6f,
+        magSize = 5, reserve = 25, ammo = AmmoType.FIFTY, spread = rad(8f), pellets = 1, reloadTime = 3.4f, emptyReloadTime = 4.2f, perShell = false,
+        range = 55f, noise = 30f, kick = rad(8f), moveMul = 0.8f, adsSpread = 0.01f, adsZoom = 0.18f, scope = true, bipod = true,
+    )
+
+    // ---- More shotguns
+    val RAMPART_AUTO = WeaponSpec(
+        id = "RAMPART_AUTO", name = "RAMPART AUTO", cls = WeaponClass.SHOTGUN,
+        // Semi-automatic from a box magazine: fast follow-ups, a whole magazine to reload.
+        damage = DamageProfile(base = 12f, falloffStart = 3f, falloffEnd = 11f, minFactor = 0.3f), interval = 0.3f,
+        magSize = 8, reserve = 40, ammo = AmmoType.SHELLS, spread = rad(9f), pellets = 8, reloadTime = 2.4f, emptyReloadTime = 2.9f, perShell = false,
+        range = 11f, noise = 20f, kick = rad(3.5f), moveMul = 0.93f,
+    )
+    val COACH_SXS = WeaponSpec(
+        id = "COACH_SXS", name = "COACH SxS", cls = WeaponClass.SHOTGUN,
+        // Two barrels, both fast; devastating up close, then two shells to load.
+        damage = DamageProfile(base = 14f, falloffStart = 2.5f, falloffEnd = 9f, minFactor = 0.25f), interval = 0.25f,
+        magSize = 2, reserve = 30, ammo = AmmoType.SHELLS, spread = rad(13f), pellets = 10, reloadTime = 0.6f, emptyReloadTime = 0.3f, perShell = true,
+        range = 9f, noise = 22f, kick = rad(6f), moveMul = 1f,
+    )
+
+    /** Primary weapons by class, in the order the loadout screen shows them. */
+    val primaries: List<Pair<WeaponClass, List<WeaponSpec>>> = listOf(
+        WeaponClass.RIFLE to listOf(KESTREL_AR, TALON_7, ORCA_556, VALKYRIE_762),
+        WeaponClass.SMG to listOf(HORNET_MX, WASP_45, SPECTER_V, WARDEN_PDW),
+        WeaponClass.LMG to listOf(ANVIL_60, BRUTE_249),
+        WeaponClass.SNIPER to listOf(HALCYON_338, WRAITH_DMR, LANCE_50),
+        WeaponClass.SHOTGUN to listOf(BREAKER_12, MAUL_8, RAMPART_AUTO, COACH_SXS),
+    )
+
+    /** Secondary: a pistol, a machine pistol, or a blade. */
+    val secondaries = listOf(VIPER_9, MAMBA_45, RATTLER_MP, FANG, MACHETE)
+
+    /** Every gun in the game. Add new weapons here too. */
+    val all get() = secondaries.filter { !it.melee } + primaries.flatMap { it.second }
+
+    fun byId(id: String): WeaponSpec? = (all + secondaries).firstOrNull { it.id == id }
 }
 
 /** A weapon and the attachments fitted to it. */
@@ -276,6 +373,9 @@ data class Loadout(val primary: Build, val secondary: Build, val tactical1: Tact
         }
     }
 }
+
+/** How far a suppressed shot carries, metres: a guard standing next to you, nobody further. */
+const val SUPPRESSED_NOISE = 2.5f
 
 /** How close you must be to hit with the knife, metres. */
 const val MELEE_RANGE = 1.8f

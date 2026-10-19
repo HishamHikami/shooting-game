@@ -109,6 +109,14 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
 
     private fun slotsFor(w: WeaponSpec) = AttachSlot.values().filter { s -> Attachment.values().any { it.slot == s && w.cls in it.fits } }
 
+    /** Shows [w] large on the loadout page (and its class or slot), or opens its customize page. */
+    fun show(w: WeaponSpec, customizing: Boolean = false) {
+        slot = if (w in Arsenal.secondaries) Slot.SECONDARY else Slot.PRIMARY
+        if (slot == Slot.PRIMARY) viewClass = w.cls
+        viewed = w
+        if (customizing) customize(w) else page = Page.LOADOUT
+    }
+
     private fun customize(w: WeaponSpec) {
         viewed = w
         page = Page.CUSTOMIZE
@@ -336,7 +344,7 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
         val current = build.attachments.firstOrNull { it.slot == attachSlot }
         val gap = 8f * d
         val ow = (w - 2f * left - gap) / 2f
-        val oh = 46f * d
+        val oh = 52f * d
         for ((i, a) in options.withIndex()) {
             val bx = left + (i % 2) * (ow + gap)
             val by = y + (i / 2) * (oh + gap * 0.75f)
@@ -344,13 +352,16 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
             val sel = a == current
             p.color = if (sel) gold else 0x22FFFFFF
             c.drawRoundRect(box, 8f * d, 8f * d, p)
+            // A picture of the part on the left of its card.
+            val thumb = RectF(box.left + 6f * d, box.top + 5f * d, box.left + 44f * d, box.bottom - 5f * d)
+            val tx = if (a != null && pictures.drawAttachment(c, a, thumb)) thumb.right + 6f * d else box.left + 10f * d
             text.textAlign = Paint.Align.LEFT
             text.textSize = 12.5f * d
             text.color = if (sel) 0xFF101010.toInt() else Color.WHITE
-            c.drawFitted(a?.label ?: "NONE", box.left + 10f * d, box.top + oh * 0.42f, box.width() - 20f * d, text)
+            c.drawFitted(a?.label ?: "NONE", tx, box.top + oh * 0.42f, box.right - tx - 8f * d, text)
             text.textSize = 9f * d
             text.color = if (sel) 0xCC101010.toInt() else 0x99FFFFFF.toInt()
-            c.drawFitted(a?.note ?: "Nothing fitted", box.left + 10f * d, box.top + oh * 0.75f, box.width() - 20f * d, text)
+            c.drawFitted(a?.note ?: "Nothing fitted", tx, box.top + oh * 0.75f, box.right - tx - 8f * d, text)
             hits.add(Hit(box) {
                 if (a == null) setBuild(Build(wpn, build.attachments.filter { it.slot != attachSlot }))
                 else if (current != a) setBuild(build.toggle(a))

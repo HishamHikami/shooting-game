@@ -571,7 +571,7 @@ class Renderer(private val density: Float) {
             WeaponClass.RIFLE -> 0.68f
             WeaponClass.LMG -> 0.74f
             WeaponClass.SNIPER -> 0.82f
-            WeaponClass.MELEE -> 0.36f
+            WeaponClass.MELEE -> if (spec.range > 2f) 0.55f else 0.36f
         }
         val thick = when (spec.cls) { WeaponClass.SHOTGUN -> 0.055f; WeaponClass.LMG -> 0.06f; WeaponClass.MELEE -> 0.018f; else -> 0.04f }
         val reloadDip = if (a.reloading) -0.12f else 0f

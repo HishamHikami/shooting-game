@@ -80,6 +80,19 @@ class ScreenshotTest {
         }
         gv.openLoadout()
         screen(gv, "01_loadout")
+        gv.showWeapon(Arsenal.VALKYRIE_762, false)
+        screen(gv, "01_loadout_rifles")
+        gv.showWeapon(Arsenal.MAMBA_45, false)
+        screen(gv, "01_loadout_secondary")
+        gv.showWeapon(Arsenal.LANCE_50, false)
+        screen(gv, "01_loadout_sniper")
+        // Fit a full set of parts with pictures and look at the customize page.
+        val lo = com.breachline.game.core.Loadout.decode(gv.settings.loadout)
+        gv.settings.builds = Build(Arsenal.ORCA_556, listOf(com.breachline.game.core.Attachment.RED_DOT,
+            com.breachline.game.core.Attachment.COMPENSATOR, com.breachline.game.core.Attachment.VERTICAL_GRIP)).encode()
+        gv.settings.loadout = lo.encode()
+        gv.showWeapon(Arsenal.ORCA_556, true)
+        screen(gv, "01_customize_orca")
     }
 
     @Test

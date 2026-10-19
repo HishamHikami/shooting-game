@@ -79,10 +79,18 @@ class WeaponPictures(private val load: (String) -> Bitmap?) {
             if (gd.bipod && a == Attachment.BIPOD) continue
             val pic = GunModels.attachments[a]?.let { picture(it) }
             when {
-                pic != null && a == Attachment.SUPPRESSOR -> {
+                // Magazines are shown on their own (the customize page), not stuck on the gun.
+                a.slot == com.breachline.game.core.AttachSlot.MAGAZINE -> {}
+                pic != null && a.slot == com.breachline.game.core.AttachSlot.MUZZLE -> {
                     // Its back end screws onto the muzzle.
                     val left = muzzle - m - px(0.005f)
                     layers.add(Layer(RectF(left, barrel - pic.height / 2f, left + pic.width, barrel + pic.height / 2f), pic))
+                }
+                pic != null && a.slot == com.breachline.game.core.AttachSlot.UNDERBARREL -> {
+                    // Clamped under the handguard, around the fore-end.
+                    val top = under - px(0.01f) + m
+                    val cx = if (a == Attachment.BIPOD) foreX - px(0.08f) else foreX
+                    layers.add(Layer(RectF(cx - pic.width / 2f, top - m, cx + pic.width / 2f, top - m + pic.height), pic))
                 }
                 pic != null -> {
                     // Optics sit on the rail, centred over its middle.
@@ -134,6 +142,16 @@ class WeaponPictures(private val load: (String) -> Bitmap?) {
                 }
             }
         }
+        return true
+    }
+
+    /** Just the attachment's own picture, fitted into [dst]; false if it has none. */
+    fun drawAttachment(c: Canvas, a: Attachment, dst: RectF): Boolean {
+        val pic = GunModels.attachments[a]?.let { picture(it) } ?: return false
+        val s = minOf(dst.width() / pic.width, dst.height() / pic.height)
+        val w = pic.width * s
+        val h = pic.height * s
+        c.drawBitmap(pic, null, RectF(dst.centerX() - w / 2f, dst.centerY() - h / 2f, dst.centerX() + w / 2f, dst.centerY() + h / 2f), paint)
         return true
     }
 

@@ -187,6 +187,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         screenTime = 0f
     }
 
+    /** Opens the loadout on [w] (for screenshots). */
+    fun showWeapon(w: com.breachline.game.core.WeaponSpec, customizing: Boolean) {
+        openLoadout()
+        loadoutPanel.show(w, customizing)
+    }
+
     /** Opens a page of the home screen. */
     fun showMenu(page: Menu.Page) {
         screen = Screen.TITLE

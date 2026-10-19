@@ -71,11 +71,26 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
 
 The loadout screen (title → LOADOUT) has four slots:
 
-- **Primary:** assault rifle (KESTREL AR, TALON-7), SMG (HORNET MX,
-  WASP-45), LMG (ANVIL-60), sniper rifle (HALCYON .338) or shotgun
-  (BREAKER-12, MAUL-8).
-- **Secondary:** the VIPER-9 pistol, or the FANG knife. The knife kills
-  silently, instantly if the target hasn't seen you.
+- **Primary:**
+  - assault rifles: KESTREL AR, TALON-7, ORCA 556 (bullpup), VALKYRIE 762;
+  - SMGs: HORNET MX, WASP-45, SPECTER V, WARDEN PDW (50-round top magazine);
+  - LMGs: ANVIL-60, BRUTE 249;
+  - sniper rifles: HALCYON .338, WRAITH DMR (semi-auto), LANCE .50
+    (smashes anything, and everyone hears it);
+  - shotguns: BREAKER-12, MAUL-8, RAMPART AUTO (box magazine), COACH SxS
+    (double barrel).
+- **Secondary:** VIPER-9 and MAMBA .45 pistols, the RATTLER MP machine pistol,
+  the FANG knife or the MACHETE. Blades kill silently, instantly if the target
+  hasn't seen you.
+- **Suppressors** make a shot audible only within 2.5 m. A kill stays
+  unnoticed unless a guard sees it happen (he goes for you, or for the body)
+  or finds the body later. Squad rifles are suppressed.
+- **Pictures:**
+  - The newer weapons and every attachment were generated as pictures with
+    Higgsfield, scaled to 1400 px per metre.
+  - The first weapons were rendered from generated 3D models.
+  - Muzzle parts sit on the muzzle, optics on the rail and underbarrel parts
+    under the fore-end. Magazines show on the customize page.
 - **Two tacticals**, two of each: frag, flash, smoke, decoy or incendiary.
 
 Each weapon has a picture with **EQUIP** and **CUSTOMIZE**. Customizing fits
