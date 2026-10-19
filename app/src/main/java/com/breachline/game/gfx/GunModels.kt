@@ -26,7 +26,7 @@ class GunModel(
 object GunModels {
     /** Weapon id → model. Weapons not listed here use the built-in shapes. */
     val weapons: Map<String, GunModel> = mapOf(
-        "HORNET_MX" to GunModel("models/hornet_mx.blm", 0.33f, 0.3f, 0.8f, 0.33f, 0.97f, 0.2f, 0.66f),
+        "HORNET_MX" to GunModel("models/hornet_mx.blm", 0.33f, 0.3f, 0.8f, 0.33f, 0.97f, 0.02f, 0.66f),
         "KESTREL_AR" to GunModel("models/kestrel_ar.blm", 0.62f, 0.35f, 0.88f, 0.48f, 0.97f, 0.25f, 0.75f),
         "TALON_7" to GunModel("models/talon_7.blm", 0.66f, 0.38f, 0.8f, 0.55f, 0.93f, 0.25f, 0.7f),
         "WASP_45" to GunModel("models/wasp_45.blm", 0.73f, 0.35f, 0.78f, 0.5f, 0.93f, 0.3f, 0.7f),

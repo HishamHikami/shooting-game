@@ -1,6 +1,7 @@
 package com.breachline.game
 
 import com.breachline.game.core.Mood
+import com.breachline.game.core.SoundId
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -26,6 +27,25 @@ class BabbleTest {
                 b.put("data".toByteArray()).putInt(pcm.size * 2)
                 for (s in pcm) b.putShort(s)
                 File(dir, "${if (female) "f" else "m"}_${m.name.lowercase()}.wav").writeBytes(b.array())
+            }
+        }
+    }
+
+    @Test
+    fun everySoundIsMadeIncludingTheMenusAndTheArmoury() {
+        val dir = System.getenv("SCREENSHOT_DIR")?.let { File(it, "sounds").apply { mkdirs() } }
+        for (id in SoundId.values()) {
+            val pcm = Synth.make(id)
+            assertTrue("$id is empty", pcm.size > Synth.RATE / 100)
+            assertTrue("$id is silent", pcm.maxOf { kotlin.math.abs(it.toInt()) } > 300)
+            if (dir != null && (id.name.startsWith("UI_") || id.name.startsWith("ATTACH_") || id.name.startsWith("GUN_") || id == SoundId.TAC_PICK)) {
+                val b = ByteBuffer.allocate(44 + pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+                b.put("RIFF".toByteArray()).putInt(36 + pcm.size * 2).put("WAVE".toByteArray())
+                b.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(Synth.RATE).putInt(Synth.RATE * 2)
+                    .putShort(2).putShort(16)
+                b.put("data".toByteArray()).putInt(pcm.size * 2)
+                for (v in pcm) b.putShort(v)
+                File(dir, "${id.name.lowercase()}.wav").writeBytes(b.array())
             }
         }
     }

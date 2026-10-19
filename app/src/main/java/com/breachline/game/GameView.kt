@@ -42,13 +42,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     private val pictures = WeaponPictures { path ->
         try { context.assets.open(path).use { BitmapFactory.decodeStream(it) } } catch (_: Exception) { null }
     }
-    private val loadoutPanel = LoadoutPanel(settings, density, pictures)
+    private val loadoutPanel = LoadoutPanel(settings, density, pictures) { audio.ui(it) }
     private val menu = Menu(density, settings, renderer,
         onContinue = { continueMission() },
         onPlay = { startMission() },
         onLoadout = { openLoadout() },
         onOptionsChanged = { applyOptions() },
-        onClick = { audio.ui() },
+        onClick = { audio.ui(it) },
     )
     /** The checkpoint already written to storage. */
     private var savedVersion = -1
@@ -110,7 +110,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         when (screen) {
             Screen.LOADOUT -> if (!loadoutPanel.back()) goTitle()
             Screen.PLAYING, Screen.END -> goTitle()
-            Screen.TITLE -> return menu.back()
+            Screen.TITLE -> return menu.back().also { if (it) audio.ui(SoundId.UI_BACK) }
         }
         return true
     }
@@ -224,13 +224,14 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             Screen.LOADOUT -> if (loadoutPanel.onTouch(event)) goTitle()
             Screen.END -> if (up && screenTime > 1.2f) when {
                 nextOpBox.contains(x, y) -> {
+                    audio.ui(SoundId.UI_CONFIRM)
                     settings.level = (world?.level?.number ?: 0) + 1
                     settings.save()
                     startMission()
                 }
-                checkpointBox.contains(x, y) -> continueMission()
-                retryBox.contains(x, y) -> startMission()
-                menuBox.contains(x, y) -> goTitle()
+                checkpointBox.contains(x, y) -> { audio.ui(SoundId.UI_CONFIRM); continueMission() }
+                retryBox.contains(x, y) -> { audio.ui(SoundId.UI_CONFIRM); startMission() }
+                menuBox.contains(x, y) -> { audio.ui(SoundId.UI_BACK); goTitle() }
             }
             Screen.PLAYING -> controls.onTouch(event)
         }

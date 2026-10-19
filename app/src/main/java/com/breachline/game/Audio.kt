@@ -50,7 +50,7 @@ class Audio(context: Context) {
         val dir = context.cacheDir
         Thread {
             for (s in SoundId.values()) {
-                val f = File(dir, "sfx_v4_${s.name.lowercase()}.wav")
+                val f = File(dir, "sfx_v5_${s.name.lowercase()}.wav")
                 if (!f.exists()) writeWav(f, Synth.make(s))
                 ids[s.ordinal] = pool.load(f.path, 1)
             }
@@ -101,9 +101,9 @@ class Audio(context: Context) {
         }
     }
 
-    /** A menu click. */
-    fun ui() {
-        if (ready && effects) pool.play(ids[SoundId.SWITCH.ordinal], 0.7f, 0.7f, 1, 0, 1f)
+    /** A sound for the menus and the armoury (not placed in the world). */
+    fun ui(id: SoundId = SoundId.UI_CLICK) {
+        if (ready && effects) pool.play(ids[id.ordinal], 0.85f, 0.85f, 1, 0, 1f)
     }
 
     fun release() = pool.release()
@@ -157,6 +157,21 @@ internal object Synth {
         SoundId.KNIFE -> whoosh()
         SoundId.RADIO_CUT -> mix(0.5f, click(0.03f, 0.9f, 0f), tone(0.25f, 2600f, 0.05f, 0.25f), click(0.03f, 0.7f, 0.1f))
         SoundId.SIZZLE -> noise(0.6f, 0.25f, 0.85f, 0.25f)
+        // Menus: little square-wave blips, like an old console.
+        SoundId.UI_CLICK -> mix(0.35f, blip(0.045f, 1320f, 0f), click(0.01f, 0.4f, 0f))
+        SoundId.UI_BACK -> mix(0.35f, blip(0.05f, 880f, 0f), blip(0.06f, 587f, 0.05f))
+        SoundId.UI_CONFIRM -> mix(0.35f, blip(0.06f, 523f, 0f), blip(0.06f, 659f, 0.06f), blip(0.12f, 1046f, 0.12f))
+        // The armoury: handling metal.
+        SoundId.GUN_HANDLE -> mix(0.55f, scrape(0.14f, 0f, 0.5f, 0.25f), click(0.03f, 0.6f, 0.02f), click(0.03f, 0.5f, 0.1f), tone(0.15f, 740f, 0.04f, 0.12f))
+        SoundId.GUN_RACK -> mix(0.7f, click(0.035f, 0.9f, 0f), scrape(0.09f, 0.02f, 0.6f, 0.45f), click(0.045f, 1f, 0.16f),
+            shift(tone(0.25f, 980f, 0.05f, 0.2f), 0.16f), shift(tone(0.2f, 1610f, 0.03f, 0.12f), 0.16f))
+        SoundId.ATTACH_RAIL -> mix(0.6f, scrape(0.11f, 0f, 0.55f, 0.35f), click(0.02f, 0.6f, 0.14f), click(0.02f, 0.6f, 0.2f), click(0.03f, 0.9f, 0.27f))
+        SoundId.ATTACH_SCREW -> mix(0.6f, *(0 until 7).map { click(0.012f, 0.35f + it * 0.04f, it * 0.035f) }.toTypedArray(),
+            click(0.03f, 0.9f, 0.27f), shift(tone(0.2f, 1240f, 0.04f, 0.15f), 0.27f))
+        SoundId.ATTACH_MAG -> mix(0.65f, scrape(0.08f, 0f, 0.45f, 0.4f), click(0.04f, 1f, 0.09f), shift(tone(0.18f, 520f, 0.05f, 0.2f), 0.09f))
+        SoundId.ATTACH_CLAMP -> mix(0.6f, click(0.025f, 0.8f, 0f), click(0.03f, 0.95f, 0.08f), shift(tone(0.15f, 1400f, 0.03f, 0.12f), 0.08f))
+        SoundId.ATTACH_REMOVE -> mix(0.55f, click(0.03f, 0.7f, 0f), scrape(0.1f, 0.03f, 0.5f, 0.3f), click(0.015f, 0.35f, 0.14f))
+        SoundId.TAC_PICK -> mix(0.5f, tone(0.25f, 3100f, 0.05f, 0.22f), shift(tone(0.2f, 2400f, 0.04f, 0.18f), 0.05f), click(0.02f, 0.5f, 0f))
     }
 
     private fun buf(seconds: Float) = FloatArray((seconds * RATE).toInt())
@@ -289,6 +304,32 @@ internal object Synth {
             val t = i.toFloat() / RATE
             val attack = min(1f, t / 0.004f)
             b[i] = sin(2.0 * PI * hz * t).toFloat() * exp(-t / decay) * attack * gain
+        }
+        return b
+    }
+
+    /** A square-wave blip starting at [at] seconds, like an old console's menu beep. */
+    private fun blip(dur: Float, hz: Float, at: Float): FloatArray {
+        val b = buf(at + dur)
+        val start = (at * RATE).toInt()
+        for (i in start until b.size) {
+            val t = (i - start).toFloat() / RATE
+            val sq = if (sin(2.0 * PI * hz * t) >= 0) 1f else -1f
+            b[i] = sq * 0.25f * minOf(1f, t / 0.003f) * minOf(1f, (dur - t) / 0.012f)
+        }
+        return b
+    }
+
+    /** Metal sliding on metal, starting at [at] seconds: filtered noise with a gritty texture. */
+    private fun scrape(dur: Float, at: Float, lp: Float, gain: Float): FloatArray {
+        val b = buf(at + dur)
+        val start = (at * RATE).toInt()
+        var y = 0f
+        for (i in start until b.size) {
+            val t = (i - start).toFloat() / RATE
+            y += lp * (rnd.nextFloat() * 2f - 1f - y)
+            val grit = if (rnd.nextFloat() < 0.02f) 2f else 1f
+            b[i] = y * grit * gain * 3f * sin(PI * t / dur).toFloat()
         }
         return b
     }

@@ -11,6 +11,7 @@ import com.breachline.game.core.Attachment
 import com.breachline.game.core.Arsenal
 import com.breachline.game.core.Build
 import com.breachline.game.core.Loadout
+import com.breachline.game.core.SoundId
 import com.breachline.game.core.Tactical
 import com.breachline.game.core.WeaponClass
 import com.breachline.game.core.WeaponSpec
@@ -26,7 +27,13 @@ import kotlin.math.roundToInt
  * buttons, EQUIP and CUSTOMIZE, and its stats. CUSTOMIZE opens the weapon's own page where attachments
  * are fitted, one slot at a time, on a picture of the gun. Every weapon keeps its own attachments.
  */
-class LoadoutPanel(private val settings: Settings, private val baseDensity: Float, private val pictures: WeaponPictures) {
+class LoadoutPanel(
+    private val settings: Settings,
+    private val baseDensity: Float,
+    private val pictures: WeaponPictures,
+    /** Plays a menu or armoury sound. */
+    private val sound: (SoundId) -> Unit = {},
+) {
     /** dp → pixels for this screen, shrunk to fit small screens. */
     private var density = baseDensity
     var loadout: Loadout = Loadout.decode(settings.loadout)
@@ -93,6 +100,8 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
     private fun buildOf(w: WeaponSpec) = builds[w.id] ?: Build.default(w)
 
     private fun equip(w: WeaponSpec) {
+        // Equipping racks the gun (a blade just gets handled).
+        sound(if (w.melee) SoundId.GUN_HANDLE else SoundId.GUN_RACK)
         val b = buildOf(w)
         loadout = if (w in Arsenal.secondaries) loadout.copy(secondary = b) else loadout.copy(primary = b)
         note = "${w.name} equipped"
@@ -192,6 +201,7 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
             text.color = gold
             c.drawFitted(sub2, box.left + 10f * d, box.top + 47f * d, box.width() - 20f * d, text)
             hits.add(Hit(box) {
+                sound(SoundId.UI_CLICK)
                 slot = s; note = null
                 if (s == Slot.PRIMARY || s == Slot.SECONDARY) {
                     viewed = equipped(s == Slot.SECONDARY).weapon
@@ -223,7 +233,7 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
                 if (x + tw > x0 + w) { x = x0; y += 32f * d }
                 val box = RectF(x, y, x + tw, y + 26f * d)
                 chip(c, box, label, cls == viewClass, cls == loadout.primary.weapon.cls)
-                hits.add(Hit(box) { viewClass = cls; viewed = list.firstOrNull { isEquipped(it) } ?: list.first(); note = null })
+                hits.add(Hit(box) { sound(SoundId.UI_CLICK); viewClass = cls; viewed = list.firstOrNull { isEquipped(it) } ?: list.first(); note = null })
                 x += tw + 6f * d
             }
             y += 34f * d
@@ -253,7 +263,7 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
                 text.color = gold
                 c.drawText("✓", box.right - 8f * d, box.bottom - 7f * d, text)
             }
-            hits.add(Hit(box) { viewed = wpn; note = null })
+            hits.add(Hit(box) { if (viewed.id != wpn.id) sound(SoundId.GUN_HANDLE); viewed = wpn; note = null })
         }
         y += ((weapons.size + 1) / 2) * (cardH + 8f * d) + 4f * d
 
@@ -288,7 +298,7 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
         if (!viewed.melee) {
             val custBox = RectF(equipBox.right + 10f * d, by, equipBox.right + 10f * d + bw, by + btnH)
             button(c, custBox, "CUSTOMIZE  ›", false)
-            hits.add(Hit(custBox) { customize(viewed) })
+            hits.add(Hit(custBox) { sound(SoundId.GUN_HANDLE); customize(viewed) })
         }
         drawStats(c, panel.left + 12f * d, by + btnH + 12f * d, w - 24f * d, build.spec, viewed)
     }
@@ -335,7 +345,7 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
             text.textSize = 11f * d
             text.color = if (fitted != null) Color.WHITE else 0x66FFFFFF
             c.drawFitted(fitted?.label ?: "NONE", box.centerX(), box.top + 34f * d, box.width() - 8f * d, text)
-            hits.add(Hit(box) { attachSlot = s; note = null })
+            hits.add(Hit(box) { sound(SoundId.UI_CLICK); attachSlot = s; note = null })
         }
         y += 56f * d
 
@@ -363,8 +373,20 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
             text.color = if (sel) 0xCC101010.toInt() else 0x99FFFFFF.toInt()
             c.drawFitted(a?.note ?: "Nothing fitted", tx, box.top + oh * 0.75f, box.right - tx - 8f * d, text)
             hits.add(Hit(box) {
-                if (a == null) setBuild(Build(wpn, build.attachments.filter { it.slot != attachSlot }))
-                else if (current != a) setBuild(build.toggle(a))
+                // Each kind of part makes its own noise going on: optics slide onto the rail and clamp,
+                // muzzle parts screw on, magazines seat, underbarrel parts clamp; taking one off unclips.
+                if (a == null) {
+                    if (current != null) sound(SoundId.ATTACH_REMOVE)
+                    setBuild(Build(wpn, build.attachments.filter { it.slot != attachSlot }))
+                } else if (current != a) {
+                    sound(when (a.slot) {
+                        AttachSlot.OPTIC -> SoundId.ATTACH_RAIL
+                        AttachSlot.MUZZLE -> SoundId.ATTACH_SCREW
+                        AttachSlot.MAGAZINE -> SoundId.ATTACH_MAG
+                        AttachSlot.UNDERBARREL -> SoundId.ATTACH_CLAMP
+                    })
+                    setBuild(build.toggle(a))
+                }
                 note = if (a == null) "${attachSlot.label}: nothing fitted" else "${a.label}: ${a.note}"
             })
         }
@@ -436,6 +458,7 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
             text.color = 0xAAFFFFFF.toInt()
             c.drawFitted(t.note, box.left + 12f * d, box.top + 36f * d, box.width() - 24f * d, text)
             hits.add(Hit(box) {
+                sound(SoundId.TAC_PICK)
                 loadout = if (slot == Slot.TACTICAL1) loadout.copy(tactical1 = t) else loadout.copy(tactical2 = t)
                 note = "${t.label}: ${t.note}"
                 save()
@@ -488,8 +511,9 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
         val x = e.x
         val y = e.y
         if (page == Page.LOADOUT) {
-            if (done.contains(x, y)) { save(); return true }
+            if (done.contains(x, y)) { sound(SoundId.UI_CONFIRM); save(); return true }
             if (reset.contains(x, y)) {
+                sound(SoundId.UI_BACK)
                 loadout = Loadout.DEFAULT
                 builds[loadout.primary.weapon.id] = loadout.primary
                 builds[loadout.secondary.weapon.id] = loadout.secondary
@@ -500,7 +524,7 @@ class LoadoutPanel(private val settings: Settings, private val baseDensity: Floa
                 return false
             }
         } else {
-            if (done.contains(x, y)) { back(); return false }
+            if (done.contains(x, y)) { sound(SoundId.UI_BACK); back(); return false }
             if (reset.contains(x, y)) { if (!isEquipped(viewed)) equip(viewed); return false }
         }
         hits.lastOrNull { it.box.contains(x, y) }?.action?.invoke()

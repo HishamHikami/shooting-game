@@ -89,8 +89,12 @@ The loadout screen (title → LOADOUT) has four slots:
   - The newer weapons and every attachment were generated as pictures with
     Higgsfield, scaled to 1400 px per metre.
   - The first weapons were rendered from generated 3D models.
-  - Muzzle parts sit on the muzzle, optics on the rail and underbarrel parts
-    under the fore-end. Magazines show on the customize page.
+  - Muzzle parts sit on the muzzle, found at barrel height so parts lower
+    down are ignored. Optics sit on the rail. Underbarrel parts sit under
+    the handguard, which is found at barrel height and never more than 7 cm
+    below the bore. Magazines show on the customize page.
+  - `AttachmentFitTest` renders every gun with parts fitted onto one sheet
+    for checking.
 - **Two tacticals**, two of each: frag, flash, smoke, decoy or incendiary.
 
 Each weapon has a picture with **EQUIP** and **CUSTOMIZE**. Customizing fits

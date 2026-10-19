@@ -8,6 +8,8 @@ enum class SoundId {
     DOOR_OPEN, DOOR_KICK, HIT, HITMARK, HURT, FLASH_BANG, EXPLOSION, PIN, BOUNCE, WHIZ,
     PICKUP, SWITCH, THROW, DEATH,
     GLASS, CLANG, HISS, IGNITE, WOOD_BREAK, KNIFE, RADIO_CUT, SIZZLE,
+    // Menus and the armoury.
+    UI_CLICK, UI_BACK, UI_CONFIRM, GUN_HANDLE, GUN_RACK, ATTACH_RAIL, ATTACH_SCREW, ATTACH_MAG, ATTACH_CLAMP, ATTACH_REMOVE, TAC_PICK,
 }
 
 class SoundEvent(val id: SoundId, val x: Float, val y: Float, val volume: Float)

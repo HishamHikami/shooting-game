@@ -38,6 +38,13 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   - **Two tacticals:** frag, flash, smoke, decoy or incendiary.
   - Customizing fits optics, muzzles, magazines and underbarrel parts, each
     with its own picture.
+  - It sounds like an armoury:
+    - picking a weapon rattles it and equipping racks the bolt;
+    - optics slide onto the rail and clamp, muzzle parts screw on,
+      magazines seat, and grips, lasers and bipods clamp;
+    - taking a part off unclips it, and tacticals jingle.
+  - Every menu button blips like an old console: a click, a lower blip for
+    back, and a rising chime for deploy and continue.
 - **Silent kills:** a suppressed shot carries only 2.5 m. Only a guard who
   sees his mate drop, or later finds the body, reacts; nobody else hears a
   thing. Your squad's rifles are suppressed too.

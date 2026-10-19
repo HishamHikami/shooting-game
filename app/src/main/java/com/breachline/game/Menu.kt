@@ -12,6 +12,7 @@ import android.view.MotionEvent
 import com.breachline.game.core.Campaign
 import com.breachline.game.core.Loadout
 import com.breachline.game.core.Save
+import com.breachline.game.core.SoundId
 import com.breachline.game.core.World
 import kotlin.math.max
 import kotlin.math.min
@@ -30,7 +31,7 @@ class Menu(
     private val onPlay: () -> Unit,
     private val onLoadout: () -> Unit,
     private val onOptionsChanged: () -> Unit,
-    private val onClick: () -> Unit,
+    private val onClick: (SoundId) -> Unit,
 ) {
     enum class Page(val title: String) {
         MAIN("MAIN MENU"), MISSIONS("SELECT MISSION"), RECORD("SERVICE RECORD"), MANUAL("FIELD MANUAL"), OPTIONS("OPTIONS")
@@ -258,7 +259,11 @@ class Menu(
             }
             if (r.enabled) hits.add(Hit(rb) {
                 cursor = i
-                onClick()
+                onClick(when {
+                    "BACK" in r.label -> SoundId.UI_BACK
+                    r.label == "CONTINUE" || r.label == "NEW MISSION" || "DEPLOY" in r.label -> SoundId.UI_CONFIRM
+                    else -> SoundId.UI_CLICK
+                })
                 r.action()
             })
             y += rowH
@@ -401,7 +406,7 @@ class Menu(
         text.letterSpacing = 0.08f
         text.color = cream
         c.drawText("◀ BACK", rb.left + 12f * d, rb.centerY() + 6f * d, text)
-        hits.add(Hit(rb) { onClick(); back() })
+        hits.add(Hit(rb) { onClick(SoundId.UI_BACK); back() })
     }
 
     private fun prepareShaders(w: Float, h: Float) {

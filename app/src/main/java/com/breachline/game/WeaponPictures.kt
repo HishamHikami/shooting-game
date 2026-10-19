@@ -7,6 +7,7 @@ import android.graphics.RectF
 import com.breachline.game.core.Attachment
 import com.breachline.game.core.Build
 import com.breachline.game.gfx.GunModels
+import kotlin.math.min
 
 /**
  * Pictures of the weapons for the loadout screens (assets/weapons, rendered from the 3D models by
@@ -25,7 +26,7 @@ class WeaponPictures(private val load: (String) -> Bitmap?) {
     private class Layer(val box: RectF, val bmp: Bitmap?, val color: Int = 0, val round: Float = 0f, val outline: Boolean = true)
 
     private class Shape(val bmp: Bitmap, val muzzle: Float, val barrel: Float) {
-        private fun solid(x: Int, y: Int) = x in 0 until bmp.width && y in 0 until bmp.height && (bmp.getPixel(x, y) ushr 24) > 100
+        fun solid(x: Int, y: Int) = x in 0 until bmp.width && y in 0 until bmp.height && (bmp.getPixel(x, y) ushr 24) > 100
         /** The top edge around column [x] (the highest solid pixel within a few columns). */
         fun top(x: Int): Float {
             var best = bmp.height
@@ -41,14 +42,34 @@ class WeaponPictures(private val load: (String) -> Bitmap?) {
     }
     private val shapes = HashMap<String, Shape>()
 
-    private fun shape(key: String, b: Bitmap): Shape = shapes.getOrPut(key) {
+    /**
+     * Finds the muzzle and the bore on the picture: the right-most solid column, but only around the
+     * height the barrel should be at ([barrelY], 0 = bottom, 1 = top). Without that, a gun with
+     * something sticking out lower down (a bipod leg, an odd tube under the receiver) would get its
+     * suppressor screwed onto that instead.
+     */
+    private fun shape(key: String, b: Bitmap, barrelY: Float): Shape = shapes.getOrPut(key) {
         fun solid(x: Int, y: Int) = (b.getPixel(x, y) ushr 24) > 100
+        val m = MARGIN.toInt()
+        val inner = b.height - 2 * m
+        val yc = m + ((1f - barrelY) * inner).toInt()
+        val band = (inner * 0.14f).toInt().coerceAtLeast(3)
+        val rows = (yc - band).coerceAtLeast(0)..(yc + band).coerceAtMost(b.height - 1)
         var mx = b.width - 1
-        while (mx > 0 && (0 until b.height).none { solid(mx, it) }) mx--
-        // The bore: the middle of the solid pixels just behind the muzzle.
+        while (mx > 0 && rows.none { solid(mx, it) }) mx--
+        // The bore: the middle of the solid run just behind the muzzle, nearest the expected height.
         val col = (mx - 2).coerceAtLeast(0)
-        val ys = (0 until b.height).filter { solid(col, it) }
-        Shape(b, mx + 1f, if (ys.isEmpty()) b.height / 2f else (ys.first() + ys.last()) / 2f)
+        val ys = rows.filter { solid(col, it) }
+        val bore = if (ys.isEmpty()) yc.toFloat() else {
+            // The run of solid pixels containing the one closest to yc.
+            val near = ys.minByOrNull { kotlin.math.abs(it - yc) }!!
+            var top = near
+            while (top - 1 in rows && solid(col, top - 1)) top--
+            var bot = near
+            while (bot + 1 in rows && solid(col, bot + 1)) bot++
+            (top + bot) / 2f
+        }
+        Shape(b, mx + 1f, bore)
     }
 
     /** Draws [build] fitted and centred in [dst]. Returns false if there's no picture for it. */
@@ -60,14 +81,20 @@ class WeaponPictures(private val load: (String) -> Bitmap?) {
         fun gx(fz: Float) = m + (1f - fz) * len * PPM
         fun px(metres: Float) = metres * PPM
         // Where things go, found on the picture itself (the model's anchor numbers are only approximate):
-        // the muzzle is the right-most solid column, the bore the middle of it, the rail the top edge.
-        val sh = shape(gd.file, gun)
+        // the muzzle is the right-most solid column at barrel height, the bore the middle of it, the rail the top edge.
+        val sh = shape(gd.file, gun, gd.barrelY)
         val muzzle = sh.muzzle
         val barrel = sh.barrel
         val railX = gx(gd.railZ)
         val rail = sh.top(railX.toInt())
-        val foreX = gx(gd.foreZ)
-        val under = sh.bottomBelow(foreX.toInt(), barrel.toInt())
+        // The fore-end: back from the anchor until there's gun at barrel height (so a part never ends up
+        // hanging off something lower down), then down to the underside of the handguard there.
+        var fx = gx(gd.foreZ).toInt().coerceAtMost(muzzle.toInt() - 4)
+        val near = (gun.height * 0.06f).toInt().coerceAtLeast(2)
+        fun gunAt(x: Int) = (barrel.toInt() - near..barrel.toInt() + near).firstOrNull { sh.solid(x, it) }
+        while (fx > muzzle * 0.35f && gunAt(fx) == null) fx -= 2
+        val foreX = fx.toFloat()
+        val under = min(sh.bottomBelow(fx, gunAt(fx) ?: barrel.toInt()), barrel + px(0.07f))
 
         val layers = ArrayList<Layer>()
         layers.add(Layer(RectF(0f, 0f, gun.width.toFloat(), gun.height.toFloat()), gun))
