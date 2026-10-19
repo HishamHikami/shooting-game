@@ -116,13 +116,20 @@ Every weapon keeps its own attachments.
   multiplayer, players could choose blue or red. Each soldier's uniform,
   vest, headgear, backpack and skin tone is **randomly mixed**. The team
   shows only as a coloured **armband** and a ring under the feet.
-- **Voices:** 46 recorded voice lines (generated with Higgsfield): squad lines
-  in a male and a female voice ("Contact!", "Roger that", "Reloading! Cover
-  me!", "Tango down", "Frag out!", "Grenade!", "Man down!", "Room clear",
-  "Nice shot", ...), and hostile lines in a male and a female voice ("There
-  they are! Open fire!", "Intruders!", "Where did they go?", "I heard
-  something", ...). Squad calls come over the radio; hostile voices are heard
-  from where they stand, so they also give away positions.
+- **Voices:** no recorded words. Every line (contact, reloading, grenade, man
+  down, "where did they go?" and so on) does two things:
+  - It plays a burst of Sims-style babble synthesised in `Audio.kt`: a buzzing
+    voice through vowel formants, with consonant bursts between syllables.
+    The mood sets the pace and the rise and fall of the pitch, and each
+    soldier has their own pitch.
+  - It pops a bubble with an icon over the speaker.
+
+  Squad babble comes over the radio. Hostile babble is heard from where they
+  stand, so it gives away positions.
+- **Bubbles:** a guard who hears something shows a yellow **?** and a guard
+  who spots you a red **!**, with a ring pulsing out around them. Teammates
+  who make contact and you (the first time you see each hostile) show a blue
+  **!**.
 
 ## 5. Bots
 

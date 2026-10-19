@@ -286,6 +286,7 @@ class EnemyBrain(
         if (awareness >= 1f) {
             enterCombat(w, a, best)
         } else if (awareness > 0.3f && state == State.PATROL) {
+            a.emote(Emote.QUESTION, w.time)
             state = State.INVESTIGATE
             goalX = best.x; goalY = best.y
             urgent = false
@@ -301,6 +302,7 @@ class EnemyBrain(
         awareness = 1f
         if (state == State.COMBAT) return
         state = State.COMBAT
+        a.emote(Emote.ALERT, w.time)
         reaction = if (a.role == Role.SHOTGUNNER) 0.3f else 0.4f + w.rnd.nextFloat() * 0.3f
         inaccuracy = rad(6f)
         burstLeft = 0
@@ -449,13 +451,15 @@ class EnemyBrain(
             return
         }
         when (kind) {
-            NoiseKind.SHOT, NoiseKind.KICK, NoiseKind.FLASH -> investigate(x, y, true, 0.6f)
+            NoiseKind.SHOT, NoiseKind.KICK, NoiseKind.FLASH -> { a.emote(Emote.QUESTION, w.time); investigate(x, y, true, 0.6f) }
             NoiseKind.SHOUT -> {
+                a.emote(Emote.QUESTION, w.time)
                 val other = source?.brain as? EnemyBrain
                 if (other?.target != null) investigate(other.lastKnownX, other.lastKnownY, true, 0.7f)
                 else investigate(x, y, true, 0.5f)
             }
             NoiseKind.STEP, NoiseKind.DOOR -> if (fromSquad) {
+                a.emote(Emote.QUESTION, w.time)
                 awareness = min(0.9f, awareness + 0.3f)
                 if (state == State.PATROL) w.say(a, VoiceLine.NOISE, 0.5f)
                 investigate(x, y, false, awareness)
@@ -466,6 +470,7 @@ class EnemyBrain(
     /** Heard something loud, but others are closer and went to look: stay put, alert, facing it. */
     fun hearDistant(w: World, a: Actor, x: Float, y: Float) {
         if (state == State.COMBAT) return
+        a.emote(Emote.QUESTION, w.time)
         awareness = max(awareness, 0.25f)
         lookAngle = atan2(y - a.y, x - a.x)
         if (state == State.PATROL) {
@@ -529,6 +534,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
             target = w.actors.filter { it.alive && it.team != a.team && w.canSee(a, it, PI_F, 14f) }
                 .minByOrNull { dist2(a.x, a.y, it.x, it.y) }
             if (target != null && target !== prev) {
+                if (prev == null) a.emote(Emote.ALERT, w.time)
                 reaction = 0.45f + w.rnd.nextFloat() * 0.3f
                 if (prev == null) w.say(a, VoiceLine.CONTACT, 1f, 5f)
             }

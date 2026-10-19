@@ -138,10 +138,12 @@ class CoreTest {
     }
 
     @Test
-    fun everyVoiceLineHasARecording() {
-        val dir = java.io.File("src/main/assets/voice")
-        for (line in VoiceLine.values()) for (f in listOf(false, true)) {
-            assertTrue("missing ${line.file(f)}", java.io.File(dir, line.file(f) + ".ogg").exists())
-        }
+    fun saidLinesPutABubbleOverTheSpeaker() {
+        val w = World(Campaign.GLASS_LEDGER, seed = 2)
+        val mate = w.squadmates().first()
+        assertTrue(w.say(mate, VoiceLine.CONTACT))
+        assertEquals(Emote.ALERT, mate.emote)
+        // No subtitles: the bubble is the message.
+        assertTrue(w.toasts.none { it.text.contains(VoiceLine.CONTACT.text) })
     }
 }

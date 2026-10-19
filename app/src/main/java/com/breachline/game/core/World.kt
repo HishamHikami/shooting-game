@@ -297,7 +297,8 @@ class World(
         lastLine[line] = time
         if (!line.hostile) lastVoiceTime = time
         voices.add(VoiceEvent(a, line))
-        if (!line.hostile && a !== player) toast("${a.callsign}: ${line.text}")
+        // No words on screen either: a bubble over the speaker says what kind of thing it was.
+        a.emote(line.emote, time)
         return true
     }
 
@@ -1106,6 +1107,11 @@ class World(
             }
             if (a.revealTimer > 0f) target = max(target, 0.9f)
             a.seen = if (target > a.seen) min(target, a.seen + dt * 10f) else max(target, a.seen - dt * 3f)
+            // The first time you get a good look at a hostile, you react too.
+            if (a.team != playerTeam && !a.spotted && a.seen > 0.6f) {
+                a.spotted = true
+                p.emote(Emote.ALERT, time)
+            }
         }
     }
 

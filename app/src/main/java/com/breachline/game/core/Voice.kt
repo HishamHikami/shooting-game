@@ -1,36 +1,40 @@
 package com.breachline.game.core
 
+/** How a line sounds: the babble is made from this (no real words, like the Sims). */
+enum class Mood { CHAT, ALERT, QUESTION, HURT, URGENT, CHEER }
+
+/** The picture in the bubble over someone's head when they say something or notice something. */
+enum class Emote { ALERT, QUESTION, TALK, GRENADE, DOWN, OK }
+
 /**
- * Recorded voice lines. Files live in assets/voice as {s|h}{m|f}_{key}.mp3:
- * s = friendly squad lines, h = hostile lines, m/f = male/female speaker.
+ * Things soldiers say. Nobody speaks real words: each line is a bubble over the speaker's head and a
+ * burst of made-up babble in the right tone (see Audio).
  */
-enum class VoiceLine(val key: String, val text: String, val hostile: Boolean = false) {
-    CONTACT("contact", "Contact! Enemy spotted!"),
-    ROGER("roger", "Roger that, I'm with you."),
-    RELOADING("reloading", "Reloading! Cover me!"),
-    TANGO_DOWN("tango_down", "Tango down."),
-    FRAG_OUT("frag_out", "Frag out!"),
-    FLASH_OUT("flash_out", "Flashbang out!"),
-    GRENADE("grenade", "Grenade! Get back!"),
-    HIT("hit", "I'm hit!"),
-    MAN_DOWN("man_down", "Man down!"),
-    MOVING("moving", "Moving up."),
-    CLEAR("clear", "Room clear."),
-    NICE_SHOT("nice_shot", "Nice shot."),
-    INTEL("intel", "Intel secured. Let's move!"),
-    COVERING("covering", "I've got your back."),
+enum class VoiceLine(val text: String, val mood: Mood, val emote: Emote, val hostile: Boolean = false) {
+    CONTACT("Contact! Enemy spotted!", Mood.ALERT, Emote.ALERT),
+    ROGER("Roger that, I'm with you.", Mood.CHAT, Emote.TALK),
+    RELOADING("Reloading! Cover me!", Mood.URGENT, Emote.TALK),
+    TANGO_DOWN("Tango down.", Mood.CHEER, Emote.OK),
+    FRAG_OUT("Frag out!", Mood.URGENT, Emote.GRENADE),
+    FLASH_OUT("Flashbang out!", Mood.URGENT, Emote.GRENADE),
+    GRENADE("Grenade! Get back!", Mood.ALERT, Emote.GRENADE),
+    HIT("I'm hit!", Mood.HURT, Emote.DOWN),
+    MAN_DOWN("Man down!", Mood.ALERT, Emote.DOWN),
+    MOVING("Moving up.", Mood.CHAT, Emote.TALK),
+    CLEAR("Room clear.", Mood.CHAT, Emote.OK),
+    NICE_SHOT("Nice shot.", Mood.CHEER, Emote.OK),
+    INTEL("Intel secured. Let's move!", Mood.CHEER, Emote.OK),
+    COVERING("I've got your back.", Mood.CHAT, Emote.TALK),
 
-    SPOTTED("spotted", "There they are! Open fire!", true),
-    INTRUDERS("intruders", "Intruders! Alert everyone!", true),
-    H_RELOADING("reloading", "Reloading!", true),
-    H_GRENADE("grenade", "Grenade! Move!", true),
-    H_HIT("hit", "I'm hit!", true),
-    SEARCH("search", "Where did they go?", true),
-    NOISE("noise", "I heard something.", true),
-    COVER_ME("cover_me", "Cover me!", true),
-    H_MAN_DOWN("man_down", "Man down!", true);
-
-    fun file(female: Boolean) = (if (hostile) "h" else "s") + (if (female) "f" else "m") + "_" + key
+    SPOTTED("There they are! Open fire!", Mood.ALERT, Emote.ALERT, true),
+    INTRUDERS("Intruders! Alert everyone!", Mood.ALERT, Emote.ALERT, true),
+    H_RELOADING("Reloading!", Mood.URGENT, Emote.TALK, true),
+    H_GRENADE("Grenade! Move!", Mood.ALERT, Emote.GRENADE, true),
+    H_HIT("I'm hit!", Mood.HURT, Emote.DOWN, true),
+    SEARCH("Where did they go?", Mood.QUESTION, Emote.QUESTION, true),
+    NOISE("I heard something.", Mood.QUESTION, Emote.QUESTION, true),
+    COVER_ME("Cover me!", Mood.URGENT, Emote.TALK, true),
+    H_MAN_DOWN("Man down!", Mood.ALERT, Emote.DOWN, true),
 }
 
 class VoiceEvent(val speaker: Actor, val line: VoiceLine)

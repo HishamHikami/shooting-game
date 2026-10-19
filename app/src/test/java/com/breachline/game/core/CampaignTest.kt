@@ -225,3 +225,15 @@ class StealthTest {
         assertTrue(Arsenal.secondaries.size >= 5)
     }
 }
+
+class BubbleTest {
+    @Test
+    fun guardsShowWhatTheyNoticed() {
+        val w = World(Campaign.DUST_GATE, seed = 5)
+        val g = w.actors.first { it.team != w.playerTeam }
+        w.emitNoise(g.x + 2f, g.y, 10f, NoiseKind.SHOT, w.player)
+        assertEquals(Emote.QUESTION, g.emote)
+        (g.brain as EnemyBrain).onDamaged(w, g, w.player)
+        assertEquals(Emote.ALERT, g.emote)
+    }
+}

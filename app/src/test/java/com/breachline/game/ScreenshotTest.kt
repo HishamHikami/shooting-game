@@ -145,5 +145,23 @@ class ScreenshotTest {
         input.aimX = 0.6f; input.aimY = -0.8f; input.aimLen = 1f
         run(emb, input, 0.8f)
         shot(emb, "07_embassy_shooting", controls, true)
+
+        // Bubbles: you spot someone, a guard hears something, another sees you, the squad talks.
+        val bub = World(Campaign.GLASS_LEDGER, seed = 3)
+        val pl = bub.player
+        pl.x = 12.5f; pl.y = 34.5f
+        val guards = bub.actors.filter { it.team != bub.playerTeam }
+        guards[0].x = 10.5f; guards[0].y = 30.5f
+        guards[1].x = 15.5f; guards[1].y = 29.5f
+        guards.forEach { it.brain = null }
+        bub.time = 10f
+        pl.emote(com.breachline.game.core.Emote.ALERT, 9.85f)
+        guards[0].emote(com.breachline.game.core.Emote.QUESTION, 9.7f)
+        guards[1].emote(com.breachline.game.core.Emote.ALERT, 9.9f)
+        bub.squadmates().forEachIndexed { i, m ->
+            m.x = 11f + i * 1.3f; m.y = 36.8f
+            m.emote(listOf(com.breachline.game.core.Emote.TALK, com.breachline.game.core.Emote.GRENADE, com.breachline.game.core.Emote.OK)[i % 3], 9f)
+        }
+        shot(bub, "08_bubbles", controls, false)
     }
 }

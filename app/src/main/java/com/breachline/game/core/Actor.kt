@@ -100,6 +100,19 @@ class Actor(
     var kvx = 0f
     var kvy = 0f
 
+    /** The bubble over their head (null = none) and when it appeared (world time). */
+    var emote: Emote? = null
+    var emoteAt = -99f
+    /** For hostiles: the player has spotted them at least once (for the player's own "!" bubble). */
+    var spotted = false
+
+    fun emote(e: Emote, time: Float) {
+        // A fresh alert or question pops again; the same chatter doesn't keep re-popping.
+        if (emote == e && time - emoteAt < 1.2f) return
+        emote = e
+        emoteAt = time
+    }
+
     var brain: Brain? = null
     var deathTime = 0f
     var lastSpoke = -99f

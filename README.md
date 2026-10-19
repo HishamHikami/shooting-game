@@ -41,6 +41,16 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
 - **Silent kills:** a suppressed shot carries only 2.5 m. Only a guard who
   sees his mate drop, or later finds the body, reacts; nobody else hears a
   thing. Your squad's rifles are suppressed too.
+- **Bubbles and babble:** when anyone notices something or speaks, a small
+  speech bubble pops up over their head, outlined in their team colour:
+  - **!** they've spotted someone, with a ring pulsing out around them;
+  - **?** they heard or saw something;
+  - **…** chatter;
+  - a grenade, a man down, or a ✓.
+
+  There are no recorded voices any more. Everyone babbles in made-up
+  Sims-style speech, synthesised in the game: chatty, alarmed, questioning,
+  hurt or cheerful, each soldier at their own pitch.
 - **No footstep sounds.** Guards still hear your steps (louder in water and on
   broken glass), but you don't.
 - **Chemistry and physics:**

@@ -760,10 +760,16 @@ class Renderer(private val density: Float) {
             p.alpha = 255
         }
 
-        // Hostile alertness markers.
-        hud.textAlign = Paint.Align.CENTER
+        // Bubbles over heads: what someone just noticed or said, popping in with a ring around them.
+        // Once the bubble's gone, a guard on edge keeps a small marker.
         for (a in w.actors) {
-            if (!a.alive || a.team != Team.RED) continue
+            if (!a.alive) continue
+            val e = a.emote
+            val age = w.time - a.emoteAt
+            if (e != null && age in 0f..BUBBLE_LIFE) {
+                drawBubble(c, a, e, age)
+                continue
+            }
             val br = a.brain as? EnemyBrain ?: continue
             if (br.alerted) {
                 p.color = 0xFFFF4A3A.toInt(); p.alpha = 230
@@ -777,6 +783,7 @@ class Renderer(private val density: Float) {
                 c.drawArc(tmpRect, -90f, 360f * br.awareness, false, p)
                 p.style = Paint.Style.FILL
             }
+            p.alpha = 255
         }
         // Objective pointer around the player.
         if (pl.alive) {
@@ -793,6 +800,99 @@ class Renderer(private val density: Float) {
             c.restore()
             p.alpha = 255
         }
+    }
+
+    private val glyph = Paint(Paint.ANTI_ALIAS_FLAG or Paint.LINEAR_TEXT_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        textAlign = Paint.Align.CENTER
+    }
+    private val bubblePath = Path()
+
+    /**
+     * A speech bubble over someone's head with a little picture (alert, question, chatter, grenade, man
+     * down, all good), outlined in their team colour. It pops in, and an alert or a question also sends a
+     * ring out around them; then it fades.
+     */
+    private fun drawBubble(c: Canvas, a: Actor, e: com.breachline.game.core.Emote, age: Float) {
+        val friendly = a.team == Team.BLUE
+        val team = if (friendly) 0xFF3D8BFF.toInt() else 0xFFE5483B.toInt()
+        val fade = if (age > BUBBLE_LIFE - 0.4f) (BUBBLE_LIFE - age) / 0.4f else 1f
+        // Pop: overshoot a little, then settle.
+        val k = min(1f, age / 0.18f)
+        val scale = if (k < 1f) 0.3f + 0.7f * k + 0.25f * sin(k * 3.1416f) else 1f
+
+        if ((e == com.breachline.game.core.Emote.ALERT || e == com.breachline.game.core.Emote.QUESTION) && age < 0.6f) {
+            val t = age / 0.6f
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 0.045f * (1f - t) + 0.01f
+            p.color = if (e == com.breachline.game.core.Emote.ALERT) team else 0xFFE8C547.toInt()
+            p.alpha = (190 * (1f - t)).toInt()
+            c.drawCircle(a.x, a.y, 0.38f + t * 0.9f, p)
+            p.style = Paint.Style.FILL
+        }
+
+        val cx = a.x + 0.2f
+        val cy = a.y - 0.82f
+        c.save()
+        c.translate(cx, cy)
+        c.scale(scale, scale)
+        val alpha = (255 * fade).toInt()
+        // The bubble, with a tail down towards the head.
+        bubblePath.rewind()
+        bubblePath.addRoundRect(-0.26f, -0.21f, 0.26f, 0.21f, 0.14f, 0.14f, Path.Direction.CW)
+        bubblePath.moveTo(-0.12f, 0.15f)
+        bubblePath.lineTo(-0.2f, 0.36f)
+        bubblePath.lineTo(-0.01f, 0.18f)
+        bubblePath.close()
+        p.color = 0x55000000; p.alpha = (85 * fade).toInt()
+        c.save(); c.translate(0.03f, 0.04f); c.drawPath(bubblePath, p); c.restore()
+        p.color = 0xFFF4EEDC.toInt(); p.alpha = alpha
+        c.drawPath(bubblePath, p)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 0.03f
+        p.color = team; p.alpha = alpha
+        c.drawPath(bubblePath, p)
+        p.style = Paint.Style.FILL
+        when (e) {
+            com.breachline.game.core.Emote.ALERT -> {
+                p.color = 0xFFD8352A.toInt(); p.alpha = alpha
+                c.drawRoundRect(-0.035f, -0.15f, 0.035f, 0.05f, 0.03f, 0.03f, p)
+                c.drawCircle(0f, 0.11f, 0.038f, p)
+            }
+            com.breachline.game.core.Emote.QUESTION -> {
+                glyph.textSize = 0.34f
+                glyph.color = 0xFFC98A00.toInt(); glyph.alpha = alpha
+                c.drawText("?", 0f, 0.12f, glyph)
+            }
+            com.breachline.game.core.Emote.TALK -> {
+                p.color = 0xFF4A4A4A.toInt(); p.alpha = alpha
+                for (i in -1..1) c.drawCircle(i * 0.1f, 0f, 0.035f, p)
+            }
+            com.breachline.game.core.Emote.GRENADE -> {
+                p.color = 0xFF3B4A2C.toInt(); p.alpha = alpha
+                c.drawCircle(-0.02f, 0.03f, 0.1f, p)
+                p.color = 0xFF2A2A2A.toInt(); p.alpha = alpha
+                c.drawRect(-0.04f, -0.12f, 0.03f, -0.06f, p)
+                p.color = 0xFFFF7A2A.toInt(); p.alpha = alpha
+                c.drawCircle(0.08f, -0.13f, 0.035f, p)
+            }
+            com.breachline.game.core.Emote.DOWN -> {
+                p.color = 0xFFD8352A.toInt(); p.alpha = alpha
+                c.drawRect(-0.035f, -0.13f, 0.035f, 0.13f, p)
+                c.drawRect(-0.13f, -0.035f, 0.13f, 0.035f, p)
+            }
+            com.breachline.game.core.Emote.OK -> {
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 0.05f
+                p.strokeCap = Paint.Cap.ROUND
+                p.color = 0xFF3E9E4A.toInt(); p.alpha = alpha
+                c.drawLine(-0.1f, 0f, -0.03f, 0.08f, p)
+                c.drawLine(-0.03f, 0.08f, 0.12f, -0.09f, p)
+                p.style = Paint.Style.FILL
+            }
+        }
+        c.restore()
+        p.alpha = 255
     }
 
     private fun drawVignette(c: Canvas, view: RectF) {
@@ -817,6 +917,11 @@ class Renderer(private val density: Float) {
     private fun worldToScreenY(y: Float, view: RectF) = view.top + view.height() * 0.5f + (y - camY - shakeY) * ppm
 
     var topInset = 0f
+
+    companion object {
+        /** Seconds a bubble stays over someone's head. */
+        const val BUBBLE_LIFE = 2.2f
+    }
 
     private fun drawHud(c: Canvas, w: World, view: RectF) {
         val pl = w.player

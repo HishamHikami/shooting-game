@@ -8,7 +8,7 @@ import com.breachline.game.core.SoundEvent
 import com.breachline.game.core.SoundId
 import com.breachline.game.core.Team
 import com.breachline.game.core.VoiceEvent
-import com.breachline.game.core.VoiceLine
+import com.breachline.game.core.Mood
 import com.breachline.game.core.clamp
 import com.breachline.game.core.dist
 import java.io.File
@@ -24,6 +24,10 @@ import kotlin.random.Random
 
 /** Every sound is synthesised at start-up, written as a small WAV and played through SoundPool. */
 class Audio(context: Context) {
+    companion object {
+        const val BABBLE_VARIANTS = 3
+    }
+
     private val pool = SoundPool.Builder()
         .setMaxStreams(16)
         .setAudioAttributes(
@@ -34,7 +38,8 @@ class Audio(context: Context) {
         )
         .build()
     private val ids = IntArray(SoundId.values().size)
-    private val voiceIds = HashMap<String, Int>()
+    /** Babble clips by (female, mood, variant). */
+    private val babbleIds = HashMap<Int, Int>()
     @Volatile private var ready = false
     /** Options: sound effects and voices on or off. */
     var effects = true
@@ -43,39 +48,40 @@ class Audio(context: Context) {
 
     init {
         val dir = context.cacheDir
-        val assets = context.assets
         Thread {
             for (s in SoundId.values()) {
                 val f = File(dir, "sfx_v4_${s.name.lowercase()}.wav")
                 if (!f.exists()) writeWav(f, Synth.make(s))
                 ids[s.ordinal] = pool.load(f.path, 1)
             }
-            for (line in VoiceLine.values()) for (female in booleanArrayOf(false, true)) {
-                val name = line.file(female)
-                if (voiceIds.containsKey(name)) continue
-                try {
-                    assets.openFd("voice/$name.ogg").use { voiceIds[name] = pool.load(it, 1) }
-                } catch (_: Exception) {
-                    // A missing line just stays silent.
-                }
+            for (female in booleanArrayOf(false, true)) for (m in Mood.values()) for (n in 0 until BABBLE_VARIANTS) {
+                val f = File(dir, "babble_v1_${if (female) "f" else "m"}_${m.name.lowercase()}_$n.wav")
+                if (!f.exists()) writeWav(f, Synth.babble(female, m, n))
+                babbleIds[key(female, m, n)] = pool.load(f.path, 1)
             }
             ready = true
         }.start()
     }
 
-    /** Squad lines come over the radio (always clear); hostile lines are heard from where they stand. */
+    private fun key(female: Boolean, m: Mood, n: Int) = (if (female) 100 else 0) + m.ordinal * 10 + n
+
+    /**
+     * Voices are babble, not words (like the Sims): the tone fits the line. Everyone has their own pitch.
+     * Squad babble comes over the radio (always clear); hostiles are heard from where they stand.
+     */
     fun playVoices(events: List<VoiceEvent>, listener: Actor, playerTeam: Team) {
         if (!ready || !voices) return
         for (e in events) {
-            val id = voiceIds[e.line.file(e.speaker.female)] ?: continue
+            val id = babbleIds[key(e.speaker.female, e.line.mood, rnd.nextInt(BABBLE_VARIANTS))] ?: continue
+            val pitch = 0.9f + (e.speaker.id % 5) * 0.05f
             if (e.speaker.team == playerTeam) {
-                pool.play(id, 0.95f, 0.95f, 3, 0, 1f)
+                pool.play(id, 0.8f, 0.8f, 3, 0, pitch)
             } else {
                 val d = dist(listener.x, listener.y, e.speaker.x, e.speaker.y)
-                val vol = clamp(1f - d / 24f, 0f, 1f) * 0.9f
+                val vol = clamp(1f - d / 24f, 0f, 1f) * 0.85f
                 if (vol < 0.05f) continue
                 val pan = clamp((e.speaker.x - listener.x) / 14f, -1f, 1f)
-                pool.play(id, vol * min(1f, 1f - pan), vol * min(1f, 1f + pan), 2, 0, 1f)
+                pool.play(id, vol * min(1f, 1f - pan), vol * min(1f, 1f + pan), 2, 0, pitch)
             }
         }
     }
@@ -114,7 +120,7 @@ class Audio(context: Context) {
     }
 }
 
-private object Synth {
+internal object Synth {
     const val RATE = 22050
     private val rnd = Random(11)
 
@@ -154,6 +160,88 @@ private object Synth {
     }
 
     private fun buf(seconds: Float) = FloatArray((seconds * RATE).toInt())
+
+    /** Vowel formants (Hz): a, e, i, o, u. */
+    private val VOWELS = arrayOf(floatArrayOf(800f, 1200f, 2500f), floatArrayOf(500f, 1800f, 2500f),
+        floatArrayOf(320f, 2300f, 3000f), floatArrayOf(500f, 900f, 2400f), floatArrayOf(350f, 800f, 2300f))
+
+    /** A two-pole resonator (band-pass), the building block of a vowel. */
+    private class Resonator(freq: Float, bw: Float) {
+        private val r = exp(-PI * bw / RATE).toFloat()
+        private val b1 = (2.0 * r * kotlin.math.cos(2.0 * PI * freq / RATE)).toFloat()
+        private val b2 = -r * r
+        private val a0 = 1f - r
+        private var y1 = 0f
+        private var y2 = 0f
+        fun step(x: Float): Float {
+            val y = a0 * x + b1 * y1 + b2 * y2
+            y2 = y1; y1 = y
+            return y
+        }
+    }
+
+    /**
+     * Made-up speech, like the Sims: a few syllables of a buzzing voice through vowel formants, with
+     * soft consonant bursts in between. The mood sets the pace, the pitch and its rise and fall.
+     */
+    fun babble(female: Boolean, mood: Mood, variant: Int): ShortArray {
+        val r = Random(variant * 977 + mood.ordinal * 31 + if (female) 7 else 0)
+        val f0 = (if (female) 220f else 118f) * (0.95f + r.nextFloat() * 0.1f)
+        // Syllables, seconds per syllable, pitch lift and loudness.
+        val n: Int
+        val syl: Float
+        val lift: Float
+        val energy: Float
+        when (mood) {
+            Mood.CHAT -> { n = 4 + r.nextInt(3); syl = 0.13f; lift = 1f; energy = 0.7f }
+            Mood.ALERT -> { n = 2 + r.nextInt(2); syl = 0.11f; lift = 1.35f; energy = 1f }
+            Mood.QUESTION -> { n = 3 + r.nextInt(2); syl = 0.13f; lift = 1.05f; energy = 0.75f }
+            Mood.HURT -> { n = 1 + r.nextInt(2); syl = 0.2f; lift = 1.5f; energy = 1f }
+            Mood.URGENT -> { n = 3; syl = 0.09f; lift = 1.25f; energy = 0.9f }
+            Mood.CHEER -> { n = 3; syl = 0.12f; lift = 1.15f; energy = 0.85f }
+        }
+        val out = ArrayList<Float>()
+        var phase = 0f
+        for (k in 0 until n) {
+            val t0 = k.toFloat() / maxOf(1, n - 1)
+            // The pitch shape over the line.
+            val shape = when (mood) {
+                Mood.QUESTION -> if (k == n - 1) 1.45f else 1f - 0.05f * k
+                Mood.ALERT, Mood.URGENT -> 1.1f - 0.15f * t0
+                Mood.HURT -> 1.2f
+                Mood.CHEER -> 1f + 0.15f * sin(k * 2.1f)
+                Mood.CHAT -> 1f + 0.1f * sin(k * 1.7f + variant)
+            }
+            val dur = syl * (0.8f + r.nextFloat() * 0.5f)
+            val v = VOWELS[if (mood == Mood.HURT) (if (r.nextBoolean()) 0 else 3) else r.nextInt(VOWELS.size)]
+            val res = Array(3) { Resonator(v[it] * (if (female) 1.15f else 1f), 70f + it * 40f) }
+            // A consonant: a short hiss or tap before most syllables.
+            if (r.nextFloat() < 0.75f) {
+                val cn = (RATE * (0.015f + r.nextFloat() * 0.025f)).toInt()
+                val hp = Resonator(2500f + r.nextFloat() * 3000f, 900f)
+                for (i in 0 until cn) out.add(hp.step(rnd.nextFloat() * 2f - 1f) * 0.6f * energy * (1f - i.toFloat() / cn))
+            }
+            val len = (RATE * dur).toInt()
+            for (i in 0 until len) {
+                val t = i.toFloat() / len
+                val hurtFall = if (mood == Mood.HURT) 1f - 0.45f * t else 1f
+                // A sing-song lilt inside each syllable, as in the Sims.
+                val lilt = 1f + 0.07f * sin(PI.toFloat() * t) * (if (k % 2 == 0) 1f else -0.6f)
+                val f = f0 * lift * shape * hurtFall * lilt
+                phase += f / RATE
+                if (phase >= 1f) phase -= 1f
+                // A glottal buzz: a sharp pulse each period, with a little breath.
+                val src = (1f - 2f * phase) * (1f - phase) + (rnd.nextFloat() - 0.5f) * 0.08f
+                var y = 0f
+                for ((j, rs) in res.withIndex()) y += rs.step(src) * (if (j == 0) 1f else if (j == 1) 0.6f else 0.25f)
+                val env = minOf(1f, t / 0.12f) * minOf(1f, (1f - t) / 0.25f)
+                out.add(y * env * 6f * energy)
+            }
+            // A breath between syllables.
+            repeat((RATE * (0.01f + r.nextFloat() * 0.03f)).toInt()) { out.add(0f) }
+        }
+        return pcm(out.toFloatArray())
+    }
 
     private fun shot(dur: Float, decay: Float, lp: Float, thumpHz: Float, thump: Float, gain: Float): ShortArray {
         val b = buf(dur)
