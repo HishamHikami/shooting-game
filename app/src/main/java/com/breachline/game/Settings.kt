@@ -1,8 +1,13 @@
 package com.breachline.game
 
 import android.content.Context
+import com.breachline.game.core.Phase
+import com.breachline.game.core.World
 
-/** What the game remembers between sessions: the chosen mission, missions finished, and the loadout. */
+/**
+ * What the game remembers between sessions: the chosen mission, the loadout, the last checkpoint,
+ * your service record, and the options.
+ */
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -12,14 +17,72 @@ class Settings(context: Context) {
     var builds = prefs.getString("builds", "") ?: ""
     /** The campaign mission chosen on the title screen, and the ones finished. */
     var level = prefs.getInt("level", 1)
-    val completed = HashSet<Int>().apply {
-        prefs.getString("completed", "")!!.split(',').mapNotNull { it.toIntOrNull() }.forEach { add(it) }
+    val completed = ints("completed")
+    /** The last checkpoint of the mission in progress (see Save.encode), or empty. */
+    var checkpoint = prefs.getString("checkpoint", "") ?: ""
+
+    // Options.
+    var sound = prefs.getBoolean("sound", true)
+    var voices = prefs.getBoolean("voices", true)
+    var vibration = prefs.getBoolean("vibration", true)
+
+    // Service record.
+    var missionsWon = prefs.getInt("won", 0)
+    var deaths = prefs.getInt("deaths", 0)
+    var kills = prefs.getInt("kills", 0)
+    var takedowns = prefs.getInt("takedowns", 0)
+    var blastKills = prefs.getInt("blastKills", 0)
+    /** Best time (seconds) and most stars, per mission number. */
+    val bestTime = pairs("best")
+    val stars = pairs("stars")
+
+    private fun ints(key: String) = HashSet<Int>().apply {
+        prefs.getString(key, "")!!.split(',').mapNotNull { it.toIntOrNull() }.forEach { add(it) }
+    }
+
+    private fun pairs(key: String) = HashMap<Int, Int>().apply {
+        prefs.getString(key, "")!!.split(',').filter { ':' in it }.forEach {
+            val (k, v) = it.split(':')
+            k.toIntOrNull()?.let { n -> v.toIntOrNull()?.let { put(n, it) } }
+        }
+    }
+
+    private fun HashMap<Int, Int>.text() = entries.joinToString(",") { "${it.key}:${it.value}" }
+
+    /** Adds a finished mission (won or lost) to the service record. */
+    fun record(w: World, starsWon: Int) {
+        kills += w.stats.kills
+        takedowns += w.stats.takedowns
+        blastKills += w.stats.environmentKills
+        if (w.phase == Phase.WON) {
+            missionsWon++
+            completed.add(w.level.number)
+            val t = w.time.toInt()
+            if (t < (bestTime[w.level.number] ?: Int.MAX_VALUE)) bestTime[w.level.number] = t
+            if (starsWon > (stars[w.level.number] ?: 0)) stars[w.level.number] = starsWon
+            checkpoint = ""
+        } else deaths++
+        save()
+    }
+
+    /** Wipes the campaign progress and service record (not the loadout or options). */
+    fun resetProgress() {
+        completed.clear(); bestTime.clear(); stars.clear()
+        missionsWon = 0; deaths = 0; kills = 0; takedowns = 0; blastKills = 0
+        checkpoint = ""
+        level = 1
+        save()
     }
 
     fun save() {
         prefs.edit()
             .putString("loadout", loadout).putString("builds", builds)
             .putInt("level", level).putString("completed", completed.joinToString(","))
+            .putString("checkpoint", checkpoint)
+            .putBoolean("sound", sound).putBoolean("voices", voices).putBoolean("vibration", vibration)
+            .putInt("won", missionsWon).putInt("deaths", deaths).putInt("kills", kills)
+            .putInt("takedowns", takedowns).putInt("blastKills", blastKills)
+            .putString("best", bestTime.text()).putString("stars", stars.text())
             .apply()
     }
 }

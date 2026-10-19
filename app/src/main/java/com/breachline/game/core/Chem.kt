@@ -88,6 +88,14 @@ class Chem(private val w: World) {
         else -> 0f
     }
 
+    /** After a tile is put back from a checkpoint: what it can burn, and whether it's still a crate. */
+    fun resetTile(i: Int) {
+        val t = map.tiles[i]
+        fuel[i] = baseFuel(t, map.underlay[i])
+        if (t != Tile.CRATE) crateHp[i] = 0f
+        if (t != Tile.HEDGE && map.underlay[i] == Tile.HEDGE) map.underlay[i] = t
+    }
+
     /** How readily a tile catches from a burning neighbour, per second. */
     private fun flammability(i: Int): Float {
         if (oil[i] > 0.05f) return 9f

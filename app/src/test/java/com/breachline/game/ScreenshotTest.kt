@@ -71,7 +71,13 @@ class ScreenshotTest {
         gv.step(0.5f)
         screen(gv, "00_title")
         gv.settings.level = 2
-        screen(gv, "00_title_level2")
+        gv.startMission() // leaves a checkpoint behind, so CONTINUE lights up
+        gv.showMenu(Menu.Page.MAIN)
+        screen(gv, "00_title_continue")
+        for (pg in listOf(Menu.Page.MISSIONS, Menu.Page.RECORD, Menu.Page.MANUAL, Menu.Page.OPTIONS)) {
+            gv.showMenu(pg)
+            screen(gv, "00_menu_" + pg.name.lowercase())
+        }
         gv.openLoadout()
         screen(gv, "01_loadout")
     }

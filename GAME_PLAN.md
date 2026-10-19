@@ -3,7 +3,7 @@
 A small 2D top-down tactical shooter for Android. It is played in **portrait**
 and built into an APK by GitHub Actions.
 
-Status: **v0.2, playable.** Every push builds an APK (see README).
+Status: **v0.3, playable.** Every push builds an APK (see README).
 
 ---
 
@@ -124,6 +124,16 @@ Every weapon keeps its own attachments.
   - When on fire, they panic and run for water.
 
 ## 6. Mission flow
+
+**Checkpoints** (`core/Save.kt`): each level lists four checkpoints, and taking
+the intel adds one.
+- A checkpoint saves when you reach it, once nobody hunting you is within
+  30 m, you aren't burning or freshly hit, and nothing is about to explode.
+- It saves who's alive and where, your ammo and tacticals, objectives,
+  smashed and burnt tiles, doors and props, as text that survives closing
+  the app.
+- After dying: **RETRY FROM CHECKPOINT** or **RESTART**.
+- On the home screen: **CONTINUE**.
 
 1. Pick the mission and loadout, then deploy.
 2. Reach the intel and download it (Dust Gate) or grab it (embassy). Cutting

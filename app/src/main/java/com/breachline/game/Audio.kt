@@ -36,6 +36,9 @@ class Audio(context: Context) {
     private val ids = IntArray(SoundId.values().size)
     private val voiceIds = HashMap<String, Int>()
     @Volatile private var ready = false
+    /** Options: sound effects and voices on or off. */
+    var effects = true
+    var voices = true
     private val rnd = Random(3)
 
     init {
@@ -62,7 +65,7 @@ class Audio(context: Context) {
 
     /** Squad lines come over the radio (always clear); hostile lines are heard from where they stand. */
     fun playVoices(events: List<VoiceEvent>, listener: Actor, playerTeam: Team) {
-        if (!ready) return
+        if (!ready || !voices) return
         for (e in events) {
             val id = voiceIds[e.line.file(e.speaker.female)] ?: continue
             if (e.speaker.team == playerTeam) {
@@ -78,7 +81,7 @@ class Audio(context: Context) {
     }
 
     fun play(events: List<SoundEvent>, listener: Actor) {
-        if (!ready) return
+        if (!ready || !effects) return
         for (e in events) {
             val d = dist(listener.x, listener.y, e.x, e.y)
             val vol = e.volume * clamp(1f - d / 38f, 0f, 1f)
@@ -90,6 +93,11 @@ class Audio(context: Context) {
             val rate = (if (d > 12f) 0.86f else 1f) * (0.95f + rnd.nextFloat() * 0.1f)
             pool.play(ids[e.id.ordinal], l, r, 1, 0, rate)
         }
+    }
+
+    /** A menu click. */
+    fun ui() {
+        if (ready && effects) pool.play(ids[SoundId.SWITCH.ordinal], 0.7f, 0.7f, 1, 0, 1f)
     }
 
     fun release() = pool.release()

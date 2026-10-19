@@ -115,3 +115,48 @@ class CampaignTest {
         assertEquals(1, w.stats.takedowns)
     }
 }
+
+class CheckpointTest {
+    @Test
+    fun reachingACheckpointWhenItsQuietSavesThere() {
+        val w = World(Campaign.GLASS_LEDGER, seed = 7)
+        val first = w.lastSave!!
+        assertEquals("MISSION START", first.name)
+        w.actors.filter { it.team != w.playerTeam }.forEach { it.brain = null }
+        val (cx, cy, name) = Campaign.GLASS_LEDGER.checkpoints[0]
+        w.player.x = cx + 0.5f; w.player.y = cy + 0.5f
+        w.player.timeSinceHit = 10f
+        repeat(10) { w.update(1f / 60f, Input()) }
+        assertEquals(name, w.lastSave!!.name)
+        assertTrue(w.saveVersion > 0)
+    }
+
+    @Test
+    fun aSavedCheckpointPutsTheMissionBackTheWayItWas() {
+        val w = World(Campaign.DUST_GATE, seed = 11)
+        val p = w.player
+        val dead = w.actors.first { it.team != w.playerTeam }
+        w.applyDamage(dead, 500f, p, 1f, 0f)
+        w.chem.shatter(21, 8) // a window of the HQ wing
+        val barrel = w.chem.props.first { it.kind == PropKind.BARREL }
+        barrel.x += 1f
+        p.x = 30.5f; p.y = 40.5f
+        p.weapon.mag = 7
+        w.tactical1Left = 1
+        val text = w.snapshot("TEST").encode()
+
+        val back = World.fromSave(Save.decode(text)!!)
+        assertEquals(30.5f, back.player.x, 1e-3f)
+        assertEquals(7, back.player.weapon.mag)
+        assertEquals(1, back.tactical1Left)
+        assertFalse(back.actors.first { it.id == dead.id }.alive)
+        assertTrue(back.decals.any { it.kind == DecalKind.CORPSE })
+        assertEquals(Tile.SHATTERED, back.map.tile(21, 8))
+        assertEquals(barrel.x, back.chem.props.first { it.kind == PropKind.BARREL }.x, 1e-3f)
+        assertEquals(w.player.callsign, back.player.callsign)
+        assertEquals(w.actors.filter { it.role == Role.TEAMMATE }.map { it.callsign },
+            back.actors.filter { it.role == Role.TEAMMATE }.map { it.callsign })
+        assertEquals(1, back.stats.kills)
+        assertEquals(null, Save.decode("garbage"))
+    }
+}

@@ -19,6 +19,7 @@ import com.breachline.game.core.Level
 import com.breachline.game.core.Loadout
 import com.breachline.game.core.Phase
 import com.breachline.game.core.Role
+import com.breachline.game.core.Save
 import com.breachline.game.core.SoundId
 import com.breachline.game.core.World
 import kotlin.math.ceil
@@ -42,6 +43,15 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         try { context.assets.open(path).use { BitmapFactory.decodeStream(it) } } catch (_: Exception) { null }
     }
     private val loadoutPanel = LoadoutPanel(settings, density, pictures)
+    private val menu = Menu(density, settings, renderer,
+        onContinue = { continueMission() },
+        onPlay = { startMission() },
+        onLoadout = { openLoadout() },
+        onOptionsChanged = { applyOptions() },
+        onClick = { audio.ui() },
+    )
+    /** The checkpoint already written to storage. */
+    private var savedVersion = -1
 
     private var running = false
     private var lastNanos = 0L
@@ -49,10 +59,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     private var screenTime = 0f
 
     private val viewRect = RectF()
-    private val fullRect = RectF()
     private var topInset = 0f
-    /** The selected mission's map, drawn behind the title. */
-    private var backdrop: World? = null
 
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
@@ -64,11 +71,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    // Buttons on the title and end screens.
-    private val prevBox = RectF()
-    private val nextBox = RectF()
-    private val loadoutBox = RectF()
-    private val deployBox = RectF()
+    // Buttons on the end screen.
+    private val checkpointBox = RectF()
     private val retryBox = RectF()
     private val menuBox = RectF()
     private val nextOpBox = RectF()
@@ -76,9 +80,15 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     init {
         isFocusable = true
         keepScreenOn = true
+        applyOptions()
     }
 
     private val level: Level get() = Campaign.level(settings.level)
+
+    private fun applyOptions() {
+        audio.effects = settings.sound
+        audio.voices = settings.voices
+    }
 
     fun resume() {
         if (running) return
@@ -100,7 +110,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         when (screen) {
             Screen.LOADOUT -> if (!loadoutPanel.back()) goTitle()
             Screen.PLAYING, Screen.END -> goTitle()
-            Screen.TITLE -> return false
+            Screen.TITLE -> return menu.back()
         }
         return true
     }
@@ -121,7 +131,6 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         // The game view takes the top two thirds; the thumbs live in the bottom third.
         val split = h * 0.665f
         viewRect.set(0f, 0f, w.toFloat(), split)
-        fullRect.set(0f, 0f, w.toFloat(), h.toFloat())
         controls.layout(w, h, split)
     }
 
@@ -145,27 +154,53 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         repeat(n) { w.update(sub, input) }
         var buzz = false
         for (s in w.sounds) if (s.id == SoundId.HURT || s.id == SoundId.FLASH_BANG || s.id == SoundId.EXPLOSION) buzz = true
-        if (buzz) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        if (buzz && settings.vibration) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         audio.play(w.sounds, w.player)
         audio.playVoices(w.voices, w.player, w.playerTeam)
         w.sounds.clear()
         w.voices.clear()
+        // A new checkpoint is kept on the phone, so CONTINUE works even after closing the app.
+        if (w.saveVersion != savedVersion && w.phase == Phase.PLAYING) {
+            savedVersion = w.saveVersion
+            w.lastSave?.let { settings.checkpoint = it.encode(); settings.save() }
+        }
         if (screen == Screen.PLAYING && w.phase != Phase.PLAYING && w.phaseTime > 1.6f) {
             screen = Screen.END
             screenTime = 0f
             controls.reset()
-            if (w.phase == Phase.WON) {
-                settings.completed.add(w.level.number)
-                settings.save()
-            }
+            settings.record(w, stars(w))
         }
     }
 
-    fun startMission() {
-        world = World(level, Loadout.decode(settings.loadout))
+    private fun stars(w: World): Int {
+        val squad = w.actors.count { it.role == Role.TEAMMATE && it.alive }
+        val fullSquad = w.actors.count { it.role == Role.TEAMMATE }
+        return 1 + (if (w.stats.alerts <= 4 || !w.radioUp) 1 else 0) + (if (squad == fullSquad && w.time < 420f) 1 else 0)
+    }
+
+    private fun begin(w: World) {
+        world = w
+        savedVersion = w.saveVersion
+        w.lastSave?.let { settings.checkpoint = it.encode(); settings.save() }
         controls.reset()
         screen = Screen.PLAYING
         screenTime = 0f
+    }
+
+    /** Opens a page of the home screen. */
+    fun showMenu(page: Menu.Page) {
+        screen = Screen.TITLE
+        menu.go(page)
+    }
+
+    /** The selected mission, from the start. */
+    fun startMission() = begin(World(level, Loadout.decode(settings.loadout)))
+
+    /** Back to the last checkpoint (from the menu, or after dying). */
+    fun continueMission() {
+        val s = Save.decode(settings.checkpoint) ?: return startMission()
+        settings.level = s.level
+        begin(World.fromSave(s))
     }
 
     fun openLoadout() {
@@ -174,24 +209,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         screenTime = 0f
     }
 
-    private fun pickLevel(delta: Int) {
-        val all = Campaign.levels
-        val i = (all.indexOfFirst { it.number == settings.level } + delta + all.size) % all.size
-        settings.level = all[i].number
-        settings.save()
-    }
-
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val up = event.actionMasked == MotionEvent.ACTION_UP
         val x = event.x
         val y = event.y
         when (screen) {
-            Screen.TITLE -> if (up && screenTime > 0.3f) when {
-                prevBox.contains(x, y) -> pickLevel(-1)
-                nextBox.contains(x, y) -> pickLevel(1)
-                loadoutBox.contains(x, y) -> openLoadout()
-                deployBox.contains(x, y) -> startMission()
-            }
+            Screen.TITLE -> if (screenTime > 0.3f) menu.onTouch(event)
             Screen.LOADOUT -> if (loadoutPanel.onTouch(event)) goTitle()
             Screen.END -> if (up && screenTime > 1.2f) when {
                 nextOpBox.contains(x, y) -> {
@@ -199,6 +222,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
                     settings.save()
                     startMission()
                 }
+                checkpointBox.contains(x, y) -> continueMission()
                 retryBox.contains(x, y) -> startMission()
                 menuBox.contains(x, y) -> goTitle()
             }
@@ -209,7 +233,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     override fun onDraw(canvas: Canvas) {
         when (screen) {
-            Screen.TITLE -> drawTitle(canvas)
+            Screen.TITLE -> menu.draw(canvas, width.toFloat(), height.toFloat(), topInset, frameDt)
             Screen.LOADOUT -> loadoutPanel.draw(canvas, width.toFloat(), height.toFloat(), topInset)
             Screen.PLAYING, Screen.END -> {
                 val w = world ?: return
@@ -228,109 +252,6 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         text.letterSpacing = 0.12f
         text.color = if (main) 0xFF101010.toInt() else Color.WHITE
         c.drawFitted(label, box.centerX(), box.centerY() + 5.5f * d, box.width() - 16f * d, text)
-    }
-
-    private fun drawTitle(c: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val d = density
-        val lv = level
-        if (backdrop?.level !== lv) backdrop = World(lv, seed = 1)
-        renderer.drawBackdrop(c, backdrop!!, fullRect, screenTime)
-        p.color = 0xB8080A0E.toInt()
-        c.drawRect(0f, 0f, w, h, p)
-        val cx = w / 2f
-
-        text.color = 0xFFE8D9A8.toInt()
-        text.textSize = 44f * d
-        text.letterSpacing = 0.18f
-        c.drawFitted("BREACH LINE", cx, h * 0.13f + topInset, w - 32f * d, text)
-        plain.color = 0x99FFFFFF.toInt()
-        plain.textSize = 12f * d
-        plain.letterSpacing = 0.12f
-        c.drawText("CAMPAIGN", cx, h * 0.13f + topInset + 24f * d, plain)
-
-        // Mission selector: ‹ OPERATION ›
-        val sy = h * 0.27f
-        val arrow = 44f * d
-        prevBox.set(12f * d, sy - arrow / 2f, 12f * d + arrow, sy + arrow / 2f)
-        nextBox.set(w - 12f * d - arrow, sy - arrow / 2f, w - 12f * d, sy + arrow / 2f)
-        for (b in listOf(prevBox, nextBox)) {
-            p.color = 0x26FFFFFF
-            c.drawRoundRect(b, arrow / 2f, arrow / 2f, p)
-            text.textSize = 26f * d
-            text.letterSpacing = 0f
-            text.color = Color.WHITE
-            c.drawText(if (b === prevBox) "‹" else "›", b.centerX(), b.centerY() + 9f * d, text)
-        }
-        plain.textSize = 12f * d
-        plain.color = 0xB0FFFFFF.toInt()
-        val done = lv.number in settings.completed
-        c.drawText("LEVEL ${lv.number} OF ${Campaign.levels.size}" + if (done) "  ·  COMPLETED ✓" else "", cx, sy - 20f * d, plain)
-        text.textSize = 21f * d
-        text.letterSpacing = 0.06f
-        text.color = 0xFFE8C547.toInt()
-        c.drawFitted("OPERATION ${lv.operation}", cx, sy + 8f * d, w - 2f * (arrow + 20f * d), text)
-        plain.color = 0xCCFFFFFF.toInt()
-        plain.textSize = 13f * d
-        c.drawFitted(lv.location.uppercase(), cx, sy + 32f * d, w - 2f * (arrow + 24f * d), plain)
-
-        // Briefing, wrapped to the screen, then a few tips.
-        plain.textSize = 13.5f * d
-        plain.letterSpacing = 0.01f
-        val tw = w - 56f * d
-        val brief = wrapText(lv.briefing.joinToString(" "), plain, tw)
-        plain.textSize = 12.5f * d
-        val tips = listOf(
-            "Grass, scrub, wood and spilled fuel burn. Sand, stone and water don't.",
-            "Shoot a fuel drum: it leaks, catches and blows. Water puts fire out.",
-            "Blasts throw people and things around. Glass shatters loudly.",
-            "Crouch to move quietly. Sprint to kick doors open.",
-        ).flatMap { wrapText(it, plain, tw) }
-        var y = h * 0.37f
-        val boxTop = y - 22f * d
-        p.color = 0x8C000000.toInt()
-        c.drawRoundRect(16f * d, boxTop, w - 16f * d, y + (brief.size + tips.size) * 19f * d + 6f * d, 12f * d, 12f * d, p)
-        plain.textSize = 13.5f * d
-        for (l in brief) {
-            plain.color = 0xE6FFFFFF.toInt()
-            c.drawText(l, cx, y, plain)
-            y += 19f * d
-        }
-        y += 12f * d
-        plain.textSize = 12.5f * d
-        for (t in tips) {
-            plain.color = 0xFFE8C547.toInt()
-            c.drawText(t, cx, y, plain)
-            y += 19f * d
-        }
-
-        // Loadout and deploy.
-        val lo = Loadout.decode(settings.loadout)
-        val bw = w - 48f * d
-        loadoutBox.set(24f * d, h * 0.75f, 24f * d + bw, h * 0.75f + 52f * d)
-        p.color = 0x33FFFFFF
-        c.drawRoundRect(loadoutBox, 12f * d, 12f * d, p)
-        text.textSize = 15f * d
-        text.letterSpacing = 0.12f
-        text.color = Color.WHITE
-        c.drawText("LOADOUT  ›", loadoutBox.centerX(), loadoutBox.top + 22f * d, text)
-        plain.textSize = 11.5f * d
-        plain.color = 0xB0FFFFFF.toInt()
-        c.drawFitted("${lo.primary.weapon.name} · ${lo.secondary.weapon.name} · ${lo.tactical1.label} · ${lo.tactical2.label}",
-            loadoutBox.centerX(), loadoutBox.top + 40f * d, bw - 24f * d, plain)
-        deployBox.set(24f * d, loadoutBox.bottom + 14f * d, 24f * d + bw, loadoutBox.bottom + 70f * d)
-        val blink = 0.8f + 0.2f * sin(screenTime * 3.5f)
-        p.color = Color.argb((255 * blink).toInt(), 232, 197, 71)
-        c.drawRoundRect(deployBox, 12f * d, 12f * d, p)
-        text.textSize = 20f * d
-        text.letterSpacing = 0.25f
-        text.color = 0xFF101010.toInt()
-        c.drawText("DEPLOY", deployBox.centerX(), deployBox.centerY() + 7f * d, text)
-        plain.color = 0x80FFFFFF.toInt()
-        plain.textSize = 11f * d
-        plain.letterSpacing = 0.08f
-        c.drawFitted("LEFT THUMB: MOVE  ·  RIGHT THUMB: AIM, PUSH TO FIRE", cx, deployBox.bottom + 24f * d, w - 32f * d, plain)
     }
 
     private fun drawEnd(c: Canvas, w: World) {
@@ -385,25 +306,31 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
         plain.textAlign = Paint.Align.CENTER
         if (won) {
-            val stars = 1 + (if (w.stats.alerts <= 4 || !w.radioUp) 1 else 0) + (if (squad == fullSquad && w.time < 420f) 1 else 0)
+            val stars = stars(w)
             text.textSize = 30f * d
             text.color = 0xFFE8C547.toInt()
             c.drawText("★".repeat(stars) + "☆".repeat(3 - stars), cx, y + 26f * d, text)
         }
-        nextOpBox.setEmpty(); retryBox.setEmpty(); menuBox.setEmpty()
+        nextOpBox.setEmpty(); retryBox.setEmpty(); menuBox.setEmpty(); checkpointBox.setEmpty()
         if (screenTime > 1.2f) {
             val bw = width - 48f * d
-            var by = height * 0.74f
+            var by = height * 0.72f
             val next = Campaign.levels.firstOrNull { it.number == w.level.number + 1 }
             if (won && next != null) {
                 nextOpBox.set(24f * d, by, 24f * d + bw, by + 52f * d)
                 button(c, nextOpBox, "NEXT: OPERATION ${next.operation}", true)
                 by += 64f * d
             }
+            val save = w.lastSave
+            if (!won && save != null) {
+                checkpointBox.set(24f * d, by, 24f * d + bw, by + 52f * d)
+                button(c, checkpointBox, "RETRY FROM CHECKPOINT: ${save.name}", true)
+                by += 64f * d
+            }
             val half = (bw - 12f * d) / 2f
             retryBox.set(24f * d, by, 24f * d + half, by + 48f * d)
             menuBox.set(retryBox.right + 12f * d, by, retryBox.right + 12f * d + half, by + 48f * d)
-            button(c, retryBox, if (won) "PLAY AGAIN" else "RETRY", !won || next == null)
+            button(c, retryBox, if (won) "PLAY AGAIN" else "RESTART", won && next == null)
             button(c, menuBox, "MENU", false)
         }
     }

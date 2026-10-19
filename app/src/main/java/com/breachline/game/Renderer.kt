@@ -860,7 +860,7 @@ class Renderer(private val density: Float) {
         // Top strip.
         val optional = w.map.radioX >= 0f
         p.color = 0x8C000000.toInt()
-        c.drawRect(view.left, view.top, view.right, top + (if (optional) 60f else 44f) * d, p)
+        c.drawRect(view.left, view.top, view.right, top + 60f * d, p)
         hud.textAlign = Paint.Align.LEFT
         hud.textSize = 13f * d
         hud.color = 0xFFE8C547.toInt()
@@ -885,24 +885,22 @@ class Renderer(private val density: Float) {
             }
             c.drawText(line, view.left + 14f * d, top + 46f * d, hud)
         }
+        // Your squad, top right (no hostile count: you find out what's there by looking).
         hud.textAlign = Paint.Align.RIGHT
-        hud.textSize = 13f * d
-        hud.color = 0xFFFF8A7A.toInt()
-        c.drawText("HOSTILES ${w.hostilesLeft}", view.right - 14f * d, top + 14f * d, hud)
         hud.textSize = 11f * d
-        var x = view.right - 14f * d
-        for (a in w.actors.asReversed()) {
+        var row = 0
+        for (a in w.actors) {
             if (a.role != Role.TEAMMATE) continue
             hud.color = if (a.alive) 0xFF8CC8FF.toInt() else 0x60FFFFFF
             val label = if (a.alive) "${a.callsign} ${(a.hp).toInt()}" else "${a.callsign} KIA"
-            c.drawText(label, x, top + 30f * d, hud)
-            x -= hud.measureText(label) + 12f * d
+            c.drawText(label, view.right - 14f * d, top + 14f * d + row * 16f * d, hud)
+            row++
         }
 
         // Callouts and messages.
         hud.textAlign = Paint.Align.CENTER
         hud.textSize = 14f * d
-        var ty = top + (if (optional) 100f else 72f) * d
+        var ty = top + 100f * d
         for (t in w.toasts) {
             val a = min(1f, t.life / 0.4f)
             p.color = 0x99000000.toInt(); p.alpha = (153 * a).toInt()
@@ -920,7 +918,7 @@ class Renderer(private val density: Float) {
         if (!w.intelTaken && w.intelProgress > 0f) {
             val bw = view.width() * 0.5f
             val bx = view.centerX() - bw / 2f
-            val by = top + (if (optional) 66f else 50f) * d
+            val by = top + 66f * d
             p.color = 0x99000000.toInt()
             c.drawRoundRect(bx - 6f * d, by - 4f * d, bx + bw + 6f * d, by + 22f * d, 6f * d, 6f * d, p)
             p.color = 0x40FFFFFF

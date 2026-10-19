@@ -6,6 +6,20 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
 
 ## What's in it
 
+- **Home screen** in an old arcade/console style (amber CRT text, scanlines, a
+  framed menu of numbered orders, and a dispatch ticker):
+  1. **CONTINUE** goes back to the last checkpoint.
+  2. **NEW MISSION** starts the selected mission from the beginning.
+  3. **SELECT MISSION** shows each mission with its briefing, stars and best time.
+  4. **LOADOUT**.
+  5. **SERVICE RECORD** shows your totals.
+  6. **FIELD MANUAL** explains the controls and how things work.
+  7. **OPTIONS** turns sound, voices and vibration on or off, and can reset
+     progress.
+- **Checkpoints:** each mission has four along the way, plus one when you take
+  the intel. One is saved when you reach it, as soon as nobody is shooting at
+  you. Die and you can retry from it; close the app and CONTINUE picks up there.
+
 - **Campaign:** two missions, picked on the title screen with ‹ ›.
   1. **Operation Dust Gate:** a walled desert compound. Download the ledger in
      the HQ, optionally cut the radio first so no guard can call the alarm in,

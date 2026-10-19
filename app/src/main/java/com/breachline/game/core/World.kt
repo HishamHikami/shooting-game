@@ -52,7 +52,7 @@ class Stats {
 class World(
     val level: Level = Campaign.DUST_GATE,
     val loadout: Loadout = Loadout.DEFAULT,
-    seed: Long = System.nanoTime(),
+    val seed: Long = System.nanoTime(),
 ) {
     val map = GameMap(level.rows, level.theme)
     val rnd = Random(seed)
@@ -154,6 +154,126 @@ class World(
         computeVisibility()
     }
 
+    // ------------------------------------------------------------------ checkpoints
+
+    /** The latest checkpoint; changes (with [saveVersion]) whenever a new one is reached. */
+    var lastSave: Save? = null
+        private set
+    var saveVersion = 0
+        private set
+    /** Checkpoints of this level already passed (by index). */
+    private val reached = HashSet<Int>()
+    /** A checkpoint reached, waiting for things to calm down before it saves. */
+    private var pendingCheckpoint: String? = null
+
+    init {
+        lastSave = snapshot("MISSION START")
+    }
+
+    /** Quiet enough to save: you're not hurt, burning or being hunted, and nothing's about to go off. */
+    private fun calm(): Boolean {
+        val p = player
+        if (!p.alive || p.burning > 0f || p.timeSinceHit < 3f || grenades.isNotEmpty()) return false
+        if (chem.props.any { it.burning || it.rocket > 0f }) return false
+        return actors.none { it.alive && it.team != playerTeam && it.brain?.alerted == true && dist(it.x, it.y, p.x, p.y) < 30f }
+    }
+
+    private fun updateCheckpoints() {
+        val p = player
+        level.checkpoints.forEachIndexed { i, (x, y, name) ->
+            if (i !in reached && dist(p.x, p.y, x + 0.5f, y + 0.5f) < 3f) {
+                reached.add(i)
+                pendingCheckpoint = name
+            }
+        }
+        val name = pendingCheckpoint ?: return
+        if (!calm()) return
+        pendingCheckpoint = null
+        lastSave = snapshot(name)
+        saveVersion++
+        toast("CHECKPOINT · $name")
+    }
+
+    /** Everything needed to come back to this moment (see [Save]). */
+    fun snapshot(name: String): Save {
+        val fresh = GameMap(level.rows, level.theme)
+        fun st(a: Actor) = Save.ActorState(a.id, a.alive, a.x, a.y, a.facing, a.hp)
+        return Save(
+            level = level.number,
+            name = name,
+            seed = seed,
+            loadout = loadout.encode(),
+            time = time,
+            player = st(player),
+            weaponIndex = player.weaponIndex,
+            weapons = player.weapons.map { Triple(it.mag, it.reserve, it.mode.ordinal) },
+            tactical1Left = tactical1Left,
+            tactical2Left = tactical2Left,
+            intelTaken = intelTaken,
+            intelProgress = intelProgress,
+            radioUp = radioUp,
+            alarm = alarm,
+            reached = reached.toSet(),
+            actors = actors.filter { it !== player }.map { st(it) },
+            props = chem.props.filter { it.alive }.map { Save.PropState(it.kind, it.x, it.y, it.rot, it.hp) },
+            tiles = map.tiles.indices.filter { map.tiles[it] != fresh.tiles[it] }.map { it to map.tiles[it] },
+            doors = map.doors.mapIndexedNotNull { i, d -> if (d.open > 0f || d.destroyed) Triple(i, d.open, d.destroyed) else null },
+            burnt = chem.burnt.indices.filter { chem.burnt[it] > 0.3f },
+            stats = intArrayOf(stats.shots, stats.hits, stats.kills, stats.squadKills, stats.alerts, stats.takedowns, stats.environmentKills),
+        )
+    }
+
+    private fun restore(s: Save) {
+        time = s.time
+        val p = player
+        p.x = s.player.x; p.y = s.player.y; p.lastX = p.x; p.lastY = p.y
+        p.facing = s.player.facing
+        p.hp = s.player.hp
+        s.weapons.forEachIndexed { i, (mag, reserve, mode) ->
+            p.weapons.getOrNull(i)?.let { ws ->
+                ws.mag = mag; ws.reserve = reserve
+                FireMode.values().getOrNull(mode)?.let { if (it in ws.spec.modes) ws.mode = it }
+            }
+        }
+        p.weaponIndex = s.weaponIndex.coerceIn(0, p.weapons.size - 1)
+        tactical1Left = s.tactical1Left
+        tactical2Left = s.tactical2Left
+        intelTaken = s.intelTaken
+        intelProgress = s.intelProgress
+        if (!s.radioUp) radioUp = false
+        alarm = s.alarm
+        reached.addAll(s.reached)
+        for (st in s.actors) {
+            val a = actors.firstOrNull { it.id == st.id } ?: continue
+            a.x = st.x; a.y = st.y; a.lastX = a.x; a.lastY = a.y
+            a.facing = st.facing
+            if (st.alive) a.hp = st.hp
+            else {
+                a.alive = false
+                a.hp = 0f
+                decals.add(Decal(a.x, a.y, rnd.nextFloat() * TAU, DecalKind.BLOOD, 0.55f))
+                decals.add(Decal(a.x, a.y, st.facing, DecalKind.CORPSE, 1f, a))
+            }
+        }
+        chem.props.clear()
+        for (ps in s.props) chem.props.add(Prop(ps.kind, ps.x, ps.y).apply { rot = ps.rot; hp = ps.hp })
+        for ((i, t) in s.tiles) {
+            map.setTile(i % map.w, i / map.w, t)
+            chem.resetTile(i)
+        }
+        for ((i, open, destroyed) in s.doors) map.doors.getOrNull(i)?.let { it.open = open; it.destroyed = destroyed }
+        for (i in s.burnt) if (i in chem.burnt.indices) chem.burnt[i] = 1f
+        val st = s.stats
+        if (st.size >= 7) {
+            stats.shots = st[0]; stats.hits = st[1]; stats.kills = st[2]; stats.squadKills = st[3]
+            stats.alerts = st[4]; stats.takedowns = st[5]; stats.environmentKills = st[6]
+        }
+        toasts.clear()
+        toast("Back at checkpoint: ${s.name}")
+        computeVisibility()
+        lastSave = s
+    }
+
     val hostilesLeft get() = actors.count { it.alive && it.team != playerTeam }
 
     fun toast(text: String) {
@@ -223,6 +343,7 @@ class World(
         squadChatter()
         updateAlarm(dt)
         checkObjectives(dt)
+        updateCheckpoints()
     }
 
     private fun squadChatter() {
@@ -1047,6 +1168,7 @@ class World(
     }
 
     private fun takeIntel() {
+        pendingCheckpoint = "INTEL SECURED"
         intelTaken = true
         intelProgress = 1f
         toast(level.intelDone)
@@ -1112,6 +1234,13 @@ class World(
     }
 
     companion object {
+        /** A mission put back at a saved checkpoint. */
+        fun fromSave(s: Save): World {
+            val w = World(Campaign.level(s.level), Loadout.decode(s.loadout), s.seed)
+            w.restore(s)
+            return w
+        }
+
         const val VIEW_RANGE = 17f
         /** Straight ahead, each side. */
         val SHARP_HALF = rad(60f)

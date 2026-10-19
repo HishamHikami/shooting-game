@@ -30,6 +30,11 @@ class Level(
     val intelTime: Float = 0f,
     /** Where the title screen's map backdrop is centred. */
     val titleView: Pair<Float, Float>,
+    /**
+     * Checkpoints along the way (tile x, tile y, name): reach one and, once nobody is shooting at you,
+     * the game saves there. Die, and you go back to the last one instead of the start.
+     */
+    val checkpoints: List<Triple<Int, Int, String>> = emptyList(),
 )
 
 object Campaign {
@@ -122,6 +127,12 @@ object Campaign {
         intelDone = "Ledger downloaded. Extract at the landing zone, north",
         intelTime = 4f,
         titleView = 44f to 38f,
+        checkpoints = listOf(
+            Triple(30, 45, "SOUTH GATE"),
+            Triple(29, 31, "COURTYARD"),
+            Triple(29, 23, "HQ STEPS"),
+            Triple(50, 7, "NORTH ROAD"),
+        ),
     )
 
     /** Level 2, Operation Glass Ledger: the Kestrel Embassy, which the ledger points to. */
@@ -140,6 +151,12 @@ object Campaign {
         intro = "Secure the intel on the top floor",
         intelDone = "Intel secured. Extract at the van",
         titleView = 12.5f to 35f,
+        checkpoints = listOf(
+            Triple(12, 35, "GARDEN"),
+            Triple(12, 25, "LOBBY"),
+            Triple(12, 20, "FIRST FLOOR"),
+            Triple(12, 9, "TOP FLOOR"),
+        ),
     )
 
     val levels = listOf(DUST_GATE, GLASS_LEDGER)
