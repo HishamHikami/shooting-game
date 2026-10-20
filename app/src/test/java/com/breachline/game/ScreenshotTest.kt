@@ -120,6 +120,86 @@ class ScreenshotTest {
         screen(gv, "01_customize_orca")
     }
 
+    /** Every level's whole map, painted as in the game, with who and what is where marked on it. */
+    @Test
+    fun levelMaps() {
+        assumeTrue(System.getenv("SCREENSHOTS") == "1")
+        for (lv in Campaign.levels) {
+            val w = World(lv, seed = 1)
+            val m = w.map
+            val px = 12f
+            val n = MapArt.CHUNK
+            val bmp = Bitmap.createBitmap((m.w * px).toInt(), (m.h * px).toInt() + 150, Bitmap.Config.ARGB_8888)
+            val c = Canvas(bmp)
+            c.drawColor(0xFF15181C.toInt())
+            val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG)
+            for (cy in 0 until (m.h + n - 1) / n) for (cx in 0 until (m.w + n - 1) / n) {
+                val chunk = MapArt.chunk(m, cx, cy, null)
+                c.drawBitmap(chunk, null, RectF(cx * n * px, cy * n * px, (cx + 1) * n * px, (cy + 1) * n * px), paint)
+                chunk.recycle()
+            }
+            fun dot(x: Float, y: Float, color: Int, r: Float = 5f) {
+                paint.color = 0xFF000000.toInt(); c.drawCircle(x * px, y * px, r + 1.5f, paint)
+                paint.color = color; c.drawCircle(x * px, y * px, r, paint)
+            }
+            fun label(text: String, x: Float, y: Float, color: Int = 0xFFFFFFFF.toInt(), size: Float = 15f) {
+                paint.textSize = size
+                paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                paint.textAlign = android.graphics.Paint.Align.CENTER
+                paint.style = android.graphics.Paint.Style.STROKE; paint.strokeWidth = 4f; paint.color = 0xDD000000.toInt()
+                c.drawText(text, x * px, y * px, paint)
+                paint.style = android.graphics.Paint.Style.FILL; paint.color = color
+                c.drawText(text, x * px, y * px, paint)
+            }
+            for (i in m.wires) dot(i % m.w + 0.5f, i / m.w + 0.5f, 0xFFFFE34A.toInt(), 3f)
+            for (b in w.power.boxes) dot(b.x, b.y, 0xFF5CFF6A.toInt(), 4f)
+            for (a in w.actors) {
+                val col = when (a.role) {
+                    com.breachline.game.core.Role.PLAYER -> 0xFF3D8BFF.toInt()
+                    com.breachline.game.core.Role.TEAMMATE -> 0xFF8CC8FF.toInt()
+                    com.breachline.game.core.Role.HEAVY -> 0xFF8B0000.toInt()
+                    com.breachline.game.core.Role.SNIPER -> 0xFFFF2BAA.toInt()
+                    com.breachline.game.core.Role.DOG, com.breachline.game.core.Role.HANDLER -> 0xFFFF9A2A.toInt()
+                    com.breachline.game.core.Role.SHOTGUNNER -> 0xFFFF6A3A.toInt()
+                    else -> 0xFFE5483B.toInt()
+                }
+                dot(a.x, a.y, col, if (a.role == com.breachline.game.core.Role.PLAYER) 7f else 5f)
+            }
+            dot(m.intelX, m.intelY, 0xFFE040FB.toInt(), 7f)
+            label("INTEL", m.intelX, m.intelY - 1.2f, 0xFFE040FB.toInt())
+            if (m.radioX >= 0f) { dot(m.radioX, m.radioY, 0xFF40E0FF.toInt(), 6f); label("RADIO", m.radioX, m.radioY - 1.2f, 0xFF40E0FF.toInt()) }
+            label("EXTRACT", m.extractX, m.extractY + 0.4f, 0xFFFFD84A.toInt(), 17f)
+            label("START", m.playerX, m.playerY + 2.4f, 0xFF8CC8FF.toInt(), 17f)
+            for ((x, y, name) in lv.checkpoints) label("◆ $name", x + 0.5f, y + 0.5f, 0xFFB8F0B8.toInt(), 13f)
+            if (lv == Campaign.DUST_GATE) {
+                label("HQ", 79f, 21f, 0xFFFFFFFF.toInt(), 18f); label("BARRACKS", 47f, 17.4f); label("COMMS", 43f, 38.4f)
+                label("MESS", 47f, 49.4f); label("WAREHOUSE", 110f, 47.4f); label("MOTOR POOL", 110f, 28.5f); label("GARAGE", 114f, 14.4f)
+                label("PARADE GROUND", 78f, 58f, 0xFFFFE9B0.toInt(), 17f); label("GATE TOWER", 67.5f, 91.4f); label("TOWN", 104f, 99.6f, 0xFFFFE9B0.toInt(), 18f)
+                label("WADI", 15f, 50f, 0xFFFFE9B0.toInt(), 18f); label("PUMP HOUSE", 23f, 71.4f); label("STORM DRAIN", 28f, 80.6f, 0xFFFFE34A.toInt())
+                label("HIDDEN GAP", 30f, 45f, 0xFFB8F0B8.toInt()); label("FUEL DEPOT", 95f, 75.4f); label("TENTS", 52f, 66.4f)
+                label("BREACH", 111.5f, 13f, 0xFFFFB08A.toInt(), 13f); label("BREACH", 126.5f, 80f, 0xFFFFB08A.toInt(), 13f)
+                label("BREACH", 37f, 25.5f, 0xFFFFB08A.toInt(), 13f); label("BREACH", 94.5f, 28f, 0xFFFFB08A.toInt(), 13f)
+                label("MORTAR PIT", 121f, 2.6f); label("CHECKPOINT", 61.5f, 104.5f)
+            }
+            // The key.
+            val ky = m.h * px + 30f
+            var kx = 20f
+            paint.textAlign = android.graphics.Paint.Align.LEFT
+            paint.textSize = 18f
+            for ((col, text) in listOf(0xFF3D8BFF.toInt() to "You", 0xFF8CC8FF.toInt() to "Squad", 0xFFE5483B.toInt() to "Rifleman",
+                0xFFFF6A3A.toInt() to "Shotgunner", 0xFF8B0000.toInt() to "Heavy", 0xFFFF2BAA.toInt() to "Sniper",
+                0xFFFF9A2A.toInt() to "Handler / dog", 0xFF5CFF6A.toInt() to "Fuse box", 0xFFFFE34A.toInt() to "Live cable")) {
+                paint.color = col; c.drawCircle(kx + 7f, ky - 6f, 7f, paint)
+                paint.color = 0xFFFFFFFF.toInt(); c.drawText(text, kx + 20f, ky, paint)
+                kx += 30f + paint.measureText(text)
+                if (kx > bmp.width - 180f) { kx = 20f }
+            }
+            paint.color = 0xFFB0B0B0.toInt(); paint.textSize = 16f
+            c.drawText("OP ${lv.operation} · ${m.w} × ${m.h} m · ${w.actors.count { it.team != w.playerTeam }} hostiles · ◆ checkpoints", 20f, ky + 50f, paint)
+            save(bmp, "map_" + lv.operation.lowercase().replace(' ', '_'))
+        }
+    }
+
     @Test
     fun frames() {
         assumeTrue(System.getenv("SCREENSHOTS") == "1")
