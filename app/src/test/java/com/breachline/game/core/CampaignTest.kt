@@ -52,7 +52,9 @@ class CampaignTest {
         repeat((World.RADIO_CUT_TIME * 60).toInt() + 10) { w.update(1f / 60f, Input()) }
         assertFalse(w.radioUp)
         p.x = w.map.extractX; p.y = w.map.extractY
-        w.update(1f / 60f, Input())
+        // The helicopter comes in, you board, it leaves: then it's won.
+        var t = 0f
+        while (w.phase == Phase.PLAYING && t < 60f) { w.update(1f / 60f, Input()); t += 1f / 60f }
         assertEquals(Phase.WON, w.phase)
     }
 
@@ -235,5 +237,39 @@ class BubbleTest {
         assertEquals(Emote.QUESTION, g.emote)
         (g.brain as EnemyBrain).onDamaged(w, g, w.player)
         assertEquals(Emote.ALERT, g.emote)
+    }
+}
+
+class ExfilTest {
+    @Test
+    fun theHelicopterComesInEveryoneBoardsAndItLeaves() {
+        for (lv in Campaign.levels) {
+            val w = World(lv, seed = 4)
+            val p = w.player
+            w.actors.filter { it.team != w.playerTeam }.forEach { it.alive = false }
+            w.squadmates().forEachIndexed { i, m -> m.x = w.map.extractX + 1f + i * 0.6f; m.y = w.map.extractY + 1f }
+            w.squadmates().forEach { w.pushOut(it) }
+            // Bring the intel and stand on the zone.
+            w.intelTaken = true
+            p.x = w.map.extractX; p.y = w.map.extractY
+            val seen = HashSet<HeliPhase>()
+            var t = 0f
+            while (w.phase == Phase.PLAYING && t < 60f) {
+                w.update(1f / 60f, Input())
+                w.heli?.let { seen.add(it.phase) }
+                t += 1f / 60f
+            }
+            assertEquals(lv.operation, Phase.WON, w.phase)
+            assertEquals(lv.operation, HeliPhase.values().toSet(), seen)
+            assertTrue(lv.operation, p.boarded)
+            assertTrue(lv.operation, w.squadmates().all { it.boarded })
+        }
+    }
+
+    @Test
+    fun itComesInFromTheNearestEdge() {
+        val w = World(Campaign.DUST_GATE, seed = 4)
+        val h = Helicopter.inbound(w.map, w.map.extractX, w.map.extractY)
+        assertTrue("from the north", h.y < 0f)
     }
 }

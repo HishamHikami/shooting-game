@@ -101,6 +101,9 @@ class Actor(
     var kvy = 0f
 
     /** The bubble over their head (null = none) and when it appeared (world time). */
+    /** Climbed into the extraction helicopter: out of the fight. */
+    var boarded = false
+
     var emote: Emote? = null
     var emoteAt = -99f
     /** Words in the bubble, for an [Emote.ORDER] (kept short). */

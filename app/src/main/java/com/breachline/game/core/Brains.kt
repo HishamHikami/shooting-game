@@ -551,6 +551,13 @@ class TeammateBrain(private val slot: Int) : Brain() {
 
     override fun update(w: World, a: Actor, dt: Float) {
         a.sprinting = false
+        // The helicopter's down: everyone runs for the door.
+        w.heli?.takeIf { it.phase == HeliPhase.BOARDING }?.let { h ->
+            a.crouching = false
+            a.sprinting = true
+            navigate(w, a, h.doorX, h.doorY, 4.4f, dt)
+            return
+        }
         // Silent, they move crouched, and stay down while they're holding fire on someone.
         a.crouching = w.squadSilent && (target?.let { !mayShoot(w, a, it) } ?: true)
         if (replyIn >= 0f) {

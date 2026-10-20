@@ -12,6 +12,7 @@ import com.breachline.game.core.Input
 import com.breachline.game.core.Loadout
 import com.breachline.game.core.Tactical
 import com.breachline.game.core.World
+import com.breachline.game.core.dist
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -175,5 +176,21 @@ class ScreenshotTest {
         controls.squadOpen = true
         shot(sq, "09_squad_orders", controls, false)
         controls.squadOpen = false
+
+        // Exfil at Dust Gate: the helicopter coming in, down with the door open, and leaving.
+        val ex = World(Campaign.DUST_GATE, seed = 3)
+        ex.actors.filter { it.team != ex.playerTeam }.forEach { it.alive = false }
+        ex.intelTaken = true
+        ex.player.x = ex.map.extractX; ex.player.y = ex.map.extractY + 2f
+        ex.squadmates().forEachIndexed { i, m -> m.x = ex.map.extractX - 2f + i * 1.5f; m.y = ex.map.extractY + 3.5f }
+        ex.player.x = ex.map.extractX; ex.player.y = ex.map.extractY
+        fun until(cond: () -> Boolean) { var t = 0f; while (!cond() && t < 30f) { ex.update(1f / 60f, Input()); t += 1f / 60f } }
+        until { ex.heli?.let { dist(it.x, it.y, it.lzX, it.lzY) < 9f } == true }
+        shot(ex, "10_exfil_inbound", controls, false)
+        until { ex.heli?.phase == com.breachline.game.core.HeliPhase.BOARDING }
+        run(ex, Input(), 0.3f)
+        shot(ex, "11_exfil_boarding", controls, false)
+        until { ex.heli?.let { it.phase == com.breachline.game.core.HeliPhase.DEPART && it.timer > 2f } == true }
+        shot(ex, "12_exfil_wheels_up", controls, false)
     }
 }

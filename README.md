@@ -16,6 +16,15 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   6. **FIELD MANUAL** explains the controls and how things work.
   7. **OPTIONS** turns sound, voices and vibration on or off, and can reset
      progress.
+- **Exfil by helicopter:** reach the extraction zone with the intel and a
+  helicopter is called in.
+  1. It flies in from the nearest map edge while you hold the landing zone; the
+     objective counts down the seconds.
+  2. It comes down. The rotor wash kicks up dust and pushes loose drums and
+     boxes away.
+  3. You and every surviving teammate run to the open side door and climb in.
+  4. It lifts off, turns, and flies away, the camera following it out, and
+     then the mission is complete.
 - **Checkpoints:** each mission has four along the way, plus one when you take
   the intel. One is saved when you reach it, as soon as nobody is shooting at
   you. Die and you can retry from it; close the app and CONTINUE picks up there.

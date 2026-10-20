@@ -117,16 +117,20 @@ class Renderer(private val density: Float) {
         ahead = lerp(ahead, if (scoped) 6.5f else if (aiming) 3.6f else 2.6f, min(1f, dt * 4f))
         ppm = view.width() / 10.5f * zoom
         // Camera looks ahead in the direction you face, so there's more room in front of you.
-        val tx = pl.x + cos(pl.facing) * ahead
-        val ty = pl.y + sin(pl.facing) * ahead
+        // Once you're aboard the helicopter, it follows the helicopter out.
+        val h = w.heli
+        val tx = if (pl.boarded && h != null) h.x else pl.x + cos(pl.facing) * ahead
+        val ty = if (pl.boarded && h != null) h.y else pl.y + sin(pl.facing) * ahead
         val k = min(1f, dt * 4.5f)
         camX = lerp(camX, tx, k)
         camY = lerp(camY, ty, k)
-        // Keep the view on the map rather than showing the black beyond its edge.
+        // Keep the view on the map, except during the exfil, when it follows the helicopter off the edge.
         val hw = view.width() / ppm / 2f
         val hh = view.height() / ppm / 2f
-        camX = if (w.map.w > hw * 2f) camX.coerceIn(hw, w.map.w - hw) else w.map.w / 2f
-        camY = if (w.map.h > hh * 2f) camY.coerceIn(hh - 1.2f, w.map.h - hh) else w.map.h / 2f
+        if (w.heli == null) {
+            camX = if (w.map.w > hw * 2f) camX.coerceIn(hw, w.map.w - hw) else w.map.w / 2f
+            camY = if (w.map.h > hh * 2f) camY.coerceIn(hh - 1.2f, w.map.h - hh) else w.map.h / 2f
+        }
         val s = w.shake * 0.22f
         shakeX = (shakeRnd.nextFloat() - 0.5f) * s
         shakeY = (shakeRnd.nextFloat() - 0.5f) * s
@@ -135,7 +139,8 @@ class Renderer(private val density: Float) {
 
         c.save()
         c.clipRect(view)
-        c.drawColor(0xFF07090C.toInt())
+        // Beyond the map, plain ground of the same kind (only seen when the camera follows the helicopter out).
+        c.drawColor(if (w.map.theme == com.breachline.game.core.Theme.DESERT) 0xFF9E8458.toInt() else 0xFF2C2E32.toInt())
 
         // The whole map, clear everywhere.
         c.save()
@@ -223,14 +228,16 @@ class Renderer(private val density: Float) {
                 }
             }
         }
+        w.heli?.let { drawHeliShadow(c, it) }
         // Everyone is drawn where they really are: nobody pops out of thin air when you turn the corner.
         for (a in w.actors) {
-            if (!a.alive || a.x !in l..r || a.y !in t..b) continue
+            if (!a.alive || a.boarded || a.x !in l..r || a.y !in t..b) continue
             drawActor(c, a, 1f)
         }
         drawFire(c, w, l, r, t, b)
         drawParticles(c, w, l, r, t, b)
         drawSmoke(c, w)
+        w.heli?.let { drawHeli(c, it) }
         p.strokeCap = Paint.Cap.ROUND
         for (tr in w.tracers) {
             val k = tr.life / tr.maxLife
@@ -763,7 +770,7 @@ class Renderer(private val density: Float) {
         // Bubbles over heads: what someone just noticed or said, popping in with a ring around them.
         // Once the bubble's gone, a guard on edge keeps a small marker.
         for (a in w.actors) {
-            if (!a.alive) continue
+            if (!a.alive || a.boarded) continue
             val e = a.emote
             val age = w.time - a.emoteAt
             if (e != null && age in 0f..BUBBLE_LIFE) {
@@ -786,10 +793,13 @@ class Renderer(private val density: Float) {
             p.alpha = 255
         }
         // Objective pointer around the player.
-        if (pl.alive) {
+        if (pl.alive && !pl.boarded) {
             val gx: Float
             val gy: Float
-            if (!w.intelTaken) { gx = w.map.intelX; gy = w.map.intelY } else { gx = w.map.extractX; gy = w.map.extractY }
+            val door = w.heli?.takeIf { it.phase == com.breachline.game.core.HeliPhase.BOARDING }
+            if (!w.intelTaken) { gx = w.map.intelX; gy = w.map.intelY }
+            else if (door != null) { gx = door.doorX; gy = door.doorY }
+            else { gx = w.map.extractX; gy = w.map.extractY }
             val ang = atan2(gy - pl.y, gx - pl.x)
             val rr = 0.85f
             c.save()
@@ -902,6 +912,79 @@ class Renderer(private val density: Float) {
         p.alpha = 255
     }
 
+    /** The helicopter's shadow on the ground: further off and fainter the higher it flies. */
+    private fun drawHeliShadow(c: Canvas, h: com.breachline.game.core.Helicopter) {
+        c.save()
+        c.translate(h.x + 0.8f + h.alt * 3.2f, h.y + 1.1f + h.alt * 3.8f)
+        c.rotate(deg(h.heading))
+        val a = (110 * (1f - 0.45f * h.alt)).toInt()
+        p.color = 0xFF000000.toInt(); p.alpha = a
+        c.drawRoundRect(-1.7f, -0.9f, 2.1f, 0.9f, 0.8f, 0.8f, p)
+        c.drawRect(-4.3f, -0.18f, -1.5f, 0.18f, p)
+        p.alpha = a / 3
+        c.drawCircle(0.2f, 0f, 3.3f, p)
+        c.restore()
+        p.alpha = 255
+    }
+
+    /**
+     * The extraction helicopter from above: fuselage, cockpit glass, skids, tail boom and rotors. It's
+     * drawn bigger the higher it is (closer to the camera); the side door shows open once it's down.
+     */
+    private fun drawHeli(c: Canvas, h: com.breachline.game.core.Helicopter) {
+        val s = 1f + 0.35f * h.alt
+        c.save()
+        c.translate(h.x, h.y)
+        c.scale(s, s)
+        c.rotate(deg(h.heading))
+        // Skids.
+        p.color = 0xFF2A2C2A.toInt()
+        c.drawRect(-1.3f, -1.02f, 1.7f, -0.9f, p)
+        c.drawRect(-1.3f, 0.9f, 1.7f, 1.02f, p)
+        // Tail boom, fin and tail rotor.
+        p.color = 0xFF3F4A2E.toInt()
+        c.drawRoundRect(-4.3f, -0.2f, -1.3f, 0.2f, 0.15f, 0.15f, p)
+        p.color = 0xFF353F27.toInt()
+        c.drawRoundRect(-4.5f, -0.5f, -4.0f, 0.5f, 0.12f, 0.12f, p)
+        c.save()
+        c.translate(-4.25f, 0.55f)
+        c.rotate(deg(h.rotor * 1.7f))
+        p.color = 0xFF1A1A1A.toInt(); p.alpha = 170
+        c.drawRect(-0.45f, -0.04f, 0.45f, 0.04f, p)
+        c.restore()
+        p.alpha = 255
+        // Fuselage.
+        p.color = 0xFF4B5536.toInt()
+        c.drawRoundRect(-1.7f, -0.88f, 2.1f, 0.88f, 0.85f, 0.85f, p)
+        p.color = 0xFF5A6640.toInt()
+        c.drawRoundRect(-1.4f, -0.7f, 1.6f, -0.2f, 0.4f, 0.4f, p)
+        // Cockpit glass at the nose.
+        p.color = 0xFF22303C.toInt()
+        c.drawRoundRect(1.0f, -0.62f, 2.0f, 0.62f, 0.55f, 0.55f, p)
+        p.color = 0x5599C2DD
+        c.drawRoundRect(1.3f, -0.45f, 1.8f, -0.1f, 0.15f, 0.15f, p)
+        // The side door (on the right), open when it's down.
+        p.color = if (h.phase == com.breachline.game.core.HeliPhase.BOARDING) 0xFF141414.toInt() else 0xFF404A30.toInt()
+        c.drawRect(-0.6f, 0.62f, 0.7f, 0.88f, p)
+        // Main rotor: a faint disc and four blades.
+        p.color = 0xFF000000.toInt(); p.alpha = 40
+        c.drawCircle(0.2f, 0f, 3.3f, p)
+        c.save()
+        c.translate(0.2f, 0f)
+        c.rotate(deg(h.rotor))
+        p.color = 0xFF1E1E1E.toInt(); p.alpha = 190
+        for (k in 0 until 4) {
+            c.drawRect(0f, -0.09f, 3.3f, 0.09f, p)
+            c.rotate(90f)
+        }
+        p.alpha = 255
+        p.color = 0xFF2E2E2E.toInt()
+        c.drawCircle(0f, 0f, 0.28f, p)
+        c.restore()
+        c.restore()
+        p.alpha = 255
+    }
+
     private fun drawVignette(c: Canvas, view: RectF) {
         if (vignette == null || vignetteH != view.height()) {
             vignetteH = view.height()
@@ -976,7 +1059,15 @@ class Renderer(private val density: Float) {
         hud.textAlign = Paint.Align.LEFT
         hud.textSize = 13f * d
         hud.color = 0xFFE8C547.toInt()
-        val obj = "◆ " + if (!w.intelTaken) w.level.intelGoal else w.level.extractGoal
+        val hh = w.heli
+        val obj = "◆ " + when {
+            !w.intelTaken -> w.level.intelGoal
+            hh == null -> w.level.extractGoal
+            hh.phase == com.breachline.game.core.HeliPhase.INBOUND || hh.phase == com.breachline.game.core.HeliPhase.LANDING ->
+                "HOLD THE LZ · HELICOPTER IN %d s".format(kotlin.math.ceil(hh.eta).toInt())
+            hh.phase == com.breachline.game.core.HeliPhase.BOARDING -> "BOARD THE HELICOPTER"
+            else -> "EXFIL · WHEELS UP"
+        }
         c.drawText(obj, view.left + 14f * d, top + 14f * d, hud)
         hud.textSize = 11f * d
         hud.color = 0xB0FFFFFF.toInt()

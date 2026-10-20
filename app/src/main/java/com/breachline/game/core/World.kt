@@ -70,6 +70,9 @@ class World(
     var phase = Phase.PLAYING
     var phaseTime = 0f
     var intelTaken = false
+    /** The extraction helicopter, once called. */
+    var heli: Helicopter? = null
+        private set
     /** 0..1 of the intel download (levels with a download time). */
     var intelProgress = 0f
     /** The radio is still working: a guard who spots you can call the alarm in. */
@@ -354,7 +357,7 @@ class World(
         input.clearEdges()
         for (i in actors.indices) {
             val a = actors[i]
-            if (a.alive && a !== player) a.brain?.update(this, a, dt)
+            if (a.alive && !a.boarded && a !== player) a.brain?.update(this, a, dt)
         }
         for (a in actors) updateActor(a, dt)
         separate()
@@ -369,6 +372,14 @@ class World(
         squadChatter()
         updateAlarm(dt)
         checkObjectives(dt)
+        heli?.let { h ->
+            h.update(this, dt)
+            if (h.phase == HeliPhase.DEPART && h.timer > 4.5f) {
+                phase = Phase.WON
+                phaseTime = 0f
+                toast("Mission complete")
+            }
+        }
         updateCheckpoints()
     }
 
@@ -385,9 +396,15 @@ class World(
 
     private fun updatePlayer(dt: Float, input: Input) {
         val p = player
-        if (!p.alive) return
+        if (!p.alive || p.boarded) return
         var mx = input.moveX
         var my = input.moveY
+        // Once the helicopter's down, you run for the door (if there's a straight way there; otherwise walk it yourself).
+        heli?.takeIf { it.phase == HeliPhase.BOARDING && clearPath(p.x, p.y, it.doorX, it.doorY, p.radius) }?.let { h ->
+            val d = dist(p.x, p.y, h.doorX, h.doorY)
+            if (d > 0.05f) { mx = (h.doorX - p.x) / d; my = (h.doorY - p.y) / d }
+            input.aimLen = 0f
+        }
         val mlen = hypot(mx, my)
         if (mlen > 1f) { mx /= mlen; my /= mlen }
         val aiming = input.aimLen > 0.15f
@@ -448,6 +465,7 @@ class World(
     }
 
     private fun updateActor(a: Actor, dt: Float) {
+        if (a.boarded) return
         a.cooldown -= dt
         a.bloom = max(0f, a.bloom - rad(14f) * dt)
         a.hitFlash = max(0f, a.hitFlash - dt)
@@ -502,10 +520,10 @@ class World(
     private fun separate() {
         for (i in actors.indices) {
             val a = actors[i]
-            if (!a.alive) continue
+            if (!a.alive || a.boarded) continue
             for (j in i + 1 until actors.size) {
                 val b = actors[j]
-                if (!b.alive) continue
+                if (!b.alive || b.boarded) continue
                 val dx = b.x - a.x
                 val dy = b.y - a.y
                 val min = a.radius + b.radius
@@ -613,6 +631,7 @@ class World(
         map.lineClear(ax, ay, bx, by, Block.SIGHT) && !chem.smokeBlocks(ax, ay, bx, by)
 
     fun canSee(a: Actor, t: Actor, halfFov: Float, range: Float): Boolean {
+        if (t.boarded) return false
         val d = dist(a.x, a.y, t.x, t.y)
         if (d > range) return false
         if (d > 1.6f && abs(angleDiff(a.facing, atan2(t.y - a.y, t.x - a.x))) > halfFov) return false
@@ -719,7 +738,7 @@ class World(
             if (t < bestT) { bestT = t; prop = p }
         }
         for (t in actors) {
-            if (!t.alive || t.team == a.team) continue
+            if (!t.alive || t.boarded || t.team == a.team) continue
             val hit = ray(t.x, t.y, t.radius + 0.04f)
             if (hit < bestT) { bestT = hit; victim = t; prop = null }
         }
@@ -1196,10 +1215,11 @@ class World(
             radioProgress = min(1f, radioProgress + dt / RADIO_CUT_TIME)
             if (radioProgress >= 1f) cutRadio(p)
         }
-        if (intelTaken && map.tile(floor(p.x).toInt(), floor(p.y).toInt()) == Tile.EXTRACT) {
-            phase = Phase.WON
-            phaseTime = 0f
-            toast("Mission complete")
+        if (intelTaken && heli == null && map.tile(floor(p.x).toInt(), floor(p.y).toInt()) == Tile.EXTRACT) {
+            // Call in the helicopter; hold the landing zone until it's down.
+            heli = Helicopter.inbound(map, map.extractX, map.extractY)
+            toast("Helicopter inbound: hold the landing zone")
+            randomTeammate()?.let { say(it, VoiceLine.MOVING, 1f, 0f) }
         }
     }
 

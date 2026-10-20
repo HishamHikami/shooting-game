@@ -415,7 +415,7 @@ class Chem(private val w: World) {
                 }
             }
             for (t in w.actors) {
-                if (!t.alive) continue
+                if (!t.alive || t.boarded) continue
                 resolve(a.x, a.y, a.radius, a.mass, t.x, t.y, t.radius, ACTOR_MASS) { ax, ay, bx, by, nx, ny ->
                     // Hit by something flying: it hurts and knocks you back.
                     val rel = (a.vx - t.kvx) * nx + (a.vy - t.kvy) * ny
@@ -572,6 +572,7 @@ class Chem(private val w: World) {
 
         w.blastActive = true
         for (a in w.actors.toList()) {
+            if (a.boarded) continue
             val d = dist(a.x, a.y, x, y)
             if (d > radius || !map.lineClear(x, y, a.x, a.y, Block.BULLET)) continue
             val k = 1f - d / radius

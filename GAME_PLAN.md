@@ -175,7 +175,17 @@ the intel adds one.
 1. Pick the mission and loadout, then deploy.
 2. Reach the intel and download it (Dust Gate) or grab it (embassy). Cutting
    the radio is optional.
-3. Get to the extraction zone.
+3. Get to the extraction zone. That calls the helicopter (`core/Exfil.kt`):
+   - **Inbound:** it flies in from the nearest map edge at up to 16 m/s
+     while you hold the LZ.
+   - **Landing:** it descends over 2.2 s, with dust and the rotor wash
+     pushing props.
+   - **Boarding:** you and the surviving squad run to the side door (it
+     waits up to 18 s for stragglers once you're in).
+   - **Departure:** it climbs, turns round and flies off.
+
+   The mission is won once it's gone. The camera follows it past the edge
+   of the map, and the rotor sound pans with it.
 4. The results screen shows:
    - time, kills, silent takedowns and kills by fire and blasts;
    - accuracy, times spotted, squad survivors and the radio;

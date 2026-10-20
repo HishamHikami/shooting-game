@@ -157,6 +157,7 @@ internal object Synth {
         SoundId.KNIFE -> whoosh()
         SoundId.RADIO_CUT -> mix(0.5f, click(0.03f, 0.9f, 0f), tone(0.25f, 2600f, 0.05f, 0.25f), click(0.03f, 0.7f, 0.1f))
         SoundId.SIZZLE -> noise(0.6f, 0.25f, 0.85f, 0.25f)
+        SoundId.HELI -> rotor()
         // Menus: little square-wave blips, like an old console.
         SoundId.UI_CLICK -> mix(0.35f, blip(0.045f, 1320f, 0f), click(0.01f, 0.4f, 0f))
         SoundId.UI_BACK -> mix(0.35f, blip(0.05f, 880f, 0f), blip(0.06f, 587f, 0.05f))
@@ -306,6 +307,22 @@ internal object Synth {
             b[i] = sin(2.0 * PI * hz * t).toFloat() * exp(-t / decay) * attack * gain
         }
         return b
+    }
+
+    /** Half a second of rotor: deep blade thumps over a turbine whine (played over and over while it's near). */
+    private fun rotor(): ShortArray {
+        val b = buf(0.45f)
+        var y = 0f
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            y += 0.06f * (rnd.nextFloat() * 2f - 1f - y)
+            // Four blade passes in 0.45 s.
+            val ph = (t * 8.9f) % 1f
+            val thump = exp(-ph / 0.08f)
+            val whine = sin(2.0 * PI * 1450.0 * t).toFloat() * 0.04f
+            b[i] = y * 9f * (0.25f + thump) + sin(2.0 * PI * 55.0 * t).toFloat() * thump * 0.6f + whine
+        }
+        return pcm(b)
     }
 
     /** A square-wave blip starting at [at] seconds, like an old console's menu beep. */
