@@ -45,8 +45,13 @@ class Menu(
     private var cursor = 0
     private var confirmReset = false
 
-    /** A menu order. [soon] = shown, but not available yet: stamped SOON, and tapping it only says so. */
-    private class Row(val label: String, val sub: String?, val enabled: Boolean, val soon: Boolean = false, val action: () -> Unit)
+    /**
+     * A menu order. With a [stamp] (SOON, LOCKED) it's shown but not available yet: greyed out with the
+     * stamp across it, and tapping it only says why.
+     */
+    private class Row(val label: String, val sub: String?, val enabled: Boolean, val stamp: String? = null, val action: () -> Unit) {
+        val soon get() = stamp != null
+    }
 
     /** A short notice under the frame (e.g. "coming soon"), and when it was shown. */
     private var notice = ""
@@ -64,6 +69,14 @@ class Menu(
     private var scan: Paint? = null
     private var vignette: Paint? = null
     private var shaderH = 0f
+
+    /** Is [lv] open to play? If not, says how many career points it takes. */
+    private fun open(lv: com.breachline.game.core.Level): Boolean {
+        if (Campaign.unlocked(lv, settings.career)) return true
+        notice = "OP ${lv.operation} OPENS AT %,d CAREER PTS. YOU HAVE %,d.".format(lv.unlockScore, settings.career)
+        noticeAt = time
+        return false
+    }
 
     /** Back out of a page; false if already on the main menu. */
     fun back(): Boolean {
@@ -89,9 +102,9 @@ class Menu(
             val lo = Loadout.decode(settings.loadout)
             listOf(
                 Row("CONTINUE", save?.let { "OP ${Campaign.level(it.level).operation} · ${it.name}" } ?: "NO MISSION IN PROGRESS", save != null) { onContinue() },
-                Row("NEW MISSION", "OP ${lv.operation} · LEVEL ${lv.number}", true) { onPlay() },
+                Row("NEW MISSION", "OP ${lv.operation} · LEVEL ${lv.number}", true) { if (open(lv)) onPlay() },
                 // Online 1 vs 1 isn't built yet: the order is on the list so players know it's coming.
-                Row("PLAY ONLINE", "1 VS 1 · SQUAD AGAINST SQUAD", true, soon = true) {
+                Row("PLAY ONLINE", "1 VS 1 · SQUAD AGAINST SQUAD", true, stamp = "SOON") {
                     notice = "ONLINE 1 VS 1 IS COMING SOON. STAND BY, SOLDIER."
                     noticeAt = time
                 },
@@ -106,13 +119,15 @@ class Menu(
             val done = lv.number in settings.completed
             val st = settings.stars[lv.number] ?: 0
             val best = settings.bestScore[lv.number]?.let { " · BEST %,d".format(it) } ?: ""
-            Row("OP ${lv.operation}" + if (done) " ✓" else "",
+            if (!Campaign.unlocked(lv, settings.career)) {
+                Row("OP ${lv.operation}", "NEEDS %,d CAREER PTS · YOU HAVE %,d".format(lv.unlockScore, settings.career), true, stamp = "LOCKED") { open(lv) }
+            } else Row("OP ${lv.operation}" + if (done) " ✓" else "",
                 (if (done) "★".repeat(st) + "☆".repeat(3 - st) + " · " else "") + lv.location.uppercase() + best, true) {
                 settings.level = lv.number
                 settings.save()
             }
         } + listOf(
-            Row("DEPLOY ▶", "START OP ${Campaign.level(settings.level).operation}", true) { onPlay() },
+            Row("DEPLOY ▶", "START OP ${Campaign.level(settings.level).operation}", true) { if (open(Campaign.level(settings.level))) onPlay() },
             Row("◀ BACK", null, true) { back() },
         )
         Page.OPTIONS -> listOf(
@@ -282,7 +297,7 @@ class Menu(
             text.color = fg
             val lx = rb.left + (if (numbered) 48f else 12f) * d
             c.drawFitted(r.label, lx, rb.top + 22f * d, rb.right - lx - 8f * d, text)
-            val stampW = if (r.soon) 64f * d else 0f
+            val stampW = if (r.soon) 82f * d else 0f
             r.sub?.let {
                 text.typeface = monoPlain
                 text.textSize = 10.5f * d
@@ -294,7 +309,9 @@ class Menu(
                 // A red rubber stamp, slightly crooked.
                 c.save()
                 c.rotate(-8f, rb.right - 40f * d, rb.centerY())
-                val st = RectF(rb.right - 68f * d, rb.centerY() - 12f * d, rb.right - 12f * d, rb.centerY() + 12f * d)
+                text.textSize = 13f * d
+                val sw = text.measureText(r.stamp!!) + 16f * d
+                val st = RectF(rb.right - 12f * d - sw, rb.centerY() - 12f * d, rb.right - 12f * d, rb.centerY() + 12f * d)
                 p.style = Paint.Style.STROKE
                 p.strokeWidth = 2f * d
                 p.color = red
@@ -303,7 +320,7 @@ class Menu(
                 text.textAlign = Paint.Align.CENTER
                 text.textSize = 13f * d
                 text.color = red
-                c.drawText("SOON", st.centerX(), st.centerY() + 4.5f * d, text)
+                c.drawText(r.stamp, st.centerX(), st.centerY() + 4.5f * d, text)
                 text.textAlign = Paint.Align.LEFT
                 c.restore()
             }

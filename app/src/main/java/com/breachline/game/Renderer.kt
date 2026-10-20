@@ -259,6 +259,7 @@ class Renderer(private val density: Float) {
         else drawExtractGlow(c, w)
         if (w.map.radioX >= 0f) drawRadio(c, w)
         drawPower(c, w, l, r, t, b)
+        drawCharges(c, w)
         for (pr in w.chem.props) if (pr.alive && pr.x in l..r && pr.y in t..b) drawProp(c, pr, w.time)
         for (dc in w.chem.decoys) {
             p.color = 0xFF3A3F45.toInt()
@@ -301,7 +302,7 @@ class Renderer(private val density: Float) {
                 }
             }
         }
-        w.heli?.let { drawHeliShadow(c, it) }
+        w.heli?.takeIf { !it.boat }?.let { drawHeliShadow(c, it) }
         // Everyone is drawn where they really are: nobody pops out of thin air when you turn the corner.
         for (a in w.actors) {
             if (!a.alive || a.boarded || a.x !in l..r || a.y !in t..b) continue
@@ -309,15 +310,19 @@ class Renderer(private val density: Float) {
             if (a.role == Role.DOG) { drawDog(c, a, w.time); continue }
             drawActor(c, a, 1f)
             if (a.surrendered && !a.restrained && a.restrainProgress > 0f) progressRing(c, a.x, a.y, a.restrainProgress, 0xFFE8C547.toInt())
+            if (a.captive) drawBonds(c, a, w)
         }
+        drawLampPosts(c, w, l, r, t, b)
         drawFire(c, w, l, r, t, b)
         drawParticles(c, w, l, r, t, b)
         drawSmoke(c, w)
         drawDarkness(c, w, l, r, t, b)
         drawRoofs(c, w, l, r, t, b)
+        if (w.level.night) drawNight(c, w, l, r, t, b)
+        if (w.level.rain) drawRain(c, w, l, r, t, b)
         drawLasers(c, w)
         drawMark(c, w)
-        w.heli?.let { drawHeli(c, it) }
+        w.heli?.let { if (it.boat) drawBoat(c, it, w.time) else drawHeli(c, it) }
         p.strokeCap = Paint.Cap.ROUND
         for (tr in w.tracers) {
             if (covered(w, tr.x1, tr.y1) && covered(w, tr.x2, tr.y2)) continue
@@ -367,6 +372,254 @@ class Renderer(private val density: Float) {
             c.drawCircle(a.x, a.y, 0.16f, p)
         }
     }
+
+    // ------------------------------------------------------------------ night
+
+    /** A soft disc of light, radius 1, scaled and placed by [lightAt]: punched out of the night layer. */
+    private val unitLight = RadialGradient(0f, 0f, 1f, intArrayOf(0xFFFFFFFF.toInt(), 0xCCFFFFFF.toInt(), 0x00FFFFFF),
+        floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+    private val erase = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = unitLight
+        xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT)
+    }
+    private val eraseFlat = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT) }
+    private val warm = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = unitLight }
+    private val cone = Path()
+
+    private fun placeLight(x: Float, y: Float, r: Float) {
+        m.reset()
+        m.postScale(r, r)
+        m.postTranslate(x, y)
+        unitLight.setLocalMatrix(m)
+    }
+
+    private fun lightAt(c: Canvas, x: Float, y: Float, r: Float, strength: Float = 1f) {
+        placeLight(x, y, r)
+        erase.alpha = (255 * strength.coerceIn(0f, 1f)).toInt()
+        c.drawCircle(x, y, r, erase)
+    }
+
+    /** A cone of light from (x, y) along [ang], stopped by walls. */
+    private fun coneAt(c: Canvas, w: World, x: Float, y: Float, ang: Float, half: Float, len: Float, strength: Float, paint: Paint) {
+        cone.rewind()
+        cone.moveTo(x, y)
+        for (k in 0..10) {
+            val a = ang - half + 2f * half * k / 10f
+            val dx = cos(a)
+            val dy = sin(a)
+            val d = w.map.castRay(x, y, dx, dy, len, Block.SIGHT)
+            cone.lineTo(x + dx * d, y + dy * d)
+        }
+        cone.close()
+        placeLight(x, y, len)
+        paint.alpha = (255 * strength.coerceIn(0f, 1f)).toInt()
+        c.drawPath(cone, paint)
+    }
+
+    /**
+     * Night: everything dark, but for what's lit. Lamps, searchlight beams, fires and muzzle flashes,
+     * lit rooms you can see into, guards' flashlights, and your own weapon light and your squad's.
+     */
+    private fun drawNight(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {
+        val lg = w.lights
+        val layer = c.saveLayer(l, t, r, b, null)
+        c.drawColor(NIGHT)
+        for (lp in lg.lamps) {
+            if (!lg.lampOn(lp) || lp.x < l - 6f || lp.x > r + 6f || lp.y < t - 6f || lp.y > b + 6f) continue
+            lightAt(c, lp.x, lp.y, com.breachline.game.core.Lights.LAMP_R)
+        }
+        for (s in lg.searchlights) if (lg.beamOn(s)) {
+            coneAt(c, w, s.x, s.y, s.angle, com.breachline.game.core.Lights.BEAM_HALF, com.breachline.game.core.Lights.RANGE, 1f, erase)
+        }
+        // Rooms with the lights on, where you can see in (no roof over them).
+        val pw = w.power
+        val mp = w.map
+        for (ty in t.toInt().coerceAtLeast(0)..b.toInt().coerceAtMost(mp.h - 1)) {
+            var tx = l.toInt().coerceAtLeast(0)
+            val end = r.toInt().coerceAtMost(mp.w - 1)
+            while (tx <= end) {
+                val i = ty * mp.w + tx
+                val cc = pw.circuit[i]
+                if (cc < 0 || !pw.boxes[cc].live || covered(w, tx + 0.5f, ty + 0.5f)) { tx++; continue }
+                val start = tx
+                while (tx <= end) {
+                    val j = ty * mp.w + tx
+                    val c2 = pw.circuit[j]
+                    if (c2 < 0 || !pw.boxes[c2].live || covered(w, tx + 0.5f, ty + 0.5f)) break
+                    tx++
+                }
+                eraseFlat.alpha = 215
+                c.drawRect(start.toFloat(), ty.toFloat(), tx.toFloat(), ty + 1f, eraseFlat)
+            }
+        }
+        // Fire.
+        for (ty in t.toInt().coerceAtLeast(0)..b.toInt().coerceAtMost(mp.h - 1)) for (tx in l.toInt().coerceAtLeast(0)..r.toInt().coerceAtMost(mp.w - 1)) {
+            val f = w.chem.fireAtIndex(ty * mp.w + tx)
+            if (f > 0.1f) lightAt(c, tx + 0.5f, ty + 0.5f, 2.6f, f)
+        }
+        for (pt in w.particles) if ((pt.kind == PKind.FLASH || pt.kind == PKind.FIRE) && pt.x in l..r && pt.y in t..b) {
+            lightAt(c, pt.x, pt.y, 3f + pt.size * 2f, pt.life / pt.maxLife)
+        }
+        for (a in w.actors) {
+            if (!a.alive || a.boarded || a.x < l - 10f || a.x > r + 10f || a.y < t - 10f || a.y > b + 10f) continue
+            if (a.muzzleFlash > 0f) lightAt(c, a.x, a.y, 4.5f, a.muzzleFlash / 0.05f)
+            when {
+                a === w.player -> {
+                    lightAt(c, a.x, a.y, 3.4f, 0.85f)
+                    if (a.active) coneAt(c, w, a.x, a.y, a.facing, rad(24f), 12f, 0.9f, erase)
+                }
+                a.team == w.playerTeam -> lightAt(c, a.x, a.y, 1.8f, if (a.captive) 0.35f else 0.7f)
+                a.active && a.role != Role.DOG && a.role != Role.SNIPER && a.stunTimer <= 0f && !covered(w, a.x, a.y) -> {
+                    // Guards carry flashlights: you see where they're looking, and them.
+                    lightAt(c, a.x, a.y, 1.2f, 0.7f)
+                    coneAt(c, w, a.x, a.y, a.facing, rad(20f), com.breachline.game.core.Lights.NIGHT_SIGHT, 0.75f, erase)
+                }
+            }
+        }
+        w.heli?.let { lightAt(c, it.x, it.y, 5f, 0.8f) }
+        c.restoreToCount(layer)
+        // A warm glow under each lamp, and the searchlights' hard white.
+        for (lp in lg.lamps) {
+            if (!lg.lampOn(lp) || lp.x < l - 6f || lp.x > r + 6f || lp.y < t - 6f || lp.y > b + 6f) continue
+            placeLight(lp.x, lp.y, com.breachline.game.core.Lights.LAMP_R)
+            warm.colorFilter = LAMP_TINT
+            warm.alpha = 70
+            c.drawCircle(lp.x, lp.y, com.breachline.game.core.Lights.LAMP_R, warm)
+        }
+        for (s in lg.searchlights) if (lg.beamOn(s)) {
+            warm.colorFilter = BEAM_TINT
+            coneAt(c, w, s.x, s.y, s.angle, com.breachline.game.core.Lights.BEAM_HALF, com.breachline.game.core.Lights.RANGE, 0.35f, warm)
+        }
+        warm.colorFilter = null
+    }
+
+    /** Rain: streaks falling past the camera, and rings where drops hit the puddles. */
+    private fun drawRain(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {
+        val n = ((r - l) * (b - t) / 5f).toInt().coerceIn(40, 320)
+        p.strokeWidth = 0.025f
+        p.color = 0x55B8CCE0
+        val tm = w.time
+        for (k in 0 until n) {
+            val h1 = ((k * 0.6180339f) % 1f)
+            val h2 = ((k * 0.7548776f + 0.31f) % 1f)
+            val x = l + ((h1 + tm * 0.03f) % 1f) * (r - l)
+            val y = t + ((h2 + tm * (0.9f + h1 * 0.4f)) % 1f) * (b - t)
+            c.drawLine(x, y, x - 0.08f, y - 0.5f, p)
+        }
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 0.02f
+        for (k in 0 until n / 6) {
+            val ph = (tm * 1.3f + k * 0.37f) % 1f
+            val x = l + ((k * 0.4142f) % 1f) * (r - l)
+            val y = t + ((k * 0.2718f + (tm * 1.3f + k * 0.37f).toInt() * 0.137f) % 1f) * (b - t)
+            if (w.map.tile(x.toInt(), y.toInt()) != Tile.PUDDLE) continue
+            p.color = 0x66C8DCE6
+            p.alpha = (100 * (1f - ph)).toInt()
+            c.drawCircle(x, y, 0.05f + ph * 0.25f, p)
+        }
+        p.style = Paint.Style.FILL
+        p.alpha = 255
+    }
+
+    /** Lamp posts, and the searchlight heads on their towers (dark once shot out or without power). */
+    private fun drawLampPosts(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {
+        val lg = w.lights
+        for (lp in lg.lamps) {
+            if (lp.x !in l..r || lp.y !in t..b) continue
+            p.color = 0x66000000
+            c.drawCircle(lp.x + 0.08f, lp.y + 0.1f, 0.16f, p)
+            p.color = 0xFF3C4148.toInt()
+            c.drawCircle(lp.x, lp.y, 0.13f, p)
+            p.color = if (lg.lampOn(lp)) 0xFFFFE6A8.toInt() else 0xFF4A4E55.toInt()
+            c.drawCircle(lp.x, lp.y, 0.08f, p)
+        }
+        for (s in lg.searchlights) {
+            if (s.x !in l - 1f..r + 1f || s.y !in t - 1f..b + 1f) continue
+            c.save()
+            c.translate(s.x, s.y)
+            c.rotate(deg(s.angle))
+            p.color = 0xFF2B2F35.toInt()
+            c.drawRoundRect(-0.3f, -0.26f, 0.3f, 0.26f, 0.08f, 0.08f, p)
+            p.color = when {
+                s.broken -> 0xFF1A1C1F.toInt()
+                lg.beamOn(s) -> 0xFFFFFBEA.toInt()
+                else -> 0xFF50555C.toInt()
+            }
+            c.drawRect(0.18f, -0.22f, 0.32f, 0.22f, p)
+            if (s.broken) {
+                p.color = 0xFF8A9096.toInt(); p.strokeWidth = 0.02f
+                c.drawLine(0.2f, -0.18f, 0.3f, 0.12f, p)
+            }
+            c.restore()
+        }
+    }
+
+    /** Where the demolition charges go: a stencilled mark until one's set, then the charge and its light. */
+    private fun drawCharges(c: Canvas, w: World) {
+        for (ch in w.ops.charges) {
+            if (ch.blown) continue
+            if (ch.planted) {
+                p.color = 0xFF5B5A3E.toInt()
+                c.drawRect(ch.x - 0.16f, ch.y - 0.11f, ch.x + 0.16f, ch.y + 0.11f, p)
+                p.color = 0xFF2B2B22.toInt()
+                c.drawRect(ch.x - 0.16f, ch.y - 0.03f, ch.x + 0.16f, ch.y + 0.03f, p)
+                p.color = if ((w.time * 2.5f).toInt() % 2 == 0) 0xFFFF3A2A.toInt() else 0xFF5A1A14.toInt()
+                c.drawCircle(ch.x + 0.09f, ch.y - 0.06f, 0.035f, p)
+            } else {
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 0.05f
+                p.color = 0xCCE8C547.toInt()
+                c.drawRect(ch.x - 0.25f, ch.y - 0.25f, ch.x + 0.25f, ch.y + 0.25f, p)
+                c.drawLine(ch.x - 0.25f, ch.y - 0.25f, ch.x + 0.25f, ch.y + 0.25f, p)
+                c.drawLine(ch.x + 0.25f, ch.y - 0.25f, ch.x - 0.25f, ch.y + 0.25f, p)
+                p.style = Paint.Style.FILL
+                if (ch.progress > 0f) progressRing(c, ch.x, ch.y, ch.progress, 0xFFFF6A3A.toInt())
+            }
+        }
+        val h = w.ops.hostage
+        if (h != null && h.captive && w.ops.freeProgress > 0f) progressRing(c, h.x, h.y, w.ops.freeProgress, 0xFF6AB8FF.toInt())
+    }
+
+    /** The hostage, kneeling, wrists tied behind her. */
+    private fun drawBonds(c: Canvas, a: Actor, w: World) {
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 0.035f
+        p.color = 0xFFB89A68.toInt()
+        c.drawCircle(a.x - cos(a.facing) * 0.18f, a.y - sin(a.facing) * 0.18f, 0.08f, p)
+        p.style = Paint.Style.FILL
+    }
+
+    /** The exfil boat from above: a grey RIB with a console, an outboard and, once it's in, a crewman at the side. */
+    private fun drawBoat(c: Canvas, h: com.breachline.game.core.Helicopter, time: Float) {
+        c.save()
+        c.translate(h.x, h.y)
+        c.rotate(deg(h.heading))
+        p.color = 0x55000000
+        c.drawRoundRect(-2.1f, -1.0f, 2.5f, 1.1f, 0.9f, 0.9f, p)
+        p.color = 0xFF3E4348.toInt()
+        boatHull.rewind()
+        boatHull.moveTo(2.4f, 0f)
+        boatHull.cubicTo(1.6f, -0.95f, -1.6f, -0.95f, -2.0f, -0.85f)
+        boatHull.lineTo(-2.0f, 0.85f)
+        boatHull.cubicTo(-1.6f, 0.95f, 1.6f, 0.95f, 2.4f, 0f)
+        boatHull.close()
+        c.drawPath(boatHull, p)
+        p.color = 0xFF23272B.toInt()
+        c.drawRoundRect(-1.7f, -0.6f, 1.6f, 0.6f, 0.4f, 0.4f, p)
+        p.color = 0xFF555B61.toInt()
+        c.drawRoundRect(0.1f, -0.35f, 0.8f, 0.35f, 0.1f, 0.1f, p)
+        p.color = 0xFF1B3A4A.toInt()
+        c.drawRect(0.7f, -0.3f, 0.82f, 0.3f, p)
+        p.color = 0xFF1A1C1F.toInt()
+        c.drawRoundRect(-2.35f, -0.22f, -1.95f, 0.22f, 0.08f, 0.08f, p)
+        // Running lights.
+        p.color = 0xFFFF4A3A.toInt(); c.drawCircle(1.2f, -0.7f, 0.06f, p)
+        p.color = 0xFF5AE07A.toInt(); c.drawCircle(1.2f, 0.7f, 0.06f, p)
+        if ((time * 2f).toInt() % 2 == 0) { p.color = Color.WHITE; c.drawCircle(-1.9f, 0f, 0.05f, p) }
+        c.restore()
+    }
+
+    private val boatHull = Path()
 
     private fun drawDoor(c: Canvas, d: Door) {
         if (d.destroyed) {
@@ -1288,12 +1541,25 @@ class Renderer(private val density: Float) {
             }
             p.alpha = 255
         }
+        // The HVT, once you know him: a tag over his head.
+        w.ops.hvt?.takeIf { it.alive && !it.boarded && w.ops.hvtIdentified && !covered(w, it.x, it.y) }?.let { v ->
+            val bs = bubbleScale.coerceAtMost(1.6f)
+            p.color = 0xCC000000.toInt()
+            tmpRect.set(v.x - 0.32f * bs, v.y - 0.95f * bs, v.x + 0.32f * bs, v.y - 0.62f * bs)
+            c.drawRoundRect(tmpRect, 0.06f, 0.06f, p)
+            hud.textAlign = Paint.Align.CENTER
+            hud.textSize = 0.24f * bs
+            hud.color = if (v.restrained) 0xFF8FD18F.toInt() else 0xFFE8C547.toInt()
+            c.drawText("HVT", v.x, v.y - 0.7f * bs, hud)
+        }
         // Objective pointer around the player.
         if (pl.alive && !pl.boarded) {
             val gx: Float
             val gy: Float
             val door = w.heli?.takeIf { it.phase == com.breachline.game.core.HeliPhase.BOARDING }
-            if (!w.intelTaken) { gx = w.map.intelX; gy = w.map.intelY }
+            val opsPoint = if (w.heli == null) w.ops.goalPoint() else null
+            if (opsPoint != null) { gx = opsPoint.first; gy = opsPoint.second }
+            else if (w.level.intelRequired && !w.intelTaken) { gx = w.map.intelX; gy = w.map.intelY }
             else if (door != null) { gx = door.doorX; gy = door.doorY }
             else { gx = w.map.extractX; gy = w.map.extractY }
             val ang = atan2(gy - pl.y, gx - pl.x)
@@ -1518,6 +1784,10 @@ class Renderer(private val density: Float) {
     companion object {
         /** How far a roof's shadow falls, down and to the right. */
         const val ROOF_SHADOW = 0.35f
+        /** The night over everything, and the tints of lamplight and searchlight. */
+        const val NIGHT = 0xCC060A12.toInt()
+        val LAMP_TINT = android.graphics.PorterDuffColorFilter(0xFFFFC870.toInt(), android.graphics.PorterDuff.Mode.MULTIPLY)
+        val BEAM_TINT = android.graphics.PorterDuffColorFilter(0xFFF4F8FF.toInt(), android.graphics.PorterDuff.Mode.MULTIPLY)
         /** Seconds a bubble stays over someone's head. */
         const val BUBBLE_LIFE = 2.2f
         private const val PI_HALF = 1.5707964f
@@ -1571,20 +1841,24 @@ class Renderer(private val density: Float) {
         }
 
         // Top strip.
-        val optional = w.map.radioX >= 0f
+        val side = w.ops.sideLine()
+        val optional = w.map.radioX >= 0f && side == null
         p.color = 0x8C000000.toInt()
         c.drawRect(view.left, view.top, view.right, top + 60f * d, p)
         hud.textAlign = Paint.Align.LEFT
         hud.textSize = 13f * d
         hud.color = 0xFFE8C547.toInt()
         val hh = w.heli
+        val craft = if (w.level.boatExfil) "BOAT" else "HELICOPTER"
+        val opsGoal = w.ops.goal()
         val obj = "◆ " + when {
-            !w.intelTaken -> w.level.intelGoal
+            hh == null && opsGoal != null -> opsGoal
+            w.level.intelRequired && !w.intelTaken -> w.level.intelGoal
             hh == null -> w.level.extractGoal
             hh.phase == com.breachline.game.core.HeliPhase.INBOUND || hh.phase == com.breachline.game.core.HeliPhase.LANDING ->
-                "HOLD THE LZ · HELICOPTER IN %d s".format(kotlin.math.ceil(hh.eta).toInt())
-            hh.phase == com.breachline.game.core.HeliPhase.BOARDING -> "BOARD THE HELICOPTER"
-            else -> "EXFIL · WHEELS UP"
+                "HOLD THE ${if (w.level.boatExfil) "JETTY" else "LZ"} · $craft IN %d s".format(kotlin.math.ceil(hh.eta).toInt())
+            hh.phase == com.breachline.game.core.HeliPhase.BOARDING -> "BOARD THE $craft"
+            else -> if (w.level.boatExfil) "EXFIL · GO, GO" else "EXFIL · WHEELS UP"
         }
         c.drawText(obj, view.left + 14f * d, top + 14f * d, hud)
         hud.textSize = 11f * d
@@ -1605,6 +1879,10 @@ class Renderer(private val density: Float) {
                 else -> "OPTIONAL: CUT THE RADIO · COMMS SHED"
             }
             c.drawText(line, view.left + 14f * d, top + 46f * d, hud)
+        }
+        if (side != null) {
+            hud.color = side.second
+            c.drawText(side.first, view.left + 14f * d, top + 46f * d, hud)
         }
         // Your squad, top right (no hostile count: you find out what's there by looking).
         hud.textAlign = Paint.Align.RIGHT

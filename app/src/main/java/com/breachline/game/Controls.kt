@@ -99,6 +99,9 @@ class Controls(private val density: Float) {
     private var takedownShown = false
     private var wantMark = false
     private var wantTakedown = false
+    /** DETONATE takes TAKEDOWN's place once the charges are set and you're clear of them. */
+    private var detonateShown = false
+    private var wantDetonate = false
     var squadOpen = false
     private val chips = Order.values().map { it to RectF() }
     private var wantOrder: Order? = null
@@ -201,6 +204,7 @@ class Controls(private val density: Float) {
         if (squadBtn.contains(x, y)) { squadOpen = !squadOpen; return }
         if (!squadOpen && markBtn.contains(x, y)) { wantMark = true; return }
         if (takedownShown && takedownBtn.contains(x, y)) { wantTakedown = true; return }
+        if (detonateShown && takedownBtn.contains(x, y)) { wantDetonate = true; return }
         if (squadOpen) {
             chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) -> wantOrder = o; squadOpen = false; return }
             if (y < panelTop) { squadOpen = false; return }
@@ -246,7 +250,8 @@ class Controls(private val density: Float) {
         if (wantView) input.zoomStep = true
         if (wantMark) input.mark = true
         if (wantTakedown) input.takedown = true
-        wantMark = false; wantTakedown = false
+        if (wantDetonate) input.detonate = true
+        wantMark = false; wantTakedown = false; wantDetonate = false
         input.zoomScale = pinchScale
         pinchScale = 1f
         wantView = false
@@ -383,6 +388,18 @@ class Controls(private val density: Float) {
         c.drawText(if (who != null) "${who.callsign} ON IT" else "SQUAD TAKEDOWN", markBtn.centerX(), markBtn.top + 33f * d, text)
 
         takedownShown = w.takedownTarget() != null
+        detonateShown = !takedownShown && w.ops.canDetonate
+        if (detonateShown) {
+            val pulse = 0.85f + 0.15f * kotlin.math.sin(w.time * 6f)
+            fill.color = 0xE0C8321E.toInt()
+            fill.alpha = (224 * pulse).toInt()
+            c.drawRoundRect(takedownBtn, 14f * d, 14f * d, fill)
+            fill.alpha = 255
+            text.textSize = 17f * d
+            text.color = 0xFFFFF0E0.toInt()
+            c.drawText("DETONATE", takedownBtn.centerX(), takedownBtn.centerY() + 6f * d, text)
+            return
+        }
         if (!takedownShown) return
         fill.color = 0xE0E8C547.toInt()
         c.drawRoundRect(takedownBtn, 14f * d, 14f * d, fill)

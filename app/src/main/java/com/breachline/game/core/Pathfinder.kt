@@ -48,7 +48,7 @@ class Pathfinder(private val map: GameMap) {
                 val ni = ny * map.w + nx
                 if (closed[ni] == run) continue
                 // Burning tiles are a last resort, not a wall: you can still run out through them.
-                val cost = g[cur] + (if (dx != 0 && dy != 0) 1.4142f else 1f) + (if (map.hazard[ni]) 8f else 0f)
+                val cost = g[cur] + (if (dx != 0 && dy != 0) 1.4142f else 1f) + (if (map.hazard[ni]) HAZARD_COST else 0f)
                 if (stamp[ni] != run || cost < g[ni]) {
                     stamp[ni] = run
                     g[ni] = cost
@@ -75,5 +75,10 @@ class Pathfinder(private val map: GameMap) {
         }
         out.reverse()
         return out.toIntArray()
+    }
+
+    companion object {
+        /** Extra steps a burning or live tile counts as: worth a long way round to stay out of it. */
+        const val HAZARD_COST = 40f
     }
 }

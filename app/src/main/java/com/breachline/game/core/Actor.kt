@@ -7,9 +7,10 @@ enum class Team { BLUE, RED }
 
 /**
  * HEAVY: armoured, slow, a machine gun. SNIPER: holds an overwatch spot, a laser on his rifle.
- * HANDLER: a rifleman with a DOG.
+ * HANDLER: a rifleman with a DOG. HVT: the man you're sent to bring back alive (a hostile, unarmed,
+ * with BODYGUARD riflemen). HOSTAGE: on your side, held captive until you free him.
  */
-enum class Role { PLAYER, TEAMMATE, RIFLEMAN, SHOTGUNNER, HEAVY, SNIPER, HANDLER, DOG }
+enum class Role { PLAYER, TEAMMATE, RIFLEMAN, SHOTGUNNER, HEAVY, SNIPER, HANDLER, DOG, HVT, HOSTAGE }
 
 /** How a soldier looks: a random mix of gear. The team shows as an armband and a ring, not the uniform. */
 class Look(
@@ -37,6 +38,11 @@ class Look(
         private val SKINS = intArrayOf(
             0xFFE0B18E.toInt(), 0xFFC99A76.toInt(), 0xFFA87856.toInt(), 0xFF7A5238.toInt(), 0xFF5C3B27.toInt(),
         )
+
+        /** The broker: a dark suit, no gear. */
+        val SUIT = Look(0xFF2A2D35.toInt(), 0xFF2A2D35.toInt(), 0xFF1E2026.toInt(), 0xFFC99A76.toInt(), 3, false)
+        /** The hostage: a pale shirt, no gear. */
+        val CIVILIAN = Look(0xFF9AA3AE.toInt(), 0xFF8B939C.toInt(), 0xFF3A3530.toInt(), 0xFFE0B18E.toInt(), 3, false)
 
         fun random(rnd: Random) = Look(
             UNIFORMS[rnd.nextInt(UNIFORMS.size)],
@@ -91,8 +97,11 @@ class Actor(
     var restrained = false
     var restrainProgress = 0f
 
-    /** Up and fighting: alive, not down, not given up, not on the helicopter. */
-    val active get() = alive && !downed && !surrendered && !boarded
+    /** Held prisoner (the hostage, until you cut him loose): nobody's target. */
+    var captive = false
+
+    /** Up and fighting: alive, not down, not given up, not held, not on the helicopter. */
+    val active get() = alive && !downed && !surrendered && !boarded && !captive
     var alive = true
     var facing = -PI_F / 2f
 

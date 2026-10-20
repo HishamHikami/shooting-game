@@ -63,7 +63,7 @@ abstract class Brain {
             val nx = (n % m.w) + 0.5f
             val ny = (n / m.w) + 0.5f
             if (m.tile(n % m.w, n / m.w) != Tile.DOOR && m.tile(p[pathIdx] % m.w, p[pathIdx] / m.w) != Tile.DOOR &&
-                w.clearPath(a.x, a.y, nx, ny, a.radius * 0.9f)) {
+                w.clearPath(a.x, a.y, nx, ny, a.radius * 0.9f) && !crossesHazard(m, a.x, a.y, nx, ny)) {
                 pathIdx++
                 tx = nx; ty = ny
             }
@@ -86,6 +86,15 @@ abstract class Brain {
             }
         } else stuck = 0f
         return false
+    }
+
+    /** Does the straight line from (ax, ay) to (bx, by) cross a burning or live tile? */
+    private fun crossesHazard(m: GameMap, ax: Float, ay: Float, bx: Float, by: Float): Boolean {
+        val d = dist(ax, ay, bx, by)
+        if (d < 1e-3f) return false
+        var hit = false
+        m.forEachOnRay(ax, ay, (bx - ax) / d, (by - ay) / d, d) { tx, ty -> if (m.hazard[ty * m.w + tx]) hit = true }
+        return hit
     }
 
     private var warnedAt = -99f
@@ -314,6 +323,8 @@ class EnemyBrain(
 
     var tactic = Tactic.ENGAGE
         private set
+    /** A bodyguard: the man he sticks to (the HVT) while nothing's happening. */
+    var escort: Actor? = null
     private var flankX = 0f
     private var flankY = 0f
     private var flankTime = 0f
@@ -633,6 +644,15 @@ class EnemyBrain(
     }
 
     private fun patrol(w: World, a: Actor, dt: Float) {
+        // A bodyguard keeps at his principal's shoulder, watching outwards.
+        escort?.takeIf { it.alive && !it.boarded && !it.surrendered }?.let { v ->
+            val side = if (a.id % 2 == 0) 1f else -1f
+            val gx = v.x + cos(v.facing + side * 2.2f) * 1.6f
+            val gy = v.y + sin(v.facing + side * 2.2f) * 1.6f
+            if (dist(a.x, a.y, gx, gy) > 0.8f) navigate(w, a, gx, gy, if (dist(a.x, a.y, gx, gy) > 4f) 2.6f else 1.5f, dt)
+            else a.facing = turnTowards(a.facing, v.facing + side * 0.9f, 2f * dt)
+            return
+        }
         val r = route
         if (r != null && r.isNotEmpty()) {
             if (waitTimer > 0f) {
@@ -924,7 +944,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
             // The sniper sees much further, through his scope.
             // A marked target is left to whoever was given him.
             target = w.actors.filter {
-                it.alive && !it.surrendered && it.team != a.team && !(it === w.marked && w.markedBy !== a) &&
+                it.alive && !it.surrendered && it.team != a.team && it.role != Role.HVT && !(it === w.marked && w.markedBy !== a) &&
                     w.canSee(a, it, PI_F, if (sniper) SNIPER_SIGHT else 14f)
             }
                 .minByOrNull { dist2(a.x, a.y, it.x, it.y) }

@@ -82,7 +82,7 @@ object MapArt {
             val ox = PX * 0.16f
             val oy = PX * 0.22f
             when (t) {
-                Tile.WALL, Tile.WINDOW, Tile.THIN_WALL -> c.drawRect(x * PX + ox, y * PX + oy, (x + 1) * PX + ox, (y + 1) * PX + oy, shadow)
+                Tile.WALL, Tile.WINDOW, Tile.THIN_WALL, Tile.CONTAINER -> c.drawRect(x * PX + ox, y * PX + oy, (x + 1) * PX + ox, (y + 1) * PX + oy, shadow)
                 Tile.PILLAR -> c.drawCircle((x + 0.5f) * PX + ox, (y + 0.5f) * PX + oy, PX * 0.4f, shadow)
                 Tile.CRATE, Tile.HEDGE, Tile.SANDBAG -> c.drawRect(x * PX + ox * 0.6f, y * PX + oy * 0.6f, (x + 1) * PX + ox * 0.6f, (y + 1) * PX + oy * 0.6f, shadow)
                 Tile.ROCK -> c.drawCircle((x + 0.5f) * PX + ox * 0.7f, (y + 0.5f) * PX + oy * 0.7f, PX * 0.5f, shadow)
@@ -113,6 +113,8 @@ object MapArt {
             if (t == Tile.SHATTERED) { drawShattered(c, p, m, x, y); continue }
             if (t == Tile.THIN_WALL) { drawThinWall(c, p, m, x, y); continue }
             if (t == Tile.RUBBLE) { drawRubble(c, p, m, x, y); continue }
+            if (t == Tile.CONTAINER) { drawContainer(c, p, m, x, y); continue }
+            if (t == Tile.FENCE) { drawFence(c, p, m, x, y); continue }
             if (t != Tile.WALL && t != Tile.WINDOW) continue
             p.color = if (desert) 0xFF4E4232.toInt() else 0xFF23272E.toInt()
             c.drawRect(x * PX.toFloat(), y * PX.toFloat(), (x + 1f) * PX, (y + 1f) * PX, p)
@@ -166,6 +168,78 @@ object MapArt {
             c.drawRect(sx, sy, sx + s, sy + s * 0.6f, p)
         }
     }
+
+    /**
+     * A shipping container: each box (a run of container tiles) gets its own paint colour, ribbed
+     * along its length, with a dark seam round its edge and the doors at one end.
+     */
+    private fun drawContainer(c: Canvas, p: Paint, m: GameMap, x: Int, y: Int) {
+        // The box's top-left corner picks the colour, so the whole box is one colour.
+        var ax = x
+        var ay = y
+        while (m.tile(ax - 1, y) == Tile.CONTAINER && x - ax < 8) ax--
+        while (m.tile(ax, ay - 1) == Tile.CONTAINER && y - ay < 8) ay--
+        val col = CONTAINER_COLOURS[((ax * 73856093) xor (ay * 19349663)).mod(CONTAINER_COLOURS.size)]
+        val l = x * PX.toFloat()
+        val t = y * PX.toFloat()
+        p.color = col
+        c.drawRect(l, t, l + PX, t + PX, p)
+        // Ribs across the short side.
+        val tall = m.tile(x, y - 1) == Tile.CONTAINER || m.tile(x, y + 1) == Tile.CONTAINER
+        p.color = shade(col, -22)
+        for (k in 0 until 5) {
+            val o = PX * (0.1f + k * 0.2f)
+            if (tall) c.drawRect(l, t + o, l + PX, t + o + 2f, p) else c.drawRect(l + o, t, l + o + 2f, t + PX, p)
+        }
+        p.color = shade(col, 26)
+        for (k in 0 until 5) {
+            val o = PX * (0.1f + k * 0.2f) + 2f
+            if (tall) c.drawRect(l, t + o, l + PX, t + o + 1.5f, p) else c.drawRect(l + o, t, l + o + 1.5f, t + PX, p)
+        }
+        // The box's edge.
+        p.color = 0xCC15171A.toInt()
+        val e = PX * 0.07f
+        if (m.tile(x, y - 1) != Tile.CONTAINER) c.drawRect(l, t, l + PX, t + e, p)
+        if (m.tile(x, y + 1) != Tile.CONTAINER) c.drawRect(l, t + PX - e, l + PX, t + PX, p)
+        if (m.tile(x - 1, y) != Tile.CONTAINER) c.drawRect(l, t, l + e, t + PX, p)
+        if (m.tile(x + 1, y) != Tile.CONTAINER) c.drawRect(l + PX - e, t, l + PX, t + PX, p)
+    }
+
+    /** Chain-link: posts every few metres, a mesh you can see through, a strand of wire on top. */
+    private fun drawFence(c: Canvas, p: Paint, m: GameMap, x: Int, y: Int) {
+        val l = x * PX.toFloat()
+        val t = y * PX.toFloat()
+        val horizontal = m.tile(x - 1, y) == Tile.FENCE || m.tile(x + 1, y) == Tile.FENCE
+        p.color = 0x99A9B0B6.toInt()
+        p.strokeWidth = 1.2f
+        val mid = PX * 0.5f
+        if (horizontal) {
+            var k = 0f
+            while (k < PX) {
+                c.drawLine(l + k, t + mid - 4f, l + k + 4f, t + mid + 4f, p)
+                c.drawLine(l + k + 4f, t + mid - 4f, l + k, t + mid + 4f, p)
+                k += 4f
+            }
+            p.color = 0xFFB8BEC4.toInt(); p.strokeWidth = 1.6f
+            c.drawLine(l, t + mid - 4f, l + PX, t + mid - 4f, p)
+            if (x % 3 == 0) { p.color = 0xFF5E646B.toInt(); c.drawCircle(l + 3f, t + mid, PX * 0.1f, p) }
+        } else {
+            var k = 0f
+            while (k < PX) {
+                c.drawLine(l + mid - 4f, t + k, l + mid + 4f, t + k + 4f, p)
+                c.drawLine(l + mid - 4f, t + k + 4f, l + mid + 4f, t + k, p)
+                k += 4f
+            }
+            p.color = 0xFFB8BEC4.toInt(); p.strokeWidth = 1.6f
+            c.drawLine(l + mid - 4f, t, l + mid - 4f, t + PX, p)
+            if (y % 3 == 0) { p.color = 0xFF5E646B.toInt(); c.drawCircle(l + mid, t + 3f, PX * 0.1f, p) }
+        }
+    }
+
+    private val CONTAINER_COLOURS = intArrayOf(
+        0xFF8E3B2E.toInt(), 0xFF2F5D7C.toInt(), 0xFF3F6B45.toInt(), 0xFFB07A2A.toInt(),
+        0xFF6B6F75.toInt(), 0xFF7A3F5E.toInt(), 0xFF2E6E6A.toInt(), 0xFFA8552C.toInt(),
+    )
 
     private fun thinWallColor() = if (desert) 0xFF7C6347.toInt() else 0xFF59606A.toInt()
 
@@ -326,6 +400,38 @@ object MapArt {
                 c.drawRect(l, tp + PX / 2f - 1, r, tp + PX / 2f + 1, p)
                 c.drawRect(l + PX / 2f - 1 + (if (y % 2 == 0) PX / 4f else -PX / 4f), tp, l + PX / 2f + 1 + (if (y % 2 == 0) PX / 4f else -PX / 4f), b, p)
                 specks(c, p, x, y, 0xFF8F8775.toInt(), 12, 12, 2f, rnd)
+            }
+            Tile.WATER -> {
+                // Dark harbour water, a few ripples, and a pale line where it laps the quay.
+                p.color = 0xFF10222E.toInt()
+                c.drawRect(l, tp, r, b, p)
+                p.color = 0x2290B8D0
+                repeat(2) {
+                    val wx = l + rnd.nextFloat() * PX * 0.6f
+                    val wy = tp + rnd.nextFloat() * PX
+                    c.drawRect(wx, wy, wx + PX * (0.25f + rnd.nextFloat() * 0.3f), wy + 1.5f, p)
+                }
+                p.color = 0x55C8DCE6
+                val e = PX * 0.08f
+                if (m.tile(x, y - 1).let { it != Tile.WATER }) c.drawRect(l, tp, r, tp + e, p)
+                if (m.tile(x, y + 1).let { it != Tile.WATER }) c.drawRect(l, b - e, r, b, p)
+                if (m.tile(x - 1, y).let { it != Tile.WATER }) c.drawRect(l, tp, l + e, b, p)
+                if (m.tile(x + 1, y).let { it != Tile.WATER }) c.drawRect(r - e, tp, r, b, p)
+            }
+            Tile.DECK -> {
+                // Steel deck plate: worn paint, weld seams, a raised tread pattern.
+                p.color = 0xFF4C5652.toInt()
+                c.drawRect(l, tp, r, b, p)
+                specks(c, p, x, y, 0xFF4C5652.toInt(), 25, 10, 2f, rnd)
+                p.color = 0x22FFFFFF
+                for (k in 0 until 4) for (j in 0 until 4) {
+                    val dx = l + PX * (0.12f + k * 0.25f)
+                    val dy = tp + PX * (0.12f + j * 0.25f)
+                    if ((k + j) % 2 == 0) c.drawRect(dx, dy, dx + PX * 0.1f, dy + 1.5f, p) else c.drawRect(dx, dy, dx + 1.5f, dy + PX * 0.1f, p)
+                }
+                p.color = 0x40000000
+                if (x % 3 == 0) c.drawRect(l, tp, l + 1.5f, b, p)
+                if (y % 2 == 0) c.drawRect(l, tp, r, tp + 1.5f, p)
             }
             Tile.ASPHALT, Tile.EXTRACT -> {
                 p.color = 0xFF34363A.toInt()

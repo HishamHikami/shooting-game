@@ -37,8 +37,38 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
        optionally cut the radio in the comms shed, and extract north.
      While the radio works, a guard who spots you calls the alarm in after
      5 s unless he's stopped, and then more guards come looking.
-  2. **Operation Glass Ledger**: the Kestrel Embassy. Take the intel from the
-     top floor and return to the van.
+  2. **Operation Night Tide** (`Campaign.NIGHT_TIDE`, made by the
+     scratchpad generator like Dust Gate): Port Harrow at night in the rain,
+     150 × 110 m.
+     - **Jobs (`core/Ops.kt`):**
+       - free the hostage (`Role.HOSTAGE`, `Actor.captive` until freed, then
+         `EscortBrain`);
+       - take the broker alive (`Role.HVT`, `HvtBrain`; bodyguards are
+         `EnemyBrain.escort`). He's identified by 0.8 s in your sights within
+         22 m, and surrenders at gunpoint within 7 m with no guard within 7 m.
+         If it goes loud he runs for marker `Y` on the ship and escapes;
+       - set charges at the three `C` sites (3 s each), then **DETONATE** from
+         15 m or more away.
+       The boat (`Helicopter(boat = true)`) comes only when the hostage is
+       free and the shipment's blown, and waits for the hostage.
+     - **Night (`core/Lights.kt`):** lamp posts (`L`) and searchlights (`Q`)
+       are powered by the nearest fuse box. `World.spotRange` drops to 9 m out
+       of the light. Searchlights sweep ±0.85 rad, 24 m long and ±8° wide;
+       caught in one, the nearest guards respond (one call per 6 s).
+       Shooting the lamp breaks it.
+     - **Rain:** outdoor footsteps carry 55% as far (`World.RAIN_MUFFLE`).
+     - **Rendering:** a night layer with the lights punched out, plus lamp
+       tints, beams, guard flashlight cones, your weapon light, rain streaks
+       and puddle rings.
+     - **Pathfinding:** a hazard tile now costs 40 steps
+       (`Pathfinder.HAZARD_COST`), and a shortcut never crosses one, so
+       nobody wanders into live water.
+     - Medals at 3,800 and 5,400 (`Level.silver`/`gold`).
+     The old embassy level now lives only in the tests
+     (`TestLevels.GLASS_LEDGER`), as a small sandbox map.
+   - **Unlocks:** each level has an `unlockScore`; it opens when the career
+     total (best scores added up) reaches it. `Campaign.ALL_OPEN` keeps
+     everything open during development.
 - **The whole map is clear**, with everyone drawn where they really are.
   Nothing appears from nowhere.
   - The map is painted in 16 × 16-tile chunks as they come into view
@@ -389,8 +419,9 @@ the intel adds one.
    circle: amber for objectives and ways in, red for threats. Check the
    **LOADOUT** from there, then **DEPLOY**. Each level's `tasks` and `hints`
    are in `core/Campaign.kt`.
-2. Reach the intel and download it (Dust Gate) or grab it (embassy). Cutting
-   the radio is optional.
+2. Do the jobs: download the ledger at Dust Gate (cutting the radio is
+   optional); at Night Tide free the hostage, take the broker and blow the
+   shipment.
 3. Get to the extraction zone. That calls the helicopter (`core/Exfil.kt`):
    - **Inbound:** it flies in from the nearest map edge at up to 16 m/s
      while you hold the LZ.

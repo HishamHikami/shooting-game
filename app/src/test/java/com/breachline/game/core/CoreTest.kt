@@ -7,7 +7,7 @@ import org.junit.Test
 import kotlin.math.floor
 
 class CoreTest {
-    private val map = GameMap(GameMap.KESTREL_EMBASSY)
+    private val map = GameMap(TestLevels.KESTREL_EMBASSY)
     private val paths = Pathfinder(map)
 
     private fun cell(v: Float) = floor(v).toInt()
@@ -57,7 +57,7 @@ class CoreTest {
 
     @Test
     fun worldRunsAFullFightWithoutCrashing() {
-        val w = World(Campaign.GLASS_LEDGER, seed = 42)
+        val w = World(TestLevels.GLASS_LEDGER, seed = 42)
         val input = Input()
         // Walk north up the path towards the embassy, firing at anything, for 90 simulated seconds.
         var t = 0f
@@ -77,7 +77,7 @@ class CoreTest {
 
     @Test
     fun visionConeFadesToTheSides() {
-        val w = World(Campaign.GLASS_LEDGER, seed = 1)
+        val w = World(TestLevels.GLASS_LEDGER, seed = 1)
         val p = w.player
         p.facing = 0f
         assertEquals(1f, w.coneFactor(p.x + 3f, p.y), 1e-3f)
@@ -88,7 +88,7 @@ class CoreTest {
     }
 
     private fun duel(): Pair<World, Actor> {
-        val w = World(Campaign.GLASS_LEDGER, SHOTGUN_LOADOUT, seed = 9)
+        val w = World(TestLevels.GLASS_LEDGER, SHOTGUN_LOADOUT, seed = 9)
         val p = w.player
         val e = w.actors.first { it.team != w.playerTeam }
         w.actors.filter { it !== p && it !== e }.forEach { it.alive = false }
@@ -139,7 +139,7 @@ class CoreTest {
 
     @Test
     fun saidLinesPutABubbleOverTheSpeaker() {
-        val w = World(Campaign.GLASS_LEDGER, seed = 2)
+        val w = World(TestLevels.GLASS_LEDGER, seed = 2)
         val mate = w.squadmates().first()
         assertTrue(w.say(mate, VoiceLine.CONTACT))
         assertEquals(Emote.ALERT, mate.emote)

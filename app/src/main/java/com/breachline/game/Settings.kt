@@ -1,6 +1,7 @@
 package com.breachline.game
 
 import android.content.Context
+import com.breachline.game.core.Campaign
 import com.breachline.game.core.Phase
 import com.breachline.game.core.World
 
@@ -37,6 +38,8 @@ class Settings(context: Context) {
     val stars = pairs("stars")
     /** Best score per mission number. */
     val bestScore = pairs("score")
+    /** Career points: your best score on every mission, added up. Missions open as it grows. */
+    val career get() = Campaign.careerScore(bestScore)
 
     private fun ints(key: String) = HashSet<Int>().apply {
         prefs.getString(key, "")!!.split(',').mapNotNull { it.toIntOrNull() }.forEach { add(it) }

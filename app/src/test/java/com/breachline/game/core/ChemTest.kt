@@ -182,7 +182,7 @@ class ChemTest {
 
     @Test
     fun incendiarySetsGrassAlightAndBurnsAGuardStandingInIt() {
-        val w = World(Campaign.GLASS_LEDGER, Loadout(Build(Arsenal.HORNET_MX), Build(Arsenal.VIPER_9), Tactical.INCENDIARY, Tactical.SMOKE), seed = 2)
+        val w = World(TestLevels.GLASS_LEDGER, Loadout(Build(Arsenal.HORNET_MX), Build(Arsenal.VIPER_9), Tactical.INCENDIARY, Tactical.SMOKE), seed = 2)
         val p = w.player
         val e = w.actors.first { it.team != w.playerTeam }
         w.actors.filter { it !== p && it !== e }.forEach { it.alive = false }

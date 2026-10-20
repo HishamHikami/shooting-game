@@ -188,7 +188,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     private fun stars(w: World): Int {
         if (w.phase != Phase.WON) return 0
         val s = w.score.total
-        return 1 + (if (s >= Score.SILVER) 1 else 0) + (if (s >= Score.GOLD) 1 else 0)
+        return 1 + (if (s >= w.level.silver) 1 else 0) + (if (s >= w.level.gold) 1 else 0)
     }
 
     private fun begin(w: World) {
@@ -360,10 +360,17 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             val bw = width - 48f * d
             var by = height * 0.72f
             val next = Campaign.levels.firstOrNull { it.number == w.level.number + 1 }
-            if (won && next != null) {
+            if (won && next != null && Campaign.unlocked(next, settings.career)) {
                 nextOpBox.set(24f * d, by, 24f * d + bw, by + 52f * d)
                 button(c, nextOpBox, "NEXT: OPERATION ${next.operation}", true)
                 by += 64f * d
+            } else if (won && next != null) {
+                // Not enough career points yet: say how far off it is.
+                plain.textSize = 12f * d
+                plain.color = 0xCCE8C547.toInt()
+                c.drawText("OP ${next.operation} OPENS AT %,d CAREER PTS · YOU HAVE %,d".format(next.unlockScore, settings.career),
+                    width / 2f, by + 20f * d, plain)
+                by += 40f * d
             }
             val save = w.lastSave
             if (!won && save != null) {

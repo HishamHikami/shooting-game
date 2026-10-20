@@ -230,7 +230,7 @@ class Briefing(
         placed.clear()
         // The scale bar and north arrow have their corners; the sure things go first.
         val metres = if (m.w < 60) 10 else 20
-        placed.add(RectF(box.left, box.bottom - 30f * d, box.left + metres * k + 50f * d, box.bottom))
+        placed.add(RectF(box.right - metres * k - 50f * d, box.bottom - 30f * d, box.right, box.bottom))
         placed.add(RectF(box.right - 30f * d, box.top, box.right, box.top + 40f * d))
         val ix = sx(m.playerX)
         val iy = sy(m.playerY)
@@ -238,8 +238,11 @@ class Briefing(
         val ly = sy(m.extractY)
         // Out the way you came in: one label for both.
         val same = dist(m.playerX, m.playerY, m.extractX, m.extractY) < 4f
-        label(c, if (same) "INSERTION · LZ" else "INSERTION", ix, iy - 12f * d, INSERT, box, iy + 20f * d)
-        if (!same) label(c, "LZ", lx, ly - 12f * d, LZ, box, ly + 20f * d)
+        // The markers themselves are kept clear of labels too.
+        placed.add(RectF(ix - 8f * d, iy - 8f * d, ix + 8f * d, iy + 8f * d))
+        placed.add(RectF(lx - 8f * d, ly - 8f * d, lx + 8f * d, ly + 8f * d))
+        label(c, if (same) "INSERTION · LZ" else "INSERTION", ix, iy, INSERT, box, 8f * d)
+        if (!same) label(c, "LZ", lx, ly, LZ, box, 8f * d)
         // The rough areas: dashed circles, gently breathing, labelled.
         text.typeface = mono
         text.textSize = 9f * d
@@ -258,7 +261,7 @@ class Briefing(
             p.pathEffect = null
             p.style = Paint.Style.FILL
             p.alpha = 255
-            label(c, hn.label, sx(hn.x), sy(hn.y) - r - 4f * d, col, box, sy(hn.y) + r + 13f * d)
+            label(c, hn.label, sx(hn.x), sy(hn.y), col, box, r)
         }
         // The two things known for sure, on top.
         marker(c, lx, ly, LZ)
@@ -280,7 +283,7 @@ class Briefing(
         c.drawRect(nx - 1f * d, ny + 3f * d, nx + 1f * d, ny + 14f * d, p)
         text.textAlign = Paint.Align.LEFT
         val bar = metres * k
-        val bx = box.left + 10f * d
+        val bx = box.right - bar - 40f * d
         val bby = box.bottom - 10f * d
         p.color = 0xAA000000.toInt()
         c.drawRect(bx - 4f * d, bby - 16f * d, bx + bar + 34f * d, bby + 5f * d, p)
@@ -313,29 +316,37 @@ class Briefing(
      * A label on the map, on a dark tag so it reads over anything, kept inside the picture: at [y] if
      * that's clear, else at [alt] (the other side of its circle), else nudged down until it is.
      */
-    private fun label(c: Canvas, s: String, x: Float, y: Float, col: Int, box: RectF, alt: Float = y) {
+    private fun label(c: Canvas, s: String, x: Float, y: Float, col: Int, box: RectF, r: Float = 0f) {
         val d = density
         text.textAlign = Paint.Align.LEFT
         text.typeface = mono
         text.textSize = 9f * d
         val tw = text.measureText(s)
-        val l = (x - tw / 2f).coerceIn(box.left + 3f * d, box.right - tw - 3f * d)
-        fun tag(b: Float) = RectF(l - 3f * d, b - 10f * d, l + tw + 3f * d, b + 3f * d)
-        fun clear(r: RectF) = placed.none { RectF.intersects(it, r) }
-        var b = y.coerceIn(box.top + 12f * d, box.bottom - 4f * d)
-        if (!clear(tag(b))) {
-            val b2 = alt.coerceIn(box.top + 12f * d, box.bottom - 4f * d)
-            if (clear(tag(b2))) b = b2
-            else {
-                var k = 0
-                while (k < 12 && !clear(tag(b))) { b = (b + 14f * d).coerceAtMost(box.bottom - 4f * d); k++ }
-            }
+        fun tag(l0: Float, b0: Float): RectF {
+            val l = l0.coerceIn(box.left + 3f * d, box.right - tw - 3f * d)
+            val b = b0.coerceIn(box.top + 12f * d, box.bottom - 4f * d)
+            return RectF(l - 3f * d, b - 10f * d, l + tw + 3f * d, b + 3f * d)
         }
-        placed.add(tag(b))
+        // Above the circle, below it, to its right, to its left: the first spot that's clear.
+        val gap = r + 4f * d
+        val spots = listOf(
+            tag(x - tw / 2f, y - gap), tag(x - tw / 2f, y + gap + 9f * d),
+            tag(x + gap, y + 4f * d), tag(x - gap - tw, y + 4f * d),
+            tag(x - tw / 2f, y - gap - 14f * d), tag(x - tw / 2f, y + gap + 23f * d),
+            tag(x + gap, y - 10f * d), tag(x - gap - tw, y + 18f * d),
+        )
+        // Nowhere clear: the spot that covers the least of the others.
+        fun overlap(sp: RectF) = placed.sumOf { o ->
+            val w = minOf(sp.right, o.right) - maxOf(sp.left, o.left)
+            val h = minOf(sp.bottom, o.bottom) - maxOf(sp.top, o.top)
+            if (w > 0f && h > 0f) (w * h).toDouble() else 0.0
+        }
+        val t = spots.firstOrNull { overlap(it) == 0.0 } ?: spots.minByOrNull { overlap(it) }!!
+        placed.add(t)
         p.color = 0xB0000000.toInt()
-        c.drawRect(l - 3f * d, b - 10f * d, l + tw + 3f * d, b + 3f * d, p)
+        c.drawRect(t, p)
         text.color = col
-        c.drawText(s, l, b, text)
+        c.drawText(s, t.left + 3f * d, t.bottom - 3f * d, text)
     }
 
     private fun section(c: Canvas, title: String, x: Float, y: Float): Float {

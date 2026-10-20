@@ -36,8 +36,11 @@ class Save(
     val power: List<Pair<Boolean, Boolean>> = emptyList(),
     /** How many of each merit so far. */
     val score: List<Int> = emptyList(),
+    /** The mission's other jobs (see [Ops.state]) and which searchlights are shot out. */
+    val ops: List<Int> = emptyList(),
+    val searchlights: List<Boolean> = emptyList(),
 ) {
-    /** [flags]: 1 leg wound, 2 arm wound, 4 surrendered, 8 tied up. */
+    /** [flags]: 1 leg wound, 2 arm wound, 4 surrendered, 8 tied up, 16 held captive. */
     class ActorState(val id: Int, val alive: Boolean, val x: Float, val y: Float, val facing: Float, val hp: Float, val flags: Int = 0)
     class PropState(val kind: PropKind, val x: Float, val y: Float, val rot: Float, val hp: Float)
 
@@ -65,6 +68,8 @@ class Save(
             "stats=" + stats.joinToString(","),
             "power=" + power.joinToString(";") { "${if (it.first) 1 else 0},${if (it.second) 1 else 0}" },
             "score=" + score.joinToString(","),
+            "ops=" + ops.joinToString(","),
+            "lights=" + searchlights.joinToString(",") { if (it) "1" else "0" },
         ).joinToString("\n")
     }
 
@@ -105,6 +110,8 @@ class Save(
                     stats = m["stats"]!!.split(',').map { it.toInt() }.toIntArray(),
                     power = list("power").map { (it[0] == "1") to (it[1] == "1") },
                     score = m["score"].orEmpty().split(',').mapNotNull { it.toIntOrNull() },
+                    ops = m["ops"].orEmpty().split(',').mapNotNull { it.toIntOrNull() },
+                    searchlights = m["lights"].orEmpty().split(',').filter { it.isNotEmpty() }.map { it == "1" },
                 )
             } catch (_: Exception) {
                 null

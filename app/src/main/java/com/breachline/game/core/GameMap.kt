@@ -44,11 +44,20 @@ enum class Tile(
     /** A boulder or rock outcrop: low enough to see over, stops people and bullets. */
     ROCK(true, false, true),
     /** A sandbag wall: low cover you can see over; it soaks up most rounds. */
-    SANDBAG(true, false, true);
+    SANDBAG(true, false, true),
+
+    /** The sea, or a harbour basin: nobody swims it; you see and shoot across it. */
+    WATER(true, false, false),
+    /** A shipping container: a steel box, a wall to everyone; heavy rounds punch through it. */
+    CONTAINER(true, true, true),
+    /** Steel deck plating: a ship's deck, a jetty. */
+    DECK(false, false, false),
+    /** A chain-link fence: stops you, not your eyes or your bullets. */
+    FENCE(true, false, false);
 
     val isFloor: Boolean
         get() = this == CONCRETE || this == WOOD || this == CARPET || this == MARBLE ||
-            this == GRASS || this == PATH || this == ASPHALT || this == EXTRACT || this == SAND || this == DIRT || this == PUDDLE
+            this == GRASS || this == PATH || this == ASPHALT || this == EXTRACT || this == SAND || this == DIRT || this == PUDDLE || this == DECK
 }
 
 enum class Block { MOVE, SIGHT, BULLET, THROWN }
@@ -70,7 +79,7 @@ class Door(val x: Int, val y: Int, val horizontal: Boolean) {
     val blocksMove get() = !destroyed && open < 0.7f
 }
 
-enum class SpawnKind { RIFLEMAN, SHOTGUNNER, HEAVY, SNIPER, HANDLER }
+enum class SpawnKind { RIFLEMAN, SHOTGUNNER, HEAVY, SNIPER, HANDLER, HVT, BODYGUARD }
 
 class Spawn(val x: Float, val y: Float, val kind: SpawnKind)
 
@@ -84,6 +93,9 @@ class PropSpawn(val x: Float, val y: Float, val kind: PropKind)
  * b fuel barrel, q gas cylinder, k wooden box, f spilled fuel, ~ water; % thin wall;
  * F fuse box (on the wall beside that tile), z live cable on the floor;
  * H heavy, N sniper, K dog handler (with his dog); r rock, u sandbags.
+ * Night Tide: W water, n shipping container, m steel deck, l chain-link fence, L lamp post,
+ * Q searchlight tower, C where a demolition charge goes, J the hostage, V the HVT, G his bodyguards,
+ * Y where the HVT runs to if it all goes loud.
  */
 const val DOOR_HP = 100f
 
@@ -119,6 +131,16 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
     val fuseBoxes = ArrayList<Pair<Float, Float>>()
     /** Tiles with a live cable lying on the floor. */
     val wires = ArrayList<Int>()
+    /** Lamp posts and searchlight towers (tile centres). */
+    val lamps = ArrayList<Pair<Float, Float>>()
+    val searchlights = ArrayList<Pair<Float, Float>>()
+    /** Where the demolition charges go: each against the container beside it. */
+    val chargeSites = ArrayList<Pair<Float, Float>>()
+    /** The hostage, and where the HVT bolts to (hostageX < 0 if the level has none). */
+    var hostageX = -1f
+    var hostageY = -1f
+    var escapeX = -1f
+    var escapeY = -1f
 
     /** Tiles on fire (or live with current) right now: bots route around them. */
     val hazard = BooleanArray(w * h)
@@ -159,6 +181,11 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
                 'd' -> Tile.DIRT
                 '~' -> Tile.PUDDLE
                 '%' -> Tile.THIN_WALL
+                'W' -> Tile.WATER
+                'n' -> Tile.CONTAINER
+                'm' -> Tile.DECK
+                'l' -> Tile.FENCE
+                'Q' -> Tile.PILLAR
                 else -> Tile.CONCRETE // markers are resolved below
             }
             underlay[i] = tiles[i]
@@ -166,9 +193,9 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
         for (y in 0 until h) for (x in 0 until w) {
             val c = rows[y][x]
             val i = y * w + x
-            val needsFloor = c !in "#o.,:=g_aXwsd~" // markers, doors and cover sit on a floor
+            val needsFloor = c !in "#o.,:=g_aXwsd~Wm" // markers, doors and cover sit on a floor
             if (needsFloor) underlay[i] = guessFloor(rows, x, y)
-            if (c in "PTESIRbqkfFzHNK") tiles[i] = underlay[i]
+            if (c in "PTESIRbqkfFzHNKLCJVGY") tiles[i] = underlay[i]
             val cx = x + 0.5f
             val cy = y + 0.5f
             when (c) {
@@ -187,6 +214,13 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
                 'f' -> oilSpawns.add(i)
                 'F' -> fuseBoxes.add(cx to cy)
                 'z' -> wires.add(i)
+                'L' -> lamps.add(cx to cy)
+                'Q' -> searchlights.add(cx to cy)
+                'C' -> chargeSites.add(cx to cy)
+                'J' -> { hostageX = cx; hostageY = cy }
+                'V' -> enemySpawns.add(Spawn(cx, cy, SpawnKind.HVT))
+                'G' -> enemySpawns.add(Spawn(cx, cy, SpawnKind.BODYGUARD))
+                'Y' -> { escapeX = cx; escapeY = cy }
                 'D' -> {
                     val horizontal = isWallish(rows, x - 1, y) || isWallish(rows, x + 1, y)
                     val d = Door(x, y, horizontal)
@@ -327,56 +361,5 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
         val d = dist(ax, ay, bx, by)
         if (d < 1e-4f) return true
         return castRay(ax, ay, (bx - ax) / d, (by - ay) / d, d, mode) >= d - 1e-3f
-    }
-
-    companion object {
-        /** The one location: the Kestrel Embassy, seen from above. North (row 0) is the top floor. */
-        val KESTREL_EMBASSY = listOf(
-            "##########################",
-            "#:::::::%,,,S,,,,%:::::::#",
-            "#:cc::::%,,,,,,,,%:c:c:c:#",
-            "#:::I:::%,,cccc,,%:::::::#",
-            "#:cc::E:%,,,,,,E,%:c:c:c:#",
-            "#:::::::%,,,,,,,,%:::S:::#",
-            "#:::::::%,,,,,,,,%:::::::#",
-            "####D#######D#########D###",
-            "#.q...........F........b.#",
-            "#..H.....................#",
-            "#........................#",
-            "######D####.....####D#####",
-            "#,,,,,,,kk%.....%:::::E::#",
-            "#,cc,,cc,,%.....%::::c:::#",
-            "#,cc,,cc,,D..E..D::::c:::#",
-            "#,,,,,,,,,%.....%:E::::::#",
-            "#,cc,,cc,,%.....%::::::::#",
-            "#,cc,E,cc,%.....%::cc::::#",
-            "#,,,,,,,,q%.....%::::::::#",
-            "######D####.....####D#####",
-            "#F......................N#",
-            "#..............S.......b.#",
-            "#........................#",
-            "###D########..########D###",
-            "#.....%============%.....#",
-            "#.c.c.%Fo========o=%..c..#",
-            "#.....D============D.....#",
-            "#..E..%====cccc====%..E..#",
-            "#.....%============%.....#",
-            "#.c.c.%=o========o=%..c..#",
-            "#.....%=====E======%.....#",
-            "##www###ww##DD##ww###www##",
-            "#ggggggggggg__ggggggz~~gg#",
-            "#ghhgggggggg__gggggggKhhg#",
-            "#ghhgggggggg__ggkggggghhg#",
-            "#gg~gggggggg__gggkggggggg#",
-            "#gggcchggggg__gggggghccgg#",
-            "#g~~~ggggggg__ggggggggggg#",
-            "###########g__g###########",
-            "#aaaaaaaaaaa__aaaaaaaaaaa#",
-            "#aaaaaaaaaaaaaaaaaaabbaaa#",
-            "#aaavvvvaaTaPaTaaaafbaaaa#",
-            "#aaavvvvaaaXXXXaaTfffaaaa#",
-            "#aaaaaaaaaaaaaaaaaaaaaaqa#",
-            "##########################",
-        )
     }
 }

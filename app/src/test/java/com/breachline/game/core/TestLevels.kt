@@ -1,0 +1,90 @@
+package com.breachline.game.core
+
+/**
+ * The old level 2, the Kestrel Embassy: no longer in the campaign, but a small, well-known map that
+ * many tests use as a sandbox (rooms, doors, a garden, a few guards).
+ */
+object TestLevels {
+    val KESTREL_EMBASSY = listOf(
+            "##########################",
+            "#:::::::%,,,S,,,,%:::::::#",
+            "#:cc::::%,,,,,,,,%:c:c:c:#",
+            "#:::I:::%,,cccc,,%:::::::#",
+            "#:cc::E:%,,,,,,E,%:c:c:c:#",
+            "#:::::::%,,,,,,,,%:::S:::#",
+            "#:::::::%,,,,,,,,%:::::::#",
+            "####D#######D#########D###",
+            "#.q...........F........b.#",
+            "#..H.....................#",
+            "#........................#",
+            "######D####.....####D#####",
+            "#,,,,,,,kk%.....%:::::E::#",
+            "#,cc,,cc,,%.....%::::c:::#",
+            "#,cc,,cc,,D..E..D::::c:::#",
+            "#,,,,,,,,,%.....%:E::::::#",
+            "#,cc,,cc,,%.....%::::::::#",
+            "#,cc,E,cc,%.....%::cc::::#",
+            "#,,,,,,,,q%.....%::::::::#",
+            "######D####.....####D#####",
+            "#F......................N#",
+            "#..............S.......b.#",
+            "#........................#",
+            "###D########..########D###",
+            "#.....%============%.....#",
+            "#.c.c.%Fo========o=%..c..#",
+            "#.....D============D.....#",
+            "#..E..%====cccc====%..E..#",
+            "#.....%============%.....#",
+            "#.c.c.%=o========o=%..c..#",
+            "#.....%=====E======%.....#",
+            "##www###ww##DD##ww###www##",
+            "#ggggggggggg__ggggggz~~gg#",
+            "#ghhgggggggg__gggggggKhhg#",
+            "#ghhgggggggg__ggkggggghhg#",
+            "#gg~gggggggg__gggkggggggg#",
+            "#gggcchggggg__gggggghccgg#",
+            "#g~~~ggggggg__ggggggggggg#",
+            "###########g__g###########",
+            "#aaaaaaaaaaa__aaaaaaaaaaa#",
+            "#aaaaaaaaaaaaaaaaaaabbaaa#",
+            "#aaavvvvaaTaPaTaaaafbaaaa#",
+            "#aaavvvvaaaXXXXaaTfffaaaa#",
+            "#aaaaaaaaaaaaaaaaaaaaaaqa#",
+            "##########################",
+    )
+
+    val GLASS_LEDGER = Level(
+        number = 90,
+        operation = "GLASS LEDGER",
+        location = "Kestrel Embassy · city, day",
+        briefing = listOf(
+            "The ledger names the Kestrel Embassy as the network's drop. Their",
+            "buyer list is on the top floor. Take it and get back to the van.",
+        ),
+        rows = KESTREL_EMBASSY,
+        theme = Theme.CITY,
+        intelGoal = "SECURE THE INTEL · TOP FLOOR",
+        extractGoal = "EXTRACT · BACK TO THE VAN",
+        intro = "Secure the intel on the top floor",
+        intelDone = "Intel secured. Extract at the van",
+        titleView = 12.5f to 35f,
+        checkpoints = listOf(
+            Triple(12, 35, "GARDEN"),
+            Triple(12, 25, "LOBBY"),
+            Triple(12, 20, "FIRST FLOOR"),
+            Triple(12, 9, "TOP FLOOR"),
+        ),
+        tasks = listOf(
+            Task("Get into the embassy from the garden"),
+            Task("Secure the buyer list in an office on the top floor"),
+            Task("Kill the lights to cover your way up", optional = true),
+            Task("Exfil: back out to the van"),
+        ),
+        hints = listOf(
+            Hint(6f, 5f, 5f, "INTEL · top-floor office"),
+            Hint(4f, 10f, 4f, "HEAVY · top floor", danger = true),
+            Hint(22f, 21f, 4f, "SNIPER · east side", danger = true),
+            Hint(19f, 34f, 5f, "DOG · the garden", danger = true),
+        ),
+    )
+}

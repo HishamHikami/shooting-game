@@ -9,7 +9,8 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
 - **Home screen** in an old arcade/console style (amber CRT text, scanlines, a
   framed menu of numbered orders, and a dispatch ticker):
   1. **CONTINUE** goes back to the last checkpoint.
-  2. **NEW MISSION** opens the **briefing** for the selected mission:
+  2. **NEW MISSION** opens the **briefing** for the selected mission (only if
+     it's unlocked, see below):
      - the orders (optional ones marked OPT) and the intel;
      - a satellite map with roofs on and no guards. It marks the insertion
        point and the LZ exactly. Rough dashed circles show where the ledger,
@@ -77,8 +78,47 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
          wall by the motor pool (a quick way out to the helipad).
      - Download the ledger, optionally cut the radio, and extract at the
        helipad north of the walls.
-  2. **Operation Glass Ledger:** the Kestrel Embassy. Take the intel from the
-     top floor and get back to the van.
+  2. **Operation Night Tide:** Port Harrow, a container harbour, at night, in
+     the rain (150 × 110 m). The broker who ships the cell's guns is loading a
+     shipment onto a freighter, and his men are holding a journalist.
+     - **Three jobs, in any order:**
+       - **Free the hostage** in the warehouse office: stand by her for 2 s.
+         She then follows close behind you, ducks when you do or when there's
+         shooting, and waits while you're down. She can be hit and go down
+         like your squad (revive or drag her). If she dies, the mission fails.
+       - **Take the broker alive.** He walks between the harbour office and
+         the ship with two bodyguards, and isn't marked until you've had a
+         good look at him through your sights. With his guards gone or far
+         off, at gunpoint within 7 m, he gives up; tie him and he comes along.
+         If it goes loud he runs for the ship, and once aboard he's gone
+         (−500). Killing him still earns +200; capturing him earns +800.
+       - **Blow the shipment:** set a charge on each of the three weapons
+         containers in the crane yard (stand at each for 3 s). Once all three
+         are set and you're 15 m clear of every one, a **DETONATE** button
+         appears. The containers become burnt-out wrecks you can climb through.
+     - **Night:** it's dark outdoors except under lamp posts, in the two
+       searchlight beams, by fires and in rooms with the power on. In the dark
+       a guard sees you only at 9 m. Guards carry flashlights, so you see
+       where they're looking. Cut the substation and the yard lamps go out.
+     - **Searchlights** sweep the yards. Get caught in a beam and the nearest
+       guards are sent to look. Shoot the lamp out (+100) or cut its power.
+     - **Rain** muffles footsteps outdoors to about half.
+     - **Exfil by boat:** once the hostage is free and the shipment's gone,
+       stand on the end of the east jetty. A boat noses in; everyone, the
+       hostage and a captured broker climb aboard at the bow. It never leaves
+       without the hostage.
+     - The ship's manifest on the bridge is an optional bonus (+300).
+     - Tiles: water (`W`), shipping containers (`n`, a different colour per
+       box), steel deck (`m`), chain-link fence (`l`, see and shoot through).
+     - 28 hostiles plus the broker, a sniper on the bridge wing, two heavies
+       and a dog handler. Six checkpoints.
+- **Unlocking missions by score:** a mission opens once your **career
+  points** (your best score on every mission, added up) reach its threshold,
+  not when you finish the one before. Night Tide needs 2,000. A locked
+  mission shows a LOCKED stamp with the points needed, and the end screen
+  says how far off the next one is. While missions are still being built,
+  every mission is open (`Campaign.ALL_OPEN = true`); set it to false for
+  release.
 - **Loadout** (title screen), with a picture of every weapon and part (the
   newer ones generated with Higgsfield) and **EQUIP** and **CUSTOMIZE**:
   - **Primary:**
@@ -225,10 +265,11 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
     see you: it smells anyone within 9 m, in the dark, through smoke,
     behind it. It barks and points, which brings the handler and anyone
     who hears; then it runs you down and bites (leg or arm wounds).
-  - Each level has one of each: at Dust Gate the heavy holds the HQ hall,
-    the handler walks the yard and the sniper watches the gate road; in
-    the embassy the heavy guards the top floor, the handler walks the
-    garden and the sniper watches it through the lobby windows.
+  - At Dust Gate the heavies hold the HQ hall and the motor pool, the
+    handlers walk the outside of the walls and the back lot, and the snipers
+    watch the gate road and the parade ground. At Night Tide a heavy
+    holds the quay and another the warehouse door, a handler walks the fuel
+    tanks and the sniper watches the quay from the bridge wing.
 - **Zoom out with the right gun:** the **VIEW** button (left of the weapon
   name) steps the view out and back, and pinching on the map zooms smoothly.
   - **How far each gun goes** (metres across; normal is 26):

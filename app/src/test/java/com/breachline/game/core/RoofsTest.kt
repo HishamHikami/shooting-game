@@ -53,8 +53,8 @@ class RoofsTest {
             assertTrue(lv.tasks.any { !it.optional })
             assertTrue(lv.hints.isNotEmpty())
             for (h in lv.hints) assertTrue("${lv.operation}: ${h.label}", h.x in 0f..m.w.toFloat() && h.y in 0f..m.h.toFloat())
-            // The intel hint is near the intel, but not on it.
-            val ih = lv.hints.first()
+            // Some hint covers the intel, without sitting right on it.
+            val ih = lv.hints.filter { !it.danger }.minByOrNull { dist(it.x, it.y, m.intelX, m.intelY) }!!
             val d = dist(ih.x, ih.y, m.intelX, m.intelY)
             assertTrue("${lv.operation}: intel hint misses the intel", d < ih.r)
             assertTrue("${lv.operation}: intel hint gives it away", d > 1.5f)

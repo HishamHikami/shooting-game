@@ -36,10 +36,13 @@ class Input {
     /** Mark the hostile you're aiming at for the squad; take down the one you're behind. */
     var mark = false
     var takedown = false
+    /** Set off the demolition charges. */
+    var detonate = false
 
     fun clearEdges() {
         mark = false
         takedown = false
+        detonate = false
         order = null
         zoomStep = false
         zoomScale = 1f
@@ -354,14 +357,18 @@ class World(
                 SpawnKind.HEAVY -> Role.HEAVY
                 SpawnKind.SNIPER -> Role.SNIPER
                 SpawnKind.HANDLER -> Role.HANDLER
-                SpawnKind.RIFLEMAN -> Role.RIFLEMAN
+                SpawnKind.RIFLEMAN, SpawnKind.BODYGUARD -> Role.RIFLEMAN
+                SpawnKind.HVT -> Role.HVT
             }
-            val e = Actor(nextId++, role, enemyTeam, s.x, s.y, "HOSTILE", role != Role.HEAVY && rnd.nextFloat() < 0.35f, Look.random(rnd))
+            val e = if (role == Role.HVT) Actor(nextId++, role, enemyTeam, s.x, s.y, "BROKER", false, Look.SUIT)
+                else Actor(nextId++, role, enemyTeam, s.x, s.y, "HOSTILE", role != Role.HEAVY && rnd.nextFloat() < 0.35f, Look.random(rnd))
             val gun = when (role) {
                 Role.SHOTGUNNER -> Arsenal.MAUL_8
                 Role.HEAVY -> Arsenal.ANVIL_60
                 // A scoped rifle, steady from his hide; a little lighter than yours so one hit doesn't always drop you.
                 Role.SNIPER -> Arsenal.HALCYON_338.copy(spread = rad(0.5f), damage = Arsenal.HALCYON_338.damage.copy(base = SNIPER_DAMAGE))
+                // Unarmed: he has people for that.
+                Role.HVT -> Arsenal.FANG
                 else -> Arsenal.KESTREL_AR
             }
             e.weapons.add(WeaponState(gun).apply { reserve = 9999 })
@@ -379,7 +386,10 @@ class World(
                 }
                 e.facing = toward
                 SniperBrain(toward)
-            } else EnemyBrain(s.x, s.y, patrols = role != Role.HEAVY && routes[i] == null && i % 2 == 0, route = routes[i])
+            } else if (role == Role.HVT) {
+                HvtBrain(s.x, s.y, if (map.escapeX >= 0f) map.escapeX else s.x, if (map.escapeX >= 0f) map.escapeY else s.y)
+            } else EnemyBrain(s.x, s.y, patrols = role != Role.HEAVY && routes[i] == null && i % 2 == 0 && s.kind != SpawnKind.BODYGUARD,
+                route = if (s.kind == SpawnKind.BODYGUARD) null else routes[i])
             actors.add(e)
             if (role == Role.HANDLER) {
                 val dog = Actor(nextId++, Role.DOG, enemyTeam, s.x + 0.7f, s.y, "DOG", false, Look.random(rnd))
@@ -389,8 +399,38 @@ class World(
                 actors.add(dog)
             }
         }
+        // The bodyguards stick to the HVT.
+        actors.firstOrNull { it.role == Role.HVT }?.let { hvt ->
+            map.enemySpawns.forEachIndexed { i, s ->
+                if (s.kind != SpawnKind.BODYGUARD) return@forEachIndexed
+                actors.firstOrNull { it.team != playerTeam && it.x == s.x && it.y == s.y }?.let { (it.brain as? EnemyBrain)?.escort = hvt }
+            }
+        }
+        // The hostage, tied up where they're holding her.
+        if (map.hostageX >= 0f) {
+            val h = Actor(nextId++, Role.HOSTAGE, playerTeam, map.hostageX, map.hostageY, "HOSTAGE", true, Look.CIVILIAN)
+            h.weapons.add(WeaponState(Arsenal.FANG))
+            h.captive = true
+            h.crouching = true
+            h.facing = rnd.nextFloat() * TAU
+            actors.add(h)
+        }
         toast(level.intro)
         computeVisibility()
+    }
+
+    /** The mission's other jobs (hostage, HVT, charges) and the lights at night. */
+    val ops = Ops(this)
+    val lights = Lights(this)
+
+    /** Saves at the next quiet moment, under [name] (an objective done). */
+    fun markCheckpoint(name: String) { pendingCheckpoint = name }
+
+    /** The mission's lost (the hostage died). */
+    fun fail() {
+        if (phase != Phase.PLAYING) return
+        phase = Phase.LOST
+        phaseTime = 0f
     }
 
     // ------------------------------------------------------------------ checkpoints
@@ -438,7 +478,8 @@ class World(
     fun snapshot(name: String): Save {
         val fresh = GameMap(level.rows, level.theme)
         fun st(a: Actor) = Save.ActorState(a.id, a.alive, a.x, a.y, a.facing, a.hp,
-            (if (a.legWound) 1 else 0) or (if (a.armWound) 2 else 0) or (if (a.surrendered) 4 else 0) or (if (a.restrained) 8 else 0))
+            (if (a.legWound) 1 else 0) or (if (a.armWound) 2 else 0) or (if (a.surrendered) 4 else 0) or (if (a.restrained) 8 else 0) or
+                (if (a.captive) 16 else 0))
         return Save(
             level = level.number,
             name = name,
@@ -464,6 +505,8 @@ class World(
                 stats.captured, stats.revives),
             power = power.state,
             score = score.counts.toList(),
+            ops = ops.state,
+            searchlights = lights.state,
         )
     }
 
@@ -518,6 +561,8 @@ class World(
         for (i in s.burnt) if (i in chem.burnt.indices) chem.burnt[i] = 1f
         power.load(s.power)
         score.load(s.score)
+        ops.load(s.ops)
+        lights.load(s.searchlights)
         val st = s.stats
         if (st.size >= 7) {
             stats.shots = st[0]; stats.hits = st[1]; stats.kills = st[2]; stats.squadKills = st[3]
@@ -574,8 +619,12 @@ class World(
      * How far [t] can be made out: in a dark room only as far as a flashlight reaches (unless they've
      * just fired a gun with no suppressor and lit themselves up).
      */
-    fun spotRange(t: Actor, range: Float): Float =
-        if (t.muzzleFlash > 0.03f || !power.dark(t.x, t.y)) range else min(range, Power.DARK_SIGHT)
+    fun spotRange(t: Actor, range: Float): Float = when {
+        t.muzzleFlash > 0.03f -> range
+        power.dark(t.x, t.y) -> min(range, Power.DARK_SIGHT)
+        level.night && !lights.lit(t.x, t.y) -> min(range, Lights.NIGHT_SIGHT)
+        else -> range
+    }
 
     /**
      * A circuit went dead. The guards in those rooms wonder what happened; the nearest guard who isn't
@@ -714,6 +763,8 @@ class World(
         updateSeen(dt)
         squadChatter()
         updateAlarm(dt)
+        lights.update(dt)
+        ops.update(dt)
         checkObjectives(dt)
         heli?.let { h ->
             h.update(this, dt)
@@ -721,6 +772,8 @@ class World(
                 phase = Phase.WON
                 award(Merit.EXFIL)
                 for (m in actors) if (m.role == Role.TEAMMATE && m.alive && m.boarded) award(Merit.SQUAD_HOME)
+                if (ops.hostage?.let { it.alive && it.boarded } == true) award(Merit.HOSTAGE)
+                if (ops.hvt?.let { it.alive && it.boarded && ops.hvtState == HvtState.CAPTURED } == true) award(Merit.HVT_CAPTURED)
                 if (stats.alerts == 0) award(Merit.GHOST)
                 phaseTime = 0f
                 toast("Mission complete")
@@ -824,6 +877,7 @@ class World(
         input.order?.let { command(it) }
         if (input.mark) mark()
         if (input.takedown) takedownTarget()?.let { takedown(p, it) }
+        if (input.detonate) ops.detonate()
         if (input.reload) startReload(p)
         if (input.switchWeapon) { switchWeapon(p); pendingShot = false; viewWidth = VIEW_WIDTH }
         if (input.cycleMode && p.weapon.cycleMode()) sound(SoundId.SWITCH, p.x, p.y, 0.4f)
@@ -897,6 +951,8 @@ class World(
                 Tile.SHATTERED -> radius = max(radius * 2f, 6f)
                 else -> {}
             }
+            // Rain drowns them out (indoors you're dry, and heard as ever).
+            if (level.rain && power.circuit[map.index(a.x, a.y).coerceIn(0, map.w * map.h - 1)] < 0) radius *= RAIN_MUFFLE
             emitNoise(a.x, a.y, radius, NoiseKind.STEP, a)
         }
     }
@@ -1033,7 +1089,7 @@ class World(
         map.lineClear(ax, ay, bx, by, Block.SIGHT) && !chem.smokeBlocks(ax, ay, bx, by)
 
     fun canSee(a: Actor, t: Actor, halfFov: Float, range: Float): Boolean {
-        if (t.boarded || t.downed) return false
+        if (t.boarded || t.downed || t.captive) return false
         val d = dist(a.x, a.y, t.x, t.y)
         if (d > range) return false
         if (d > 1.6f && abs(angleDiff(a.facing, atan2(t.y - a.y, t.x - a.x))) > halfFov) return false
@@ -1162,7 +1218,7 @@ class World(
             if (t < bestT) { bestT = t; prop = p }
         }
         for (t in actors) {
-            if (!t.alive || t.boarded || t.downed || t.team == a.team) continue
+            if (!t.alive || t.boarded || t.downed || t.captive || t.team == a.team) continue
             val hit = ray(t.x, t.y, t.radius + 0.04f)
             if (hit < bestT) { bestT = hit; victim = t; prop = null }
         }
@@ -1215,6 +1271,7 @@ class World(
             this.power.cut(b, a, smashed = true)
             return false
         }
+        if (wallD < spec.reach && lights.shoot(wallX, wallY, a)) return false
         if (wallD < spec.reach) {
             if (map.tile(wallX, wallY) == Tile.CRATE) chem.damageCrate(wallX, wallY, dmg, hx, hy)
             map.door(wallX, wallY)?.let { damageDoor(it, dmg, a) }
@@ -1436,6 +1493,8 @@ class World(
         })
         v.kvx = 0f; v.kvy = 0f
         sound(SoundId.DEATH, v.x, v.y, 0.8f)
+        if (v.role == Role.HVT) ops.onHvtKilled(src)
+        if (v.role == Role.HOSTAGE) ops.onHostageKilled()
         if (v.team != playerTeam) {
             if (v === marked) {
                 // The squad got him, whoever of them it was.
@@ -2023,17 +2082,17 @@ class World(
                 if (b.progress >= 1f) power.cut(b, p, smashed = false)
             } else b.progress = max(0f, b.progress - dt)
         }
-        if (intelTaken && heli == null && map.tile(floor(p.x).toInt(), floor(p.y).toInt()) == Tile.EXTRACT) {
-            // Call in the helicopter; hold the landing zone until it's down.
-            heli = Helicopter.inbound(map, map.extractX, map.extractY)
-            toast("Helicopter inbound: hold the landing zone")
+        if (heli == null && ops.readyToExfil() && map.tile(floor(p.x).toInt(), floor(p.y).toInt()) == Tile.EXTRACT) {
+            // Call in the helicopter (or the boat); hold the landing zone until it's in.
+            heli = Helicopter.inbound(map, map.extractX, map.extractY, boat = level.boatExfil)
+            toast(if (level.boatExfil) "Boat inbound: hold the jetty" else "Helicopter inbound: hold the landing zone")
             randomTeammate()?.let { say(it, VoiceLine.MOVING, 1f, 0f) }
         }
     }
 
     private fun takeIntel() {
         pendingCheckpoint = "INTEL SECURED"
-        if (!intelTaken) award(Merit.INTEL)
+        if (!intelTaken) award(if (level.intelRequired) Merit.INTEL else Merit.MANIFEST)
         intelTaken = true
         intelProgress = 1f
         toast(level.intelDone)
@@ -2189,5 +2248,7 @@ class World(
         /** Seconds a guard needs on the radio to call the alarm in. */
         const val RADIO_CALL = 5f
         const val RADIO_CUT_TIME = 2f
+        /** How far footsteps carry in the rain, of normal. */
+        const val RAIN_MUFFLE = 0.55f
     }
 }

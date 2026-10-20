@@ -197,7 +197,7 @@ class Power(private val w: World) {
 
     companion object {
         /** How many steps through the rooms one fuse box's circuit reaches. */
-        const val CIRCUIT_REACH = 40
+        const val CIRCUIT_REACH = 60
         /** Damage per second standing in a live cable or electrified water. */
         const val SHOCK_DPS = 45f
         /** How far a guard sees you in a dark room (by flashlight, in the direction he's looking). */

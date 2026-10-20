@@ -77,7 +77,7 @@ class CampaignTest {
         val lo = Loadout(Build(Arsenal.HALCYON_338, listOf(Attachment.BIPOD, Attachment.SUPPRESSOR)), Build(Arsenal.FANG),
             Tactical.INCENDIARY, Tactical.DECOY)
         assertEquals(lo, Loadout.decode(lo.encode()))
-        val w = World(Campaign.GLASS_LEDGER, lo, seed = 1)
+        val w = World(TestLevels.GLASS_LEDGER, lo, seed = 1)
         assertTrue(w.player.weapons[0].spec.same(Arsenal.HALCYON_338))
         assertTrue(w.player.weapons[0].spec.suppressed)
         assertTrue(w.player.weapons[1].spec.melee)
@@ -87,7 +87,7 @@ class CampaignTest {
     @Test
     fun singleFireNeedsTheStickPulledBackBetweenShots() {
         val lo = Loadout(Build(Arsenal.TALON_7), Build(Arsenal.VIPER_9), Tactical.FRAG, Tactical.FLASH)
-        val w = World(Campaign.GLASS_LEDGER, lo, seed = 1)
+        val w = World(TestLevels.GLASS_LEDGER, lo, seed = 1)
         val p = w.player
         w.actors.filter { it !== p }.forEach { it.alive = false }
         p.weapon.mode = FireMode.SINGLE
@@ -103,7 +103,7 @@ class CampaignTest {
     @Test
     fun theKnifeKillsAGuardWhoHasntSeenYou() {
         val lo = Loadout(Build(Arsenal.HORNET_MX), Build(Arsenal.FANG), Tactical.FRAG, Tactical.FLASH)
-        val w = World(Campaign.GLASS_LEDGER, lo, seed = 1)
+        val w = World(TestLevels.GLASS_LEDGER, lo, seed = 1)
         val p = w.player
         val e = w.actors.first { it.team != w.playerTeam }
         w.actors.filter { it !== p && it !== e }.forEach { it.alive = false }
@@ -121,11 +121,11 @@ class CampaignTest {
 class CheckpointTest {
     @Test
     fun reachingACheckpointWhenItsQuietSavesThere() {
-        val w = World(Campaign.GLASS_LEDGER, seed = 7)
+        val w = World(TestLevels.GLASS_LEDGER, seed = 7)
         val first = w.lastSave!!
         assertEquals("MISSION START", first.name)
         w.actors.filter { it.team != w.playerTeam }.forEach { it.brain = null }
-        val (cx, cy, name) = Campaign.GLASS_LEDGER.checkpoints[0]
+        val (cx, cy, name) = TestLevels.GLASS_LEDGER.checkpoints[0]
         w.player.x = cx + 0.5f; w.player.y = cy + 0.5f
         w.player.timeSinceHit = 10f
         repeat(10) { w.update(1f / 60f, Input()) }
@@ -246,7 +246,7 @@ class BubbleTest {
 class ExfilTest {
     @Test
     fun theHelicopterComesInEveryoneBoardsAndItLeaves() {
-        for (lv in Campaign.levels) {
+        for (lv in Campaign.levels.filter { !it.boatExfil }) {
             val w = World(lv, seed = 4)
             val p = w.player
             w.actors.filter { it.team != w.playerTeam }.forEach { it.alive = false }

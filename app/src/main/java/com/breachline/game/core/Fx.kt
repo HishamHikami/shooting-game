@@ -16,6 +16,8 @@ enum class SoundId {
     ARMOR_HIT,
     // Menus and the armoury.
     HELI,
+    /** The exfil boat's engine. */
+    BOAT,
     UI_CLICK, UI_BACK, UI_CONFIRM, GUN_HANDLE, GUN_RACK, ATTACH_RAIL, ATTACH_SCREW, ATTACH_MAG, ATTACH_CLAMP, ATTACH_REMOVE, TAC_PICK,
 }
 

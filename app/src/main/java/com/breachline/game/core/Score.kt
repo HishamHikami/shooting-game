@@ -33,6 +33,14 @@ enum class Merit(val label: String, val points: Int, val group: MeritGroup) {
     SQUAD_DOWN("Squadmate down", -60, MeritGroup.PENALTY),
     YOU_DOWN("You went down", -150, MeritGroup.PENALTY),
     FRIENDLY_FIRE("Hurt your own squad", -150, MeritGroup.PENALTY),
+    // Night Tide.
+    HOSTAGE("Hostage rescued", 1000, MeritGroup.MISSION),
+    HVT_CAPTURED("HVT captured alive", 800, MeritGroup.MISSION),
+    HVT_KILLED("HVT killed", 200, MeritGroup.MISSION),
+    CHARGE("Demolition charge set", 150, MeritGroup.MISSION),
+    MANIFEST("Manifest downloaded", 300, MeritGroup.MISSION),
+    SEARCHLIGHT("Searchlight out", 100, MeritGroup.TACTICS),
+    HVT_ESCAPED("The HVT got away", -500, MeritGroup.PENALTY),
 }
 
 enum class MeritGroup(val label: String) { MISSION("MISSION"), LEADERSHIP("LEADERSHIP"), TACTICS("TACTICS"), PENALTY("PENALTIES") }

@@ -164,6 +164,7 @@ internal object Synth {
         SoundId.BREAKER -> mix(0.6f, click(0.04f, 1f, 0f), tone(0.12f, 260f, 0.04f, 0.4f), click(0.02f, 0.5f, 0.05f))
         SoundId.POWER_DOWN -> mix(0.4f, sweep(0.9f, 240f, 40f, 0.5f), click(0.03f, 0.7f, 0f))
         SoundId.HELI -> rotor()
+        SoundId.BOAT -> outboard()
         // Menus: little square-wave blips, like an old console.
         SoundId.UI_CLICK -> mix(0.35f, blip(0.045f, 1320f, 0f), click(0.01f, 0.4f, 0f))
         SoundId.UI_BACK -> mix(0.35f, blip(0.05f, 880f, 0f), blip(0.06f, 587f, 0.05f))
@@ -354,6 +355,20 @@ internal object Synth {
     }
 
     /** Half a second of rotor: deep blade thumps over a turbine whine (played over and over while it's near). */
+    /** An outboard engine: a buzzing two-stroke drone with the hull slapping the water. */
+    private fun outboard(): ShortArray {
+        val b = buf(0.45f)
+        var y = 0f
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            y += 0.04f * (rnd.nextFloat() * 2f - 1f - y)
+            val buzz = sin(2.0 * PI * 92.0 * t).toFloat() * 0.35f + sin(2.0 * PI * 184.0 * t).toFloat() * 0.2f
+            val slap = exp(-((t * 3.1f) % 1f) / 0.05f)
+            b[i] = buzz * (0.7f + 0.3f * sin(2.0 * PI * 11.0 * t).toFloat()) + y * 6f * slap
+        }
+        return pcm(b)
+    }
+
     private fun rotor(): ShortArray {
         val b = buf(0.45f)
         var y = 0f

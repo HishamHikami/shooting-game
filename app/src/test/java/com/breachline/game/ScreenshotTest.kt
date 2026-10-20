@@ -7,6 +7,7 @@ import android.view.View
 import com.breachline.game.core.Arsenal
 import com.breachline.game.core.Build
 import com.breachline.game.core.Campaign
+import com.breachline.game.core.TestLevels
 import com.breachline.game.core.GrenadeKind
 import com.breachline.game.core.Input
 import com.breachline.game.core.Loadout
@@ -77,7 +78,7 @@ class ScreenshotTest {
         gv.settings.level = 2
         gv.openBriefing(now = true)
         gv.step(0.8f)
-        screen(gv, "00_briefing_glass_ledger")
+        screen(gv, "00_briefing_night_tide")
         gv.settings.level = 1
         gv.settings.level = 2
         gv.startMission() // leaves a checkpoint behind, so CONTINUE lights up
@@ -189,6 +190,20 @@ class ScreenshotTest {
                 label("BREACH", 37f, 25.5f, 0xFFFFB08A.toInt(), 13f); label("BREACH", 94.5f, 28f, 0xFFFFB08A.toInt(), 13f)
                 label("MORTAR PIT", 121f, 2.6f); label("CHECKPOINT", 61.5f, 104.5f)
             }
+            if (lv == Campaign.NIGHT_TIDE) {
+                label("FREIGHTER", 60f, 2.2f, 0xFFFFE9B0.toInt(), 18f); label("BRIDGE", 93.5f, 2.2f); label("THE QUAY", 20f, 18f, 0xFFFFE9B0.toInt(), 17f)
+                label("CONTAINER YARD", 36f, 47f, 0xFFFFE9B0.toInt(), 18f); label("CRANE YARD", 88f, 21.5f, 0xFFFFE9B0.toInt(), 17f)
+                label("WAREHOUSE", 30f, 77f, 0xFFFFFFFF.toInt(), 17f); label("OFFICE", 47f, 89.5f); label("HARBOUR OFFICE", 116f, 45f)
+                label("FUEL TANKS", 116f, 76.5f); label("SUBSTATION", 59f, 95.4f); label("GATE", 72.5f, 106.5f)
+                label("FENCE CUT", 11f, 103.5f, 0xFFB8F0B8.toInt()); label("JETTY", 141f, 54.5f, 0xFFFFD84A.toInt(), 17f)
+                label("BREACH", 54f, 86f, 0xFFFFB08A.toInt(), 13f)
+                w.ops.hostage?.let { dot(it.x, it.y, 0xFF40E0FF.toInt(), 7f); label("HOSTAGE", it.x, it.y - 1.2f, 0xFF40E0FF.toInt()) }
+                w.ops.hvt?.let { dot(it.x, it.y, 0xFFFFD84A.toInt(), 7f); label("BROKER", it.x, it.y - 1.2f, 0xFFFFD84A.toInt()) }
+                for (ch in w.ops.charges) { dot(ch.x, ch.y, 0xFFFF3A2A.toInt(), 6f) }
+                label("CHARGES", 86f, 31f, 0xFFFF6A5A.toInt())
+                for (s in w.lights.searchlights) { dot(s.x, s.y, 0xFFFFFFFF.toInt(), 6f); label("SEARCHLIGHT", s.x, s.y - 1.2f) }
+                for (l in w.lights.lamps) dot(l.x, l.y, 0xFFFFE6A8.toInt(), 2.5f)
+            }
             // The key.
             val ky = m.h * px + 30f
             var kx = 20f
@@ -216,6 +231,45 @@ class ScreenshotTest {
         // Level 1: the desert compound, from the road.
         val start = World(Campaign.DUST_GATE, seed = 3)
         shot(start, "02_dust_gate_start", controls, false)
+
+        // Night Tide: the fence cut at night, in the rain.
+        val nt = World(Campaign.NIGHT_TIDE, seed = 3)
+        shot(nt, "28_night_tide_start", controls, false)
+        // The crane yard, a searchlight sweeping it, guards with their flashlights.
+        val crane = World(Campaign.NIGHT_TIDE, seed = 3)
+        crane.player.x = 70.5f; crane.player.y = 40.5f; crane.player.facing = 0f
+        crane.squadmates().forEachIndexed { i, m -> m.x = 68.5f; m.y = 39.5f + i; m.facing = 0f }
+        run(crane, Input().apply { crouch = true }, 1.5f)
+        shot(crane, "29_night_crane_yard", controls, false)
+        // The warehouse office: cutting the hostage loose.
+        val hos = World(Campaign.NIGHT_TIDE, seed = 3)
+        hos.actors.filter { it.team != hos.playerTeam }.forEach { it.alive = false }
+        hos.ops.hostage!!.let { h -> hos.player.x = h.x - 0.7f; hos.player.y = h.y; hos.player.facing = 0f }
+        run(hos, Input(), 1f)
+        shot(hos, "30_night_hostage", controls, false)
+        // Charges set, everyone clear: DETONATE.
+        val det = World(Campaign.NIGHT_TIDE, seed = 3)
+        det.actors.filter { it.team != det.playerTeam }.forEach { it.alive = false }
+        for (ch in det.ops.charges) ch.planted = true
+        det.player.x = 86.5f; det.player.y = 52.5f; det.player.facing = -1.57f
+        det.squadmates().forEachIndexed { i, m -> m.x = 85.5f + i; m.y = 54.5f }
+        run(det, Input(), 0.5f)
+        shot(det, "31_night_detonate", controls, false)
+        det.update(1f / 60f, Input().apply { detonate = true })
+        run(det, Input(), 0.4f)
+        shot(det, "32_night_shipment_blown", controls, false)
+        // Out by boat from the jetty.
+        val bt = World(Campaign.NIGHT_TIDE, seed = 3)
+        bt.actors.filter { it.team != bt.playerTeam }.forEach { it.alive = false }
+        bt.ops.hostage!!.let { h -> h.captive = false; h.crouching = false; h.brain = com.breachline.game.core.EscortBrain() }
+        for (ch in bt.ops.charges) ch.planted = true
+        bt.player.x = 67.5f; bt.player.y = 60.5f
+        bt.update(1f / 60f, Input().apply { detonate = true })
+        bt.player.x = bt.map.extractX - 1f; bt.player.y = bt.map.extractY; bt.player.facing = 0f
+        bt.ops.hostage!!.let { it.x = bt.player.x - 1.5f; it.y = bt.player.y }
+        bt.squadmates().forEachIndexed { i, m -> m.x = bt.player.x - 2.5f - i * 0.7f; m.y = bt.player.y + 1f }
+        run(bt, Input(), 6f)
+        shot(bt, "33_night_boat", controls, false)
 
         // Roofs: from outside the HQ you see its roof; step in and it comes off.
         val roofs = World(Campaign.DUST_GATE, seed = 3)
@@ -257,7 +311,7 @@ class ScreenshotTest {
         shot(fire, "05_courtyard_fire_smoke", controls, false)
 
         // Level 2: the embassy garden, glass and a gas bottle.
-        val emb = World(Campaign.GLASS_LEDGER, seed = 3)
+        val emb = World(TestLevels.GLASS_LEDGER, seed = 3)
         val input = Input()
         input.moveY = -0.7f
         run(emb, input, 4.2f)
@@ -268,7 +322,7 @@ class ScreenshotTest {
         shot(emb, "07_embassy_shooting", controls, true)
 
         // Bubbles: you spot someone, a guard hears something, another sees you, the squad talks.
-        val bub = World(Campaign.GLASS_LEDGER, seed = 3)
+        val bub = World(TestLevels.GLASS_LEDGER, seed = 3)
         val pl = bub.player
         pl.x = 12.5f; pl.y = 34.5f
         val guards = bub.actors.filter { it.team != bub.playerTeam }
@@ -286,7 +340,7 @@ class ScreenshotTest {
         shot(bub, "08_bubbles", controls, false)
 
         // Squad orders: the menu open, and an order just given.
-        val sq = World(Campaign.GLASS_LEDGER, seed = 3)
+        val sq = World(TestLevels.GLASS_LEDGER, seed = 3)
         sq.player.x = 12.5f; sq.player.y = 36.5f
         sq.squadmates().forEachIndexed { i, m -> m.x = 11.5f + i; m.y = 38.5f }
         sq.command(com.breachline.game.core.Order.SPREAD)
@@ -314,7 +368,7 @@ class ScreenshotTest {
         shot(ex, "12_exfil_wheels_up", controls, false)
 
         // Breaching: a charge on an embassy office wall, and the room beyond just after it goes.
-        val br = World(Campaign.GLASS_LEDGER, Loadout(Build(Arsenal.VALKYRIE_762), Build(Arsenal.VIPER_9), Tactical.BREACH, Tactical.FLASH), seed = 3)
+        val br = World(TestLevels.GLASS_LEDGER, Loadout(Build(Arsenal.VALKYRIE_762), Build(Arsenal.VIPER_9), Tactical.BREACH, Tactical.FLASH), seed = 3)
         br.actors.filter { it.team != br.playerTeam }.forEach { it.brain = null }
         br.player.x = 9.5f; br.player.y = 16.5f
         br.player.facing = 0f
@@ -406,7 +460,7 @@ class ScreenshotTest {
         shot(mk, "25_mark_and_takedown", controls, false)
 
         // A live cable in the embassy garden pond.
-        val lv = World(Campaign.GLASS_LEDGER, seed = 3)
+        val lv = World(TestLevels.GLASS_LEDGER, seed = 3)
         lv.actors.filter { it.team != lv.playerTeam }.forEach { it.brain = null }
         lv.player.x = 18.5f; lv.player.y = 34.5f
         lv.player.facing = -1.2f
@@ -415,7 +469,7 @@ class ScreenshotTest {
         shot(lv, "17_live_water", controls, false)
 
         // A squadmate down and being dragged out, a guard with his hands up, another tied.
-        val wd = World(Campaign.GLASS_LEDGER, seed = 3)
+        val wd = World(TestLevels.GLASS_LEDGER, seed = 3)
         val gs = wd.actors.filter { it.team != wd.playerTeam }
         gs.forEach { it.brain = null }
         wd.player.x = 13.5f; wd.player.y = 29.5f
@@ -441,7 +495,7 @@ class ScreenshotTest {
 
         // The new hostiles in the embassy garden: the handler and his dog, a heavy, and the sniper's
         // laser through the lobby windows.
-        val sp = World(Campaign.GLASS_LEDGER, seed = 3)
+        val sp = World(TestLevels.GLASS_LEDGER, seed = 3)
         sp.player.x = 11.5f; sp.player.y = 37.5f
         sp.player.facing = -2.2f
         sp.squadmates().forEachIndexed { i, m -> m.x = 12.5f + i; m.y = 38.6f }
