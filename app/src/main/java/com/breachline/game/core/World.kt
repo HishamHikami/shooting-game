@@ -50,6 +50,9 @@ class Stats {
     var takedowns = 0
     /** Hostiles killed by fire, blasts or flying objects you set off. */
     var environmentKills = 0
+    /** Hostiles who surrendered and were tied up. */
+    var captured = 0
+    var revives = 0
 }
 
 class World(
@@ -204,6 +207,7 @@ class World(
         val p = player
         if (!p.alive || p.burning > 0f || p.timeSinceHit < 3f || grenades.isNotEmpty()) return false
         if (chem.props.any { it.burning || it.rocket > 0f }) return false
+        if (actors.any { it.alive && (it.downed || (it.surrendered && !it.restrained)) }) return false
         return actors.none { it.alive && it.team != playerTeam && it.brain?.alerted == true && dist(it.x, it.y, p.x, p.y) < 30f }
     }
 
@@ -226,7 +230,8 @@ class World(
     /** Everything needed to come back to this moment (see [Save]). */
     fun snapshot(name: String): Save {
         val fresh = GameMap(level.rows, level.theme)
-        fun st(a: Actor) = Save.ActorState(a.id, a.alive, a.x, a.y, a.facing, a.hp)
+        fun st(a: Actor) = Save.ActorState(a.id, a.alive, a.x, a.y, a.facing, a.hp,
+            (if (a.legWound) 1 else 0) or (if (a.armWound) 2 else 0) or (if (a.surrendered) 4 else 0) or (if (a.restrained) 8 else 0))
         return Save(
             level = level.number,
             name = name,
@@ -248,7 +253,8 @@ class World(
             tiles = map.tiles.indices.filter { map.tiles[it] != fresh.tiles[it] }.map { it to map.tiles[it] },
             doors = map.doors.mapIndexedNotNull { i, d -> if (d.open > 0f || d.destroyed) Triple(i, d.open, d.destroyed) else null },
             burnt = chem.burnt.indices.filter { chem.burnt[it] > 0.3f },
-            stats = intArrayOf(stats.shots, stats.hits, stats.kills, stats.squadKills, stats.alerts, stats.takedowns, stats.environmentKills),
+            stats = intArrayOf(stats.shots, stats.hits, stats.kills, stats.squadKills, stats.alerts, stats.takedowns, stats.environmentKills,
+                stats.captured, stats.revives),
             power = power.state,
         )
     }
@@ -259,6 +265,8 @@ class World(
         p.x = s.player.x; p.y = s.player.y; p.lastX = p.x; p.lastY = p.y
         p.facing = s.player.facing
         p.hp = s.player.hp
+        p.legWound = s.player.flags and 1 != 0
+        p.armWound = s.player.flags and 2 != 0
         s.weapons.forEachIndexed { i, (mag, reserve, mode) ->
             p.weapons.getOrNull(i)?.let { ws ->
                 ws.mag = mag; ws.reserve = reserve
@@ -277,6 +285,13 @@ class World(
             val a = actors.firstOrNull { it.id == st.id } ?: continue
             a.x = st.x; a.y = st.y; a.lastX = a.x; a.lastY = a.y
             a.facing = st.facing
+            a.legWound = st.flags and 1 != 0
+            a.armWound = st.flags and 2 != 0
+            if (st.alive && st.flags and 4 != 0) {
+                a.surrendered = true
+                a.restrained = st.flags and 8 != 0
+                a.brain = SurrenderBrain(a.brain)
+            }
             if (st.alive) a.hp = st.hp
             else {
                 a.alive = false
@@ -299,13 +314,14 @@ class World(
             stats.shots = st[0]; stats.hits = st[1]; stats.kills = st[2]; stats.squadKills = st[3]
             stats.alerts = st[4]; stats.takedowns = st[5]; stats.environmentKills = st[6]
         }
+        if (st.size >= 9) { stats.captured = st[7]; stats.revives = st[8] }
         toasts.clear()
         toast("Back at checkpoint: ${s.name}")
         computeVisibility()
         lastSave = s
     }
 
-    val hostilesLeft get() = actors.count { it.alive && it.team != playerTeam }
+    val hostilesLeft get() = actors.count { it.alive && it.team != playerTeam && !it.surrendered }
 
     fun toast(text: String) {
         toasts.add(Toast(text))
@@ -396,6 +412,7 @@ class World(
         tacticsTimer -= dt
         if (tacticsTimer > 0f) return
         tacticsTimer = 0.5f
+        checkSurrenders()
         val groups = HashMap<Actor, MutableList<Actor>>()
         for (a in actors) {
             if (!a.alive) continue
@@ -470,10 +487,11 @@ class World(
         input.clearEdges()
         for (i in actors.indices) {
             val a = actors[i]
-            if (a.alive && !a.boarded && a !== player) a.brain?.update(this, a, dt)
+            if (a.alive && !a.boarded && !a.downed && a !== player) a.brain?.update(this, a, dt)
         }
         coordinateGuards(dt)
         for (a in actors) updateActor(a, dt)
+        updateDowned(dt)
         separate()
         for (d in map.doors) if (d.opening) {
             d.open = min(1f, d.open + d.speed * dt)
@@ -511,7 +529,7 @@ class World(
 
     private fun updatePlayer(dt: Float, input: Input) {
         val p = player
-        if (!p.alive || p.boarded) return
+        if (!p.alive || p.boarded || p.downed) return
         var mx = input.moveX
         var my = input.moveY
         // Once the helicopter's down, you run for the door (if there's a straight way there; otherwise walk it yourself).
@@ -525,11 +543,28 @@ class World(
         val aiming = input.aimLen > 0.15f
         p.crouching = input.crouch
         p.sprinting = mlen > 0.9f && !aiming && !p.crouching
+        // A downed mate: stop beside them to patch them up; keep moving and you drag them along
+        // (into cover first, if they're out in the open). Sprint to let go.
+        p.dragging?.let { d -> if (!d.downed || !d.alive || p.sprinting) { if (d.draggedBy === p) d.draggedBy = null; p.dragging = null } }
+        if (p.dragging == null && !p.sprinting) {
+            actors.firstOrNull { it !== p && it.alive && it.downed && it.draggedBy == null && dist(it.x, it.y, p.x, p.y) < GRAB_RANGE }
+                ?.let { d -> p.dragging = d; d.draggedBy = p }
+        }
         var spd = 3.1f * p.weapon.spec.moveMul
         if (p.crouching) spd *= 0.5f else if (p.sprinting) spd *= 1.45f
         if (aiming && !p.crouching) spd *= 0.85f
         if (p.stunTimer > 0f) spd *= 0.4f
+        if (p.dragging != null) spd = min(spd, DRAG_SPEED)
         moveActor(p, mx * spd * dt, my * spd * dt)
+        p.dragging?.let { d -> if (mlen < 0.15f) reviveStep(p, d, dt) }
+        // Walk up to a guard with his hands up to tie him.
+        for (g in actors) {
+            if (!g.alive || !g.surrendered || g.restrained) continue
+            if (dist(g.x, g.y, p.x, p.y) < GRAB_RANGE) {
+                g.restrainProgress = min(1f, g.restrainProgress + dt / RESTRAIN_TIME)
+                if (g.restrainProgress >= 1f) restrain(g)
+            } else g.restrainProgress = max(0f, g.restrainProgress - dt)
+        }
 
         var trigger = false
         if (aiming) {
@@ -662,7 +697,10 @@ class World(
 
     // ------------------------------------------------------------------ movement
 
-    fun moveActor(a: Actor, dx: Float, dy: Float) {
+    fun moveActor(a: Actor, dx0: Float, dy0: Float) {
+        // A leg wound: a limp.
+        val dx = if (a.legWound) dx0 * LIMP else dx0
+        val dy = if (a.legWound) dy0 * LIMP else dy0
         val len = hypot(dx, dy)
         if (len < 1e-6f) return
         val probe = a.radius + 0.3f
@@ -760,7 +798,7 @@ class World(
         map.lineClear(ax, ay, bx, by, Block.SIGHT) && !chem.smokeBlocks(ax, ay, bx, by)
 
     fun canSee(a: Actor, t: Actor, halfFov: Float, range: Float): Boolean {
-        if (t.boarded) return false
+        if (t.boarded || t.downed) return false
         val d = dist(a.x, a.y, t.x, t.y)
         if (d > range) return false
         if (d > 1.6f && abs(angleDiff(a.facing, atan2(t.y - a.y, t.x - a.x))) > halfFov) return false
@@ -784,6 +822,7 @@ class World(
         ws.mag--
         a.cooldown = spec.interval
         var spread = spec.spread * spec.hipSpread + a.bloom + extraSpread + rad(2.5f) * min(1f, a.speed / 4f)
+        if (a.armWound) spread += rad(3f)
         if (a.crouching) spread *= 0.7f
         if (a.crouching && spec.bipod) spread *= 0.6f
         var anyHit = false
@@ -886,7 +925,7 @@ class World(
             if (t < bestT) { bestT = t; prop = p }
         }
         for (t in actors) {
-            if (!t.alive || t.boarded || t.team == a.team) continue
+            if (!t.alive || t.boarded || t.downed || t.team == a.team) continue
             val hit = ray(t.x, t.y, t.radius + 0.04f)
             if (hit < bestT) { bestT = hit; victim = t; prop = null }
         }
@@ -913,7 +952,12 @@ class World(
                     dy * (1.5f + rnd.nextFloat() * 2f) + (rnd.nextFloat() - 0.5f) * 1.5f,
                     0.35f + rnd.nextFloat() * 0.2f, PKind.BLOOD, 0.05f + rnd.nextFloat() * 0.05f))
             }
-            applyDamage(victim, dmg, a, dx, dy)
+            // Where on them: how far off their middle the round passes.
+            val fx = victim.x - a.x
+            val fy = victim.y - a.y
+            val off = abs(fx * dy - fy * dx) / (victim.radius + 0.04f)
+            val zone = Damage.zone(off, rnd.nextFloat())
+            applyDamage(victim, dmg * zone.mul, a, dx, dy, zone = zone)
             return true
         }
         if (prop != null) {
@@ -946,10 +990,15 @@ class World(
         return false
     }
 
-    fun applyDamage(v: Actor, dmg: Float, src: Actor?, dx: Float, dy: Float, quiet: Boolean = false) {
+    fun applyDamage(v: Actor, dmg: Float, src: Actor?, dx: Float, dy: Float, quiet: Boolean = false, zone: HitZone? = null) {
         if (!v.alive) return
         v.hp -= dmg
         v.timeSinceHit = 0f
+        if (v.hp > 0f) when (zone) {
+            HitZone.LEG -> if (!v.legWound) { v.legWound = true; if (v === player) toast("Hit in the leg: you're limping") }
+            HitZone.ARM -> if (!v.armWound) { v.armWound = true; if (v === player) toast("Hit in the arm: your aim's shaky") }
+            else -> {}
+        }
         if (!quiet) {
             v.hitFlash = 0.12f
             v.x += dx * 0.03f
@@ -974,12 +1023,146 @@ class World(
             }
             if (src != null && src !== v) v.brain?.onDamaged(this, v, src)
         } else if (v === player && rnd.nextFloat() < 0.05f) sound(SoundId.HURT, v.x, v.y, 0.5f)
-        if (v.hp <= 0f) kill(v, src, dx, dy)
+        if (v.hp <= 0f && (v.downed || !knockDown(v))) kill(v, src, dx, dy)
     }
+
+    /**
+     * Your side doesn't die outright: knocked down, bleeding out, until someone patches them up. Not
+     * when it's overkill (a blast right on top of them), and not you once there's nobody left to come.
+     */
+    private fun knockDown(v: Actor): Boolean {
+        if (v.team != playerTeam || v.boarded || v.hp < -OVERKILL) return false
+        if (v === player && squadmates().none { it.active }) return false
+        v.downed = true
+        v.hp = 0f
+        v.bleedOut = BLEED_OUT
+        v.reviveProgress = 0f
+        v.crouching = false
+        v.sprinting = false
+        v.dragging?.let { it.draggedBy = null }
+        v.dragging = null
+        v.emote(Emote.DOWN, time)
+        sound(SoundId.DEATH, v.x, v.y, 0.6f)
+        nearestTeammate(v.x, v.y)?.takeIf { it !== v }?.let { say(it, VoiceLine.MAN_DOWN, 1f, 0f) }
+        if (v === player) toast("You're down! Hold on, the squad's coming")
+        else toast("${v.callsign} is down! Get to them")
+        return true
+    }
+
+    /** [r] patching up [d]: a few seconds while they're both still. */
+    fun reviveStep(r: Actor, d: Actor, dt: Float) {
+        if (!d.downed) return
+        if (d.reviveProgress == 0f && r.team == playerTeam && r !== player) say(r, VoiceLine.PATCHING, 1f, 0f)
+        d.reviveProgress += dt / REVIVE_TIME
+        r.crouching = true
+        if (d.reviveProgress >= 1f) revive(d, r)
+    }
+
+    private fun revive(d: Actor, by: Actor) {
+        d.downed = false
+        d.hp = REVIVE_HP
+        d.reviveProgress = 0f
+        d.draggedBy?.let { it.dragging = null }
+        d.draggedBy = null
+        stats.revives++
+        d.emote(Emote.OK, time)
+        if (d !== player) say(d, VoiceLine.BACK_UP, 1f, 0f)
+        toast(if (d === player) "${by.callsign} got you back up" else "${d.callsign} is back up")
+    }
+
+    /**
+     * The downed: bleeding out, and pulled along on a short rope behind whoever's dragging them (they
+     * stay where they are otherwise).
+     */
+    private fun updateDowned(dt: Float) {
+        for (d in actors) {
+            if (!d.alive || !d.downed) continue
+            d.bleedOut -= dt
+            if (d.bleedOut <= 0f || (d === player && squadmates().none { it.active })) {
+                kill(d, null, 0f, 0f)
+                continue
+            }
+            if (rnd.nextFloat() < dt * 1.5f) decals.add(Decal(d.x, d.y, rnd.nextFloat() * TAU, DecalKind.BLOOD, 0.15f + rnd.nextFloat() * 0.1f))
+            val g = d.draggedBy ?: continue
+            if (!g.active || g.dragging !== d) { d.draggedBy = null; continue }
+            val dx = d.x - g.x
+            val dy = d.y - g.y
+            val len = hypot(dx, dy)
+            if (len > DRAG_ROPE) {
+                d.x = g.x + dx / len * DRAG_ROPE
+                d.y = g.y + dy / len * DRAG_ROPE
+                pushOut(d)
+                // Feet first, head towards whoever's pulling.
+                d.facing = atan2(-dy, -dx)
+            }
+        }
+    }
+
+    /**
+     * Guards who've lost their nerve put their hands up when someone on your side has them at
+     * gunpoint, close: one on his own who's hurt, or caught off guard at a few metres. Checked twice a
+     * second.
+     */
+    private fun checkSurrenders() {
+        for (g in actors) {
+            if (!g.alive || g.surrendered || g.team == playerTeam || g.burning > 0f) continue
+            val eb = g.brain as? EnemyBrain ?: continue
+            var threat: Actor? = null
+            var td = SURRENDER_RANGE
+            for (t in actors) {
+                if (!t.active || t.team != playerTeam) continue
+                val d = dist(t.x, t.y, g.x, g.y)
+                if (d > td || abs(angleDiff(t.facing, atan2(g.y - t.y, g.x - t.x))) > rad(15f) || !sightClear(t.x, t.y, g.x, g.y)) continue
+                threat = t; td = d
+            }
+            val t = threat ?: continue
+            val alone = actors.none { it !== g && it.alive && !it.surrendered && it.team == g.team && dist(it.x, it.y, g.x, g.y) < 10f }
+            val shaken = g.hp < g.maxHp * 0.6f || g.legWound || g.armWound || g.stunTimer > 0f
+            val offGuard = !eb.alerted && td < 3.5f
+            val chance = when {
+                alone && offGuard -> 0.6f
+                alone && shaken -> 0.45f
+                alone && td < 4f -> 0.12f
+                shaken && g.hp < g.maxHp * 0.3f -> 0.1f
+                else -> 0f
+            }
+            if (chance > 0f && rnd.nextFloat() < chance) surrender(g, t)
+        }
+    }
+
+    fun surrender(g: Actor, by: Actor) {
+        g.surrendered = true
+        g.brain = SurrenderBrain(g.brain)
+        g.sprinting = false
+        g.crouching = false
+        g.facing = atan2(by.y - g.y, by.x - g.x)
+        if (caller === g) callTimer = -1f
+        say(g, VoiceLine.H_SURRENDER, 1f, 0f)
+        if (by === player) {
+            player.emote(Emote.ORDER, time)
+            player.emoteText = "HANDS UP!"
+            toast("He's given up: walk up to him to tie him")
+        }
+    }
+
+    /** Ties up a guard who surrendered: out of the mission for good. */
+    private fun restrain(g: Actor) {
+        g.restrained = true
+        stats.captured++
+        sound(SoundId.SWITCH, g.x, g.y, 0.8f)
+        toast("Hostile restrained")
+        if (hostilesLeft == 0) toast("Area clear")
+    }
+
 
     private fun kill(v: Actor, src: Actor?, dx: Float, dy: Float) {
         v.alive = false
         v.hp = 0f
+        v.downed = false
+        v.draggedBy?.let { it.dragging = null }
+        v.draggedBy = null
+        v.dragging?.let { it.draggedBy = null }
+        v.dragging = null
         v.deathTime = time
         val rot = if (dx != 0f || dy != 0f) atan2(dy, dx) else rnd.nextFloat() * TAU
         decals.add(Decal(v.x + dx * 0.2f, v.y + dy * 0.2f, rnd.nextFloat() * TAU, DecalKind.BLOOD, 0.45f + rnd.nextFloat() * 0.2f))
@@ -1507,7 +1690,7 @@ class World(
     private fun updateAlarm(dt: Float) {
         if (callTimer < 0f) return
         val c = caller
-        if (c == null || !c.alive || c.stunTimer > 0f) { callTimer = -1f; return }
+        if (c == null || !c.alive || c.surrendered || c.stunTimer > 0f) { callTimer = -1f; return }
         callTimer -= dt
         if (callTimer > 0f) return
         callTimer = -1f
@@ -1657,6 +1840,22 @@ class World(
         const val BODY_RANGE = 9f
         /** At most this many guards go to check one loud noise. */
         const val MAX_RESPONDERS = 3
+        /** Damage past zero that kills outright instead of knocking down. */
+        const val OVERKILL = 60f
+        /** Seconds a downed soldier lasts. */
+        const val BLEED_OUT = 30f
+        /** Seconds to patch someone up, and the health they get back. */
+        const val REVIVE_TIME = 2.5f
+        const val REVIVE_HP = 35f
+        /** How close to grab a downed mate (or tie up a guard), and how fast you can drag one. */
+        const val GRAB_RANGE = 1f
+        const val DRAG_SPEED = 1.7f
+        const val DRAG_ROPE = 0.75f
+        /** Speed with a leg wound. */
+        const val LIMP = 0.65f
+        /** How close someone must have a guard at gunpoint to make him give up. */
+        const val SURRENDER_RANGE = 6f
+        const val RESTRAIN_TIME = 1.5f
         /** How far away a guard will come from to put the lights back on. */
         const val FIXER_RANGE = 30f
         /** How far behind a door a kick knocks someone over. */

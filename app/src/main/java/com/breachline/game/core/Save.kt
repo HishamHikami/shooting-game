@@ -35,11 +35,12 @@ class Save(
     /** Each fuse box: on, and smashed. */
     val power: List<Pair<Boolean, Boolean>> = emptyList(),
 ) {
-    class ActorState(val id: Int, val alive: Boolean, val x: Float, val y: Float, val facing: Float, val hp: Float)
+    /** [flags]: 1 leg wound, 2 arm wound, 4 surrendered, 8 tied up. */
+    class ActorState(val id: Int, val alive: Boolean, val x: Float, val y: Float, val facing: Float, val hp: Float, val flags: Int = 0)
     class PropState(val kind: PropKind, val x: Float, val y: Float, val rot: Float, val hp: Float)
 
     fun encode(): String {
-        fun a(s: ActorState) = "${s.id},${if (s.alive) 1 else 0},${s.x},${s.y},${s.facing},${s.hp}"
+        fun a(s: ActorState) = "${s.id},${if (s.alive) 1 else 0},${s.x},${s.y},${s.facing},${s.hp},${s.flags}"
         return listOf(
             "v=1",
             "level=$level",
@@ -72,7 +73,8 @@ class Save(
                 val m = text.split("\n").associate { it.substringBefore('=') to it.substringAfter('=', "") }
                 if (m["v"] != "1") return null
                 fun list(k: String) = m[k].orEmpty().split(';').filter { it.isNotEmpty() }.map { it.split(',') }
-                fun actor(f: List<String>) = ActorState(f[0].toInt(), f[1] == "1", f[2].toFloat(), f[3].toFloat(), f[4].toFloat(), f[5].toFloat())
+                fun actor(f: List<String>) = ActorState(f[0].toInt(), f[1] == "1", f[2].toFloat(), f[3].toFloat(), f[4].toFloat(), f[5].toFloat(),
+                    f.getOrNull(6)?.toIntOrNull() ?: 0)
                 val tac = m["tac"]!!.split(',')
                 val intel = m["intel"]!!.split(',')
                 val radio = m["radio"]!!.split(',')

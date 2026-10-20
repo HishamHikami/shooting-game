@@ -79,6 +79,11 @@ class ScreenshotTest {
             gv.showMenu(pg)
             screen(gv, "00_menu_" + pg.name.lowercase())
         }
+        // The end screen, with every stats row filled in.
+        gv.startMission()
+        gv.world!!.let { w -> w.stats.kills = 7; w.stats.captured = 2; w.stats.revives = 1; w.player.hp = -1f; w.applyDamage(w.player, 999f, null, 0f, 0f) }
+        gv.step(3f)
+        screen(gv, "00_end_screen")
         gv.openLoadout()
         screen(gv, "01_loadout")
         gv.showWeapon(Arsenal.VALKYRIE_762, false)
@@ -232,5 +237,30 @@ class ScreenshotTest {
         lv.squadmates().forEachIndexed { i, m -> m.x = 16.5f + i; m.y = 35.5f }
         run(lv, Input(), 0.6f)
         shot(lv, "17_live_water", controls, false)
+
+        // A squadmate down and being dragged out, a guard with his hands up, another tied.
+        val wd = World(Campaign.GLASS_LEDGER, seed = 3)
+        val gs = wd.actors.filter { it.team != wd.playerTeam }
+        gs.forEach { it.brain = null }
+        wd.player.x = 13.5f; wd.player.y = 29.5f
+        wd.player.facing = 3.0f
+        val mates = wd.squadmates()
+        mates.forEachIndexed { i, m -> m.x = 11f + i * 2f; m.y = 30.2f }
+        wd.applyDamage(mates[0], mates[0].hp + 10f, null, 0f, 0f)
+        mates[0].x = 9.6f; mates[0].y = 28.6f
+        mates[0].facing = 0.3f
+        mates[0].bleedOut = 21f
+        mates[1].x = 8.8f; mates[1].y = 28.4f
+        mates[1].facing = 3.3f
+        mates[1].dragging = mates[0]; mates[0].draggedBy = mates[1]
+        mates[0].reviveProgress = 0.4f
+        gs[0].x = 15.2f; gs[0].y = 28.0f
+        wd.surrender(gs[0], wd.player)
+        gs[1].x = 15.6f; gs[1].y = 26.4f
+        wd.surrender(gs[1], wd.player)
+        gs[1].restrained = true
+        gs[0].legWound = true
+        wd.time += 0.3f
+        shot(wd, "18_down_and_surrender", controls, false)
     }
 }

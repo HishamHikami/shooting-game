@@ -119,6 +119,25 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
     any water they're lying in too, until their fuse box is cut. Guards and
     your squad walk round them.
   - Guards hear footsteps in water and on broken glass from further away.
+- **Wounds:** where a round lands matters. Head hits do double damage. Leg
+  hits make you limp (65% speed) and arm hits shake your aim, for the rest of
+  the mission. Wounded soldiers show a bloodied dressing.
+- **Down, not dead:** you and your squad go down instead of dying (unless it's
+  overkill, like a blast right on top of you). A downed soldier has 30 s
+  before bleeding out, and any further hit finishes them.
+  - **Reviving:** stop next to a downed mate to patch them up (2.5 s, back up
+    with 35 health). Keep moving and you drag them along, so you can pull
+    them into cover first, like in Battlefield. Sprint to let go.
+  - **Your squad does the same:** the nearest one comes for the downed. If any
+    guard can see the spot, they drag them behind cover and then patch them
+    up. In a fight they only drop everything for you.
+  - **If you're down,** the squad comes for you. You're only lost if there's
+    nobody left on their feet.
+- **Surrender:** a guard on his own who's hurt, or caught off guard at a few
+  metres, may give up when you have him at gunpoint (aimed at him, within
+  6 m). He puts his hands up (white-flag bubble). Walk up to him to tie him;
+  that counts as captured. Leave him unwatched for 10 s and he picks his gun
+  back up. Your squad doesn't shoot guards who've given up.
 - **Enemies:** everyone is always drawn where they really are, so nobody
   appears out of thin air. A loud noise sends only the three nearest guards
   to look; the rest stay at their posts, alert. Patrols walk set routes.

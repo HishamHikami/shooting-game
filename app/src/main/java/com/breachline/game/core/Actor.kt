@@ -58,6 +58,30 @@ class Actor(
     val radius = 0.3f
     val maxHp = 100f
     var hp = maxHp
+
+    /** Shot in the leg: limps. Shot in the arm: shakier aim. For the rest of the mission. */
+    var legWound = false
+    var armWound = false
+    /**
+     * Your side only: knocked down instead of killed. Lying there bleeding out until someone patches
+     * them up, or until they're hit again.
+     */
+    var downed = false
+    /** Seconds left before a downed soldier bleeds out. */
+    var bleedOut = 0f
+    /** 0..1 of being patched up. */
+    var reviveProgress = 0f
+    /** Who's pulling this downed soldier along, and who this soldier is pulling. */
+    var draggedBy: Actor? = null
+    var dragging: Actor? = null
+    /** A hostile who's given up: hands up, out of the fight. */
+    var surrendered = false
+    /** Tied up after surrendering: out for good. */
+    var restrained = false
+    var restrainProgress = 0f
+
+    /** Up and fighting: alive, not down, not given up, not on the helicopter. */
+    val active get() = alive && !downed && !surrendered && !boarded
     var alive = true
     var facing = -PI_F / 2f
 

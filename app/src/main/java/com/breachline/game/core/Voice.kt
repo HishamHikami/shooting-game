@@ -4,7 +4,7 @@ package com.breachline.game.core
 enum class Mood { CHAT, ALERT, QUESTION, HURT, URGENT, CHEER }
 
 /** The picture in the bubble over someone's head when they say something or notice something. */
-enum class Emote { ALERT, QUESTION, TALK, GRENADE, DOWN, OK, ORDER }
+enum class Emote { ALERT, QUESTION, TALK, GRENADE, DOWN, OK, ORDER, SURRENDER }
 
 /**
  * Things soldiers say. Nobody speaks real words: each line is a bubble over the speaker's head and a
@@ -28,6 +28,9 @@ enum class VoiceLine(val text: String, val mood: Mood, val emote: Emote, val hos
     NICE_SHOT("Nice shot.", Mood.CHEER, Emote.OK),
     INTEL("Intel secured. Let's move!", Mood.CHEER, Emote.OK),
     COVERING("I've got your back.", Mood.CHAT, Emote.TALK),
+    PULLING("Got you! Pulling you out!", Mood.URGENT, Emote.TALK),
+    PATCHING("Hang on, patching you up.", Mood.CHAT, Emote.TALK),
+    BACK_UP("Thanks. I'm back in it.", Mood.CHEER, Emote.OK),
 
     SPOTTED("There they are! Open fire!", Mood.ALERT, Emote.ALERT, true),
     INTRUDERS("Intruders! Alert everyone!", Mood.ALERT, Emote.ALERT, true),
@@ -38,6 +41,7 @@ enum class VoiceLine(val text: String, val mood: Mood, val emote: Emote, val hos
     NOISE("I heard something.", Mood.QUESTION, Emote.QUESTION, true),
     LIGHTS("Hey! Who killed the lights?", Mood.QUESTION, Emote.QUESTION, true),
     COVER_ME("Cover me!", Mood.URGENT, Emote.TALK, true),
+    H_SURRENDER("Don't shoot! I give up!", Mood.HURT, Emote.SURRENDER, true),
     /** Going round the side (the bubble says FLANK). */
     H_FLANKING("Flanking! Keep them busy!", Mood.URGENT, Emote.ORDER, true),
     H_SUPPRESS("Keep their heads down!", Mood.URGENT, Emote.TALK, true),

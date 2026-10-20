@@ -245,7 +245,9 @@ class Renderer(private val density: Float) {
         // Everyone is drawn where they really are: nobody pops out of thin air when you turn the corner.
         for (a in w.actors) {
             if (!a.alive || a.boarded || a.x !in l..r || a.y !in t..b) continue
+            if (a.downed) { drawDowned(c, w, a); continue }
             drawActor(c, a, 1f)
+            if (a.surrendered && !a.restrained && a.restrainProgress > 0f) progressRing(c, a.x, a.y, a.restrainProgress, 0xFFE8C547.toInt())
         }
         drawFire(c, w, l, r, t, b)
         drawParticles(c, w, l, r, t, b)
@@ -682,6 +684,31 @@ class Renderer(private val density: Float) {
         c.restore()
     }
 
+    /**
+     * Someone on your side who's down: lying there, a red ring running down as they bleed out, and a
+     * green one filling as they're patched up.
+     */
+    private fun drawDowned(c: Canvas, w: World, a: Actor) {
+        drawCorpse(c, Decal(a.x, a.y, a.facing, DecalKind.CORPSE, 1f, a))
+        val pulse = 0.5f + 0.5f * sin(w.time * 6f)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 0.05f
+        p.color = 0xFFE5483B.toInt(); p.alpha = (120 + 100 * pulse).toInt()
+        tmpRect.set(a.x - 0.55f, a.y - 0.55f, a.x + 0.55f, a.y + 0.55f)
+        c.drawArc(tmpRect, -90f, 360f * (a.bleedOut / com.breachline.game.core.World.BLEED_OUT), false, p)
+        p.style = Paint.Style.FILL
+        p.alpha = 255
+        if (a.reviveProgress > 0f) progressRing(c, a.x, a.y, a.reviveProgress, 0xFF5CD66A.toInt(), 0.68f)
+    }
+
+    private fun progressRing(c: Canvas, x: Float, y: Float, k: Float, color: Int, r: Float = 0.6f) {
+        p.style = Paint.Style.STROKE; p.strokeWidth = 0.07f
+        p.color = color
+        tmpRect.set(x - r, y - r, x + r, y + r)
+        c.drawArc(tmpRect, -90f, 360f * k, false, p)
+        p.style = Paint.Style.FILL
+    }
+
     private fun shade(color: Int, amt: Int): Int {
         val r = (Color.red(color) + amt).coerceIn(0, 255)
         val g = (Color.green(color) + amt).coerceIn(0, 255)
@@ -725,7 +752,19 @@ class Renderer(private val density: Float) {
         val reloadDip = if (a.reloading) -0.12f else 0f
         c.save()
         c.rotate(reloadDip * 57f)
-        if (spec.melee) {
+        if (a.surrendered) {
+            // Hands up and empty (or, tied, behind the back).
+            p.color = lk.skin; p.alpha = al
+            if (a.restrained) {
+                c.drawCircle(-0.24f, -0.06f, 0.05f, p)
+                c.drawCircle(-0.24f, 0.06f, 0.05f, p)
+                p.color = 0xFFE8E2D0.toInt(); p.alpha = al
+                c.drawRect(-0.27f, -0.02f, -0.21f, 0.02f, p)
+            } else {
+                c.drawCircle(0.04f, -0.27f, 0.055f, p)
+                c.drawCircle(0.04f, 0.27f, 0.055f, p)
+            }
+        } else if (spec.melee) {
             // A knife blade.
             p.color = 0xFFC9CED4.toInt(); p.alpha = al
             c.drawRect(0.2f, 0.06f - thick, len, 0.06f + thick, p)
@@ -744,10 +783,12 @@ class Renderer(private val density: Float) {
                 c.drawRect(0.22f, 0.07f, 0.34f, 0.17f, p)
             }
         }
-        p.color = lk.skin; p.alpha = al
-        c.drawCircle(0.2f, 0.08f, 0.055f, p)
-        c.drawCircle(len * 0.7f, 0.03f, 0.05f, p)
-        if (a.muzzleFlash > 0f && !spec.melee) {
+        if (!a.surrendered) {
+            p.color = lk.skin; p.alpha = al
+            c.drawCircle(0.2f, 0.08f, 0.055f, p)
+            c.drawCircle(len * 0.7f, 0.03f, 0.05f, p)
+        }
+        if (a.muzzleFlash > 0f && !spec.melee && !a.surrendered) {
             val tip = len + if (spec.suppressed) 0.17f else 0f
             p.color = 0xFFFFE6A0.toInt(); p.alpha = al
             c.drawCircle(tip + 0.1f, 0.02f, if (spec.suppressed) 0.05f else 0.12f, p)
@@ -772,6 +813,10 @@ class Renderer(private val density: Float) {
         p.color = team; p.alpha = al
         c.drawRect(-0.07f, -sw * crouch, 0.05f, -sw * crouch + 0.08f, p)
         c.drawRect(-0.07f, sw * crouch - 0.08f, 0.05f, sw * crouch, p)
+        // Wounds: a bloodied dressing on the shoulder, or on the hip for a leg.
+        p.color = 0xFFB0302A.toInt(); p.alpha = al
+        if (a.armWound) c.drawCircle(0.02f, sw * crouch - 0.04f, 0.045f, p)
+        if (a.legWound) c.drawCircle(-0.15f, -0.12f, 0.045f, p)
         c.restore()
 
         // Head and headgear.
@@ -1039,6 +1084,15 @@ class Renderer(private val density: Float) {
                 glyph.color = 0xFF1E2A3A.toInt(); glyph.alpha = alpha
                 c.drawText(a.emoteText, 0f, 0.07f, glyph)
             }
+            com.breachline.game.core.Emote.SURRENDER -> {
+                // A white flag on a stick.
+                p.color = 0xFF6A5A44.toInt(); p.alpha = alpha
+                c.drawRect(-0.1f, -0.15f, -0.07f, 0.15f, p)
+                p.color = Color.WHITE; p.alpha = alpha
+                c.drawRect(-0.07f, -0.15f, 0.13f, 0.0f, p)
+                p.color = 0xFFCCCCCC.toInt(); p.alpha = alpha
+                c.drawRect(-0.07f, -0.02f, 0.13f, 0.0f, p)
+            }
             com.breachline.game.core.Emote.OK -> {
                 p.style = Paint.Style.STROKE
                 p.strokeWidth = 0.05f
@@ -1237,10 +1291,26 @@ class Renderer(private val density: Float) {
         var row = 0
         for (a in w.actors) {
             if (a.role != Role.TEAMMATE) continue
-            hud.color = if (a.alive) 0xFF8CC8FF.toInt() else 0x60FFFFFF
-            val label = if (a.alive) "${a.callsign} ${(a.hp).toInt()}" else "${a.callsign} KIA"
+            hud.color = when { !a.alive -> 0x60FFFFFF; a.downed -> 0xFFFF6A5A.toInt(); else -> 0xFF8CC8FF.toInt() }
+            val label = when {
+                !a.alive -> "${a.callsign} KIA"
+                a.downed -> "${a.callsign} DOWN ${a.bleedOut.toInt()}s"
+                else -> "${a.callsign} ${(a.hp).toInt()}"
+            }
             c.drawText(label, view.right - 14f * d, top + 14f * d + row * 16f * d, hud)
             row++
+        }
+
+        // You're down: how long you've got, and whether help is on the way.
+        if (pl.downed) {
+            hud.textAlign = Paint.Align.CENTER
+            hud.textSize = 18f * d
+            hud.color = 0xFFFF5A4A.toInt()
+            c.drawText("YOU'RE DOWN · ${pl.bleedOut.toInt()}s", view.centerX(), view.top + view.height() * 0.62f, hud)
+            hud.textSize = 12f * d
+            hud.color = 0xDDFFFFFF.toInt()
+            val who = pl.draggedBy?.callsign
+            c.drawText(if (who != null) "$who is getting you out" else "Hold on, the squad's coming", view.centerX(), view.top + view.height() * 0.62f + 20f * d, hud)
         }
 
         // Callouts and messages.

@@ -289,6 +289,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             "  SILENT TAKEDOWNS" to "${w.stats.takedowns}",
             "  BY FIRE AND BLASTS" to "${w.stats.environmentKills}",
             "SQUAD KILLS" to "${w.stats.squadKills}",
+            "CAPTURED" to "${w.stats.captured}",
+            "REVIVES" to "${w.stats.revives}",
             "ACCURACY" to "$acc%",
             "TIMES SPOTTED" to "${w.stats.alerts}",
             "SQUAD ALIVE" to "$squad / $fullSquad",

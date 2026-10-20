@@ -152,6 +152,16 @@ abstract class Brain {
         return true
     }
 
+    /** A spot near (ax, ay) hidden from [t], or null if there's none. */
+    protected fun hidingSpot(w: World, a: Actor, t: Actor, ax: Float, ay: Float): Pair<Float, Float>? {
+        val keep = coverFor
+        val kx = coverX; val ky = coverY; val px = peekX; val py = peekY
+        val found = findCover(w, a, t, ax, ay)
+        val spot = if (found) coverX to coverY else null
+        coverFor = keep; coverX = kx; coverY = ky; peekX = px; peekY = py
+        return spot
+    }
+
     private fun findCover(w: World, a: Actor, t: Actor, ax: Float, ay: Float): Boolean {
         val m = w.map
         var best = Float.MAX_VALUE
@@ -296,7 +306,7 @@ class EnemyBrain(
     /** Where this guard last saw its target. */
     val lastKnown get() = lastKnownX to lastKnownY
     /** Who this guard is fighting (null outside a fight). */
-    val fighting: Actor? get() = if (state == State.COMBAT) target?.takeIf { it.alive } else null
+    val fighting: Actor? get() = if (state == State.COMBAT) target?.takeIf { it.alive && !it.downed } else null
     /** Seconds since this fight started. */
     var combatTime = 0f
         private set
@@ -498,7 +508,7 @@ class EnemyBrain(
 
     private fun combat(w: World, a: Actor, dt: Float) {
         val t = target
-        if (t == null || !t.alive) {
+        if (t == null || !t.alive || t.downed) {
             target = null
             enterSearch(w, a)
             return
@@ -788,11 +798,13 @@ class TeammateBrain(private val slot: Int) : Brain() {
         }
         if (burningPanic(w, a, dt)) return
         if (dodgeGrenade(w, a, dt)) return
+        if (a.downed) return
+        if (rescue(w, a, dt)) return
         perceiveTimer -= dt
         if (perceiveTimer <= 0f) {
             perceiveTimer = 0.1f
             val prev = target
-            target = w.actors.filter { it.alive && it.team != a.team && w.canSee(a, it, PI_F, 14f) }
+            target = w.actors.filter { it.alive && !it.surrendered && it.team != a.team && w.canSee(a, it, PI_F, 14f) }
                 .minByOrNull { dist2(a.x, a.y, it.x, it.y) }
             if (target != null && target !== prev) {
                 if (prev == null) a.emote(Emote.ALERT, w.time)
@@ -829,6 +841,77 @@ class TeammateBrain(private val slot: Int) : Brain() {
             Order.PUSH -> push(w, a, dt, idle)
             else -> follow(w, a, dt, idle, spread = false)
         }
+    }
+
+    /** Where we're pulling a downed mate to (null: patch them up where they are). */
+    private var dragToX = -1f
+    private var dragToY = -1f
+    /** The guard we're pulling them out of sight of, and how long we've spent on the last tug. */
+    private var dragThreat: Actor? = null
+    private var tugTime = 0f
+
+    /**
+     * Someone on our side is down. The nearest of us who's up goes to them (dropping the fight, if it's
+     * you who's down). If a guard can see the spot, we pull them into cover first, then patch them up.
+     * True while busy with it.
+     */
+    private fun rescue(w: World, a: Actor, dt: Float): Boolean {
+        var patient = a.dragging?.takeIf { it.alive && it.downed }
+        if (patient == null) {
+            if (a.dragging != null) { a.dragging = null; dragToX = -1f }
+            patient = w.actors.filter { d ->
+                d.alive && d.downed && (d.draggedBy == null || d.draggedBy === a) && dist(d.x, d.y, a.x, a.y) < 25f &&
+                    // Ours to get: we're the nearest of the squad who's up.
+                    w.squadmates().filter { it.active }.minByOrNull { dist2(it.x, it.y, d.x, d.y) } === a
+            }.minByOrNull { dist2(it.x, it.y, a.x, a.y) } ?: return false
+            // In a fight, only you are worth dropping it for.
+            if (target != null && patient !== w.player) return false
+        }
+        a.crouching = false
+        if (a.dragging == null) {
+            a.sprinting = true
+            if (dist(a.x, a.y, patient.x, patient.y) > 0.8f) {
+                navigate(w, a, patient.x, patient.y, 4f, dt)
+                return true
+            }
+            a.dragging = patient
+            patient.draggedBy = a
+            // Any guard who can see them lying there? Drag them out of his sight.
+            val threat = w.actors.filter {
+                it.alive && !it.surrendered && it.team != a.team &&
+                    dist(it.x, it.y, patient.x, patient.y) < 22f && w.sightClear(it.x, it.y, patient.x, patient.y)
+            }.minByOrNull { dist2(it.x, it.y, patient.x, patient.y) }
+            val spot = threat?.let { hidingSpot(w, a, it, patient.x, patient.y) }
+            dragToX = spot?.first ?: -1f
+            dragToY = spot?.second ?: -1f
+            dragThreat = if (spot != null) threat else null
+            tugTime = 0f
+            if (spot != null) w.say(a, VoiceLine.PULLING, 1f, 0f)
+        }
+        a.sprinting = false
+        if (dragToX >= 0f && dist(a.x, a.y, dragToX, dragToY) > 0.4f) {
+            navigate(w, a, dragToX, dragToY, World.DRAG_SPEED, dt)
+            return true
+        }
+        // We're in cover, but they trail behind on the way: one more tug, past the spot, until they're
+        // out of the line of fire too.
+        val th = dragThreat
+        if (th != null && th.alive && tugTime < 2.5f && w.map.lineClear(th.x, th.y, patient.x, patient.y, Block.BULLET)) {
+            tugTime += dt
+            val dx = dragToX - patient.x
+            val dy = dragToY - patient.y
+            val len = hypot(dx, dy).coerceAtLeast(0.01f)
+            val tx = dragToX + dx / len * 0.9f
+            val ty = dragToY + dy / len * 0.9f
+            if (!w.map.blocks(floor(tx).toInt(), floor(ty).toInt(), Block.MOVE)) {
+                w.moveActor(a, (tx - a.x).coerceIn(-1f, 1f) * World.DRAG_SPEED * dt, (ty - a.y).coerceIn(-1f, 1f) * World.DRAG_SPEED * dt)
+                return true
+            }
+        }
+        a.facing = turnTowards(a.facing, atan2(patient.y - a.y, patient.x - a.x), 5f * dt)
+        w.reviveStep(a, patient, dt)
+        if (!patient.downed) { a.dragging = null; dragToX = -1f }
+        return true
     }
 
     /** PUSH: close in on the enemy we're fighting, or take point a few metres ahead of you. */
@@ -902,5 +985,41 @@ class TeammateBrain(private val slot: Int) : Brain() {
             glanceAngle = atan2(src.y - a.y, src.x - a.x)
             glanceTimer = 2f
         }
+    }
+}
+
+/**
+ * A guard with his hands up. Stands still facing whoever has him covered. Left alone for long enough
+ * (nobody on your side close by and watching) he picks his gun back up and is back in the fight; once
+ * tied up he stays out of it.
+ */
+class SurrenderBrain(private val before: Brain?) : Brain() {
+    private var unwatched = 0f
+
+    override fun update(w: World, a: Actor, dt: Float) {
+        a.sprinting = false
+        a.crouching = a.restrained
+        val watcher = w.actors.filter { it.active && it.team != a.team && dist(it.x, it.y, a.x, a.y) < RECOVER_RANGE && w.sightClear(it.x, it.y, a.x, a.y) }
+            .minByOrNull { dist2(it.x, it.y, a.x, a.y) }
+        if (watcher != null) {
+            unwatched = 0f
+            if (!a.restrained) a.facing = turnTowards(a.facing, atan2(watcher.y - a.y, watcher.x - a.x), 3f * dt)
+            return
+        }
+        if (a.restrained) return
+        unwatched += dt
+        if (unwatched < RECOVER_TIME) return
+        // Back in it.
+        a.surrendered = false
+        a.restrainProgress = 0f
+        a.brain = before
+        a.emote(Emote.ALERT, w.time)
+        (before as? EnemyBrain)?.onAlarm(w, a, w.player.x, w.player.y, respond = true)
+    }
+
+    companion object {
+        /** Seconds unwatched before a guard who gave up changes his mind. */
+        const val RECOVER_TIME = 10f
+        const val RECOVER_RANGE = 12f
     }
 }

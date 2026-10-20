@@ -85,6 +85,39 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
     shock anyone standing there: 45 damage a second and locked up. Those
     tiles count as hazards, so bots route round them.
   - The state of each box is kept in checkpoints.
+- **Wounds** (`Damage.zone`, `HitZone`): where the round passes across the
+  target decides the zone.
+  - Near the middle: 20% head (×2 damage). Edges: arms or legs (×0.75).
+    Otherwise torso, with some low hits to the legs.
+  - Leg: speed ×0.65 (`World.LIMP`). Arm: +3° spread. Both last the mission
+    and are kept in checkpoints.
+- **Down, not dead** (your side only, `World.knockDown`): at 0 health a
+  soldier goes down unless the hit took them past −60.
+  - Downed soldiers can't be seen as targets, bullets pass over them, and they
+    bleed out in 30 s. Any further damage (blasts, fire) kills them.
+  - You go down only while at least one squadmate is up. If the last one
+    falls, you die.
+  - **Reviving:** stand within 1 m and stay still for 2.5 s; they're back
+    with 35 health.
+  - **Dragging:** moving while beside a downed mate drags them on a 0.75 m
+    rope at 1.7 m/s. Sprinting lets go.
+  - **Squad rescue** (`TeammateBrain.rescue`): the nearest squadmate who's up
+    takes it (only for you if they're in a fight). If a guard can see the
+    patient, he finds a hiding spot from that guard and drags them there,
+    with a last tug until the patient is out of the line of fire too, then
+    revives.
+- **Surrender** (`World.checkSurrenders`, `SurrenderBrain`), checked twice a
+  second, for a guard someone on your side is aiming at (within 15°) from
+  6 m or less:
+  - Chance per check: alone and caught off guard within 3.5 m 60%; alone
+    and hurt (under 60% health, wounded or stunned) 45%; alone within 4 m
+    12%; badly hurt with friends around 10%. "Alone" means no other guard
+    within 10 m.
+  - A guard who gives up stands with his hands up, no longer counts as a
+    hostile, and can't raise the alarm.
+  - Standing next to him for 1.5 s ties him: captured, for good.
+  - If nobody on your side within 12 m can see him for 10 s, he recovers
+    and comes looking.
 - **Sound:** splashing through water and crunching over broken glass carry
   much further than footsteps. Sounds from things you can't see show as
   rings: red for hostiles, blue for your squad.
