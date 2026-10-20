@@ -107,6 +107,8 @@ class Renderer(private val density: Float) {
         if (w.map.changed.isNotEmpty()) {
             val cw = chunksAcross(w)
             for (i in w.map.changed) {
+                // A wall of a building changed (a window shot out, a wall blown): repaint its roof.
+                w.roofs.building[i].takeIf { it in roofBmps.indices }?.let { b -> roofBmps[b]?.recycle(); roofBmps[b] = null }
                 val x = i % w.map.w
                 val y = i / w.map.w
                 // The tile and its neighbours (for their shadows), on whichever chunks they fall.
@@ -364,6 +366,7 @@ class Renderer(private val density: Float) {
             c.drawBitmap(bmp, null, tmpRect, bmpPaint)
             bmpPaint.alpha = 255
         }
+        drawOpenings(c, w, l, r, t, b)
         for (a in w.actors) {
             if (!a.alive || a.boarded || a.team != w.playerTeam || a === w.player || !covered(w, a.x, a.y)) continue
             p.color = 0xCC0E1A26.toInt()
@@ -477,6 +480,13 @@ class Renderer(private val density: Float) {
             }
         }
         w.heli?.let { lightAt(c, it.x, it.y, 5f, 0.8f) }
+        // Light from lit rooms out through their doors and windows.
+        for (o in w.roofs.openings) {
+            if (o.x + 3 < l || o.x - 3 > r || o.y + 3 < t || o.y - 3 > b) continue
+            val tile = w.map.tile(o.x, o.y)
+            if (tile == Tile.THIN_WALL || !roomLit(w, o)) continue
+            lightAt(c, o.x + 0.5f + o.dx * 0.7f, o.y + 0.5f + o.dy * 0.7f, if (tile == Tile.WINDOW) 1.8f else 2.6f, 0.75f)
+        }
         c.restoreToCount(layer)
         // A warm glow under each lamp, and the searchlights' hard white.
         for (lp in lg.lamps) {
@@ -620,6 +630,59 @@ class Renderer(private val density: Float) {
     }
 
     private val boatHull = Path()
+
+    /** Is the room behind opening [o] lit (its fuse box live)? */
+    private fun roomLit(w: World, o: com.breachline.game.core.Roofs.Opening): Boolean {
+        val ix = o.x - o.dx
+        val iy = o.y - o.dy
+        if (!w.map.inBounds(ix, iy)) return false
+        val c = w.power.circuit[iy * w.map.w + ix]
+        return c >= 0 && w.power.boxes[c].live
+    }
+
+    /**
+     * The way in to a roofed building, seen from above: a step outside each door, and light from a lit
+     * room spilling out of its doors and windows onto the ground.
+     */
+    private fun drawOpenings(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {
+        for (o in w.roofs.openings) {
+            if (o.x + 2 < l || o.x - 2 > r || o.y + 2 < t || o.y - 2 > b) continue
+            val a = roofAlpha.getOrElse(o.building) { 0f }
+            if (a <= 0.01f) continue
+            val tile = w.map.tile(o.x, o.y)
+            // The middle of the opening's outside edge.
+            val ex = o.x + 0.5f + o.dx * 0.5f
+            val ey = o.y + 0.5f + o.dy * 0.5f
+            if (tile == Tile.DOOR) {
+                // A worn step in front of the door.
+                p.color = 0xFF8E8778.toInt(); p.alpha = (200 * a).toInt()
+                val sx = ex + o.dx * 0.18f
+                val sy = ey + o.dy * 0.18f
+                if (o.dx == 0) c.drawRect(sx - 0.45f, sy - 0.16f, sx + 0.45f, sy + 0.16f, p)
+                else c.drawRect(sx - 0.16f, sy - 0.45f, sx + 0.16f, sy + 0.45f, p)
+                p.alpha = 255
+            }
+            if (tile == Tile.THIN_WALL || !roomLit(w, o)) continue
+            // Warm light falling out onto the ground.
+            val rad = if (tile == Tile.WINDOW) 1.4f else 2.2f
+            val gx = ex + o.dx * 0.1f
+            val gy = ey + o.dy * 0.1f
+            placeLight(gx, gy, rad)
+            warm.colorFilter = LAMP_TINT
+            warm.alpha = ((if (w.level.night) 110 else 55) * a).toInt()
+            c.save()
+            // Only on the outside.
+            when {
+                o.dy < 0 -> c.clipRect(gx - rad, gy - rad, gx + rad, gy)
+                o.dy > 0 -> c.clipRect(gx - rad, gy, gx + rad, gy + rad)
+                o.dx < 0 -> c.clipRect(gx - rad, gy - rad, gx, gy + rad)
+                else -> c.clipRect(gx, gy - rad, gx + rad, gy + rad)
+            }
+            c.drawCircle(gx, gy, rad, warm)
+            c.restore()
+            warm.colorFilter = null
+        }
+    }
 
     private fun drawDoor(c: Canvas, d: Door) {
         if (d.destroyed) {

@@ -14,6 +14,16 @@ class Roofs(private val map: GameMap) {
     var bounds = IntArray(0)
         private set
 
+    /**
+     * The ways in and out you can make out from above: doors, windows and weak walls in a building's
+     * outside wall, each with the way it faces (out). Doors, blown holes and broken windows are cut out
+     * of the roof so you see them; windows and thin walls are marked on the roof's edge.
+     */
+    class Opening(val x: Int, val y: Int, val dx: Int, val dy: Int, val building: Int)
+    val openings = ArrayList<Opening>()
+    /** Tiles that are a building's opening onto the outside. */
+    val opening = BooleanArray(map.w * map.h)
+
     init {
         val n = map.w * map.h
         for (start in 0 until n) {
@@ -38,7 +48,23 @@ class Roofs(private val map: GameMap) {
                     queue.add(ni)
                 }
             }
-            if (members.size < MIN_SIZE) {
+            // Walled in? A strip of concrete along a quay isn't a building: count the edges that open
+            // straight onto the outside (doors count, but only a few).
+            var edges = 0
+            var open = 0
+            for (i in members) {
+                val x = i % map.w
+                val y = i / map.w
+                for ((dx, dy) in STEPS) {
+                    val nx = x + dx
+                    val ny = y + dy
+                    val ni = ny * map.w + nx
+                    if (map.inBounds(nx, ny) && building[ni] == count) continue
+                    edges++
+                    if (map.inBounds(nx, ny) && !map.tiles[ni].blocksMove) open++
+                }
+            }
+            if (members.size < MIN_SIZE || open > maxOf(4, edges / 6)) {
                 for (i in members) building[i] = -1
                 continue
             }
@@ -55,6 +81,22 @@ class Roofs(private val map: GameMap) {
                 }
             }
             count++
+        }
+        for (i in 0 until n) {
+            val b = building[i]
+            if (b < 0 || map.tiles[i] !in OPENINGS) continue
+            val x = i % map.w
+            val y = i / map.w
+            for ((dx, dy) in STEPS) {
+                val nx = x + dx
+                val ny = y + dy
+                if (!map.inBounds(nx, ny)) continue
+                val ni = ny * map.w + nx
+                if (building[ni] == b || map.tiles[ni].blocksMove) continue
+                openings.add(Opening(x, y, dx, dy, b))
+                opening[i] = true
+                break
+            }
         }
         bounds = IntArray(count * 4)
         for (b in 0 until count) { bounds[b * 4] = map.w; bounds[b * 4 + 1] = map.h; bounds[b * 4 + 2] = -1; bounds[b * 4 + 3] = -1 }
@@ -89,6 +131,10 @@ class Roofs(private val map: GameMap) {
         private val FLOORS = setOf(Tile.WOOD, Tile.CARPET, Tile.MARBLE, Tile.CONCRETE)
         private val WALLS = setOf(Tile.WALL, Tile.WINDOW, Tile.THIN_WALL, Tile.PILLAR, Tile.SHATTERED, Tile.DOOR)
         private val STEPS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
+        private val OPENINGS = setOf(Tile.DOOR, Tile.WINDOW, Tile.THIN_WALL, Tile.SHATTERED, Tile.RUBBLE)
+
+        /** An opening of this kind shows through the roof (rather than being marked on top of it). */
+        fun see(t: Tile) = t == Tile.DOOR || t == Tile.SHATTERED || t == Tile.RUBBLE
         /** Anything smaller than this isn't worth a roof. */
         const val MIN_SIZE = 4
     }

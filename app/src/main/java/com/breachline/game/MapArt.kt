@@ -636,8 +636,10 @@ object MapArt {
         val r = Random(b * 7717 + 3)
         fun on(x: Int, y: Int) = m.inBounds(x, y) && roofs.building[y * m.w + x] == b
         val base = if (sand) 0xFFB59E7E.toInt() else 0xFF4A4F57.toInt()
+        // Doors, holes and broken windows in the outside wall are left open: you see them from above.
+        fun hole(x: Int, y: Int) = m.inBounds(x, y) && roofs.opening[y * m.w + x] && Roofs.see(m.tiles[y * m.w + x])
         for (y in 0 until bh) for (x in 0 until bw) {
-            if (!on(bx0 + x, by0 + y)) continue
+            if (!on(bx0 + x, by0 + y) || hole(bx0 + x, by0 + y)) continue
             p.color = base
             c.drawRect(x * px, y * px, (x + 1) * px, (y + 1) * px, p)
         }
@@ -648,7 +650,7 @@ object MapArt {
         for (y in 0 until bh) for (x in 0 until bw) {
             val gx = bx0 + x
             val gy = by0 + y
-            if (!on(gx, gy)) continue
+            if (!on(gx, gy) || hole(gx, gy)) continue
             val l = x * px
             val t = y * px
             p.color = lit
@@ -657,6 +659,35 @@ object MapArt {
             p.color = dark
             if (!on(gx, gy + 1)) c.drawRect(l, t + px - e, l + px, t + px, p)
             if (!on(gx + 1, gy)) c.drawRect(l + px - e, t, l + px, t + px, p)
+        }
+        // Windows and weak walls along the edge: glass catching the light, or cracked, patched mud brick.
+        for (o in roofs.openings) {
+            if (o.building != b) continue
+            val tile = m.tiles[o.y * m.w + o.x]
+            if (tile != Tile.WINDOW && tile != Tile.THIN_WALL) continue
+            val l = (o.x - bx0) * px
+            val t = (o.y - by0) * px
+            // The strip along the outward edge.
+            val sw = px * 0.34f
+            val rect = when {
+                o.dy < 0 -> RectF(l, t, l + px, t + sw)
+                o.dy > 0 -> RectF(l, t + px - sw, l + px, t + px)
+                o.dx < 0 -> RectF(l, t, l + sw, t + px)
+                else -> RectF(l + px - sw, t, l + px, t + px)
+            }
+            if (tile == Tile.WINDOW) {
+                p.color = 0xFF6F9FBF.toInt(); c.drawRect(rect, p)
+                p.color = 0xCCDCEFFA.toInt()
+                if (o.dy != 0) c.drawRect(rect.left + px * 0.15f, rect.centerY() - 1f, rect.left + px * 0.55f, rect.centerY() + 0.5f, p)
+                else c.drawRect(rect.centerX() - 1f, rect.top + px * 0.15f, rect.centerX() + 0.5f, rect.top + px * 0.55f, p)
+            } else {
+                p.color = if (sand) 0xFFC9B48C.toInt() else 0xFF7C838C.toInt(); c.drawRect(rect, p)
+                p.color = if (sand) 0xFF6E5A40.toInt() else 0xFF2E3238.toInt()
+                p.strokeWidth = 1.2f
+                c.drawLine(rect.left + rect.width() * 0.2f, rect.top + rect.height() * 0.15f, rect.centerX(), rect.centerY(), p)
+                c.drawLine(rect.centerX(), rect.centerY(), rect.right - rect.width() * 0.15f, rect.bottom - rect.height() * 0.2f, p)
+                c.drawLine(rect.centerX(), rect.centerY(), rect.left + rect.width() * 0.3f, rect.bottom - rect.height() * 0.1f, p)
+            }
         }
         // Clutter on top, only where there's roof all round it.
         val n = (bw * bh / 40).coerceIn(1, 10)

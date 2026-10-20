@@ -260,7 +260,16 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   - The mate answers "On it"; the button shows who's on it. The kill earns
     150 leadership points.
 - **Roofs:** buildings are roofed over. You can't see inside one, or who's
-  in it, until you step in, and then its roof comes off. Squadmates inside
+  in it, until you step in, and then its roof comes off.
+  - **You can still see the ways in from above:**
+    - doors, blown holes and broken windows in the outside wall are cut out
+      of the roof, so the real tile shows, with a step in front of each
+      door;
+    - intact windows show as a glass strip along the roof's edge;
+    - thin (breachable) walls show as a cracked, patched strip.
+  - When a room's power is on, warm light spills out of its doors and
+    windows onto the ground. That shows best at night, and it goes dark
+    when you cut the fuse box. Squadmates inside
   other buildings show as blue dots on the roof, and a hostile firing at you
   from under one shows as a red pip.
 - **Takedown from behind:** get within about a metre of an unaware guard from

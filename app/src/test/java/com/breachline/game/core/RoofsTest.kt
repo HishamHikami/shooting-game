@@ -1,6 +1,7 @@
 package com.breachline.game.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -58,6 +59,39 @@ class RoofsTest {
             val d = dist(ih.x, ih.y, m.intelX, m.intelY)
             assertTrue("${lv.operation}: intel hint misses the intel", d < ih.r)
             assertTrue("${lv.operation}: intel hint gives it away", d > 1.5f)
+        }
+    }
+
+    @Test
+    fun doorsWindowsAndWeakWallsInTheOutsideWallShowFromAbove() {
+        val m = GameMap(listOf(
+            "ddddddddd",
+            "d###w###d",
+            "d#.....%d",
+            "d#.....#d",
+            "d###D###d",
+            "ddddddddd",
+        ), Theme.DESERT)
+        val r = Roofs(m)
+        fun at(x: Int, y: Int) = r.openings.firstOrNull { it.x == x && it.y == y }
+        // The door faces out (south), the window north, the thin wall east.
+        assertEquals(0 to 1, at(4, 4)!!.let { it.dx to it.dy })
+        assertEquals(0 to -1, at(4, 1)!!.let { it.dx to it.dy })
+        assertEquals(1 to 0, at(7, 2)!!.let { it.dx to it.dy })
+        assertEquals(3, r.openings.size)
+        // Doors are cut out of the roof; windows and weak walls are marked on it.
+        assertTrue(Roofs.see(m.tile(4, 4)))
+        assertFalse(Roofs.see(m.tile(4, 1)))
+        assertFalse(Roofs.see(m.tile(7, 2)))
+    }
+
+    @Test
+    fun everyRoofedBuildingCanBeSeenToHaveAWayIn() {
+        for (lv in Campaign.levels + Campaign.sideMissions) {
+            val w = World(lv, seed = 1)
+            for (b in 0 until w.roofs.count) {
+                assertTrue("${lv.operation}: building $b has no visible way in", w.roofs.openings.any { it.building == b })
+            }
         }
     }
 }
