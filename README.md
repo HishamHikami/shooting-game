@@ -10,11 +10,14 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   framed menu of numbered orders, and a dispatch ticker):
   1. **CONTINUE** goes back to the last checkpoint.
   2. **NEW MISSION** starts the selected mission from the beginning.
-  3. **SELECT MISSION** shows each mission with its briefing, stars and best time.
-  4. **LOADOUT**.
-  5. **SERVICE RECORD** shows your totals.
-  6. **FIELD MANUAL** explains the controls and how things work.
-  7. **OPTIONS** turns sound, voices and vibration on or off, and can reset
+  3. **PLAY ONLINE** is a placeholder for online 1 vs 1, where each player
+     commands a squad. It's greyed out and stamped SOON; tapping it only shows a
+     "coming soon" notice.
+  4. **SELECT MISSION** shows each mission with its briefing, stars and best time.
+  5. **LOADOUT**.
+  6. **SERVICE RECORD** shows your totals.
+  7. **FIELD MANUAL** explains the controls and how things work.
+  8. **OPTIONS** turns sound, voices and vibration on or off, and can reset
      progress.
 - **Exfil by helicopter:** reach the extraction zone with the intel and a
   helicopter is called in.

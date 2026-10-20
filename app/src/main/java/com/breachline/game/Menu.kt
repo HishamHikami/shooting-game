@@ -45,7 +45,12 @@ class Menu(
     private var cursor = 0
     private var confirmReset = false
 
-    private class Row(val label: String, val sub: String?, val enabled: Boolean, val action: () -> Unit)
+    /** A menu order. [soon] = shown, but not available yet: stamped SOON, and tapping it only says so. */
+    private class Row(val label: String, val sub: String?, val enabled: Boolean, val soon: Boolean = false, val action: () -> Unit)
+
+    /** A short notice under the frame (e.g. "coming soon"), and when it was shown. */
+    private var notice = ""
+    private var noticeAt = -99f
     private class Hit(val box: RectF, val action: () -> Unit)
     private val hits = ArrayList<Hit>()
 
@@ -85,6 +90,11 @@ class Menu(
             listOf(
                 Row("CONTINUE", save?.let { "OP ${Campaign.level(it.level).operation} · ${it.name}" } ?: "NO MISSION IN PROGRESS", save != null) { onContinue() },
                 Row("NEW MISSION", "OP ${lv.operation} · LEVEL ${lv.number}", true) { onPlay() },
+                // Online 1 vs 1 isn't built yet: the order is on the list so players know it's coming.
+                Row("PLAY ONLINE", "1 VS 1 · SQUAD AGAINST SQUAD", true, soon = true) {
+                    notice = "ONLINE 1 VS 1 IS COMING SOON. STAND BY, SOLDIER."
+                    noticeAt = time
+                },
                 Row("SELECT MISSION", "${settings.completed.size} OF ${Campaign.levels.size} COMPLETE", true) { go(Page.MISSIONS) },
                 Row("LOADOUT", "${lo.primary.weapon.name} · ${lo.secondary.weapon.name}", true) { onLoadout() },
                 Row("SERVICE RECORD", "${settings.missionsWon} WON · ${settings.kills} KILLS", true) { go(Page.RECORD) },
@@ -197,6 +207,23 @@ class Menu(
         }
 
         if (fitted) drawTicker(c, RectF(16f * d, frame.bottom + 14f * d, w - 16f * d, frame.bottom + 50f * d))
+        // A notice (like "coming soon") over the frame's bottom edge for a couple of seconds.
+        if (time - noticeAt < 2.6f && notice.isNotEmpty()) {
+            text.textAlign = Paint.Align.CENTER
+            text.textSize = 11.5f * d
+            text.letterSpacing = 0.06f
+            val nw = min(w - 40f * d, text.measureText(notice) + 28f * d)
+            val nb = RectF(w / 2f - nw / 2f, frame.bottom - 15f * d, w / 2f + nw / 2f, frame.bottom + 15f * d)
+            p.color = 0xF0140C04.toInt()
+            c.drawRect(nb, p)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1.5f * d
+            p.color = red
+            c.drawRect(nb, p)
+            p.style = Paint.Style.FILL
+            text.color = cream
+            c.drawFitted(notice, w / 2f, nb.centerY() + 4f * d, nw - 16f * d, text)
+        }
 
         // Footer.
         val medals = settings.stars.values.sum()
@@ -226,15 +253,20 @@ class Menu(
         for ((i, r) in rows.withIndex()) {
             val rb = RectF(box.left, y, box.right, y + rowH - 6f * d)
             val sel = if (page == Page.MISSIONS) i < Campaign.levels.size && Campaign.levels[i].number == settings.level else i == cursor
-            if (sel && r.enabled) {
+            if (r.soon) {
+                // Greyed out, with a stamp.
+                p.color = 0x0EFFB347
+                c.drawRect(rb, p)
+            } else if (sel && r.enabled) {
                 p.color = amber
                 c.drawRect(rb, p)
             } else if (r.enabled) {
                 p.color = 0x1AFFB347
                 c.drawRect(rb, p)
             }
-            val fg = when { sel && r.enabled -> 0xFF140C04.toInt(); r.enabled -> cream; else -> 0x66F4E6C4 }
-            val sub = when { sel && r.enabled -> 0xCC140C04.toInt(); r.enabled -> dim; else -> 0x558A6A3A }
+            val lit = sel && r.enabled && !r.soon
+            val fg = when { lit -> 0xFF140C04.toInt(); r.enabled && !r.soon -> cream; else -> 0x66F4E6C4 }
+            val sub = when { lit -> 0xCC140C04.toInt(); r.enabled && !r.soon -> dim; else -> 0x558A6A3A }
             // Number, cursor, label, detail.
             text.textAlign = Paint.Align.LEFT
             text.letterSpacing = 0.08f
@@ -242,7 +274,7 @@ class Menu(
             text.color = sub
             val numbered = r.label.first().isLetter()
             if (numbered) c.drawText("%02d".format(i + 1), rb.left + 8f * d, rb.top + 21f * d, text)
-            if (sel && r.enabled && sin(time * 7f) > -0.3f) {
+            if (lit && sin(time * 7f) > -0.3f) {
                 text.color = fg
                 c.drawText("▶", rb.left + 30f * d, rb.top + 21f * d, text)
             }
@@ -250,16 +282,35 @@ class Menu(
             text.color = fg
             val lx = rb.left + (if (numbered) 48f else 12f) * d
             c.drawFitted(r.label, lx, rb.top + 22f * d, rb.right - lx - 8f * d, text)
+            val stampW = if (r.soon) 64f * d else 0f
             r.sub?.let {
                 text.typeface = monoPlain
                 text.textSize = 10.5f * d
                 text.color = sub
-                c.drawFitted(it, lx, rb.top + 38f * d, rb.right - lx - 8f * d, text)
+                c.drawFitted(it, lx, rb.top + 38f * d, rb.right - lx - 8f * d - stampW, text)
                 text.typeface = mono
             }
+            if (r.soon) {
+                // A red rubber stamp, slightly crooked.
+                c.save()
+                c.rotate(-8f, rb.right - 40f * d, rb.centerY())
+                val st = RectF(rb.right - 68f * d, rb.centerY() - 12f * d, rb.right - 12f * d, rb.centerY() + 12f * d)
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 2f * d
+                p.color = red
+                c.drawRect(st, p)
+                p.style = Paint.Style.FILL
+                text.textAlign = Paint.Align.CENTER
+                text.textSize = 13f * d
+                text.color = red
+                c.drawText("SOON", st.centerX(), st.centerY() + 4.5f * d, text)
+                text.textAlign = Paint.Align.LEFT
+                c.restore()
+            }
             if (r.enabled) hits.add(Hit(rb) {
-                cursor = i
+                if (!r.soon) cursor = i
                 onClick(when {
+                    r.soon -> SoundId.UI_BACK
                     "BACK" in r.label -> SoundId.UI_BACK
                     r.label == "CONTINUE" || r.label == "NEW MISSION" || "DEPLOY" in r.label -> SoundId.UI_CONFIRM
                     else -> SoundId.UI_CLICK
