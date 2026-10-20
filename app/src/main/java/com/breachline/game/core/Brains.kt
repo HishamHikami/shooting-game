@@ -778,11 +778,19 @@ class TeammateBrain(private val slot: Int) : Brain() {
     private var task: Actor? = null
     private var taskShoot = false
     private var taskTime = 0f
+    // Sneaking up and a guard looks this way: into cover, and wait for him to look elsewhere.
+    private var watcher: Actor? = null
+    private var hideX = 0f
+    private var hideY = 0f
+    private var clearFor = 0f
+    private var waited = 0f
 
     fun takeDown(w: World, a: Actor, t: Actor, shoot: Boolean) {
         task = t
         taskShoot = shoot
         taskTime = 0f
+        watcher = null
+        waited = 0f
         dropCover()
         resetNav()
     }
@@ -806,6 +814,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
         if (!taskShoot && t.brain?.alerted == true && clean) taskShoot = true
         a.crouching = true
         if (!taskShoot) {
+            if (holdWhileWatched(w, a, dt)) return true
             val behind = abs(angleDiff(t.facing, atan2(a.y - t.y, a.x - t.x))) > World.TAKEDOWN_BEHIND
             if (d < World.TAKEDOWN_REACH && (behind || t.stunTimer > 0f)) {
                 w.takedown(a, t)
@@ -827,6 +836,49 @@ class TeammateBrain(private val slot: Int) : Brain() {
         val want = atan2(t.y - a.y, t.x - a.x)
         a.facing = turnTowards(a.facing, want, 6f * dt)
         if (abs(angleDiff(a.facing, want)) < 0.02f) w.tryFire(a, 0f)
+        return true
+    }
+
+    /** Is [g] looking this way, close enough to see us? (Once we're hiding from him, a wall in between doesn't end it.) */
+    private fun looking(w: World, a: Actor, g: Actor): Boolean {
+        if (!g.alive || g.surrendered || g.role == Role.DOG || g.team == a.team || g.brain?.alerted == true) return false
+        val d = dist(g.x, g.y, a.x, a.y)
+        if (d > WATCH_RANGE || abs(angleDiff(g.facing, atan2(a.y - g.y, a.x - g.x))) > WATCH_FOV) return false
+        return g === watcher || w.sightClear(g.x, g.y, a.x, a.y)
+    }
+
+    /**
+     * Creeping in, a guard turns this way: stop, get behind the nearest thing that hides us from him
+     * (or freeze, crouched, if there's nothing), and wait for him to look elsewhere. True while waiting.
+     */
+    private fun holdWhileWatched(w: World, a: Actor, dt: Float): Boolean {
+        val g = w.actors.firstOrNull { looking(w, a, it) }
+        if (g == null) {
+            if (watcher == null) return false
+            // He's looked away: give it a moment to be sure, then go.
+            clearFor += dt
+            if (clearFor < 0.6f) { taskTime -= dt; return true }
+            watcher = null
+            resetNav()
+            return false
+        }
+        clearFor = 0f
+        if (g !== watcher) {
+            watcher = g
+            val spot = hidingSpot(w, a, g, a.x, a.y)
+            hideX = spot?.first ?: a.x
+            hideY = spot?.second ?: a.y
+            resetNav()
+            a.emote(Emote.ORDER, w.time)
+            a.emoteText = "WAIT"
+        }
+        // The clock stops while we wait (but not for ever).
+        taskTime -= dt
+        waited += dt
+        if (waited > MAX_WAIT) taskTime = TASK_TIME + 1f
+        a.crouching = true
+        if (dist(a.x, a.y, hideX, hideY) > 0.3f) navigate(w, a, hideX, hideY, SNEAK_SPEED, dt)
+        a.facing = turnTowards(a.facing, atan2(g.y - a.y, g.x - a.x), 4f * dt)
         return true
     }
 
@@ -870,7 +922,11 @@ class TeammateBrain(private val slot: Int) : Brain() {
             perceiveTimer = 0.1f
             val prev = target
             // The sniper sees much further, through his scope.
-            target = w.actors.filter { it.alive && !it.surrendered && it.team != a.team && w.canSee(a, it, PI_F, if (sniper) SNIPER_SIGHT else 14f) }
+            // A marked target is left to whoever was given him.
+            target = w.actors.filter {
+                it.alive && !it.surrendered && it.team != a.team && !(it === w.marked && w.markedBy !== a) &&
+                    w.canSee(a, it, PI_F, if (sniper) SNIPER_SIGHT else 14f)
+            }
                 .minByOrNull { dist2(a.x, a.y, it.x, it.y) }
             if (target != null && target !== prev) {
                 if (prev == null) a.emote(Emote.ALERT, w.time)
@@ -1062,6 +1118,11 @@ class TeammateBrain(private val slot: Int) : Brain() {
         const val SNEAK_SPEED = 1.9f
         /** How far the squad's sniper sees. */
         const val SNIPER_SIGHT = 26f
+        /** A guard looking this way within this range and cone makes a sneaking mate stop and hide. */
+        const val WATCH_RANGE = 17f
+        val WATCH_FOV = rad(75f)
+        /** Longest a sneaking mate will wait for a guard to look away before giving up on the target. */
+        const val MAX_WAIT = 30f
     }
 }
 

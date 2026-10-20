@@ -84,7 +84,14 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
     target is unaware, the cheapest path (pointman favoured) sneaks
     crouched to 0.9 m behind him and does a takedown.
   - A sneaking mate switches to the gun if spotted, and gives up after
-    25 s. A squad kill of the mark scores `MARKED_KILL` (150).
+    25 s.
+  - **While sneaking** (`holdWhileWatched`): any unaware guard (not dogs)
+    facing within 75° of him, within 17 m, with a view of him (or the one
+    he's already hiding from) makes him stop. He moves to a hiding spot
+    from that guard and waits, facing him, with the clock paused. He
+    resumes 0.6 s after nobody's looking, and gives up after 30 s waiting
+    in all.
+  - Other squadmates don't target the mark. A squad kill of the mark scores `MARKED_KILL` (150).
 - **Takedowns** (`World.takedownTarget`, `World.takedown`): within 1.4 m,
   and either more than 100° round behind his facing while he's unaware, or
   he's stunned. A silent kill (a 2 m noise), with any weapon.

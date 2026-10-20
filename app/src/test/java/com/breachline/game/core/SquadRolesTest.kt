@@ -118,6 +118,49 @@ class SquadRolesTest {
     }
 
     @Test
+    fun aSneakingMateHidesWhileAGuardLooksHisWayAndGoesWhenHeLooksAway() {
+        val w = world(listOf(
+            "##########################",
+            "#........................#",
+            "#..........E.............#",
+            "#...................E....#",
+            "#.....c..................#",
+            "#####D####.......#########",
+            "#...TTT..#.......#.......#",
+            "#........#...P...#.......#",
+            "##########################",
+        ))
+        val (target, watcherG) = w.actors.filter { it.team != w.playerTeam }.sortedBy { it.y }
+        target.brain = null
+        watcherG.brain = null
+        target.facing = -PI_F / 2f
+        val p = w.player
+        // Look at the target and mark him; the second guard is watching the doorway the mate comes out of.
+        fun watchDoor() { watcherG.facing = kotlin.math.atan2(5.5f - watcherG.y, 5.5f - watcherG.x) }
+        p.facing = kotlin.math.atan2(target.y - p.y, target.x - p.x)
+        watchDoor()
+        // Sneaking: the squad holds fire.
+        w.command(Order.SILENT)
+        w.update(1f / 60f, Input().apply { mark = true })
+        val mate = w.markedBy!!
+        var closest = Float.MAX_VALUE
+        run(w, 12f) {
+            watchDoor(); target.facing = -PI_F / 2f
+            p.facing = kotlin.math.atan2(target.y - p.y, target.x - p.x)
+            closest = minOf(closest, dist(mate.x, mate.y, target.x, target.y))
+        }
+        assertTrue("he waited: still alive", target.alive)
+        assertTrue("didn't push on towards him ($closest)", closest > 3f)
+        assertTrue(mate.crouching)
+        // The watcher turns away: the mate goes in.
+        run(w, 20f) {
+            watcherG.facing = 0f; target.facing = -PI_F / 2f
+            p.facing = kotlin.math.atan2(target.y - p.y, target.x - p.x)
+        }
+        assertFalse("taken down once nobody was looking", target.alive)
+    }
+
+    @Test
     fun theMedicPatchesPeopleUpFaster() {
         val w = world(yard)
         val medic = w.squadmates().first { it.squadRole == SquadRole.MEDIC }

@@ -170,6 +170,11 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   - whoever already has a clean shot, the sniper first, shoots him;
   - otherwise the pointman (or whoever's closest) sneaks round behind him
     and uses the knife, switching to his gun if he's spotted.
+  - **Sneaking in:** if any guard is looking his way, he doesn't push on.
+    He gets behind the nearest cover from that guard (or freezes, crouched),
+    shows **WAIT**, and holds until the guard looks elsewhere, then carries
+    on. He gives up after 30 s of waiting.
+  - The rest of the squad leaves a marked target to the one sent for him.
   - The mate answers "On it"; the button shows who's on it. The kill earns
     150 leadership points.
 - **Takedown from behind:** get within about a metre of an unaware guard from
