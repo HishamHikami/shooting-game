@@ -89,6 +89,109 @@ abstract class Brain {
 
     private var warnedAt = -99f
 
+    // Fighting from cover: a spot hidden from the target, one to lean out from, and which we're at.
+    private var coverX = -1f
+    private var coverY = -1f
+    private var peekX = -1f
+    private var peekY = -1f
+    private var coverFor: Actor? = null
+    /** Where the target was when the cover was picked: if they move round it, it's time for new cover. */
+    private var coverTx = 0f
+    private var coverTy = 0f
+    /** After finding no cover, don't look again straight away. */
+    private var coverRetry = 0f
+    private var exposedCheck = 0f
+    protected var peeking = false
+        private set
+    private var phaseTimer = 0f
+    /** True while fighting from cover (behind it or leaning out). */
+    val inCover get() = coverFor != null && coverX >= 0f
+
+    fun dropCover() {
+        coverFor = null
+        coverX = -1f
+        coverRetry = 0f
+    }
+
+    /**
+     * Fights [t] from cover near (ax, ay): hides behind something that stops bullets, then leans out to
+     * a spot with a clear shot, and back again. Picks new cover when the target moves round this one
+     * (hiding behind it no longer hides you). Returns false if there's no cover nearby.
+     */
+    protected fun takeCover(w: World, a: Actor, t: Actor, ax: Float, ay: Float, dt: Float): Boolean {
+        coverRetry -= dt
+        exposedCheck -= dt
+        var refind = coverFor !== t || coverX < 0f || dist(t.x, t.y, coverTx, coverTy) > 3f
+        // Outflanked: from the hiding spot there's a clear line to them.
+        if (!refind && !peeking && exposedCheck <= 0f && dist(a.x, a.y, coverX, coverY) < 0.4f) {
+            exposedCheck = 0.5f
+            refind = w.map.lineClear(coverX, coverY, t.x, t.y, Block.BULLET)
+        }
+        if (refind) {
+            if (coverRetry > 0f && coverFor === t) return false
+            coverFor = t
+            coverTx = t.x
+            coverTy = t.y
+            if (!findCover(w, a, t, ax, ay)) {
+                coverX = -1f
+                coverRetry = 1f
+                return false
+            }
+            peeking = false
+            phaseTimer = 0.8f
+        }
+        phaseTimer -= dt
+        if (phaseTimer <= 0f) {
+            // Stay down while reloading; otherwise alternate.
+            peeking = !peeking && !a.reloading
+            phaseTimer = if (peeking) 1.6f + w.rnd.nextFloat() * 0.8f else 0.9f + w.rnd.nextFloat() * 0.6f
+        }
+        val (gx, gy) = if (peeking) peekX to peekY else coverX to coverY
+        a.crouching = true
+        if (dist(a.x, a.y, gx, gy) > 0.2f) navigate(w, a, gx, gy, 2.8f, dt, faceMove = false)
+        return true
+    }
+
+    private fun findCover(w: World, a: Actor, t: Actor, ax: Float, ay: Float): Boolean {
+        val m = w.map
+        var best = Float.MAX_VALUE
+        val cx = floor(ax).toInt()
+        val cy = floor(ay).toInt()
+        for (ty in cy - 4..cy + 4) for (tx in cx - 4..cx + 4) {
+            if (!m.tile(tx, ty).isFloor || m.hazard.getOrElse(ty * m.w + tx) { true }) continue
+            val x = tx + 0.5f
+            val y = ty + 0.5f
+            val dt = dist(x, y, t.x, t.y)
+            if (dt < 3f) continue
+            // Not a spot a mate is already using.
+            if (w.actors.any { it !== a && it.alive && it.team == a.team && dist(it.x, it.y, x, y) < 0.8f }) continue
+            // Hidden: something solid between here and them, close by (hugging it).
+            val dx = (t.x - x) / dt
+            val dy = (t.y - y) / dt
+            val hit = m.castRay(x, y, dx, dy, dt, Block.BULLET)
+            if (hit >= dt || hit > 1.6f) continue
+            // And a spot next to it with a clear shot, to lean out to.
+            var px = -1f
+            var py = -1f
+            for ((ox, oy) in listOf(-dy to dx, dy to -dx)) {
+                for (k in listOf(0.8f, 1.2f)) {
+                    val qx = x + ox * k
+                    val qy = y + oy * k
+                    if (m.blocks(floor(qx).toInt(), floor(qy).toInt(), Block.MOVE)) continue
+                    if (m.lineClear(qx, qy, t.x, t.y, Block.BULLET)) { px = qx; py = qy; break }
+                }
+                if (px >= 0f) break
+            }
+            if (px < 0f) continue
+            val score = dist(a.x, a.y, x, y) + dist(ax, ay, x, y) * 0.5f
+            if (score < best) {
+                best = score
+                coverX = x; coverY = y; peekX = px; peekY = py
+            }
+        }
+        return best < Float.MAX_VALUE
+    }
+
     /** Runs from a live frag, or a barrel or gas bottle about to blow. Returns true while dodging. */
     protected fun dodgeGrenade(w: World, a: Actor, dt: Float): Boolean {
         val (gx, gy) = w.danger(a.x, a.y) ?: return false
@@ -158,6 +261,9 @@ class EnemyBrain(
 ) : Brain() {
     enum class State { PATROL, INVESTIGATE, COMBAT, SEARCH }
 
+    /** What a guard does in a fight: hold and shoot (from cover where there is some), or work round the side. */
+    enum class Tactic { ENGAGE, FLANK }
+
     var state = State.PATROL
         private set
     override val alerted get() = state == State.COMBAT
@@ -189,9 +295,41 @@ class EnemyBrain(
 
     /** Where this guard last saw its target. */
     val lastKnown get() = lastKnownX to lastKnownY
+    /** Who this guard is fighting (null outside a fight). */
+    val fighting: Actor? get() = if (state == State.COMBAT) target?.takeIf { it.alive } else null
+    /** Seconds since this fight started. */
+    var combatTime = 0f
+        private set
+
+    var tactic = Tactic.ENGAGE
+        private set
+    private var flankX = 0f
+    private var flankY = 0f
+    private var flankTime = 0f
+    private var flankFromX = 0f
+    private var flankFromY = 0f
+
+    /** Sent round the side to (x, y), a spot with a shot at the target, while the others keep them pinned. */
+    fun flank(w: World, a: Actor, x: Float, y: Float) {
+        tactic = Tactic.FLANK
+        flankX = x
+        flankY = y
+        flankTime = 0f
+        flankFromX = a.x
+        flankFromY = a.y
+        dropCover()
+        resetNav()
+        if (w.say(a, VoiceLine.H_FLANKING, 1f, 0f)) a.emoteText = "FLANK"
+    }
+
+    private fun endFlank() {
+        tactic = Tactic.ENGAGE
+        resetNav()
+    }
 
     override fun update(w: World, a: Actor, dt: Float) {
         a.sprinting = false
+        a.crouching = false
         if (a.stunTimer > 0f) {
             stunnedWobble(w, a, dt)
             return
@@ -302,6 +440,9 @@ class EnemyBrain(
         awareness = 1f
         if (state == State.COMBAT) return
         state = State.COMBAT
+        combatTime = 0f
+        tactic = Tactic.ENGAGE
+        dropCover()
         a.emote(Emote.ALERT, w.time)
         reaction = if (a.role == Role.SHOTGUNNER) 0.3f else 0.4f + w.rnd.nextFloat() * 0.3f
         inaccuracy = rad(6f)
@@ -317,6 +458,8 @@ class EnemyBrain(
 
     private fun enterSearch(w: World, a: Actor) {
         if (everAlerted) w.say(a, VoiceLine.SEARCH, 0.6f)
+        tactic = Tactic.ENGAGE
+        dropCover()
         state = State.SEARCH
         searchTimer = 3.5f
         searchBase = a.facing
@@ -329,23 +472,21 @@ class EnemyBrain(
             enterSearch(w, a)
             return
         }
+        combatTime += dt
+        if (!targetVisible) lostTimer += dt
+        if (tactic == Tactic.FLANK && flankMove(w, a, t, dt)) return
         val d = dist(a.x, a.y, t.x, t.y)
+        // Riflemen fight from cover when there's some close by: duck behind it, lean out to shoot. While
+        // ducked they can't see you, but they know where you were and keep watching for a few seconds.
+        if (a.role != Role.SHOTGUNNER && d > 3.5f && lostTimer < 6f && takeCover(w, a, t, a.x, a.y, dt)) {
+            if (targetVisible) shootAt(w, a, t.x, t.y, dt, inaccuracy)
+            else if (peeking) suppress(w, a, dt)
+            maybeThrowFrag(w, a, dt)
+            return
+        }
         if (targetVisible) {
             val want = atan2(t.y - a.y, t.x - a.x)
-            a.facing = turnTowards(a.facing, want, 4.5f * dt)
-            reaction -= dt
-            inaccuracy = max(rad(1f), inaccuracy - rad(3f) * dt)
-            if (reaction <= 0f && kotlin.math.abs(angleDiff(a.facing, want)) < 0.12f) {
-                if (burstLeft > 0) {
-                    if (w.tryFire(a, inaccuracy)) burstLeft--
-                } else {
-                    burstPause -= dt
-                    if (burstPause <= 0f) {
-                        burstLeft = if (a.role == Role.SHOTGUNNER) 1 else 3 + w.rnd.nextInt(3)
-                        burstPause = 0.35f + w.rnd.nextFloat() * 0.45f
-                    }
-                }
-            }
+            shootAt(w, a, t.x, t.y, dt, inaccuracy)
             if (a.role == Role.SHOTGUNNER) {
                 if (d > 2.2f) {
                     a.sprinting = true
@@ -366,7 +507,6 @@ class EnemyBrain(
                 }
             }
         } else {
-            lostTimer += dt
             maybeThrowFrag(w, a, dt)
             if (lostTimer > 0.5f) {
                 a.sprinting = a.role == Role.SHOTGUNNER
@@ -378,6 +518,57 @@ class EnemyBrain(
                 }
             }
         }
+    }
+
+    /** Turns to (x, y) and shoots in bursts once the reaction time is up. */
+    private fun shootAt(w: World, a: Actor, x: Float, y: Float, dt: Float, spread: Float) {
+        val want = atan2(y - a.y, x - a.x)
+        a.facing = turnTowards(a.facing, want, 4.5f * dt)
+        reaction -= dt
+        inaccuracy = max(rad(1f), inaccuracy - rad(3f) * dt)
+        if (reaction > 0f || kotlin.math.abs(angleDiff(a.facing, want)) >= 0.12f) return
+        if (burstLeft > 0) {
+            if (w.tryFire(a, spread)) burstLeft--
+        } else {
+            burstPause -= dt
+            if (burstPause <= 0f) {
+                burstLeft = if (a.role == Role.SHOTGUNNER) 1 else 3 + w.rnd.nextInt(3)
+                burstPause = 0.35f + w.rnd.nextFloat() * 0.45f
+            }
+        }
+    }
+
+    /**
+     * Suppressing fire: leaning out with the target out of sight, keep shooting where they were seen a
+     * moment ago so they stay down while a mate works round the side.
+     */
+    private fun suppress(w: World, a: Actor, dt: Float) {
+        if (lostTimer > 3f || !w.map.lineClear(a.x, a.y, lastKnownX, lastKnownY, Block.BULLET)) return
+        if (w.squadFlanking(a)) w.say(a, VoiceLine.H_SUPPRESS, 0.5f, 4f)
+        shootAt(w, a, lastKnownX, lastKnownY, dt, max(inaccuracy, rad(5f)))
+    }
+
+    /**
+     * Working round the side: runs for the flank spot without stopping to fight, and takes over as an
+     * ordinary fighter once there, once it has a shot from a new angle, if the target comes close, or if
+     * it takes too long. Returns false once it's over.
+     */
+    private fun flankMove(w: World, a: Actor, t: Actor, dt: Float): Boolean {
+        flankTime += dt
+        val moved = dist(a.x, a.y, flankFromX, flankFromY)
+        val shot = targetVisible && moved > 3f && w.map.lineClear(a.x, a.y, t.x, t.y, Block.BULLET)
+        if (shot || flankTime > 12f || dist(a.x, a.y, t.x, t.y) < 3.5f) {
+            endFlank()
+            return false
+        }
+        a.sprinting = true
+        if (navigate(w, a, flankX, flankY, 3.4f, dt)) {
+            endFlank()
+            return false
+        }
+        // Keep an eye on them on the way, if they're in view.
+        if (targetVisible) a.facing = turnTowards(a.facing, atan2(t.y - a.y, t.x - a.x), 3f * dt)
+        return true
     }
 
     /** If the target ducked behind cover, sometimes flush them out with a grenade. */
@@ -527,21 +718,12 @@ class TeammateBrain(private val slot: Int) : Brain() {
     /** Seconds until answering an order. */
     private var replyIn = -1f
 
-    // Fighting from cover: a spot hidden from the target, one to lean out from, and which we're at.
-    private var coverX = -1f
-    private var coverY = -1f
-    private var peekX = -1f
-    private var peekY = -1f
-    private var coverFor: Actor? = null
-    private var peeking = false
-    private var phaseTimer = 0f
-
     override val alerted get() = target != null
     val engaged get() = target != null
 
     fun onOrder(w: World, a: Actor, o: Order) {
         if (o == Order.HOLD) { holdX = a.x; holdY = a.y }
-        coverFor = null
+        dropCover()
         replyIn = 0.35f + slot * 0.25f + w.rnd.nextFloat() * 0.3f
     }
 
@@ -632,67 +814,6 @@ class TeammateBrain(private val slot: Int) : Brain() {
         a.sprinting = dist(a.x, a.y, gx, gy) > 4f
         if (dist(a.x, a.y, gx, gy) > 0.8f) navigate(w, a, gx, gy, 3.6f, dt, faceMove = idle)
         else if (idle) a.facing = turnTowards(a.facing, p.facing, 3f * dt)
-    }
-
-    /**
-     * Fights [t] from cover near (ax, ay): hides behind something that stops bullets, then leans out to
-     * a spot with a clear shot, and back again. Returns false if there's no cover nearby.
-     */
-    private fun takeCover(w: World, a: Actor, t: Actor, ax: Float, ay: Float, dt: Float): Boolean {
-        if (coverFor !== t || coverX < 0f) {
-            coverFor = t
-            if (!findCover(w, a, t, ax, ay)) { coverX = -1f; return false }
-            peeking = false
-            phaseTimer = 0.8f
-        }
-        phaseTimer -= dt
-        if (phaseTimer <= 0f) {
-            // Stay down while reloading; otherwise alternate.
-            peeking = !peeking && !a.reloading
-            phaseTimer = if (peeking) 1.6f + w.rnd.nextFloat() * 0.8f else 0.9f + w.rnd.nextFloat() * 0.6f
-        }
-        val (gx, gy) = if (peeking) peekX to peekY else coverX to coverY
-        a.crouching = true
-        if (dist(a.x, a.y, gx, gy) > 0.2f) navigate(w, a, gx, gy, 2.8f, dt, faceMove = false)
-        return true
-    }
-
-    private fun findCover(w: World, a: Actor, t: Actor, ax: Float, ay: Float): Boolean {
-        val m = w.map
-        var best = Float.MAX_VALUE
-        val cx = floor(ax).toInt()
-        val cy = floor(ay).toInt()
-        for (ty in cy - 4..cy + 4) for (tx in cx - 4..cx + 4) {
-            if (!m.tile(tx, ty).isFloor || m.hazard.getOrElse(ty * m.w + tx) { true }) continue
-            val x = tx + 0.5f
-            val y = ty + 0.5f
-            val dt = dist(x, y, t.x, t.y)
-            if (dt < 3f) continue
-            // Hidden: something solid between here and them, close by (hugging it).
-            val dx = (t.x - x) / dt
-            val dy = (t.y - y) / dt
-            val hit = m.castRay(x, y, dx, dy, dt, Block.BULLET)
-            if (hit >= dt || hit > 1.6f) continue
-            // And a spot next to it with a clear shot, to lean out to.
-            var px = -1f
-            var py = -1f
-            for ((ox, oy) in listOf(-dy to dx, dy to -dx)) {
-                for (k in listOf(0.8f, 1.2f)) {
-                    val qx = x + ox * k
-                    val qy = y + oy * k
-                    if (m.blocks(floor(qx).toInt(), floor(qy).toInt(), Block.MOVE)) continue
-                    if (m.lineClear(qx, qy, t.x, t.y, Block.BULLET)) { px = qx; py = qy; break }
-                }
-                if (px >= 0f) break
-            }
-            if (px < 0f) continue
-            val score = dist(a.x, a.y, x, y) + dist(ax, ay, x, y) * 0.5f
-            if (score < best) {
-                best = score
-                coverX = x; coverY = y; peekX = px; peekY = py
-            }
-        }
-        return best < Float.MAX_VALUE
     }
 
     private fun follow(w: World, a: Actor, dt: Float, idle: Boolean, spread: Boolean) {

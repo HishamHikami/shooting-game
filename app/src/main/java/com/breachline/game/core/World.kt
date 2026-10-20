@@ -342,6 +342,83 @@ class World(
 
     fun pathsChanged() { mapVersion++ }
 
+    // ------------------------------------------------------------------ guard tactics
+
+    private var tacticsTimer = 0f
+    /** When each target last had a guard sent round its side. */
+    private val lastFlank = HashMap<Actor, Float>()
+
+    /** Another guard is working round the side right now (so [a] keeps them pinned). */
+    fun squadFlanking(a: Actor) =
+        actors.any { it !== a && it.alive && it.team == a.team && (it.brain as? EnemyBrain)?.tactic == EnemyBrain.Tactic.FLANK }
+
+    /**
+     * Guards fighting the same target work together. While the rest keep it pinned from cover, one goes
+     * round the side: when the target is dug in (none of them has a clean shot) or the fight drags on.
+     */
+    private fun coordinateGuards(dt: Float) {
+        tacticsTimer -= dt
+        if (tacticsTimer > 0f) return
+        tacticsTimer = 0.5f
+        val groups = HashMap<Actor, MutableList<Actor>>()
+        for (a in actors) {
+            if (!a.alive) continue
+            val t = (a.brain as? EnemyBrain)?.fighting ?: continue
+            groups.getOrPut(t) { ArrayList() }.add(a)
+        }
+        for ((t, group) in groups) {
+            if (group.size < 2) continue
+            if (group.any { (it.brain as EnemyBrain).tactic == EnemyBrain.Tactic.FLANK }) continue
+            if (time - (lastFlank[t] ?: -99f) < FLANK_GAP) continue
+            val dugIn = group.none { map.lineClear(it.x, it.y, t.x, t.y, Block.BULLET) && sightClear(it.x, it.y, t.x, t.y) }
+            val dragging = group.any { (it.brain as EnemyBrain).combatTime > 9f }
+            if (!dugIn && !dragging) continue
+            val cx = group.sumOf { it.x.toDouble() }.toFloat() / group.size
+            val cy = group.sumOf { it.y.toDouble() }.toFloat() / group.size
+            var who: Actor? = null
+            var spot: Triple<Float, Float, Int>? = null
+            // The two riflemen nearest the target are the ones who might go.
+            val able = group.filter { g ->
+                g.role != Role.SHOTGUNNER && (g.brain as EnemyBrain).combatTime >= 2.5f && g.stunTimer <= 0f && g.burning <= 0f
+            }.sortedBy { dist2(it.x, it.y, t.x, t.y) }.take(2)
+            for (g in able) {
+                val s = flankSpot(t, cx, cy, g) ?: continue
+                if (spot == null || s.third < spot.third) { who = g; spot = s }
+            }
+            if (who == null || spot == null) {
+                // Nowhere to go round: look again in a couple of seconds.
+                lastFlank[t] = time - FLANK_GAP + 2f
+                continue
+            }
+            lastFlank[t] = time
+            (who.brain as EnemyBrain).flank(this, who, spot.first, spot.second)
+        }
+    }
+
+    /**
+     * A spot round the side of [t], away from where the guards are (gx, gy), with a clear shot at it,
+     * and how many steps [g] has to walk to get there. Null if there's nowhere within reach.
+     */
+    fun flankSpot(t: Actor, gx: Float, gy: Float, g: Actor): Triple<Float, Float, Int>? {
+        val base = atan2(gy - t.y, gx - t.x)
+        val spots = ArrayList<Pair<Int, Int>>()
+        for (side in intArrayOf(-1, 1)) for (off in floatArrayOf(80f, 105f, 130f)) for (r in floatArrayOf(4.5f, 6.5f, 8.5f)) {
+            val ang = base + side * rad(off)
+            val tx = floor(t.x + cos(ang) * r).toInt()
+            val ty = floor(t.y + sin(ang) * r).toInt()
+            if (!map.inBounds(tx, ty) || !map.tile(tx, ty).isFloor || map.blocks(tx, ty, Block.MOVE) || map.hazard[ty * map.w + tx]) continue
+            if (!map.lineClear(tx + 0.5f, ty + 0.5f, t.x, t.y, Block.BULLET)) continue
+            spots.add(tx to ty)
+        }
+        // Routes are dear: try the nearest few spots and take the first that can be reached.
+        spots.sortBy { (tx, ty) -> dist2(g.x, g.y, tx + 0.5f, ty + 0.5f) }
+        for ((tx, ty) in spots.take(4)) {
+            val path = paths.find(floor(g.x).toInt(), floor(g.y).toInt(), tx, ty) ?: continue
+            if (path.size <= FLANK_MAX_STEPS) return Triple(tx + 0.5f, ty + 0.5f, path.size)
+        }
+        return null
+    }
+
     // ------------------------------------------------------------------ update
 
     fun update(dt: Float, input: Input) {
@@ -359,6 +436,7 @@ class World(
             val a = actors[i]
             if (a.alive && !a.boarded && a !== player) a.brain?.update(this, a, dt)
         }
+        coordinateGuards(dt)
         for (a in actors) updateActor(a, dt)
         separate()
         for (d in map.doors) if (d.opening) {
@@ -1327,6 +1405,10 @@ class World(
         const val BODY_RANGE = 9f
         /** At most this many guards go to check one loud noise. */
         const val MAX_RESPONDERS = 3
+        /** Seconds between sending guards round the side of the same target. */
+        const val FLANK_GAP = 8f
+        /** How far (in tiles walked) a guard will go to get round the side. */
+        const val FLANK_MAX_STEPS = 40
         /** Seconds a guard needs on the radio to call the alarm in. */
         const val RADIO_CALL = 5f
         const val RADIO_CUT_TIME = 2f

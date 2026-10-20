@@ -159,13 +159,27 @@ Which attachments a gun takes is listed gun by gun (`Arsenal.kits`), not by clas
   - **Fighting from cover:** they pick a spot within 4 m where something
     solid is between them and the enemy, with a place beside it that has a
     clear shot. They duck for about a second, then lean out to shoot for
-    about two, and stay down while reloading.
+    about two, and stay down while reloading. If the enemy moves round so the
+    hiding spot no longer hides them, they pick new cover. Guards fight the
+    same way.
 - **Hostiles:** riflemen and shotgunners.
   - They stand guard or walk patrol routes.
   - They slowly notice you if they see you.
   - A loud noise sends only the **three nearest** guards to look. The others
     stay at their posts, alert and facing it, so the compound doesn't
     converge on one shot.
+  - **Cover:** riflemen more than 3.5 m from you fight from cover the way the
+    squad does (shotgunners still rush). Ducked, they can't see you, but they
+    keep watching where you were for 6 s before coming to look.
+  - **Suppressing fire:** leaning out with you out of sight, they keep firing
+    at where you were seen for up to 3 s.
+  - **Flanking** (`World.coordinateGuards`): guards fighting the same target
+    act as a group. When none of them has a clean shot (you're dug in) or the
+    fight passes 9 s, one rifleman of the two nearest you goes round the side
+    to a reachable spot (at most 40 steps) with a shot at you. He shows a
+    **FLANK** bubble and the others call out to keep you pinned. Only one
+    flanks at a time, at most every 8 s per target. He stops flanking once he
+    has a shot from a new angle, gets within 3.5 m, or after 12 s.
   - They throw frags at you behind cover, and run from live grenades and
     from drums or cylinders about to blow.
   - When on fire, they panic and run for water.

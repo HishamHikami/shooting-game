@@ -99,6 +99,10 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
 - **Enemies:** everyone is always drawn where they really are, so nobody
   appears out of thin air. A loud noise sends only the three nearest guards
   to look; the rest stay at their posts, alert. Patrols walk set routes.
+  - In a fight, riflemen duck behind cover and lean out to shoot, and keep
+    firing at where they last saw you.
+  - If you're dug in, one guard goes round the side (a **FLANK** bubble over
+    his head) while the others keep you pinned. Watch your sides.
 
 ## Get the APK
 

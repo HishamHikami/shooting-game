@@ -36,6 +36,9 @@ enum class VoiceLine(val text: String, val mood: Mood, val emote: Emote, val hos
     SEARCH("Where did they go?", Mood.QUESTION, Emote.QUESTION, true),
     NOISE("I heard something.", Mood.QUESTION, Emote.QUESTION, true),
     COVER_ME("Cover me!", Mood.URGENT, Emote.TALK, true),
+    /** Going round the side (the bubble says FLANK). */
+    H_FLANKING("Flanking! Keep them busy!", Mood.URGENT, Emote.ORDER, true),
+    H_SUPPRESS("Keep their heads down!", Mood.URGENT, Emote.TALK, true),
     H_MAN_DOWN("Man down!", Mood.ALERT, Emote.DOWN, true),
 }
 
