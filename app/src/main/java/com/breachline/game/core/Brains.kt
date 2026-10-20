@@ -934,8 +934,9 @@ class TeammateBrain(private val slot: Int) : Brain() {
         if (burningPanic(w, a, dt)) return
         if (dodgeGrenade(w, a, dt)) return
         if (a.downed) return
-        if (rescue(w, a, dt)) return
-        if (doTask(w, a, dt)) return
+        val guarding = w.ops.hostageGuard === a
+        if (rescue(w, a, dt, onlyHostage = guarding)) return
+        if (!guarding && doTask(w, a, dt)) return
         val sniper = a.squadRole == SquadRole.SNIPER
         perceiveTimer -= dt
         if (perceiveTimer <= 0f) {
@@ -977,6 +978,17 @@ class TeammateBrain(private val slot: Int) : Brain() {
             a.facing = turnTowards(a.facing, glanceAngle, 5f * dt)
         }
         val idle = t == null && glanceTimer <= 0f
+        if (guarding) {
+            // Looking after the hostage: lead her to the safe spot (not too fast for her), then hold it.
+            val h = w.ops.hostage
+            val lagging = h != null && dist(h.x, h.y, a.x, a.y) > 3.5f
+            a.crouching = true
+            if (t != null && dist(a.x, a.y, w.ops.guardX, w.ops.guardY) < 1.5f && takeCover(w, a, t, w.ops.guardX, w.ops.guardY, dt)) Unit
+            else if (lagging) a.facing = turnTowards(a.facing, atan2(h!!.y - a.y, h.x - a.x), 4f * dt)
+            else if (dist(a.x, a.y, w.ops.guardX, w.ops.guardY) > 0.5f) navigate(w, a, w.ops.guardX, w.ops.guardY, 2.2f, dt, faceMove = idle)
+            else if (idle) a.facing = turnTowards(a.facing, w.player.facing + PI_F, 2f * dt)
+            return
+        }
         when (w.squadMove) {
             Order.HOLD -> if (t != null && takeCover(w, a, t, holdX, holdY, dt)) Unit
                 else if (dist(a.x, a.y, holdX, holdY) > 0.5f) navigate(w, a, holdX, holdY, 3f, dt, faceMove = idle)
@@ -998,17 +1010,19 @@ class TeammateBrain(private val slot: Int) : Brain() {
      * you who's down). If a guard can see the spot, we pull them into cover first, then patch them up.
      * True while busy with it.
      */
-    private fun rescue(w: World, a: Actor, dt: Float): Boolean {
+    private fun rescue(w: World, a: Actor, dt: Float, onlyHostage: Boolean = false): Boolean {
         var patient = a.dragging?.takeIf { it.alive && it.downed }
         if (patient == null) {
             if (a.dragging != null) { a.dragging = null; dragToX = -1f }
             patient = w.actors.filter { d ->
                 d.alive && d.downed && (d.draggedBy == null || d.draggedBy === a) && dist(d.x, d.y, a.x, a.y) < 25f &&
-                    // Ours to get: we're the nearest of the squad who's up (the medic counts as nearer).
-                    w.squadmates().filter { it.active }.minByOrNull { dist(it.x, it.y, d.x, d.y) - (if (it.squadRole == SquadRole.MEDIC) 12f else 0f) } === a
+                    // Ours to get: we're the nearest of the squad who's up (the medic counts as nearer). Her
+                    // guard only ever goes for the hostage, and always does.
+                    if (onlyHostage) d.role == Role.HOSTAGE
+                    else w.squadmates().filter { it.active }.minByOrNull { dist(it.x, it.y, d.x, d.y) - (if (it.squadRole == SquadRole.MEDIC) 12f else 0f) } === a
             }.minByOrNull { dist2(it.x, it.y, a.x, a.y) } ?: return false
-            // In a fight, only you are worth dropping it for.
-            if (target != null && patient !== w.player) return false
+            // In a fight, only you (or the hostage you're guarding) are worth dropping it for.
+            if (target != null && patient !== w.player && !onlyHostage) return false
         }
         a.crouching = false
         if (a.dragging == null) {

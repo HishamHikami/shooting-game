@@ -1891,7 +1891,7 @@ class Renderer(private val density: Float) {
         for (a in w.actors) {
             if (a.role != Role.TEAMMATE) continue
             hud.color = when { !a.alive -> 0x60FFFFFF; a.downed -> 0xFFFF6A5A.toInt(); else -> 0xFF8CC8FF.toInt() }
-            val role = a.squadRole?.label?.let { " · $it" } ?: ""
+            val role = (a.squadRole?.label?.let { " · $it" } ?: "") + (if (a === w.ops.hostageGuard) " · GUARDING" else "")
             val label = when {
                 !a.alive -> "${a.callsign}$role KIA"
                 a.downed -> "${a.callsign}$role DOWN ${a.bleedOut.toInt()}s"

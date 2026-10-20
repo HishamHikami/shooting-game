@@ -34,7 +34,7 @@ class Menu(
     private val onClick: (SoundId) -> Unit,
 ) {
     enum class Page(val title: String) {
-        MAIN("MAIN MENU"), MISSIONS("SELECT MISSION"), RECORD("SERVICE RECORD"), MANUAL("FIELD MANUAL"), OPTIONS("OPTIONS")
+        MAIN("MAIN MENU"), MISSIONS("SELECT MISSION"), SIDE("SIDE MISSIONS"), RECORD("SERVICE RECORD"), MANUAL("FIELD MANUAL"), OPTIONS("OPTIONS")
     }
 
     var page = Page.MAIN
@@ -72,6 +72,12 @@ class Menu(
 
     /** Is [lv] open to play? If not, says how many career points it takes. */
     private fun open(lv: com.breachline.game.core.Level): Boolean {
+        if (lv.side) {
+            if (Campaign.sideMissionsVisible(settings.completed) && Campaign.sideOpen(lv, settings.earnedSide)) return true
+            notice = "THAT SIDE MISSION ISN'T OPEN TO YOU YET."
+            noticeAt = time
+            return false
+        }
         if (Campaign.unlocked(lv, settings.career)) return true
         notice = "OP ${lv.operation} OPENS AT %,d CAREER PTS. YOU HAVE %,d.".format(lv.unlockScore, settings.career)
         noticeAt = time
@@ -108,7 +114,10 @@ class Menu(
                     notice = "ONLINE 1 VS 1 IS COMING SOON. STAND BY, SOLDIER."
                     noticeAt = time
                 },
-                Row("SELECT MISSION", "${settings.completed.size} OF ${Campaign.levels.size} COMPLETE", true) { go(Page.MISSIONS) },
+                Row("SELECT MISSION", "${settings.completed.count { n -> Campaign.levels.any { it.number == n } }} OF ${Campaign.levels.size} COMPLETE", true) { go(Page.MISSIONS) },
+            ) + (if (Campaign.sideMissionsVisible(settings.completed)) listOf(
+                Row("SIDE MISSIONS", "${Campaign.sideMissions.count { Campaign.sideOpen(it, settings.earnedSide) }} OPEN · EARNED BY HOW THINGS WENT", true) { go(Page.SIDE) },
+            ) else emptyList()) + listOf(
                 Row("LOADOUT", "${lo.primary.weapon.name} · ${lo.secondary.weapon.name}", true) { onLoadout() },
                 Row("SERVICE RECORD", "${settings.missionsWon} WON · ${settings.kills} KILLS", true) { go(Page.RECORD) },
                 Row("FIELD MANUAL", "CONTROLS · FIRE · WATER · BLASTS", true) { go(Page.MANUAL) },
@@ -123,6 +132,24 @@ class Menu(
                 Row("OP ${lv.operation}", "NEEDS %,d CAREER PTS · YOU HAVE %,d".format(lv.unlockScore, settings.career), true, stamp = "LOCKED") { open(lv) }
             } else Row("OP ${lv.operation}" + if (done) " ✓" else "",
                 (if (done) "★".repeat(st) + "☆".repeat(3 - st) + " · " else "") + lv.location.uppercase() + best, true) {
+                settings.level = lv.number
+                settings.save()
+            }
+        } + listOf(
+            Row("DEPLOY ▶", "START OP ${Campaign.level(settings.level).operation}", true) { if (open(Campaign.level(settings.level))) onPlay() },
+            Row("◀ BACK", null, true) { back() },
+        )
+        // Side missions: only the ones earned show what they are; the rest stay classified.
+        Page.SIDE -> Campaign.sideMissions.map { lv ->
+            val done = lv.number in settings.completed
+            val st = settings.stars[lv.number] ?: 0
+            if (!Campaign.sideOpen(lv, settings.earnedSide)) {
+                Row("OP ??????", "EARNED BY HOW A MISSION ENDS", true, stamp = "CLASSIFIED") {
+                    notice = "THIS ONE OPENS DEPENDING ON HOW A MISSION ENDS."
+                    noticeAt = time
+                }
+            } else Row("OP ${lv.operation}" + if (done) " ✓" else "",
+                (if (done) "★".repeat(st) + "☆".repeat(3 - st) + " · " else "") + lv.location.uppercase(), true) {
                 settings.level = lv.number
                 settings.save()
             }
@@ -217,7 +244,7 @@ class Menu(
         when (page) {
             Page.RECORD -> drawRecord(c, inner)
             Page.MANUAL -> drawManual(c, inner)
-            Page.MISSIONS -> drawRows(c, inner, briefing = true)
+            Page.MISSIONS, Page.SIDE -> drawRows(c, inner, briefing = true)
             else -> drawRows(c, inner, briefing = false)
         }
 
@@ -267,7 +294,8 @@ class Menu(
         var y = box.top
         for ((i, r) in rows.withIndex()) {
             val rb = RectF(box.left, y, box.right, y + rowH - 6f * d)
-            val sel = if (page == Page.MISSIONS) i < Campaign.levels.size && Campaign.levels[i].number == settings.level else i == cursor
+            val listed = when (page) { Page.MISSIONS -> Campaign.levels; Page.SIDE -> Campaign.sideMissions; else -> null }
+            val sel = if (listed != null) i < listed.size && listed[i].number == settings.level else i == cursor
             if (r.soon) {
                 // Greyed out, with a stamp.
                 p.color = 0x0EFFB347

@@ -48,7 +48,7 @@ class RoofsTest {
 
     @Test
     fun everyLevelHasOrdersAndHintsOnTheMap() {
-        for (lv in Campaign.levels) {
+        for (lv in Campaign.levels + Campaign.sideMissions) {
             val m = GameMap(lv.rows, lv.theme)
             assertTrue(lv.tasks.any { !it.optional })
             assertTrue(lv.hints.isNotEmpty())

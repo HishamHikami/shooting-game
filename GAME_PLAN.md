@@ -66,6 +66,22 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
      - Medals at 3,800 and 5,400 (`Level.silver`/`gold`).
      The old embassy level now lives only in the tests
      (`TestLevels.GLASS_LEDGER`), as a small sandbox map.
+   - **Hostage guard** (`Ops.guardHostage` / `recallHostage`, `Input.hostageOrder`):
+     the guard is the medic or the nearest squadmate. `Ops.safeSpot` scores
+     tiles within 12 (by path length) for being seen by guards within 30 m,
+     lit at night, under a roof, and walls alongside. `TeammateBrain` holds
+     the spot with `takeCover` and rescues only her. `EscortBrain` follows
+     the guard instead of you. A downed guard leaves her waiting
+     (`hostageWaiting`) until you're within 4 m.
+   - **Side missions** (`Campaign.sideMissions`): `Level.sideOf` and `trigger`
+     (the HVT's fate). `Settings.earnedSide` records them on a win. They're
+     visible once level `SIDE_AFTER` (3) is completed, or with `ALL_OPEN`.
+     - **Ash Trail** (101): `Level.burnTime` 75 s from the alarm, then the
+       intel burns and the mission is lost (`Ops.updateBurn`).
+     - **Riptide** (102): `hvtRequired` (no exfil while he's at large) and
+       `hvtEscapeFails`.
+     - Both: `hvtRoams = false`, so the HVT stays put until it goes loud.
+     - Searchlights only spot you at night.
    - **Unlocks:** each level has an `unlockScore`; it opens when the career
      total (best scores added up) reaches it. `Campaign.ALL_OPEN` keeps
      everything open during development.

@@ -355,11 +355,18 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             text.color = 0xFFE8C547.toInt()
             c.drawText("★".repeat(stars) + "☆".repeat(3 - stars), cx, y + 26f * d, text)
         }
+        // A side mission earned by how this one went (seen once side missions are open to you).
+        val earned = Campaign.sideEarnedBy(w)
+        if (earned.isNotEmpty() && Campaign.sideMissionsVisible(settings.completed)) {
+            plain.textSize = 12.5f * d
+            plain.color = 0xFF8FD18F.toInt()
+            c.drawText("SIDE MISSION EARNED: OP ${earned.joinToString(", ") { it.operation }}", cx, height * 0.72f - 16f * d, plain)
+        }
         nextOpBox.setEmpty(); retryBox.setEmpty(); menuBox.setEmpty(); checkpointBox.setEmpty()
         if (screenTime > 1.2f) {
             val bw = width - 48f * d
             var by = height * 0.72f
-            val next = Campaign.levels.firstOrNull { it.number == w.level.number + 1 }
+            val next = if (w.level.side) null else Campaign.levels.firstOrNull { it.number == w.level.number + 1 }
             if (won && next != null && Campaign.unlocked(next, settings.career)) {
                 nextOpBox.set(24f * d, by, 24f * d + bw, by + 52f * d)
                 button(c, nextOpBox, "NEXT: OPERATION ${next.operation}", true)

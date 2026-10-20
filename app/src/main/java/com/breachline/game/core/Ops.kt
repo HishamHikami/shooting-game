@@ -40,14 +40,33 @@ class Ops(private val w: World) {
         private set
     private var surrenderTimer = 0f
 
+    /** The squadmate keeping the hostage safe (null: she's with you), and the spot they're holding. */
+    var hostageGuard: Actor? = null
+        private set
+    var guardX = 0f
+        private set
+    var guardY = 0f
+        private set
+    /** Her guard went down: she stays hidden where she is until you come for her. */
+    var hostageWaiting = false
+
     val hasHostage get() = hostage != null
     val hostageFreed get() = hostage != null && !hostage.captive
     val chargesPlanted get() = charges.count { it.planted }
     val allPlanted get() = charges.isNotEmpty() && charges.all { it.planted }
 
+    /** Who the HVT is, for messages ("the broker"), and in capitals for the HUD. */
+    private val name get() = w.level.hvtName
+    private val NAME get() = w.level.hvtName.removePrefix("the ").uppercase()
+
+    /** Seconds left before the evidence is burnt (levels with [Level.burnTime], once the alarm's up). */
+    var burnLeft = -1f
+        private set
+
     /** Everything the boat or helicopter is waiting on is done. */
     fun readyToExfil(): Boolean {
         if (w.level.intelRequired && !w.intelTaken) return false
+        if (w.level.hvtRequired && hvt != null && hvtState == HvtState.AT_LARGE) return false
         if (hostage != null && (hostage.captive || !hostage.alive)) return false
         if (charges.isNotEmpty() && !detonated) return false
         return true
@@ -76,6 +95,105 @@ class Ops(private val w: World) {
             } else c.progress = max(0f, c.progress - dt * 0.5f)
         }
         hvt?.let { updateHvt(it, dt) }
+        updateBurn(dt)
+        hostageGuard?.let { g ->
+            if (!g.active) {
+                hostageGuard = null
+                hostageWaiting = true
+                w.toast(if (g.alive) "${g.callsign} is down: the hostage is on her own. Get to her" else "${g.callsign} is gone: get to the hostage")
+            }
+        }
+        hostage?.let { h -> if (hostageWaiting && dist(h.x, h.y, p.x, p.y) < 4f) { hostageWaiting = false; w.toast("She's with you again") } }
+    }
+
+    /**
+     * Hands the freed hostage to a squadmate (the medic if there is one, else whoever's nearest her),
+     * who takes her somewhere safe nearby (out of sight of the guards round about, out of the light,
+     * under a roof if there's one, tucked in against a wall) and holds there to protect her.
+     */
+    fun guardHostage(): Boolean {
+        val h = hostage ?: return false
+        if (!hostageFreed || !h.active) return false
+        val g = w.squadmates().filter { it.active && it !== w.markedBy && it.dragging == null }
+            .minByOrNull { dist(it.x, it.y, h.x, h.y) - (if (it.squadRole == SquadRole.MEDIC) 6f else 0f) }
+        if (g == null) { w.toast("Nobody free to look after her"); return false }
+        val (sx, sy) = safeSpot(h.x, h.y)
+        hostageGuard = g
+        guardX = sx; guardY = sy
+        hostageWaiting = false
+        (g.brain as? TeammateBrain)?.onOrder(w, g, Order.HOLD)
+        g.brain?.let { it.dropCover(); it.resetNav() }
+        w.player.emote(Emote.ORDER, w.time)
+        w.player.emoteText = "GUARD HER"
+        w.say(g, VoiceLine.ON_IT, 1f, 0f)
+        w.toast("${g.callsign} is taking the hostage somewhere safe")
+        return true
+    }
+
+    /** Her guard brings her back to you. */
+    fun recallHostage() {
+        val g = hostageGuard ?: return
+        hostageGuard = null
+        hostageWaiting = false
+        w.player.emote(Emote.ORDER, w.time)
+        w.player.emoteText = "BRING HER"
+        w.say(g, VoiceLine.ROGER, 1f, 0f)
+        w.toast("${g.callsign} is bringing the hostage back to you")
+    }
+
+    /** The best place within reach of (x, y) to keep someone hidden. */
+    private fun safeSpot(x: Float, y: Float): Pair<Float, Float> {
+        val m = w.map
+        val known = w.actors.filter { it.alive && it.team != w.playerTeam && !it.surrendered && it.role != Role.HVT }
+        var best = x to y
+        var bestScore = Float.MAX_VALUE
+        val cx = floor(x).toInt()
+        val cy = floor(y).toInt()
+        for (ty in cy - SAFE_SEARCH..cy + SAFE_SEARCH) for (tx in cx - SAFE_SEARCH..cx + SAFE_SEARCH) {
+            if (!m.inBounds(tx, ty) || !m.tile(tx, ty).isFloor || m.hazard[ty * m.w + tx]) continue
+            val px = tx + 0.5f
+            val py = ty + 0.5f
+            val d = dist(px, py, x, y)
+            if (d > SAFE_SEARCH) continue
+            var score = d * 0.3f
+            for (g in known) {
+                val gd = dist(g.x, g.y, px, py)
+                if (gd < 30f && w.sightClear(g.x, g.y, px, py)) score += 20f + (30f - gd)
+            }
+            if (w.roofs.at(px, py) >= 0) score -= 4f
+            if (w.level.night && w.lights.lit(px, py)) score += 6f
+            var walls = 0
+            for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) if (m.blocks(tx + dx, ty + dy, Block.MOVE)) walls++
+            score -= walls * 1.5f
+            if (score >= bestScore) continue
+            // Measured by the walk there, not as the crow flies: no long way round.
+            val path = w.paths.find(cx, cy, tx, ty, 400) ?: continue
+            if (path.size > SAFE_SEARCH * 2) continue
+            score += (path.size - d) * 0.3f
+            if (score < bestScore) { bestScore = score; best = px to py }
+        }
+        return best
+    }
+
+    /**
+     * Once the alarm's raised, they start burning the evidence: get to it before the clock runs out,
+     * or it's ashes and the mission's lost. Cut the radio first and the alarm never goes out.
+     */
+    private fun updateBurn(dt: Float) {
+        if (w.level.burnTime <= 0f || w.intelTaken) { if (w.intelTaken) burnLeft = -1f; return }
+        if (burnLeft < 0f) {
+            if (!w.alarm) return
+            burnLeft = w.level.burnTime
+            w.toast("They're burning the evidence! ${w.level.burnTime.toInt()} s")
+        }
+        burnLeft -= dt
+        if (burnLeft > 0f) return
+        burnLeft = 0f
+        val i = w.map.index(w.map.intelX, w.map.intelY)
+        w.chem.spill(w.map.intelX, w.map.intelY, 1.5f, 0.9f)
+        w.chem.ignite(i, 1f)
+        w.toast("Too late: the evidence is ashes")
+        w.fail()
     }
 
     private fun free(h: Actor) {
@@ -140,8 +258,8 @@ class Ops(private val w: World) {
             hvtState = HvtState.CAPTURED
             if (!hvtIdentified) identify()
             h.brain = EscortBrain()
-            w.toast("Broker in custody: bring him to the boat")
-            w.markCheckpoint("BROKER IN CUSTODY")
+            w.toast("${name.replaceFirstChar { it.uppercase() }} in custody: bring him out with you")
+            w.markCheckpoint("$NAME IN CUSTODY")
             return
         }
         if (h.surrendered) return
@@ -161,7 +279,7 @@ class Ops(private val w: World) {
     private fun identify() {
         if (hvtIdentified) return
         hvtIdentified = true
-        w.toast("That's the broker: take him alive")
+        w.toast("That's $name: take him alive")
     }
 
     /** Called as the HVT dies. */
@@ -170,7 +288,7 @@ class Ops(private val w: World) {
         hvtState = HvtState.KILLED
         hvtIdentified = true
         if (by?.team == w.playerTeam) w.award(Merit.HVT_KILLED)
-        w.toast("The broker's dead. Not what we wanted, but it'll do")
+        w.toast("${name.replaceFirstChar { it.uppercase() }}'s dead. Not what we wanted, but it'll do")
     }
 
     /** The HVT made it aboard his ship: gone. */
@@ -180,7 +298,8 @@ class Ops(private val w: World) {
         hvtState = HvtState.ESCAPED
         h.boarded = true
         w.award(Merit.HVT_ESCAPED)
-        w.toast("The broker got aboard his ship: he's gone")
+        w.toast("${name.replaceFirstChar { it.uppercase() }} got away")
+        if (w.level.hvtEscapeFails) w.fail()
     }
 
     /** The hostage died: the mission's over. */
@@ -195,9 +314,11 @@ class Ops(private val w: World) {
     fun goal(): String? {
         val h = hostage
         return when {
+            burnLeft > 0f -> "THEY'RE BURNING IT! GET TO THE SAFE · ${kotlin.math.ceil(burnLeft).toInt()} s"
             h != null && h.captive -> "FREE THE HOSTAGE · WAREHOUSE"
             charges.isNotEmpty() && !allPlanted -> "SET THE CHARGES · CRANE YARD ($chargesPlanted/${charges.size})"
             charges.isNotEmpty() && !detonated -> if (canDetonate) "DETONATE THE CHARGES" else "GET CLEAR OF THE CHARGES (${SAFE_DISTANCE.toInt()} m), THEN DETONATE"
+            w.level.hvtRequired && hvt != null && hvtState == HvtState.AT_LARGE -> "TAKE THE $NAME · ${w.level.hvtWhere}"
             else -> null
         }
     }
@@ -206,10 +327,10 @@ class Ops(private val w: World) {
     fun sideLine(): Pair<String, Int>? {
         if (hvt == null) return null
         return when (hvtState) {
-            HvtState.AT_LARGE -> (if (hvtIdentified) "THE BROKER: TAKE HIM ALIVE" else "FIND THE BROKER · OFFICE OR SHIP") to 0x99FFFFFF.toInt()
-            HvtState.CAPTURED -> "BROKER IN CUSTODY ✓" to 0xFF8FD18F.toInt()
-            HvtState.KILLED -> "BROKER DEAD" to 0xFFE8C547.toInt()
-            HvtState.ESCAPED -> "BROKER ESCAPED ✗" to 0xFFFF6A5A.toInt()
+            HvtState.AT_LARGE -> if (w.level.hvtRequired) null else (if (hvtIdentified) "THE $NAME: TAKE HIM ALIVE" else "FIND THE $NAME · ${w.level.hvtWhere}") to 0x99FFFFFF.toInt()
+            HvtState.CAPTURED -> "$NAME IN CUSTODY ✓" to 0xFF8FD18F.toInt()
+            HvtState.KILLED -> "$NAME DEAD" to 0xFFE8C547.toInt()
+            HvtState.ESCAPED -> "$NAME ESCAPED ✗" to 0xFFFF6A5A.toInt()
         }
     }
 
@@ -243,6 +364,8 @@ class Ops(private val w: World) {
 
     companion object {
         const val FREE_RANGE = 1.6f
+        /** How far (tiles) to look for somewhere safe to keep the hostage. */
+        const val SAFE_SEARCH = 12
         const val FREE_TIME = 2f
         const val PLANT_RANGE = 1.3f
         const val PLANT_TIME = 3f
@@ -277,9 +400,12 @@ class EscortBrain : Brain() {
         if (a.stunTimer > 0f) { stunnedWobble(w, a, dt); return }
         if (burningPanic(w, a, dt)) return
         if (dodgeGrenade(w, a, dt)) return
-        val p = w.player
+        val g = if (a.role == Role.HOSTAGE) w.ops.hostageGuard else null
+        val p = g ?: w.player
         val underFire = a.timeSinceHit < 4f || w.underFire
-        a.crouching = p.crouching || underFire
+        a.crouching = p.crouching || underFire || g != null
+        // Her guard's down: stay hidden until you come.
+        if (a.role == Role.HOSTAGE && w.ops.hostageWaiting) { a.crouching = true; return }
         if (!p.active) {
             // Wait, keeping low, until you're back up.
             a.crouching = true
@@ -315,7 +441,8 @@ class EscortBrain : Brain() {
  * him. If it goes loud (shots near him, the alarm, his guards in a fight, or he's hurt) he bolts for
  * the ship, and if he gets aboard he's gone.
  */
-class HvtBrain(private val homeX: Float, private val homeY: Float, private val shipX: Float, private val shipY: Float) : Brain() {
+class HvtBrain(private val homeX: Float, private val homeY: Float, private val shipX: Float, private val shipY: Float,
+    private val roams: Boolean = true) : Brain() {
     private var fleeing = false
     private var toShip = true
     private var wait = 8f
@@ -339,7 +466,7 @@ class HvtBrain(private val homeX: Float, private val homeY: Float, private val s
             }
             return
         }
-        if (wait > 0f) {
+        if (wait > 0f || !roams) {
             wait -= dt
             return
         }
@@ -356,7 +483,7 @@ class HvtBrain(private val homeX: Float, private val homeY: Float, private val s
         resetNav()
         a.emote(Emote.ALERT, w.time)
         w.say(a, VoiceLine.H_HIT, 1f, 0f)
-        if (w.ops.hvtIdentified) w.toast("The broker's running for the ship: stop him!")
+        if (w.ops.hvtIdentified) w.toast("${w.level.hvtName.replaceFirstChar { it.uppercase() }}'s making a run for it: stop him!")
     }
 
     override fun onNoise(w: World, a: Actor, x: Float, y: Float, kind: NoiseKind, source: Actor?) {

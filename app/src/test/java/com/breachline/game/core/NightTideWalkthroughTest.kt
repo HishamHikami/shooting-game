@@ -55,4 +55,33 @@ class NightTideWalkthroughTest {
         assertTrue(h.boarded)
         assertEquals(1, w.score.count(Merit.HOSTAGE))
     }
+
+    /** Ash Trail on foot: up the road, through the gate, to the safe, then up to the pad on the ridge. */
+    @Test fun ashTrailCanBeDoneOnFoot() {
+        val w = World(Campaign.ASH_TRAIL, seed = 3)
+        w.actors.filter { it.team != w.playerTeam }.forEach { it.alive = false }
+        walk(w, w.map.intelX + 0.8f, w.map.intelY, "to the safe")
+        idle(w, Campaign.ASH_TRAIL.intelTime + 0.5f)
+        assertTrue(w.intelTaken)
+        walk(w, w.map.extractX, w.map.extractY, "to the pad")
+        idle(w, 40f)
+        assertEquals(Phase.WON, w.phase)
+    }
+
+    /** Riptide on foot: from the stern into the suite, then forward along the deck to the boat. */
+    @Test fun riptideCanBeDoneOnFoot() {
+        val w = World(Campaign.RIPTIDE, seed = 3)
+        w.actors.filter { it.team != w.playerTeam && it.role != Role.HVT }.forEach { it.alive = false }
+        val v = w.ops.hvt!!
+        walk(w, v.x - 1.2f, v.y, "to the broker")
+        // Tie him up (he's given up at gunpoint).
+        w.surrender(v, w.player)
+        walk(w, v.x - 0.6f, v.y, "beside him")
+        idle(w, World.RESTRAIN_TIME + 0.5f)
+        assertEquals(HvtState.CAPTURED, w.ops.hvtState)
+        walk(w, w.map.extractX, w.map.extractY, "to the boat")
+        idle(w, 40f)
+        assertEquals(Phase.WON, w.phase)
+        assertTrue(v.boarded)
+    }
 }

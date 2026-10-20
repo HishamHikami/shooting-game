@@ -104,6 +104,10 @@ class Controls(private val density: Float) {
     private var wantDetonate = false
     var squadOpen = false
     private val chips = Order.values().map { it to RectF() }
+    /** With a freed hostage: one more chip above the orders, to hand her to a squadmate or get her back. */
+    private val hostageChip = RectF()
+    private var hostageShown = false
+    private var wantHostage = false
     private var wantOrder: Order? = null
 
     private var width = 1f
@@ -160,6 +164,8 @@ class Controls(private val density: Float) {
             val bottom = squadBtn.bottom - (1 - row) * (ch + gap)
             r.set(right - cw, bottom - ch, right, bottom)
         }
+        val top0 = squadBtn.bottom - 2 * ch - gap
+        hostageChip.set(squadBtn.left - gap - 3 * cw - 2 * gap, top0 - gap - ch, squadBtn.left - gap, top0 - gap)
         panelPaint.shader = LinearGradient(0f, top, 0f, height, 0xFF10141A.toInt(), 0xFF07090C.toInt(), Shader.TileMode.CLAMP)
         dashed.pathEffect = DashPathEffect(floatArrayOf(6f * density, 6f * density), 0f)
     }
@@ -205,6 +211,7 @@ class Controls(private val density: Float) {
         if (!squadOpen && markBtn.contains(x, y)) { wantMark = true; return }
         if (takedownShown && takedownBtn.contains(x, y)) { wantTakedown = true; return }
         if (detonateShown && takedownBtn.contains(x, y)) { wantDetonate = true; return }
+        if (squadOpen && hostageShown && hostageChip.contains(x, y)) { wantHostage = true; squadOpen = false; return }
         if (squadOpen) {
             chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) -> wantOrder = o; squadOpen = false; return }
             if (y < panelTop) { squadOpen = false; return }
@@ -251,7 +258,8 @@ class Controls(private val density: Float) {
         if (wantMark) input.mark = true
         if (wantTakedown) input.takedown = true
         if (wantDetonate) input.detonate = true
-        wantMark = false; wantTakedown = false; wantDetonate = false
+        if (wantHostage) input.hostageOrder = true
+        wantMark = false; wantTakedown = false; wantDetonate = false; wantHostage = false
         input.zoomScale = pinchScale
         pinchScale = 1f
         wantView = false
@@ -423,7 +431,21 @@ class Controls(private val density: Float) {
         text.color = if (anyone) 0xCCFFFFFF.toInt() else 0x50FFFFFF
         val state = "${w.squadMove.label} · ${if (w.squadSilent) "SILENT" else "LOUD"}"
         c.drawText(state, squadBtn.centerX(), squadBtn.top + 33f * density, text)
-        if (!squadOpen) return
+        if (!squadOpen) { hostageShown = false; return }
+        val h = w.ops.hostage
+        hostageShown = h != null && w.ops.hostageFreed && h.alive
+        if (hostageShown) {
+            val guard = w.ops.hostageGuard
+            fill.color = 0xCC1A2A1E.toInt()
+            c.drawRoundRect(hostageChip, 8f * density, 8f * density, fill)
+            stroke.color = 0xAA8FD18F.toInt()
+            stroke.strokeWidth = 1.2f * density
+            c.drawRoundRect(hostageChip, 8f * density, 8f * density, stroke)
+            text.textSize = 12.5f * density
+            text.color = 0xFFCFF0CF.toInt()
+            c.drawText(if (guard == null) "HOSTAGE: GUARD HER SOMEWHERE SAFE" else "HOSTAGE: ${guard.callsign}, BRING HER TO ME",
+                hostageChip.centerX(), hostageChip.centerY() + 4.5f * density, text)
+        }
         for ((o, r) in chips) {
             val active = if (o.movement) w.squadMove == o else (o == Order.SILENT) == w.squadSilent
             fill.color = if (active) 0xE06AB8FF.toInt() else 0xCC0E141C.toInt()

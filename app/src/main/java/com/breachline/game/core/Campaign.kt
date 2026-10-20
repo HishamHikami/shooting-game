@@ -54,7 +54,22 @@ class Level(
     val gold: Int = Score.GOLD,
     /** Career points (your best scores on every mission, added up) it takes to open this mission. */
     val unlockScore: Int = 0,
-)
+    /** The HVT, if there is one: what to call him, and where he's to be found (for the HUD). */
+    val hvtName: String = "the broker",
+    val hvtWhere: String = "OFFICE OR SHIP",
+    /** You can't leave without the HVT (captured or dead), and if he gets away the mission's lost. */
+    val hvtRequired: Boolean = false,
+    val hvtEscapeFails: Boolean = false,
+    /** Seconds from the alarm until the evidence (the intel) is burnt, and the mission lost (0: never). */
+    val burnTime: Float = 0f,
+    /** A side mission: earned in main mission [sideOf] by what became of its HVT ([trigger]). */
+    val sideOf: Int = 0,
+    val trigger: HvtState? = null,
+    /** Does the HVT go about between his post and [GameMap.escapeX] (or stay put until it goes loud)? */
+    val hvtRoams: Boolean = true,
+) {
+    val side get() = sideOf > 0
+}
 
 /** One line of the mission's orders; [optional] ones aren't needed to win, but they help. */
 class Task(val text: String, val optional: Boolean = false)
@@ -440,6 +455,276 @@ object Campaign {
 
     val levels = listOf(DUST_GATE, NIGHT_TIDE)
 
+    // ------------------------------------------------------------------ side missions
+
+    /**
+     * Side mission Ash Trail, earned when the broker dies at Night Tide: his lieutenant's hillside villa,
+     * where they're getting rid of everything the broker kept. Open the safe in the study and take the
+     * drive. Raise the alarm and they start burning it: 75 s to get there. Cut the radio in the guard
+     * house first and nobody calls it in.
+     */
+    val ASH_TRAIL = Level(
+        number = 101,
+        operation = "ASH TRAIL",
+        location = "The lieutenant's villa · hills, day",
+        briefing = listOf(
+            "With the broker dead, his lieutenant is cleaning house. Everything the",
+            "broker kept is in a safe in the villa's study: the buyers, the money, the",
+            "next shipment. Get it before they burn it: once the alarm goes out, they",
+            "will. Cut the radio in the guard house and nobody can raise it. The",
+            "lieutenant's in the east wing; take him if you can. Out by helicopter",
+            "from the pad on the ridge.",
+        ),
+        rows = listOf(
+            "################################################################################################",
+            "#ssssssssssssssssssssssssssssssdssssssssssssssssssssssssssssssssssssssssssssssssssssssdssssssss#",
+            "#sssssssdssssshsssshssssssssssssssssssssssdssssssdssrrsssssssssssssssssssssddsssssssssrrsssssss#",
+            "#ssssssssssssdsssssssssssssssssssssssssssssssssssdsssssssssssssssshsssrsssssssssaaaaaaaaaaaasss#",
+            "#ssssssssssdsssssssssrsssssssssssssssssdssssssssssssssssssssssssssdsrsssssssssssaaaaaaaaaaaasss#",
+            "#ssssdsssssssssssshsssssssssssssrrsssdsssssssssdssssssssssssssssdssssssssssssssdaaXXXXXXXXaasss#",
+            "#srrsssssssddsdsssdsssdssssssssssssssssssssdsssssssssssssdsssssdssssssssssssssssaaXXXXXXXXaasss#",
+            "#ssssssssssssssdssssssdssssssssssssssssrsssssssssssssshssdsssssssdssssssssssssssaaXXXXXXXXaasss#",
+            "#sdssssssssssssssssssssssssssssssshsssssssssssssssssssssssssssssddsssssssssssdssaaXXXXXXXXaasss#",
+            "#ssssssdsdsshsssssdssssssssssdssssssssssssssssssssssssssssssshssdhssdsssssdsssssaaXXXXXXXXaasss#",
+            "#sssshsssssssrsssssrsssssdssssssssssdsssssdssssssdssssssssssssssssssssdsssssssssaaaaaaaaaaaasss#",
+            "#ssssssssssssssssssssssssssssssssdsssssssssssssssssssssssssssssdssdsdsssssssssssaaaaaaaaaaaasss#",
+            "#ssssssdsssssssssssdsdss##gg###################################################ssssssssssdsssss#",
+            "#sssssssssssssssssssssss#ggggggggggggggggggggggggggggggggggggggggggggggggggggg#ssssssssssssdsss#",
+            "#sssssssssssdsdssssssshs#ggggggggggggggggggggggggggggggggggggggggggggggggggggg#ssdsssNsssssssss#",
+            "#sssssssssssssssssssssss#ggggggggggggggggggggggggggggggggggggggggggggggggggggg#ssssssssssssssss#",
+            "#sssssssssdssssshsssssss#ggghggghggghggghggghggggggggggggggggggggggggggggggggg#dsssssssssssssss#",
+            "#ssssssssssssssssdssssss#ggghggghggghggghggghggggggggggggggggggggggggggggggggg#hssshdssdsssssss#",
+            "#sssshsdssssssdsssssssss#gggggggEgggggggggggggggggggggggggggggggggggggggEggggg#sssdsssssdsssdss#",
+            "#ssddsssssssssssssssssss#ggggggggggggggggggggggggggggggggggggggggggggggggggggg#sssssdssssssssss#",
+            "#ssssssssddsssssssssssss#ggggggggggggggggggguggggggggggggggguggggggggggggggggg#sssssssdsssssssd#",
+            "#sssssdssssshsssssssssds#ggggggggggggggggggggggggggggggggggggggggggggggggggggg#sssssssssssssssd#",
+            "#ddssssssssdssssssssdshs#ggggg####w#########w#####D###w#########w####ggggggggg#ssssrrssssssssss#",
+            "#ssssssssdsssdssssssssss#ggggg#=====#=========================#=====#ggggggggg#sssssssssssssdss#",
+            "#ssssdssssssssssssssshss#ggggg#=ccc=#=cE====================c=#cccc=#ggggggggg#ssshsssshsssssss#",
+            "#ssssdssdsssssssdsssssss#gggggw==I==#====########D########====#=====wggggggggg#ssssssssssssssss#",
+            "#srrsssssssssrssssssssss#gggggD=====#====#ggggggggggggggg#====D=====#ggggggggg#ssssshsddssssdss#",
+            "#sssssssssssdsssssssssss#ggggg#=====D====#ggggggggggggggg#=H==#=E===#ggggggggg#sssssssssdssssss#",
+            "#sssdsssdsdsssssssssssss#ggggg#=cc==#====#ggggggggggggggg#====#=====#ggggggggg#sssssssssdssssss#",
+            "#sssssdsssssssssssssssss#ggggg#=====#====#ggggggggggggggg#====#=====#ggggggggg#sssssssrrsssdshs#",
+            "#sssssssssdssssssssssssh#gggug###D###====DgggggggEgggggggD====#%%D%%#guggggggg#sssssssssssdssss#",
+            "#ssrrsssssssssssssssssdd#ggggg#F====#====#ggggggggggggggg#====#=====#ggggggggg#sssdssssssssdsss#",
+            "#sssssssssssssssssdsssss#ggggg#=====#====#ggggggggggggggg#====#===G=#ggggggggg#sssssssssssssdss#",
+            "#dsssssssssssssssssssssh#gggggw==E==#====#gggSggggggggggg#====D=====wggggggggg#sssssdssssssssss#",
+            "#sssssssssssssdsrsssssdh#ggggg#=====D====#ggggggggggggggg#====#==V==Dggggggggg#sssssssssdsssssd#",
+            "#sdsssssssssssssssssssss#ggggg#=q===#====########D########====#G====#ggggggggg#sssssssdssssssss#",
+            "#ssssssssssssshssssssssd#gggEg#=====#=c=====================c=#=ccc=#gggggEggg#ssssssssssssssss#",
+            "#sssrrssssssssssssssssss#ggggg#=====#=========================#=====#ggggggggg#ssssssssssssssss#",
+            "#sssssssssssssssssdsssss#ggggg####w#########w####D####w#########w####ggggggggg#ssssssssssssssss#",
+            "#ssssssssssssssssssdssss#ggggggggggggggggggggggggggggggggggggggggggggggggggggg#ssssssssssssssss#",
+            "#sssssssssssssssKssssshs########D########ggggggggggggggg~~~~~~~~~~~~~~~########ssssssssssssssss#",
+            "#ssssssssdssshssssssssss#...............#ggggggggggggggg~~~~~~~~~~~~~~~#F....##sssshsssssssssss#",
+            "#sssssssssssssssssssssss#...............#ggggggggggggggg~~~~~~~~~~~~~~~#.....##srrsssssssssssds#",
+            "#ssssdssssssssssssssssss#...vvvvvv......#ggggggggggggggg~~~~~~~~~~~~~~~D.....##ssssssssssssshss#",
+            "#ssssssssdsssssdsssssshs#...vvvvvv......#ggggggggggggggg~~~~~~~~~~~~~~~#.....##sssssssssssssssd#",
+            "#sssrsssssssssssssssssss#...vvvvvv......Dggggggggggggggg~~~~~~~~~~~~~~~#.....##ssssssssssssssss#",
+            "#sssssssdsssdsdsssssssss#...........E...#ggggggg___guggg~~~~~~~~~~~~~~~########ssssssssssssssds#",
+            "#ssssssssssssssssssssdds#.....Y.........#ggggggg___ggggbbggggggggggggggggggggg#ssssssssssssssss#",
+            "#sssdsdssrssdsdssssshsss#...............#gggggug___g#########gEggggggggggggggg#sssssssssssshsds#",
+            "#sssssssssssssssssssssss#...............#ggggggg___g#.....R.#ggggggggggggggggg#dssssssssssdhsss#",
+            "#ssssssssddsssdssssssssd#################gggggEg___gD..S....#ggggggggggggggggg#ssssssssssssshss#",
+            "#sssssssssssdsssssssssss#ggggggggggggggggggggggg___g#.......#ggggggggggggggggg#ssssssssssssssss#",
+            "#ssrrsssssssssrsddssssss########################aaa###############%%%%#########ssdsssssssssssss#",
+            "#sssssssssssssdssssdssssssssssssssssssssssddshssssssssssssssssssssssssssssshsssssdsdsssssssssss#",
+            "#srrsrrrrssssssssssssssssdssssssssssssaaaaaaaaaaaEasdsssssdssssssrssssssdsssssssshsssssssssssss#",
+            "#ssssdssssssssssshssssssssssssssssssssaaaaaaaaaaaaassssdsssssssssssssssssssssdssssssssssdssddss#",
+            "#sssssssssshsssssssdsssssssssssdsdssssaaaaaaaaaaaaassssssshssssssssssssssrrssssssssssssssssssss#",
+            "#sssssssssdsssssssdssssssddsssssssssdhaaassssssssddssdsdssrrssssssssssssssssssssssssssdssssssds#",
+            "#ssssdhsssssssshdssssrsssssssssssdssssaaasssssssssssssssssdsssdssdsssshssssssssssssssssdddsssss#",
+            "#ssssssddssssssssssssssdssssssdssdssssaaassssssssssssssssdssssssssshssssshsssssssssssssssrssrss#",
+            "#ssssssssssssssssssssssssssssssssssssdaaassssssssssssssssssssssssssssssssdssssssssdssssssssssss#",
+            "#sssssssdsssssssssssssssssssssssssssssaaasssssssssssssssshsshsssssssdsssssssssssshssssssssdssss#",
+            "#sssssssssrrsssssssssssssssdssssssssssaaasssdsdsssssssssssssssrssssssssssssssssssssssssssdsssss#",
+            "#ssssdssssssssssssssssssssshssssssssrraaassddsssdssssssssssssssssssdsssssssssssssssrrrshsdhsdss#",
+            "#ssshsssssdsssssssdsssssssssssssssssssaaasssssssssssssssssssssssssssssssdssssssssssssssssssssss#",
+            "#dsssssssssssssssssrrsssssrrssssssssssaaassssssrrssssssssssssssssssssssssssdsssdsssssssssssssss#",
+            "#shsaaTaaaTaaaaaaaaaaaaaaaaaaaaaaaaaaaaaasssssdsssssssssshsssssssssssssssssssssssssssssssssssss#",
+            "#sssaaaaPaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaasssssssssrrssssssssssssssssssssssssssssdssssssssssssss#",
+            "#sssaaaTaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaasssssdssssssssssssssssssssssssssssrsssssssssssssssssss#",
+            "#ssssssssssssshhssssssssssssssshssssdhssssssdssssdsssssssssssssdssssssssssssdssssrssssssssssssd#",
+            "#sssssssssssssssssssssssssssssssrrsssssssssssssssdssddssssssshssdssdsssssdsdssssdssssssssssssss#",
+            "#ssrssssssssshsssssssssdsssdssssssssssssssssssssssssssssshssssdsssssssssdsssssssdssssssdsssssss#",
+            "#sssssssdssssssdsssssssddsrrssssrrssssssssssdsdssdsssssssssdssssdsdsdsssssssssshssssssssssssrrs#",
+            "#ssssssssssssddsssshsssssssssssssssdsssssssssssssdsdsssssssssssdssssshsssssssssssssssdsssdsssds#",
+            "#ssssssssssssssssssdsssssssssssssssssssssssssssssssssssssssssssssdsssssssssssssssssssssssdsssss#",
+            "################################################################################################",
+        ),
+        theme = Theme.DESERT,
+        routes = listOf(
+            listOf(28 to 15, 75 to 15, 75 to 38, 28 to 38),
+            listOf(10 to 30, 20 to 60, 40 to 62, 20 to 20),
+            listOf(43 to 27, 55 to 27, 55 to 33, 43 to 33),
+        ),
+        intelGoal = "OPEN THE SAFE · THE STUDY, WEST WING",
+        extractGoal = "EXTRACT · THE PAD ON THE RIDGE",
+        intro = "Get to the safe before they know you're here",
+        intelDone = "Drive secured. Out to the pad on the ridge",
+        intelTime = 6f,
+        titleView = 50f to 30f,
+        checkpoints = listOf(
+            Triple(8, 66, "THE ROAD"),
+            Triple(49, 57, "THE GATE"),
+            Triple(49, 30, "COURTYARD"),
+            Triple(85, 13, "THE RIDGE"),
+        ),
+        tasks = listOf(
+            Task("Get into the villa grounds"),
+            Task("Open the safe in the study and take the drive, before they burn it (75 s from the alarm)"),
+            Task("Cut the radio in the guard house, so nobody raises the alarm", optional = true),
+            Task("Take the lieutenant alive", optional = true),
+            Task("Extract by helicopter from the pad on the ridge"),
+        ),
+        hints = listOf(
+            Hint(35f, 27f, 7f, "SAFE · west wing?"),
+            Hint(56f, 51f, 5f, "RADIO · guard house"),
+            Hint(62f, 32f, 7f, "LIEUTENANT · east wing"),
+            Hint(31f, 44f, 6f, "HIS CAR · garage"),
+            Hint(27f, 13f, 4f, "GAP IN THE WALL?"),
+            Hint(68f, 53f, 4f, "THIN WALL"),
+            Hint(83f, 15f, 6f, "SNIPER · the ridge", danger = true),
+            Hint(18f, 42f, 10f, "DOG · the hillside", danger = true),
+            Hint(57f, 29f, 6f, "HEAVY · east wing", danger = true),
+        ),
+        burnTime = 75f,
+        hvtName = "the lieutenant",
+        hvtWhere = "EAST WING",
+        hvtRoams = false,
+        silver = 2400,
+        gold = 3400,
+        sideOf = 2,
+        trigger = HvtState.KILLED,
+    )
+
+    /**
+     * Side mission Riptide, earned when the broker gets away at Night Tide: his freighter, at anchor
+     * off the coast in a storm. Come up the stern ladder, take him from the owner's suite (alive, or
+     * not), and off by boat from the bow. If he reaches the lifeboat, he's gone for good.
+     */
+    val RIPTIDE = Level(
+        number = 102,
+        operation = "RIPTIDE",
+        location = "His freighter · at sea, storm",
+        briefing = listOf(
+            "The broker got away aboard his freighter. She's anchored off the coast",
+            "waiting out a storm, and so is he: holed up in the owner's suite with his",
+            "two bodyguards. Come up the stern ladder, take him, and get off by boat",
+            "from the bow. Cut the ship's radio or the crew will call it in; if it",
+            "goes loud he'll run for the lifeboat, and this time he won't come back.",
+        ),
+        rows = listOf(
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWW##################################################################################################mmmm#WWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWW#mmmmmmmmmmmmmmmmmmmmmNmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm~mmmmmmmmmmmmmmmmm~mmmmmmmmmmmmmmmmmXXXXm#WWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWW#mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmnnnnnmmmmmmmmmmmnnnnnmmmmmmmmmmmnnnnnmmmnnnnnmmmnnnnnmXXXX~m#WWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWW#mmm####w####w#######w#####w###mmmmmmmmmmmmmnnnnnmmmmmmmmmmmnnnnnmmmm~mmmmmmnnnnnmmmnnnnnmmmnnnnnmXXXXmmm#WWWWWWWWWWWWWWWWWW",
+            "WWWWWWWW#mmm#,cccc,,cccc,#,,,,,,,,,,,,#mmmEm~mmmmmm~nnnnnmmmmmmmm~mmnnnnnmmmmmmmmmmmnnnnnmmmnnnnnmmmnnnnnmmmmmmmmm#WWWWWWWWWWWWWWWWW",
+            "WWWWWWWW#mmm#,,,,,,,,,E,,#,cc,,,,,,R,,#mmmmmmmmmmmmmnnnnnmmmmmmmmm~mnnnnnmmmmmmmmmmmnnnnnmmmnnnnnmmmnnnnnmmmmmmmmmm#WWWWWWWWWWWWWWWW",
+            "WWWWWWWW#mmmw,,,,,,,,,,,,#,cc,,,,,,,,,#mmmmmmm~mmmmmmmmmmmEmmmmmmmmmmmmmmmmmmmm~mmmmmmmmmmmmmmmmmmEmmmmmmmmmmmmmmmmm#WWWWWWWWWWWWWWW",
+            "WWWWWWWW#mmm#,,,,,,,,,,,,#,,,,,,,,,,,,#mmmmmmmmmmmmmmmm~mmmmmmbbm~m~mmm~mmmmmmmm~mmmmmm~mmmmmmmmmm~mmmmmmmmmmmmmmmmmm#WWWWWWWWWWWWWW",
+            "WWWWWWWW#mmm#,,,,,,,,,,,,D,,,E,,,,,,,,Dmmmmmmmummmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmummmmmmmmmmmmmmmmm####D####mmmmmmm#WWWWWWWWWWWWW",
+            "WWWWWWWW#mmm#,,,,,,,,,,,,#,,,,,,,,,,,,#mmmm~m~mmmmmmmmm~mmmmmmmmmmmmmmmmmmmHmmmmmmmmmmmmmmmmmmmmmmmmmm#F......#mmmmmmmm#WWWWWWWWWWWW",
+            "WWWWWWWW#mmm#,,,,,,,,,,,,#,,,,,,,,,,,,#mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm~mmmmmmm~mmmmmmmmmm#.......#mmmmmmmmm#WWWWWWWWWWW",
+            "WWWWWWWW#TmT#,,,,,,,,,,,,#,,,,,,,,,,,,#mmmmmmmmmmmcccccccccccmmmm~mmmmcccccccccccmmmmmmmmmm~mmmmmmmmmm#.......#mmmmmmmmm#WWWWWWWWWWW",
+            "WWWWWWWW#mmm#,,,,,,,,,,,,#,,,,,,,,,,,,#mmmmmmmmmmmcccccccccccmmmmmmmmmcccccccccccmmmmmmmooommmmmmmmm~m#.......#mmmmmmmmm#WWWWWWWWWWW",
+            "WWWWWWWW#mPmD%%%%%D%%%%%%%%%%%D%%%%%%%#mmmmmmmmmmmcccccccccccmmmmmmmmmcccccccccccm~mmmmmooommmmmmmmmmmD.......#mmmEmmmmm#WWWWWWWWWWW",
+            "WWWWWWWW#mmm#,,,,,,,,,,,,#,,,,,,%,,,,,#mmmmmSmmmmmcccccccccccmmmmmm~mmcccccccccccmmmmmmmooommmmmmmmmmm#...E...#mmmmmmmmm#WWWWWWWWWWW",
+            "WWWWWWWW#mmm#,,,,,,,,,,,,#,,,,,,%cG,,,#mmmmmmmmmmmcccccccccccmmmmmmmmmcccccccccccm~mmmmmooommmmmmmmmmm#.......#mmmmmmmmm#WWWWWWWWWWW",
+            "WWWWWWWW#mTm#,cccc,,cccc,#,,,,,,%c,,,,#mmmmmmmm~mmcccccccccccmmmmmmm~mcccccccccccmmmmmmmmm~mmmmmmmmmmm#.......#mmmmmmmmm#WWWWWWWWWWW",
+            "WWWWWWWW#mmm#,,,,,,,,,,,,#,,,,,,D,,,,,#mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm#.....I.#mmmmmmmmm#WWWWWWWWWWW",
+            "WWWWWWWW#mmm#F,,,,,,,,,,,#,,,,,,%,,,,,#mmmmmmm~mmmmmmmmmmmmmmmmmummmmmmmmmmmmmmmmmmmmmmmmmmmmSmmummmmm#.......#mmmmmmmm#WWWWWWWWWWWW",
+            "WWWWWWWW#mmm#,,,E,,,,,,,,D,,,,,,%,,,,,Dmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm~mmmmmmmmmmmmmmmmmmm#########mmmmmmm#WWWWWWWWWWWWW",
+            "WWWWWWWW#mmm#,,,,,,,,,,,,#,,,,,,%,,,V,#mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmb~mmmmmmmmmmmmmmmmmmmmmmm~mmmmm#WWWWWWWWWWWWWW",
+            "WWWWWWWW#mmmw,cccc,,,,S,,#,,,,,,%,,,,,#mmmmmmmmmmmmmnnnnnmmmmmmmmmmmnnnnnmmmnnnnnm~mmmmmmmmmnnnnnmmmnnnnnmmmmmmmmmmm#WWWWWWWWWWWWWWW",
+            "WWWWWWWW#mmm#,,,,,,,,,,,,#,,,,,,%,,G,,#mmmmmmmmmmmmmnnnnnmmmmmmmmmmmnnnnnmmmnnnnnmmmmmmmmmmmnnnnnmmmnnnnnmmmm~mmmmm#WWWWWWWWWWWWWWWW",
+            "WWWWWWWW#mmm#,,,,,,,,,,,,#,,,,,,%,ccc,#mmmmmmmmmmmmmnnnnnmmm~mmmmmmmnnnnnmmmnnnnnmmmEmm~mmmmnnnnnmmmnnnnnmmmmmmmmm#WWWWWWWWWWWWWWWWW",
+            "WWWWWWWW#mmm####w####w#######w#####w###mmmEmmmmmmmm~nnnnnmmmmmmmmmEmnnnnnmmmnnnnnmmmmmmmmmmmnnnnnmmmnnnnnmmmmmmmm#WWWWWWWWWWWWWWWWWW",
+            "WWWWWWWW#mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm~mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm~~mmmmmmmm#WWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWW#mmmmmmmmmmYmmmmmmmmmmmmmmmmmmmmmmm~mmmmmmmm~mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm~mmmmmmmmmmmmmmmmmmm#WWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWW#######################################################################################################WWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        ),
+        theme = Theme.CITY,
+        routes = listOf(
+            listOf(41 to 11, 100 to 11, 100 to 36, 41 to 36),
+            listOf(62 to 19, 85 to 19, 85 to 28, 62 to 28),
+        ),
+        intelGoal = "OPTIONAL: THE CARGO MANIFEST · FORECASTLE",
+        extractGoal = "EXFIL · THE BOAT, PORT BOW",
+        intro = "Up the ladder. Find the broker",
+        intelDone = "Manifest downloaded",
+        intelTime = 4f,
+        titleView = 60f to 24f,
+        checkpoints = listOf(
+            Triple(10, 23, "THE STERN"),
+            Triple(41, 24, "SUPERSTRUCTURE"),
+            Triple(65, 19, "CARGO DECK"),
+            Triple(100, 15, "THE BOW"),
+        ),
+        tasks = listOf(
+            Task("Board her from the stern"),
+            Task("Take the broker in the owner's suite, alive if you can. Don't let him reach the lifeboat"),
+            Task("Cut the ship's radio", optional = true),
+            Task("Download the cargo manifest in the forecastle", optional = true),
+            Task("Exfil: the boat comes alongside the port bow"),
+        ),
+        hints = listOf(
+            Hint(33f, 28f, 6f, "BROKER · owner's suite?"),
+            Hint(19f, 37f, 4f, "LIFEBOAT · his way off"),
+            Hint(32f, 16f, 5f, "RADIO ROOM"),
+            Hint(105f, 25f, 6f, "MANIFEST · forecastle"),
+            Hint(30f, 12f, 5f, "SNIPER · bridge roof", danger = true),
+            Hint(76f, 21f, 7f, "HEAVY · cargo deck", danger = true),
+        ),
+        rain = true,
+        boatExfil = true,
+        intelRequired = false,
+        hvtWhere = "OWNER'S SUITE",
+        hvtRequired = true,
+        hvtEscapeFails = true,
+        hvtRoams = false,
+        silver = 2600,
+        gold = 3600,
+        sideOf = 2,
+        trigger = HvtState.ESCAPED,
+    )
+
+    /** Side missions: separate from the campaign, each earned by how a main mission went. */
+    val sideMissions = listOf(ASH_TRAIL, RIPTIDE)
+
+    /** Side missions are seen at all only once main mission [SIDE_AFTER] is done. */
+    const val SIDE_AFTER = 3
+
+    fun sideMissionsVisible(completed: Set<Int>, allOpen: Boolean = ALL_OPEN) = allOpen || SIDE_AFTER in completed
+
+    /** Has [lv] been earned (or is everything open)? */
+    fun sideOpen(lv: Level, earned: Set<Int>, allOpen: Boolean = ALL_OPEN) = allOpen || lv.number in earned
+
+    /** The side missions a won mission earns, by what became of its HVT. */
+    fun sideEarnedBy(w: World): List<Level> =
+        if (w.phase != Phase.WON) emptyList() else sideMissions.filter { it.sideOf == w.level.number && it.trigger == w.ops.hvtState }
+
     /**
      * While missions are still being built, every one is open. Set false for release: then a mission
      * opens once your career points (best scores, added up) reach its [Level.unlockScore].
@@ -450,5 +735,5 @@ object Campaign {
 
     fun unlocked(lv: Level, career: Int, allOpen: Boolean = ALL_OPEN) = allOpen || career >= lv.unlockScore
 
-    fun level(number: Int) = levels.firstOrNull { it.number == number } ?: levels.first()
+    fun level(number: Int) = (levels + sideMissions).firstOrNull { it.number == number } ?: levels.first()
 }

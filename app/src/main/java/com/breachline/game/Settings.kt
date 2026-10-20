@@ -19,6 +19,8 @@ class Settings(context: Context) {
     /** The campaign mission chosen on the title screen, and the ones finished. */
     var level = prefs.getInt("level", 1)
     val completed = ints("completed")
+    /** Side missions earned (by how a main mission went: see [Campaign.sideEarnedBy]). */
+    val earnedSide = ints("side")
     /** The last checkpoint of the mission in progress (see Save.encode), or empty. */
     var checkpoint = prefs.getString("checkpoint", "") ?: ""
 
@@ -62,6 +64,7 @@ class Settings(context: Context) {
         if (w.phase == Phase.WON) {
             missionsWon++
             completed.add(w.level.number)
+            for (sm in Campaign.sideEarnedBy(w)) earnedSide.add(sm.number)
             val t = w.time.toInt()
             if (t < (bestTime[w.level.number] ?: Int.MAX_VALUE)) bestTime[w.level.number] = t
             if (starsWon > (stars[w.level.number] ?: 0)) stars[w.level.number] = starsWon
@@ -73,7 +76,7 @@ class Settings(context: Context) {
 
     /** Wipes the campaign progress and service record (not the loadout or options). */
     fun resetProgress() {
-        completed.clear(); bestTime.clear(); stars.clear(); bestScore.clear()
+        completed.clear(); earnedSide.clear(); bestTime.clear(); stars.clear(); bestScore.clear()
         missionsWon = 0; deaths = 0; kills = 0; takedowns = 0; blastKills = 0
         checkpoint = ""
         level = 1
@@ -83,7 +86,7 @@ class Settings(context: Context) {
     fun save() {
         prefs.edit()
             .putString("loadout", loadout).putString("builds", builds)
-            .putInt("level", level).putString("completed", completed.joinToString(","))
+            .putInt("level", level).putString("completed", completed.joinToString(",")).putString("side", earnedSide.joinToString(","))
             .putString("checkpoint", checkpoint)
             .putBoolean("sound", sound).putBoolean("voices", voices).putBoolean("vibration", vibration)
             .putInt("won", missionsWon).putInt("deaths", deaths).putInt("kills", kills)

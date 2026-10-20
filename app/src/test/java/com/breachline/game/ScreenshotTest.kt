@@ -106,6 +106,16 @@ class ScreenshotTest {
         gv.step(3f)
         repeat(3) { gv.step(0.6f) }
         screen(gv, "00_end_won")
+        gv.settings.level = Campaign.ASH_TRAIL.number
+        gv.showMenu(Menu.Page.SIDE)
+        screen(gv, "00_menu_side_missions")
+        gv.openBriefing(now = true)
+        gv.step(0.8f)
+        screen(gv, "00_briefing_ash_trail")
+        gv.settings.level = Campaign.RIPTIDE.number
+        gv.openBriefing(now = true)
+        gv.step(0.8f)
+        screen(gv, "00_briefing_riptide")
         gv.settings.level = 1
         gv.showMenu(Menu.Page.MISSIONS)
         screen(gv, "00_menu_missions_dust_gate")
@@ -133,7 +143,7 @@ class ScreenshotTest {
     @Test
     fun levelMaps() {
         assumeTrue(System.getenv("SCREENSHOTS") == "1")
-        for (lv in Campaign.levels) {
+        for (lv in Campaign.levels + Campaign.sideMissions) {
             val w = World(lv, seed = 1)
             val m = w.map
             val px = 12f
@@ -270,6 +280,20 @@ class ScreenshotTest {
         bt.squadmates().forEachIndexed { i, m -> m.x = bt.player.x - 2.5f - i * 0.7f; m.y = bt.player.y + 1f }
         run(bt, Input(), 6f)
         shot(bt, "33_night_boat", controls, false)
+
+        // Side missions.
+        val ash = World(Campaign.ASH_TRAIL, seed = 3)
+        ash.player.x = 49.5f; ash.player.y = 58.5f; ash.player.facing = -1.57f
+        ash.squadmates().forEachIndexed { i, m -> m.x = 47.5f + i; m.y = 60.5f }
+        run(ash, Input().apply { crouch = true }, 1f)
+        shot(ash, "34_ash_trail_gate", controls, false)
+        val rip = World(Campaign.RIPTIDE, seed = 3)
+        shot(rip, "35_riptide_stern", controls, false)
+        val deck = World(Campaign.RIPTIDE, seed = 3)
+        deck.player.x = 60.5f; deck.player.y = 28.5f; deck.player.facing = 0f
+        deck.squadmates().forEachIndexed { i, m -> m.x = 58.5f; m.y = 27.5f + i }
+        run(deck, Input().apply { crouch = true }, 1f)
+        shot(deck, "36_riptide_cargo_deck", controls, false)
 
         // Roofs: from outside the HQ you see its roof; step in and it comes off.
         val roofs = World(Campaign.DUST_GATE, seed = 3)

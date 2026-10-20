@@ -78,7 +78,8 @@ class Lights(private val w: World) {
     }
 
     fun update(dt: Float) {
-        if (searchlights.isEmpty()) return
+        // By day a searchlight's beam is nothing to worry about.
+        if (searchlights.isEmpty() || !w.level.night) return
         sweep += dt
         for ((k, s) in searchlights.withIndex()) {
             s.cooldown -= dt

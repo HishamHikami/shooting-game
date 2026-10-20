@@ -108,10 +108,46 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
        hostage and a captured broker climb aboard at the bow. It never leaves
        without the hostage.
      - The ship's manifest on the bridge is an optional bonus (+300).
+     - **Keeping the hostage safe** (any mission with a hostage): once she's
+       free, the SQUAD panel shows a **HOSTAGE** chip.
+       - **GUARD HER SOMEWHERE SAFE** hands her to a squadmate (the medic if
+         there is one). They pick a spot within 12 m: out of the guards'
+         sight, out of the light, under a roof if there's one, against a
+         wall. They lead her there and hold it, crouched, fighting from
+         cover.
+       - **BRING HER TO ME** has them bring her back.
+       - If her guard goes down, she stays hidden where she is until you
+         reach her.
+       - When the boat comes, they both run for it.
+     - **What becomes of the broker matters:**
+       - captured and brought out on the boat: nothing more to do;
+       - killed: earns the side mission **Ash Trail**;
+       - escaped: earns the side mission **Riptide**.
      - Tiles: water (`W`), shipping containers (`n`, a different colour per
        box), steel deck (`m`), chain-link fence (`l`, see and shoot through).
      - 28 hostiles plus the broker, a sniper on the bridge wing, two heavies
        and a dog handler. Six checkpoints.
+- **Side missions** (a **SIDE MISSIONS** row on the home screen): separate
+  from the campaign, each earned by how a main mission ended. They only
+  appear once main mission 3 is done; until then they don't show at all.
+  Ones you haven't earned are stamped CLASSIFIED. While we develop, they're
+  all visible and open (`Campaign.ALL_OPEN`).
+  - **Ash Trail** (the broker was killed): his lieutenant's hillside villa,
+    by day.
+    - Open the safe in the study (6 s) and take the drive.
+    - Once the alarm goes out they start burning it: 75 s to get there, or
+      the mission is lost. Cut the radio in the guard house first and the
+      alarm never goes out.
+    - Optional: take the lieutenant alive (if it goes loud he runs for his
+      car in the garage).
+    - Out by helicopter from the pad on the ridge.
+  - **Riptide** (the broker got away): his freighter at anchor in a storm.
+    - Come up the stern ladder and take him from the owner's suite, alive
+      or dead.
+    - If it goes loud he runs for the lifeboat. If he reaches it, he's gone
+      and the mission is lost.
+    - Optional: the ship's radio and the cargo manifest in the forecastle.
+    - The boat comes alongside the bow, through a gap in the rail.
 - **Unlocking missions by score:** a mission opens once your **career
   points** (your best score on every mission, added up) reach its threshold,
   not when you finish the one before. Night Tide needs 2,000. A locked

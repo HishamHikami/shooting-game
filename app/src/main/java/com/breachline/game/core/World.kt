@@ -38,11 +38,14 @@ class Input {
     var takedown = false
     /** Set off the demolition charges. */
     var detonate = false
+    /** Hand the hostage to a squadmate to keep safe, or have them bring her back. */
+    var hostageOrder = false
 
     fun clearEdges() {
         mark = false
         takedown = false
         detonate = false
+        hostageOrder = false
         order = null
         zoomStep = false
         zoomScale = 1f
@@ -150,7 +153,7 @@ class World(
         var bestCost = Float.MAX_VALUE
         var shoot = false
         for (m in squadmates()) {
-            if (!m.active || m.dragging != null) continue
+            if (!m.active || m.dragging != null || m === ops.hostageGuard) continue
             val d = dist(m.x, m.y, t.x, t.y)
             val clean = sightClear(m.x, m.y, t.x, t.y) && map.lineClear(m.x, m.y, t.x, t.y, Block.BULLET)
             val shotRange = if (m.squadRole == SquadRole.SNIPER) 40f else 22f
@@ -360,7 +363,7 @@ class World(
                 SpawnKind.RIFLEMAN, SpawnKind.BODYGUARD -> Role.RIFLEMAN
                 SpawnKind.HVT -> Role.HVT
             }
-            val e = if (role == Role.HVT) Actor(nextId++, role, enemyTeam, s.x, s.y, "BROKER", false, Look.SUIT)
+            val e = if (role == Role.HVT) Actor(nextId++, role, enemyTeam, s.x, s.y, level.hvtName.removePrefix("the ").uppercase(), false, Look.SUIT)
                 else Actor(nextId++, role, enemyTeam, s.x, s.y, "HOSTILE", role != Role.HEAVY && rnd.nextFloat() < 0.35f, Look.random(rnd))
             val gun = when (role) {
                 Role.SHOTGUNNER -> Arsenal.MAUL_8
@@ -387,7 +390,7 @@ class World(
                 e.facing = toward
                 SniperBrain(toward)
             } else if (role == Role.HVT) {
-                HvtBrain(s.x, s.y, if (map.escapeX >= 0f) map.escapeX else s.x, if (map.escapeX >= 0f) map.escapeY else s.y)
+                HvtBrain(s.x, s.y, if (map.escapeX >= 0f) map.escapeX else s.x, if (map.escapeX >= 0f) map.escapeY else s.y, level.hvtRoams)
             } else EnemyBrain(s.x, s.y, patrols = role != Role.HEAVY && routes[i] == null && i % 2 == 0 && s.kind != SpawnKind.BODYGUARD,
                 route = if (s.kind == SpawnKind.BODYGUARD) null else routes[i])
             actors.add(e)
@@ -878,6 +881,7 @@ class World(
         if (input.mark) mark()
         if (input.takedown) takedownTarget()?.let { takedown(p, it) }
         if (input.detonate) ops.detonate()
+        if (input.hostageOrder) { if (ops.hostageGuard == null) ops.guardHostage() else ops.recallHostage() }
         if (input.reload) startReload(p)
         if (input.switchWeapon) { switchWeapon(p); pendingShot = false; viewWidth = VIEW_WIDTH }
         if (input.cycleMode && p.weapon.cycleMode()) sound(SoundId.SWITCH, p.x, p.y, 0.4f)
