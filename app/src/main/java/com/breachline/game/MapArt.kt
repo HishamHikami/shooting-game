@@ -9,29 +9,41 @@ import android.graphics.Typeface
 import com.breachline.game.core.GameMap
 import com.breachline.game.core.Theme
 import com.breachline.game.core.Tile
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.random.Random
 
 /**
- * Paints the map (floors, walls, furniture, vehicles, shadows) into a bitmap once, then repaints just
- * the tiles that change in play: a smashed crate, a shattered window, scrub burnt to the ground.
+ * Paints the map (floors, walls, furniture, vehicles, shadows) in square chunks of [CHUNK] tiles, as
+ * the camera comes near them (a big map in one bitmap would take far too much memory), then repaints
+ * just the tiles that change in play: a smashed crate, a shattered window, scrub burnt to the ground.
  */
 object MapArt {
-    /** Pixels per metre of the painted map: less on big maps, to keep the bitmap a sensible size. */
-    var PX = 48
-        private set
+    /** Pixels per metre of the painted map. */
+    const val PX = 40
+    /** Tiles along each side of a chunk. */
+    const val CHUNK = 16
 
-    fun build(m: GameMap): Bitmap {
-        PX = if (m.w * m.h > 2000) 40 else 48
+    /** Paints chunk (cx, cy) into [reuse] if given (a spare chunk bitmap), or a new bitmap. */
+    fun chunk(m: GameMap, cx: Int, cy: Int, reuse: Bitmap?): Bitmap {
         desert = m.theme == Theme.DESERT
-        val bmp = Bitmap.createBitmap(m.w * PX, m.h * PX, Bitmap.Config.ARGB_8888)
-        paint(Canvas(bmp), m, 0, 0, m.w - 1, m.h - 1)
+        val bmp = reuse ?: Bitmap.createBitmap(CHUNK * PX, CHUNK * PX, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.translate(-cx * CHUNK * PX.toFloat(), -cy * CHUNK * PX.toFloat())
+        val x0 = cx * CHUNK
+        val y0 = cy * CHUNK
+        paint(c, m, x0, y0, min(m.w - 1, x0 + CHUNK - 1), min(m.h - 1, y0 + CHUNK - 1))
         return bmp
     }
 
-    /** Repaints the tiles around (x, y) after it changed. */
-    fun repaint(bmp: Bitmap, m: GameMap, x: Int, y: Int) {
+    /** Repaints the tiles around (x, y) on chunk (cx, cy) after it changed. */
+    fun repaint(bmp: Bitmap, m: GameMap, cx: Int, cy: Int, x: Int, y: Int) {
         desert = m.theme == Theme.DESERT
-        paint(Canvas(bmp), m, x - 1, y - 1, x + 1, y + 1)
+        val c = Canvas(bmp)
+        c.translate(-cx * CHUNK * PX.toFloat(), -cy * CHUNK * PX.toFloat())
+        val x0 = cx * CHUNK
+        val y0 = cy * CHUNK
+        paint(c, m, max(x0, x - 1), max(y0, y - 1), min(x0 + CHUNK - 1, x + 1), min(y0 + CHUNK - 1, y + 1))
     }
 
     /** Paints tiles x0..x1, y0..y1 (everything is clipped to that box; neighbours are drawn for their shadows). */

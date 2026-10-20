@@ -41,7 +41,8 @@ import kotlin.random.Random
  * everyone on it where they really are, plus fire, spilled fuel, smoke and loose objects.
  */
 class Renderer(private val density: Float) {
-    private var mapBmp: Bitmap? = null
+    /** Painted chunks of the map, most recently used last; a few dozen at most are kept. */
+    private val chunks = LinkedHashMap<Int, Bitmap>(64, 0.75f, true)
     private var boundWorld: World? = null
 
     var camX = 0f
@@ -57,6 +58,7 @@ class Renderer(private val density: Float) {
     private val lightPath = Path()
     private val m = Matrix()
     private val mapRect = RectF()
+    private val clipBounds = android.graphics.Rect()
     private val tmpRect = RectF()
     private val chevron = Path().apply {
         moveTo(0.1f, 0f); lineTo(-0.06f, -0.08f); lineTo(-0.02f, 0f); lineTo(-0.06f, 0.08f); close()
@@ -80,8 +82,8 @@ class Renderer(private val density: Float) {
     private fun bind(w: World) {
         if (boundWorld !== w) {
             boundWorld = w
-            mapBmp?.recycle()
-            mapBmp = MapArt.build(w.map)
+            for (b in chunks.values) b.recycle()
+            chunks.clear()
             w.map.changed.clear()
             camX = w.player.x
             camY = w.player.y - 2f
@@ -89,8 +91,40 @@ class Renderer(private val density: Float) {
         }
         // Repaint what's been smashed or burnt since the last frame.
         if (w.map.changed.isNotEmpty()) {
-            for (i in w.map.changed) MapArt.repaint(mapBmp!!, w.map, i % w.map.w, i / w.map.w)
+            val cw = chunksAcross(w)
+            for (i in w.map.changed) {
+                val x = i % w.map.w
+                val y = i / w.map.w
+                // The tile and its neighbours (for their shadows), on whichever chunks they fall.
+                for (cy in (y - 1) / MapArt.CHUNK..(y + 1) / MapArt.CHUNK) for (cx in (x - 1) / MapArt.CHUNK..(x + 1) / MapArt.CHUNK) {
+                    chunks[cy * cw + cx]?.let { MapArt.repaint(it, w.map, cx, cy, x, y) }
+                }
+            }
             w.map.changed.clear()
+        }
+    }
+
+    private fun chunksAcross(w: World) = (w.map.w + MapArt.CHUNK - 1) / MapArt.CHUNK
+
+    /** Draws the painted map wherever the canvas shows it, painting chunks as they come into view. */
+    private fun drawMap(c: Canvas, w: World) {
+        c.getClipBounds(clipBounds)
+        val n = MapArt.CHUNK
+        val cw = chunksAcross(w)
+        val ch = (w.map.h + n - 1) / n
+        val cx0 = (clipBounds.left / n).coerceAtLeast(0)
+        val cx1 = (clipBounds.right / n).coerceAtMost(cw - 1)
+        val cy0 = (clipBounds.top / n).coerceAtLeast(0)
+        val cy1 = (clipBounds.bottom / n).coerceAtMost(ch - 1)
+        for (cy in cy0..cy1) for (cx in cx0..cx1) {
+            val key = cy * cw + cx
+            val bmp = chunks[key] ?: run {
+                // Out of room: reuse the bitmap of the chunk seen longest ago.
+                val spare = if (chunks.size >= MAX_CHUNKS) chunks.keys.first().let { chunks.remove(it) } else null
+                MapArt.chunk(w.map, cx, cy, spare).also { chunks[key] = it }
+            }
+            tmpRect.set(cx * n.toFloat(), cy * n.toFloat(), (cx + 1) * n.toFloat(), (cy + 1) * n.toFloat())
+            c.drawBitmap(bmp, null, tmpRect, bmpPaint)
         }
     }
 
@@ -186,7 +220,7 @@ class Renderer(private val density: Float) {
     // ------------------------------------------------------------------ world
 
     private fun drawWorld(c: Canvas, w: World, wide: Boolean = false) {
-        c.drawBitmap(mapBmp!!, null, mapRect, bmpPaint)
+        drawMap(c, w)
         val span = if (wide) 16f else 12f / zoom
         val l = camX - span * 0.7f
         val r = camX + span * 0.7f
@@ -1327,6 +1361,10 @@ class Renderer(private val density: Float) {
     companion object {
         /** Seconds a bubble stays over someone's head. */
         const val BUBBLE_LIFE = 2.2f
+        /** Seconds a score popup stays up. */
+        const val SCORE_POPUP = 2.8f
+        /** Map chunks kept painted (each about 1.6 MB). */
+        const val MAX_CHUNKS = 28
         /** The dimming over a room with its power cut: dark blue, see-through. */
         const val DARK = 0xB8040812.toInt()
     }
@@ -1391,7 +1429,7 @@ class Renderer(private val density: Float) {
         hud.color = 0xB0FFFFFF.toInt()
         val mins = (w.time / 60).toInt()
         val secs = (w.time % 60).toInt()
-        c.drawText("OP ${w.level.operation} · %d:%02d".format(mins, secs), view.left + 14f * d, top + 30f * d, hud)
+        c.drawText("OP ${w.level.operation} · %d:%02d · SCORE %,d".format(mins, secs, w.score.total), view.left + 14f * d, top + 30f * d, hud)
         if (optional) {
             hud.color = when {
                 !w.radioUp -> 0xFF8FD18F.toInt()
@@ -1421,6 +1459,22 @@ class Renderer(private val density: Float) {
             c.drawText(label, view.right - 14f * d, top + 14f * d + row * 16f * d, hud)
             row++
         }
+
+        // Points as they come: gold for what you earn, red for what it cost.
+        hud.textAlign = Paint.Align.RIGHT
+        hud.textSize = 12f * d
+        var py = top + 14f * d + row * 16f * d + 10f * d
+        for ((m, at) in w.score.recent) {
+            val age = w.time - at
+            if (age > SCORE_POPUP) continue
+            val k = 1f - age / SCORE_POPUP
+            hud.color = if (m.points >= 0) 0xFFE8C547.toInt() else 0xFFFF6A5A.toInt()
+            hud.alpha = (255 * min(1f, k * 2f)).toInt()
+            val pts = if (m.points >= 0) "+${m.points}" else "${m.points}"
+            c.drawText("$pts ${m.label.uppercase()}", view.right - 14f * d, py, hud)
+            py += 16f * d
+        }
+        hud.alpha = 255
 
         // You're down: how long you've got, and whether help is on the way.
         if (pl.downed) {

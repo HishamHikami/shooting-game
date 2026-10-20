@@ -83,7 +83,23 @@ class ScreenshotTest {
         gv.startMission()
         gv.world!!.let { w -> w.stats.kills = 7; w.stats.captured = 2; w.stats.revives = 1; w.player.hp = -1f; w.applyDamage(w.player, 999f, null, 0f, 0f) }
         gv.step(3f)
+        repeat(3) { gv.step(0.6f) }
         screen(gv, "00_end_screen")
+        gv.startMission()
+        gv.world!!.let { w ->
+            listOf(com.breachline.game.core.Merit.INTEL, com.breachline.game.core.Merit.EXFIL, com.breachline.game.core.Merit.RADIO,
+                com.breachline.game.core.Merit.SQUAD_HOME, com.breachline.game.core.Merit.SQUAD_HOME, com.breachline.game.core.Merit.REVIVE,
+                com.breachline.game.core.Merit.CAPTURE, com.breachline.game.core.Merit.TAKEDOWN, com.breachline.game.core.Merit.TAKEDOWN,
+                com.breachline.game.core.Merit.KILL, com.breachline.game.core.Merit.HEADSHOT, com.breachline.game.core.Merit.SQUAD_KIA,
+                com.breachline.game.core.Merit.SPOTTED, com.breachline.game.core.Merit.ORDER, com.breachline.game.core.Merit.ORDER).forEach { w.award(it) }
+            w.phase = com.breachline.game.core.Phase.WON
+        }
+        gv.step(3f)
+        repeat(3) { gv.step(0.6f) }
+        screen(gv, "00_end_won")
+        gv.settings.level = 1
+        gv.showMenu(Menu.Page.MISSIONS)
+        screen(gv, "00_menu_missions_dust_gate")
         gv.openLoadout()
         screen(gv, "01_loadout")
         gv.showWeapon(Arsenal.VALKYRIE_762, false)
@@ -116,13 +132,13 @@ class ScreenshotTest {
         // The motor pool: shoot the fuel drums.
         val pool = World(Campaign.DUST_GATE, seed = 3)
         pool.actors.filter { it !== pool.player }.forEach { it.alive = false }
-        pool.player.x = 56.5f; pool.player.y = 40.5f
-        pool.player.facing = -1.0f
+        pool.player.x = 113.5f; pool.player.y = 34.5f
+        pool.player.facing = 0f
         shot(pool, "03_motor_pool", controls, false)
         val p = pool.player
         var t = 0f
         while (t < 3f) {
-            val target = pool.chem.props.firstOrNull { it.alive && it.kind == com.breachline.game.core.PropKind.BARREL && it.x > 50f }
+            val target = pool.chem.props.firstOrNull { it.alive && it.kind == com.breachline.game.core.PropKind.BARREL && it.x > 116f && it.y < 36f }
             if (target != null) {
                 p.facing = kotlin.math.atan2(target.y - p.y, target.x - p.x)
                 p.cooldown = 0f
@@ -137,7 +153,7 @@ class ScreenshotTest {
         // An incendiary into the scrub and dry crates of the courtyard.
         val fire = World(Campaign.DUST_GATE, Loadout(Build(Arsenal.HORNET_MX), Build(Arsenal.FANG), Tactical.INCENDIARY, Tactical.SMOKE), seed = 5)
         fire.actors.filter { it !== fire.player }.forEach { it.alive = false }
-        fire.player.x = 22.5f; fire.player.y = 31.5f
+        fire.player.x = 51.5f; fire.player.y = 37.5f
         fire.player.facing = -1.57f
         fire.throwGrenade(fire.player, GrenadeKind.FIRE, 4.5f, -2.3f)
         fire.throwGrenade(fire.player, GrenadeKind.SMOKE, 5f, -0.6f)
@@ -221,13 +237,27 @@ class ScreenshotTest {
         // Lights out in the Dust Gate HQ hall: dim rooms, a guard's flashlight, the box showing red.
         val dk = World(Campaign.DUST_GATE, seed = 3)
         dk.actors.filter { it.team != dk.playerTeam }.forEach { it.brain = null }
-        dk.player.x = 20.5f; dk.player.y = 19.5f
+        dk.player.x = 70.5f; dk.player.y = 41.5f
         dk.player.facing = 0f
-        dk.squadmates().forEachIndexed { i, m -> m.x = 20.5f; m.y = 20.5f + i * 0.9f }
-        dk.power.boxes.first { it.y < 20f && it.x < 21f }.let { dk.power.cut(it, dk.player, smashed = false) }
-        dk.actors.filter { it.team != dk.playerTeam && dist(it.x, it.y, 25f, 18.5f) < 3f }.forEach { it.facing = 2.6f }
+        dk.squadmates().forEachIndexed { i, m -> m.x = 69.5f; m.y = 42.5f - i * 0.9f }
+        dk.power.boxes.minByOrNull { dist(it.x, it.y, 67.5f, 36.5f) }!!.let { dk.power.cut(it, dk.player, smashed = false) }
+        dk.actors.filter { it.team != dk.playerTeam && dist(it.x, it.y, 79.5f, 40.5f) < 3f }.forEach { it.facing = 2.6f }
         run(dk, Input(), 0.4f)
         shot(dk, "16_lights_out", controls, false)
+
+        // The new Dust Gate: the storm drain from the wadi, and the town against the east wall.
+        val dg = World(Campaign.DUST_GATE, seed = 3)
+        dg.actors.filter { it.team != dg.playerTeam }.forEach { it.brain = null }
+        dg.player.x = 18.5f; dg.player.y = 78.5f
+        dg.player.facing = 0f
+        dg.squadmates().forEachIndexed { i, m -> m.x = 16.5f; m.y = 77f + i }
+        run(dg, Input(), 0.3f)
+        shot(dg, "20_storm_drain", controls, false)
+        dg.player.x = 118.5f; dg.player.y = 99.5f
+        dg.player.facing = -1.2f
+        dg.squadmates().forEachIndexed { i, m -> m.x = 116.5f + i; m.y = 100.5f }
+        run(dg, Input(), 0.3f)
+        shot(dg, "21_town", controls, false)
 
         // A live cable in the embassy garden pond.
         val lv = World(Campaign.GLASS_LEDGER, seed = 3)

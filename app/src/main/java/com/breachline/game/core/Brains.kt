@@ -490,7 +490,7 @@ class EnemyBrain(
         burstLeft = 0
         burstPause = 0f
         resetNav()
-        if (!everAlerted && t.team == w.playerTeam) w.stats.alerts++
+        if (!everAlerted && t.team == w.playerTeam) w.spotted()
         everAlerted = true
         if (t.team == w.playerTeam) w.onGuardAlert(a)
         w.emitNoise(a.x, a.y, 9f, NoiseKind.SHOUT, a)

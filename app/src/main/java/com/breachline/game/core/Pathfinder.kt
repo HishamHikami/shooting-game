@@ -19,7 +19,7 @@ class Pathfinder(private val map: GameMap) {
     }
 
     /** Returns tile indices from the start (exclusive) to the goal (inclusive), or null. */
-    fun find(sx: Int, sy: Int, gx: Int, gy: Int, maxNodes: Int = 1500): IntArray? {
+    fun find(sx: Int, sy: Int, gx: Int, gy: Int, maxNodes: Int = 6000): IntArray? {
         if (!map.walkable(gx, gy)) return null
         val start = sy * map.w + sx
         val goal = gy * map.w + gx

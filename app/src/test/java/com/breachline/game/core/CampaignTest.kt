@@ -139,7 +139,7 @@ class CheckpointTest {
         val p = w.player
         val dead = w.actors.first { it.team != w.playerTeam }
         w.applyDamage(dead, 500f, p, 1f, 0f)
-        w.chem.shatter(21, 8) // a window of the HQ wing
+        w.chem.shatter(69, 44) // a window at the front of the HQ
         val barrel = w.chem.props.first { it.kind == PropKind.BARREL }
         barrel.x += 1f
         p.x = 30.5f; p.y = 40.5f
@@ -153,7 +153,7 @@ class CheckpointTest {
         assertEquals(1, back.tactical1Left)
         assertFalse(back.actors.first { it.id == dead.id }.alive)
         assertTrue(back.decals.any { it.kind == DecalKind.CORPSE })
-        assertEquals(Tile.SHATTERED, back.map.tile(21, 8))
+        assertEquals(Tile.SHATTERED, back.map.tile(69, 44))
         assertEquals(barrel.x, back.chem.props.first { it.kind == PropKind.BARREL }.x, 1e-3f)
         assertEquals(w.player.callsign, back.player.callsign)
         assertEquals(w.actors.filter { it.role == Role.TEAMMATE }.map { it.callsign },

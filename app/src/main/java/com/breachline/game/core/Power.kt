@@ -36,6 +36,8 @@ class Power(private val w: World) {
         private set
     private var sparkTimer = 0f
     private val lastZap = HashMap<Actor, Float>()
+    /** Boxes you've already been given points for cutting. */
+    private val scored = HashSet<Int>()
 
     init {
         buildCircuits()
@@ -136,6 +138,7 @@ class Power(private val w: World) {
             }
         }
         if (!was) return
+        if (by?.team == w.playerTeam && boxes.indexOf(b) !in scored) { scored.add(boxes.indexOf(b)); w.award(Merit.LIGHTS) }
         refresh()
         w.sound(SoundId.POWER_DOWN, b.x, b.y)
         if (smashed) w.emitNoise(b.x, b.y, 9f, NoiseKind.KICK, by) else w.sound(SoundId.BREAKER, b.x, b.y, 0.8f)
@@ -194,7 +197,7 @@ class Power(private val w: World) {
 
     companion object {
         /** How many steps through the rooms one fuse box's circuit reaches. */
-        const val CIRCUIT_REACH = 22
+        const val CIRCUIT_REACH = 40
         /** Damage per second standing in a live cable or electrified water. */
         const val SHOCK_DPS = 45f
         /** How far a guard sees you in a dark room (by flashlight, in the direction he's looking). */

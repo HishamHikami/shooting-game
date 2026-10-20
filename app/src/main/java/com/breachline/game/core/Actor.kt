@@ -62,6 +62,8 @@ class Actor(
     val radius = if (role == Role.DOG) 0.22f else 0.3f
     val maxHp = if (role == Role.DOG) 45f else 100f
     var hp = maxHp
+    /** Where the last round that hit them landed (for headshots). */
+    var lastZone: HitZone? = null
     /** Body armour (the heavy): soaks most of a hit to the body until it's shot away. */
     var armor = 0f
     var maxArmor = 0f

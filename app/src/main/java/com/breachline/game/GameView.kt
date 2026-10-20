@@ -17,9 +17,12 @@ import com.breachline.game.core.Campaign
 import com.breachline.game.core.Input
 import com.breachline.game.core.Level
 import com.breachline.game.core.Loadout
+import com.breachline.game.core.Merit
+import com.breachline.game.core.MeritGroup
 import com.breachline.game.core.Phase
 import com.breachline.game.core.Role
 import com.breachline.game.core.Save
+import com.breachline.game.core.Score
 import com.breachline.game.core.SoundId
 import com.breachline.game.core.World
 import kotlin.math.ceil
@@ -172,10 +175,11 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         }
     }
 
+    /** Medals for a finished mission, by score: one for getting it done, more for how. */
     private fun stars(w: World): Int {
-        val squad = w.actors.count { it.role == Role.TEAMMATE && it.alive }
-        val fullSquad = w.actors.count { it.role == Role.TEAMMATE }
-        return 1 + (if (w.stats.alerts <= 4 || !w.radioUp) 1 else 0) + (if (squad == fullSquad && w.time < 420f) 1 else 0)
+        if (w.phase != Phase.WON) return 0
+        val s = w.score.total
+        return 1 + (if (s >= Score.SILVER) 1 else 0) + (if (s >= Score.GOLD) 1 else 0)
     }
 
     private fun begin(w: World) {
@@ -245,8 +249,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
             Screen.PLAYING, Screen.END -> {
                 val w = world ?: return
                 renderer.draw(canvas, w, viewRect, frameDt, controls.aim.active)
-                controls.draw(canvas, w, frameDt)
-                if (screen == Screen.END) drawEnd(canvas, w)
+                // The end screen has its own buttons: no sticks under the results.
+                if (screen == Screen.PLAYING) controls.draw(canvas, w, frameDt) else drawEnd(canvas, w)
             }
         }
     }
@@ -283,35 +287,42 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val secs = (w.time % 60).toInt()
         val squad = w.actors.count { it.role == Role.TEAMMATE && it.alive }
         val fullSquad = w.actors.count { it.role == Role.TEAMMATE }
-        val rows = mutableListOf(
-            "TIME" to "%d:%02d".format(mins, secs),
-            "YOUR KILLS" to "${w.stats.kills}",
-            "  SILENT TAKEDOWNS" to "${w.stats.takedowns}",
-            "  BY FIRE AND BLASTS" to "${w.stats.environmentKills}",
-            "SQUAD KILLS" to "${w.stats.squadKills}",
-            "CAPTURED" to "${w.stats.captured}",
-            "REVIVES" to "${w.stats.revives}",
-            "ACCURACY" to "$acc%",
-            "TIMES SPOTTED" to "${w.stats.alerts}",
-            "SQUAD ALIVE" to "$squad / $fullSquad",
-            "INTEL" to if (w.intelTaken) "SECURED" else "LOST",
-        )
-        if (w.map.radioX >= 0f) rows.add("RADIO" to when {
-            !w.radioUp -> "CUT"
-            w.alarm -> "ALARM RAISED"
-            else -> "LEFT ON"
-        })
-        plain.textSize = 15f * d
-        plain.letterSpacing = 0.06f
-        var y = top + 64f * d
-        for ((k, v) in rows) {
+        // The score, big, then how it was made: what you did, grouped, with what each was worth.
+        text.textSize = 40f * d
+        text.color = Color.WHITE
+        c.drawText("%,d".format(w.score.total), cx, top + 78f * d, text)
+        plain.textSize = 11f * d
+        plain.color = 0x99FFFFFF.toInt()
+        c.drawText("TIME %d:%02d · ACCURACY $acc%% · SQUAD $squad / $fullSquad".format(mins, secs), cx, top + 98f * d, plain)
+        val lines = ArrayList<Triple<String, String, Int>>()
+        for (grp in MeritGroup.values()) {
+            val ms = Merit.values().filter { it.group == grp && w.score.count(it) > 0 }
+            if (ms.isEmpty()) continue
+            lines.add(Triple(grp.label, "", 0))
+            for (m in ms) {
+                val n = w.score.count(m)
+                val pts = n * m.points
+                lines.add(Triple(if (n > 1) "${m.label} ×$n" else m.label, if (pts >= 0) "+%,d".format(pts) else "%,d".format(pts), if (pts >= 0) 1 else -1))
+            }
+        }
+        var y = top + 124f * d
+        val bottom = height * 0.72f - 50f * d
+        val lh = min(19f * d, (bottom - y) / lines.size.coerceAtLeast(1))
+        plain.letterSpacing = 0.04f
+        for ((k, v, sign) in lines) {
+            plain.textSize = min(13.5f * d, lh * 0.75f)
             plain.textAlign = Paint.Align.LEFT
-            plain.color = 0x99FFFFFF.toInt()
-            c.drawText(k, cx - 130f * d, y, plain)
-            plain.textAlign = Paint.Align.RIGHT
-            plain.color = Color.WHITE
-            c.drawText(v, cx + 130f * d, y, plain)
-            y += 26f * d
+            if (sign == 0) {
+                plain.color = 0xFFE8C547.toInt()
+                c.drawText(k, cx - 140f * d, y, plain)
+            } else {
+                plain.color = 0xCCFFFFFF.toInt()
+                c.drawText(k, cx - 130f * d, y, plain)
+                plain.textAlign = Paint.Align.RIGHT
+                plain.color = if (sign > 0) Color.WHITE else 0xFFFF6A5A.toInt()
+                c.drawText(v, cx + 140f * d, y, plain)
+            }
+            y += lh
         }
         plain.textAlign = Paint.Align.CENTER
         if (won) {

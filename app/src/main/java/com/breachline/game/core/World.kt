@@ -65,6 +65,17 @@ class World(
     val paths = Pathfinder(map)
     val chem = Chem(this)
     val power = Power(this)
+    /** The mission score: leadership and the job done, more than kills (see [Merit]). */
+    val score = Score()
+    private var lastFriendlyFire = -99f
+
+    fun award(m: Merit) = score.add(m, time)
+
+    /** A guard has seen one of yours: it costs you, and it's counted. */
+    fun spotted() {
+        stats.alerts++
+        award(Merit.SPOTTED)
+    }
     val actors = ArrayList<Actor>()
     val player: Actor
     val playerTeam = Team.BLUE
@@ -124,6 +135,7 @@ class World(
 
     /** You give an order: it shows over your head, and each teammate answers and does it. */
     fun command(o: Order) {
+        award(Merit.ORDER)
         if (o.movement) squadMove = o else squadSilent = o == Order.SILENT
         if (o == Order.PUSH) squadSilent = false
         player.emote(Emote.ORDER, time)
@@ -282,6 +294,7 @@ class World(
             stats = intArrayOf(stats.shots, stats.hits, stats.kills, stats.squadKills, stats.alerts, stats.takedowns, stats.environmentKills,
                 stats.captured, stats.revives),
             power = power.state,
+            score = score.counts.toList(),
         )
     }
 
@@ -335,6 +348,7 @@ class World(
         for ((i, open, destroyed) in s.doors) map.doors.getOrNull(i)?.let { it.open = open; it.destroyed = destroyed }
         for (i in s.burnt) if (i in chem.burnt.indices) chem.burnt[i] = 1f
         power.load(s.power)
+        score.load(s.score)
         val st = s.stats
         if (st.size >= 7) {
             stats.shots = st[0]; stats.hits = st[1]; stats.kills = st[2]; stats.squadKills = st[3]
@@ -535,6 +549,9 @@ class World(
             h.update(this, dt)
             if (h.phase == HeliPhase.DEPART && h.timer > 4.5f) {
                 phase = Phase.WON
+                award(Merit.EXFIL)
+                for (m in actors) if (m.role == Role.TEAMMATE && m.alive && m.boarded) award(Merit.SQUAD_HOME)
+                if (stats.alerts == 0) award(Merit.GHOST)
                 phaseTime = 0f
                 toast("Mission complete")
             }
@@ -897,7 +914,7 @@ class World(
         val dx = cos(a.facing)
         val dy = sin(a.facing)
         if (unaware) {
-            if (a === player) stats.takedowns++
+            if (a === player && !t.surrendered) { stats.takedowns++; award(Merit.TAKEDOWN) }
             applyDamage(t, 999f, a, dx, dy)
         } else applyDamage(t, spec.damage.base, a, dx, dy)
         repeat(5) {
@@ -1020,6 +1037,12 @@ class World(
     fun applyDamage(v: Actor, dmg0: Float, src: Actor?, dx: Float, dy: Float, quiet: Boolean = false, zone: HitZone? = null, pen: Float = -1f) {
         if (!v.alive) return
         var dmg = dmg0
+        if (zone != null) v.lastZone = zone
+        // Your own rounds or blasts hitting your squad.
+        if (src === player && v !== player && v.team == playerTeam && time - lastFriendlyFire > 2f) {
+            lastFriendlyFire = time
+            award(Merit.FRIENDLY_FIRE)
+        }
         // Body armour soaks most of a hit anywhere but the head; heavier rounds get more of it through.
         if (v.armor > 0f && zone != HitZone.HEAD) {
             val through = if (pen < 0f) 0.5f else min(1f, 0.2f + 0.35f * pen)
@@ -1085,6 +1108,7 @@ class World(
         v.dragging?.let { it.draggedBy = null }
         v.dragging = null
         v.emote(Emote.DOWN, time)
+        award(if (v === player) Merit.YOU_DOWN else Merit.SQUAD_DOWN)
         sound(SoundId.DEATH, v.x, v.y, 0.6f)
         nearestTeammate(v.x, v.y)?.takeIf { it !== v }?.let { say(it, VoiceLine.MAN_DOWN, 1f, 0f) }
         if (v === player) toast("You're down! Hold on, the squad's coming")
@@ -1108,6 +1132,7 @@ class World(
         d.draggedBy?.let { it.dragging = null }
         d.draggedBy = null
         stats.revives++
+        award(if (by === player) Merit.REVIVE else Merit.SQUAD_REVIVE)
         d.emote(Emote.OK, time)
         if (d !== player) say(d, VoiceLine.BACK_UP, 1f, 0f)
         toast(if (d === player) "${by.callsign} got you back up" else "${d.callsign} is back up")
@@ -1192,6 +1217,7 @@ class World(
     private fun restrain(g: Actor) {
         g.restrained = true
         stats.captured++
+        award(Merit.CAPTURE)
         sound(SoundId.SWITCH, g.x, g.y, 0.8f)
         toast("Hostile restrained")
         if (hostilesLeft == 0) toast("Area clear")
@@ -1217,10 +1243,22 @@ class World(
         v.kvx = 0f; v.kvy = 0f
         sound(SoundId.DEATH, v.x, v.y, 0.8f)
         if (v.team != playerTeam) {
-            if (src === player) {
+            if (v.surrendered && src?.team == playerTeam) {
+                // He'd given up.
+                award(Merit.PRISONER_KILLED)
+                toast("He'd surrendered")
+            } else if (src === player) {
                 stats.kills++
-            } else if (src?.team == playerTeam) stats.squadKills++
-            if (src === player && (v.burning > 0f || blastActive)) stats.environmentKills++
+                award(Merit.KILL)
+                if (v.lastZone == HitZone.HEAD) award(Merit.HEADSHOT)
+            } else if (src?.team == playerTeam) {
+                stats.squadKills++
+                award(Merit.SQUAD_KILL)
+            }
+            if (src === player && !v.surrendered && (v.burning > 0f || blastActive)) {
+                stats.environmentKills++
+                award(Merit.ENVIRONMENT)
+            }
             clearPending = true
             when {
                 src?.role == Role.TEAMMATE -> say(src, VoiceLine.TANGO_DOWN, 0.8f)
@@ -1237,7 +1275,10 @@ class World(
             if (hostilesLeft == 0) toast("Area clear")
         } else {
             nearestTeammate(v.x, v.y)?.let { say(it, VoiceLine.MAN_DOWN, 1f, 0f) }
-            if (v.role == Role.TEAMMATE) toast("${v.callsign} is down!")
+            if (v.role == Role.TEAMMATE) {
+                toast("${v.callsign} is KIA")
+                award(Merit.SQUAD_KIA)
+            }
         }
         if (v === player) {
             phase = Phase.LOST
@@ -1361,6 +1402,7 @@ class World(
      * there is thrown, stunned and hurt (badly if right behind it); on your side it's just a jolt.
      */
     private fun breach(g: Grenade) {
+        if (g.owner.team == playerTeam) award(Merit.BREACH)
         val tx = g.targetX
         val ty = g.targetY
         val cx = tx + 0.5f
@@ -1720,6 +1762,7 @@ class World(
     fun cutRadio(by: Actor?) {
         if (!radioUp) return
         radioUp = false
+        if (by?.team == playerTeam) award(Merit.RADIO)
         callTimer = -1f
         sound(SoundId.RADIO_CUT, map.radioX, map.radioY)
         emitNoise(map.radioX, map.radioY, 5f, NoiseKind.DOOR, by)
@@ -1738,6 +1781,7 @@ class World(
         if (callTimer > 0f) return
         callTimer = -1f
         alarm = true
+        award(Merit.ALARM)
         toast("Alarm raised: the guards are searching for you")
         // The radio sends a few more guards to where you were seen; the rest tighten up at their posts.
         val (tx, ty) = (c.brain as? EnemyBrain)?.lastKnown ?: (player.x to player.y)
@@ -1781,6 +1825,7 @@ class World(
 
     private fun takeIntel() {
         pendingCheckpoint = "INTEL SECURED"
+        if (!intelTaken) award(Merit.INTEL)
         intelTaken = true
         intelProgress = 1f
         toast(level.intelDone)

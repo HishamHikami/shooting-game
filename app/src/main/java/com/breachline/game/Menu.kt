@@ -105,7 +105,7 @@ class Menu(
         Page.MISSIONS -> Campaign.levels.map { lv ->
             val done = lv.number in settings.completed
             val st = settings.stars[lv.number] ?: 0
-            val best = settings.bestTime[lv.number]?.let { " · BEST %d:%02d".format(it / 60, it % 60) } ?: ""
+            val best = settings.bestScore[lv.number]?.let { " · BEST %,d".format(it) } ?: ""
             Row("OP ${lv.operation}" + if (done) " ✓" else "",
                 (if (done) "★".repeat(st) + "☆".repeat(3 - st) + " · " else "") + lv.location.uppercase() + best, true) {
                 settings.level = lv.number
@@ -379,6 +379,7 @@ class Menu(
         for (lv in Campaign.levels) {
             val st = settings.stars[lv.number] ?: 0
             lines.add("OP ${lv.operation}" to if (lv.number in settings.completed) "★".repeat(st) + "☆".repeat(3 - st) else "---")
+            lines.add("  BEST SCORE" to (settings.bestScore[lv.number]?.let { "%,d".format(it) } ?: "---"))
             lines.add("  BEST TIME" to (settings.bestTime[lv.number]?.let { "%d:%02d".format(it / 60, it % 60) } ?: "--:--"))
         }
         var y = box.top + 18f * d

@@ -48,7 +48,7 @@ class SniperBrain(private val baseAngle: Float) : Brain() {
                 if (target == null) {
                     a.emote(Emote.ALERT, w.time)
                     w.say(a, VoiceLine.SPOTTED, 0.8f)
-                    if (t.team == w.playerTeam) { w.stats.alerts++; w.onGuardAlert(a) }
+                    if (t.team == w.playerTeam) { w.spotted(); w.onGuardAlert(a) }
                 }
                 if (t !== target) lock = 0f
                 target = t

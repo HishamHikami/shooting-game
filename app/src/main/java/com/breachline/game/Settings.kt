@@ -35,6 +35,8 @@ class Settings(context: Context) {
     /** Best time (seconds) and most stars, per mission number. */
     val bestTime = pairs("best")
     val stars = pairs("stars")
+    /** Best score per mission number. */
+    val bestScore = pairs("score")
 
     private fun ints(key: String) = HashSet<Int>().apply {
         prefs.getString(key, "")!!.split(',').mapNotNull { it.toIntOrNull() }.forEach { add(it) }
@@ -60,6 +62,7 @@ class Settings(context: Context) {
             val t = w.time.toInt()
             if (t < (bestTime[w.level.number] ?: Int.MAX_VALUE)) bestTime[w.level.number] = t
             if (starsWon > (stars[w.level.number] ?: 0)) stars[w.level.number] = starsWon
+            if (w.score.total > (bestScore[w.level.number] ?: Int.MIN_VALUE)) bestScore[w.level.number] = w.score.total
             checkpoint = ""
         } else deaths++
         save()
@@ -67,7 +70,7 @@ class Settings(context: Context) {
 
     /** Wipes the campaign progress and service record (not the loadout or options). */
     fun resetProgress() {
-        completed.clear(); bestTime.clear(); stars.clear()
+        completed.clear(); bestTime.clear(); stars.clear(); bestScore.clear()
         missionsWon = 0; deaths = 0; kills = 0; takedowns = 0; blastKills = 0
         checkpoint = ""
         level = 1
@@ -82,7 +85,7 @@ class Settings(context: Context) {
             .putBoolean("sound", sound).putBoolean("voices", voices).putBoolean("vibration", vibration)
             .putInt("won", missionsWon).putInt("deaths", deaths).putInt("kills", kills)
             .putInt("takedowns", takedowns).putInt("blastKills", blastKills)
-            .putString("best", bestTime.text()).putString("stars", stars.text())
+            .putString("best", bestTime.text()).putString("stars", stars.text()).putString("score", bestScore.text())
             .apply()
     }
 }

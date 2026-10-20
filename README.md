@@ -13,7 +13,7 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   3. **PLAY ONLINE** is a placeholder for online 1 vs 1, where each player
      commands a squad. It's greyed out and stamped SOON; tapping it only shows a
      "coming soon" notice.
-  4. **SELECT MISSION** shows each mission with its briefing, stars and best time.
+  4. **SELECT MISSION** shows each mission with its briefing, stars and best score.
   5. **LOADOUT**.
   6. **SERVICE RECORD** shows your totals.
   7. **FIELD MANUAL** explains the controls and how things work.
@@ -28,14 +28,40 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   3. You and every surviving teammate run to the open side door and climb in.
   4. It lifts off, turns, and flies away, the camera following it out, and
      then the mission is complete.
+- **Score: you're scored as a leader, not a gunman.** The job, the squad and
+  how you did it count far more than kills, and some things cost points.
+  - **Mission:** ledger 1,000; extracted 1,000; radio cut 300; power cut 100.
+  - **Leadership:** each squadmate brought home 300; a squadmate you revive
+    250 (120 if the squad does it); each order 15 (up to 10); squad kills 40.
+  - **Tactics:** never spotted 800; hostile captured 300; silent takedown
+    120; breach 60; fire or blast kill 80; headshot 30; a kill only 40.
+  - **Penalties:** killing a prisoner −800; squadmate killed −500; squadmate
+    down −60; you down −150; hurting your own squad −150; alarm raised −300;
+    each time you're spotted −40.
+  - Points pop up on screen as you earn or lose them. The end screen breaks
+    the score down.
+  - **Medals:** one star for finishing, two at 2,800, three at 4,000. The best
+    score per mission is kept.
 - **Checkpoints:** each mission has four along the way, plus one when you take
   the intel. One is saved when you reach it, as soon as nobody is shooting at
   you. Die and you can retry from it; close the app and CONTINUE picks up there.
 
 - **Campaign:** two missions, picked on the title screen with ‹ ›.
-  1. **Operation Dust Gate:** a walled desert compound. Download the ledger in
-     the HQ, optionally cut the radio first so no guard can call the alarm in,
-     and leave by the back gate.
+  1. **Operation Dust Gate:** a walled desert compound (140 × 120 m) with a
+     dry riverbed to the west and a small town outside its south-east corner.
+     - **Inside the walls:** the HQ (ledger in the commander's office), barracks,
+       mess hall, comms shed (radio), warehouse, motor pool and garage,
+       gatehouse, a water tower and the parade ground.
+     - **The main south gate** is watched from the gate tower.
+     - **Other ways in:**
+       - a collapsed stretch of the west wall hidden in thick scrub;
+       - the storm drain from the riverbed (its water is live until you pull
+         the breaker in the pump house);
+       - a breaching charge through the mud brick: the barracks' back wall,
+         the east wall from the town, the HQ's east offices, or the north
+         wall by the motor pool (a quick way out to the helipad).
+     - Download the ledger, optionally cut the radio, and extract at the
+       helipad north of the walls.
   2. **Operation Glass Ledger:** the Kestrel Embassy. Take the intel from the
      top floor and get back to the van.
 - **Loadout** (title screen), with a picture of every weapon and part (the
