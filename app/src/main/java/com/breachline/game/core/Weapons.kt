@@ -72,29 +72,27 @@ data class WeaponSpec(
 
 enum class AttachSlot(val label: String) { OPTIC("OPTIC"), MUZZLE("MUZZLE"), MAGAZINE("MAGAZINE"), UNDERBARREL("UNDERBARREL") }
 
-private val GUNS = setOf(WeaponClass.PISTOL, WeaponClass.SMG, WeaponClass.SHOTGUN, WeaponClass.RIFLE, WeaponClass.LMG, WeaponClass.SNIPER)
-
-/** Attachments, one per slot, each fitting only the kinds of weapon it makes sense on. */
-enum class Attachment(val slot: AttachSlot, val label: String, val note: String, val fits: Set<WeaponClass>) {
-    RED_DOT(AttachSlot.OPTIC, "RED DOT", "Clean sight picture: steadier aim, slight zoom", GUNS - WeaponClass.SNIPER),
-    SCOPE_2X(AttachSlot.OPTIC, "2.5× SCOPE", "Zoom for medium range, steadier aim",
-        setOf(WeaponClass.SMG, WeaponClass.RIFLE, WeaponClass.LMG, WeaponClass.SNIPER)),
-    SCOPE_8X(AttachSlot.OPTIC, "8× SCOPE", "Long-range scope", setOf(WeaponClass.SNIPER)),
-    SUPPRESSOR(AttachSlot.MUZZLE, "SUPPRESSOR", "Quiet: guards only hear it close by. A little less range", GUNS),
-    COMPENSATOR(AttachSlot.MUZZLE, "COMPENSATOR", "30% less recoil",
-        setOf(WeaponClass.PISTOL, WeaponClass.SMG, WeaponClass.RIFLE, WeaponClass.LMG, WeaponClass.SNIPER)),
-    CHOKE(AttachSlot.MUZZLE, "CHOKE", "Tighter pellet spread, longer reach", setOf(WeaponClass.SHOTGUN)),
-    EXTENDED_MAG(AttachSlot.MAGAZINE, "EXTENDED MAG", "50% more rounds (+2 shells), slower reload", GUNS),
-    FAST_MAG(AttachSlot.MAGAZINE, "FAST MAG", "30% faster reload", GUNS - WeaponClass.SHOTGUN),
-    VERTICAL_GRIP(AttachSlot.UNDERBARREL, "VERTICAL GRIP", "25% less recoil",
-        setOf(WeaponClass.SMG, WeaponClass.RIFLE, WeaponClass.LMG, WeaponClass.SHOTGUN)),
-    LASER(AttachSlot.UNDERBARREL, "LASER", "30% tighter hip fire", GUNS),
-    BIPOD(AttachSlot.UNDERBARREL, "BIPOD", "Far less recoil when mounted, crouched or prone", setOf(WeaponClass.LMG, WeaponClass.SNIPER)),
+/** Attachments, one per slot. Which ones a gun takes is listed per gun in [Arsenal.kits]. */
+enum class Attachment(val slot: AttachSlot, val label: String, val note: String) {
+    RED_DOT(AttachSlot.OPTIC, "RED DOT", "Clean sight picture: steadier aim, slight zoom"),
+    SCOPE_2X(AttachSlot.OPTIC, "2.5× SCOPE", "Zoom for medium range, steadier aim"),
+    SCOPE_8X(AttachSlot.OPTIC, "8× SCOPE", "Long-range scope"),
+    SUPPRESSOR(AttachSlot.MUZZLE, "SUPPRESSOR", "Quiet: guards only hear it close by. A little less range"),
+    COMPENSATOR(AttachSlot.MUZZLE, "COMPENSATOR", "30% less recoil"),
+    CHOKE(AttachSlot.MUZZLE, "CHOKE", "Tighter pellet spread, longer reach"),
+    EXTENDED_MAG(AttachSlot.MAGAZINE, "EXTENDED MAG", "50% more rounds (+2 shells), slower reload"),
+    FAST_MAG(AttachSlot.MAGAZINE, "FAST MAG", "30% faster reload"),
+    VERTICAL_GRIP(AttachSlot.UNDERBARREL, "VERTICAL GRIP", "25% less recoil"),
+    LASER(AttachSlot.UNDERBARREL, "LASER", "30% tighter hip fire"),
+    BIPOD(AttachSlot.UNDERBARREL, "BIPOD", "Far less recoil when mounted, crouched or prone"),
 }
+
+/** Whether [a] can be fitted to this gun. */
+fun WeaponSpec.accepts(a: Attachment) = a in (Arsenal.kits[id] ?: emptySet())
 
 /** This weapon with [atts] fitted. */
 fun WeaponSpec.with(atts: List<Attachment>): WeaponSpec {
-    var s = copy(attachments = atts.filter { cls in it.fits })
+    var s = copy(attachments = atts.filter { accepts(it) })
     for (a in s.attachments) s = when (a) {
         Attachment.RED_DOT -> s.copy(adsSpread = s.adsSpread * 0.85f, adsZoom = 0.6f)
         Attachment.SCOPE_2X -> s.copy(adsSpread = s.adsSpread * 0.7f, adsZoom = 0.42f)
@@ -167,7 +165,7 @@ object Arsenal {
         id = "ANVIL_60", name = "ANVIL-60", cls = WeaponClass.LMG,
         damage = DamageProfile(base = 18f, falloffStart = 14f, falloffEnd = 24f, minFactor = 0.75f), interval = 0.1f,
         magSize = 100, reserve = 200, ammo = AmmoType.HEAVY, spread = rad(4.2f), pellets = 1, reloadTime = 5.0f, emptyReloadTime = 5.8f, perShell = false,
-        range = 24f, noise = 20f, kick = rad(1.0f), moveMul = 0.82f, modes = listOf(FireMode.AUTO),
+        range = 24f, noise = 20f, kick = rad(1.0f), moveMul = 0.82f, modes = listOf(FireMode.AUTO), bipod = true,
     )
 
     // ---- Sniper rifle
@@ -177,7 +175,7 @@ object Arsenal {
         damage = DamageProfile(base = 105f, falloffStart = 25f, falloffEnd = 45f, minFactor = 0.85f), interval = 1.3f,
         magSize = 5, reserve = 30, ammo = AmmoType.MAGNUM, spread = rad(7f), pellets = 1, reloadTime = 2.8f, emptyReloadTime = 3.4f, perShell = false,
         range = 45f, noise = 24f, kick = rad(6f), moveMul = 0.88f, adsSpread = 0.015f,
-        // Its scope is part of the rifle: aiming always looks through it, whichever power is fitted.
+        // Its scope is part of the rifle: aiming always looks through it.
         adsZoom = 0.2f, scope = true,
     )
 
@@ -292,6 +290,48 @@ object Arsenal {
         range = 9f, noise = 22f, kick = rad(6f), moveMul = 1f,
     )
 
+    /**
+     * What each gun can take, gun by gun. Leaves out what's built in (the ANVIL's sight and both
+     * LMGs' bipods, the HALCYON's and LANCE's scopes, the TALON's angled grip, the WARDEN's sight and
+     * fifty-round top magazine) and what doesn't exist for it (no rail, no box magazine, an old
+     * double-barrel or a wooden pump gun). Melee weapons take nothing.
+     */
+    val kits: Map<String, Set<Attachment>> = run {
+        val pistol = setOf(Attachment.RED_DOT, Attachment.SUPPRESSOR, Attachment.COMPENSATOR, Attachment.EXTENDED_MAG, Attachment.FAST_MAG, Attachment.LASER)
+        val smg = setOf(Attachment.RED_DOT, Attachment.SUPPRESSOR, Attachment.COMPENSATOR, Attachment.EXTENDED_MAG, Attachment.FAST_MAG,
+            Attachment.VERTICAL_GRIP, Attachment.LASER)
+        val rifle = smg + Attachment.SCOPE_2X
+        mapOf(
+            VIPER_9.id to pistol,
+            MAMBA_45.id to pistol,
+            // No rail to mount a sight or a laser on.
+            RATTLER_MP.id to setOf(Attachment.SUPPRESSOR, Attachment.COMPENSATOR, Attachment.EXTENDED_MAG, Attachment.FAST_MAG),
+            // Too short for a scope.
+            HORNET_MX.id to smg,
+            WASP_45.id to smg + Attachment.SCOPE_2X,
+            SPECTER_V.id to smg + Attachment.SCOPE_2X,
+            WARDEN_PDW.id to setOf(Attachment.SUPPRESSOR, Attachment.COMPENSATOR, Attachment.FAST_MAG, Attachment.LASER),
+            KESTREL_AR.id to rifle,
+            TALON_7.id to rifle - Attachment.VERTICAL_GRIP,
+            ORCA_556.id to rifle,
+            VALKYRIE_762.id to rifle,
+            // Belt-fed boxes: no bigger magazine, just a quicker change.
+            ANVIL_60.id to setOf(Attachment.SUPPRESSOR, Attachment.COMPENSATOR, Attachment.FAST_MAG, Attachment.LASER),
+            BRUTE_249.id to setOf(Attachment.RED_DOT, Attachment.SCOPE_2X, Attachment.SUPPRESSOR, Attachment.COMPENSATOR, Attachment.FAST_MAG, Attachment.LASER),
+            HALCYON_338.id to setOf(Attachment.SUPPRESSOR, Attachment.COMPENSATOR, Attachment.EXTENDED_MAG, Attachment.FAST_MAG, Attachment.BIPOD),
+            WRAITH_DMR.id to setOf(Attachment.SCOPE_2X, Attachment.SCOPE_8X, Attachment.SUPPRESSOR, Attachment.COMPENSATOR,
+                Attachment.EXTENDED_MAG, Attachment.FAST_MAG, Attachment.BIPOD),
+            // It already has a big muzzle brake.
+            LANCE_50.id to setOf(Attachment.SUPPRESSOR, Attachment.EXTENDED_MAG, Attachment.FAST_MAG),
+            // A tube magazine: a longer tube, but no quick change.
+            BREAKER_12.id to setOf(Attachment.RED_DOT, Attachment.SUPPRESSOR, Attachment.CHOKE, Attachment.EXTENDED_MAG, Attachment.LASER),
+            MAUL_8.id to setOf(Attachment.CHOKE),
+            RAMPART_AUTO.id to setOf(Attachment.RED_DOT, Attachment.SUPPRESSOR, Attachment.CHOKE, Attachment.EXTENDED_MAG, Attachment.FAST_MAG,
+                Attachment.VERTICAL_GRIP, Attachment.LASER),
+            COACH_SXS.id to setOf(Attachment.CHOKE),
+        )
+    }
+
     /** Primary weapons by class, in the order the loadout screen shows them. */
     val primaries: List<Pair<WeaponClass, List<WeaponSpec>>> = listOf(
         WeaponClass.RIFLE to listOf(KESTREL_AR, TALON_7, ORCA_556, VALKYRIE_762),
@@ -319,7 +359,7 @@ data class Build(val weapon: WeaponSpec, val attachments: List<Attachment> = emp
     /** Fits [a] (replacing whatever was in its slot), or takes it off if it's already on. */
     fun toggle(a: Attachment): Build =
         if (a in attachments) copy(attachments = attachments - a)
-        else if (weapon.cls !in a.fits) this
+        else if (!weapon.accepts(a)) this
         else copy(attachments = attachments.filter { it.slot != a.slot } + a)
 
     fun encode() = weapon.id + ":" + attachments.joinToString(",") { it.name }
@@ -335,8 +375,8 @@ data class Build(val weapon: WeaponSpec, val attachments: List<Attachment> = emp
             return b
         }
 
-        /** What a weapon comes with when you first pick it: a sniper rifle gets its scope. */
-        fun default(w: WeaponSpec) = Build(w, if (w.cls == WeaponClass.SNIPER) listOf(Attachment.SCOPE_8X) else emptyList())
+        /** What a weapon comes with when you first pick it: a sniper rifle without its own scope gets one. */
+        fun default(w: WeaponSpec) = Build(w, if (w.cls == WeaponClass.SNIPER && w.accepts(Attachment.SCOPE_8X)) listOf(Attachment.SCOPE_8X) else emptyList())
     }
 }
 

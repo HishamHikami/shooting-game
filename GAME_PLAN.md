@@ -109,6 +109,16 @@ attachments one slot at a time:
 
 Every weapon keeps its own attachments.
 
+Which attachments a gun takes is listed gun by gun (`Arsenal.kits`), not by class:
+
+- Built-in parts can't be fitted again: both LMGs and the LANCE .50 have bipods,
+  the HALCYON and LANCE have scopes, the ANVIL and WARDEN have sights, and the
+  TALON-7 has an angled grip.
+- Parts that don't exist for a gun are left out: no bigger box for belt-fed LMGs,
+  no rail on the RATTLER, no fast mag for a tube-fed pump, and the wooden MAUL-8
+  and the double-barrel COACH SxS take only a choke.
+- A saved build loses any part that no longer fits.
+
 - **Scopes:** aiming through one pulls the camera back and further ahead.
 - **Fire modes:** AUTO, BURST and SINGLE, as the weapon allows. For single
   and burst, pull the aim stick back in before the next shot.

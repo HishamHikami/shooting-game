@@ -74,7 +74,7 @@ class CampaignTest {
 
     @Test
     fun theLoadoutYouPickIsWhatYouCarry() {
-        val lo = Loadout(Build(Arsenal.HALCYON_338, listOf(Attachment.SCOPE_8X, Attachment.SUPPRESSOR)), Build(Arsenal.FANG),
+        val lo = Loadout(Build(Arsenal.HALCYON_338, listOf(Attachment.BIPOD, Attachment.SUPPRESSOR)), Build(Arsenal.FANG),
             Tactical.INCENDIARY, Tactical.DECOY)
         assertEquals(lo, Loadout.decode(lo.encode()))
         val w = World(Campaign.GLASS_LEDGER, lo, seed = 1)

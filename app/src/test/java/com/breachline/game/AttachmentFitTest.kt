@@ -10,6 +10,7 @@ import com.breachline.game.core.Arsenal
 import com.breachline.game.core.AttachSlot
 import com.breachline.game.core.Attachment
 import com.breachline.game.core.Build
+import com.breachline.game.core.accepts
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,7 +36,7 @@ class AttachmentFitTest {
         c.drawColor(0xFF24262B.toInt())
         val t = Paint().apply { color = Color.YELLOW; textSize = 22f }
         for ((i, g) in guns.withIndex()) {
-            fun pick(s: AttachSlot, vararg pref: Attachment) = pref.firstOrNull { g.cls in it.fits } ?: Attachment.values().firstOrNull { it.slot == s && g.cls in it.fits }
+            fun pick(s: AttachSlot, vararg pref: Attachment) = pref.firstOrNull { g.accepts(it) } ?: Attachment.values().firstOrNull { it.slot == s && g.accepts(it) }
             val atts = listOfNotNull(pick(AttachSlot.MUZZLE, Attachment.SUPPRESSOR), pick(AttachSlot.OPTIC, Attachment.RED_DOT),
                 pick(AttachSlot.UNDERBARREL, Attachment.VERTICAL_GRIP, Attachment.LASER))
             val x = (i % 3) * cw.toFloat(); val y = (i / 3) * ch.toFloat()

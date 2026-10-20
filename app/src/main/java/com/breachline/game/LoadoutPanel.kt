@@ -15,6 +15,7 @@ import com.breachline.game.core.SoundId
 import com.breachline.game.core.Tactical
 import com.breachline.game.core.WeaponClass
 import com.breachline.game.core.WeaponSpec
+import com.breachline.game.core.accepts
 import com.breachline.game.core.rad
 import com.breachline.game.core.with
 import kotlin.math.max
@@ -116,7 +117,7 @@ class LoadoutPanel(
         save()
     }
 
-    private fun slotsFor(w: WeaponSpec) = AttachSlot.values().filter { s -> Attachment.values().any { it.slot == s && w.cls in it.fits } }
+    private fun slotsFor(w: WeaponSpec) = AttachSlot.values().filter { s -> Attachment.values().any { it.slot == s && w.accepts(it) } }
 
     /** Shows [w] large on the loadout page (and its class or slot), or opens its customize page. */
     fun show(w: WeaponSpec, customizing: Boolean = false) {
@@ -350,7 +351,7 @@ class LoadoutPanel(
         y += 56f * d
 
         // The choices for the selected slot.
-        val options = listOf<Attachment?>(null) + Attachment.values().filter { it.slot == attachSlot && wpn.cls in it.fits }
+        val options = listOf<Attachment?>(null) + Attachment.values().filter { it.slot == attachSlot && wpn.accepts(it) }
         val current = build.attachments.firstOrNull { it.slot == attachSlot }
         val gap = 8f * d
         val ow = (w - 2f * left - gap) / 2f
