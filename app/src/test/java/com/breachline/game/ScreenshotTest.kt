@@ -87,6 +87,9 @@ class ScreenshotTest {
         screen(gv, "01_loadout_secondary")
         gv.showWeapon(Arsenal.LANCE_50, false)
         screen(gv, "01_loadout_sniper")
+        gv.settings.builds = Build(Arsenal.WRAITH_DMR, listOf(com.breachline.game.core.Attachment.BIPOD)).encode()
+        gv.showWeapon(Arsenal.WRAITH_DMR, true)
+        screen(gv, "01_customize_bipod")
         // Fit a full set of parts with pictures and look at the customize page.
         val lo = com.breachline.game.core.Loadout.decode(gv.settings.loadout)
         gv.settings.builds = Build(Arsenal.ORCA_556, listOf(com.breachline.game.core.Attachment.RED_DOT,

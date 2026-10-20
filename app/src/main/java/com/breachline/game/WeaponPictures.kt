@@ -116,8 +116,10 @@ class WeaponPictures(private val load: (String) -> Bitmap?) {
                 pic != null && a.slot == com.breachline.game.core.AttachSlot.UNDERBARREL -> {
                     // Clamped under the handguard, around the fore-end.
                     val top = under - px(0.01f) + m
-                    val cx = if (a == Attachment.BIPOD) foreX - px(0.08f) else foreX
-                    layers.add(Layer(RectF(cx - pic.width / 2f, top - m, cx + pic.width / 2f, top - m + pic.height), pic))
+                    // The bipod is seen side-on: its rail clamp (a third of the way in) goes under the
+                    // fore-end and the legs angle forward, towards the muzzle.
+                    val left = if (a == Attachment.BIPOD) foreX - pic.width * 0.33f else foreX - pic.width / 2f
+                    layers.add(Layer(RectF(left, top - m, left + pic.width, top - m + pic.height), pic))
                 }
                 pic != null -> {
                     // Optics sit on the rail, centred over its middle.
