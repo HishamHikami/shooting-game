@@ -20,7 +20,7 @@ import kotlin.random.Random
  */
 object MapArt {
     /** Pixels per metre of the painted map. */
-    const val PX = 40
+    const val PX = 32
     /** Tiles along each side of a chunk. */
     const val CHUNK = 16
 

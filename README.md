@@ -186,21 +186,27 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
     garden and the sniper watches it through the lobby windows.
 - **Zoom out with the right gun:** the **VIEW** button (left of the weapon
   name) steps the view out and back, and pinching on the map zooms smoothly.
-  - **How far each gun goes** (metres across; normal is 13):
-    - pistols, SMGs and shotguns: 13 (no zoom);
-    - rifles and LMGs: 16;
-    - any gun with a 2.5× scope: 20;
-    - an 8× scope: 26;
-    - the HALCYON .338: 28;
-    - the LANCE .50: 30.
+  - **How far each gun goes** (metres across; normal is 26):
+    - pistols, SMGs and shotguns: 26 (no zoom);
+    - rifles and LMGs: 29;
+    - any gun with a 2.5× scope: 32;
+    - an 8× scope: 36;
+    - the HALCYON .338: 38;
+    - the LANCE .50: 40.
   - The extra view reaches ahead of you, like looking down a scope, so your
     sides stay close.
   - **While zoomed out:** you walk at half speed and can't sprint, and the
     aim sways more unless you crouch. Aim assist helps more on small, far
     targets.
   - Pushing the stick into a run, or switching weapons, snaps the view back.
-- **Knowing where the threat is:** the view shows 13 m across, pulling back to
-  15.5 m while someone's onto you.
+  - **Aiming steadily:** pushing the aim stick out to fire no longer drags
+    the aim. Below the fire line the stick aims; past it, thumb drift under
+    10° is ignored. Single shots, and any shot while zoomed out, wait until
+    you're within 1.5° of the aim.
+  - Bullets reach at least as far as you can see with that kind of gun
+    (pistols 25 m, SMGs 30 m, rifles and LMGs 40 m); damage still falls off.
+- **Knowing where the threat is:** the view shows 26 m across, pulling back to
+  30 m while someone's onto you.
   - Every hostile off screen who matters gets a marker on the edge of the
     screen, pointing at him, with his distance.
     - **Red** means he can see you and is fighting (or it's a dog on your

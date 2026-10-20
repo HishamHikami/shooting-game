@@ -213,6 +213,8 @@ class World(
     private var saidMoving = false
     private var nextId = 0
     private var triggerWas = false
+    /** Where the aim stick was pointing before it was pushed out to fire. */
+    private var aimHold = 0f
     private var pendingShot = false
     private var downloadToast = false
 
@@ -686,10 +688,16 @@ class World(
 
         var trigger = false
         if (aiming) {
-            var target = atan2(input.aimY, input.aimX)
-            target += aimAssist(p, target)
+            // Pushing the stick out to fire drags the thumb sideways a little: below the fire line the
+            // stick aims; past it, small drift is ignored and the shot goes where you were aiming (a big,
+            // deliberate swing still turns you).
+            val stick = atan2(input.aimY, input.aimX)
+            if (input.aimLen < FIRE_THRESHOLD || abs(angleDiff(stick, aimHold)) > AIM_LOCK) aimHold = stick
+            val target = aimHold + aimAssist(p, aimHold)
             p.facing = turnTowards(p.facing, target, 16f * dt)
-            trigger = input.aimLen >= FIRE_THRESHOLD && abs(angleDiff(p.facing, target)) < 0.3f
+            // Careful shots (single fire, or watching far down a scope) wait until you're right on.
+            val careful = p.weapon.mode == FireMode.SINGLE || zoomedOut
+            trigger = input.aimLen >= FIRE_THRESHOLD && abs(angleDiff(p.facing, target)) < (if (careful) AIM_PRECISE else 0.3f)
         } else if (mlen > 0.2f) {
             p.facing = turnTowards(p.facing, atan2(my, mx), 9f * dt)
         }
@@ -722,7 +730,7 @@ class World(
         for (e in actors) {
             if (!e.alive || e.team == p.team || e.seen < 0.5f) continue
             val d = dist(p.x, p.y, e.x, e.y)
-            if (d > p.weapon.spec.range) continue
+            if (d > p.weapon.spec.reach) continue
             val diff = angleDiff(aim, atan2(e.y - p.y, e.x - p.x))
             if (abs(diff) < bestAbs) {
                 bestAbs = abs(diff)
@@ -1013,8 +1021,8 @@ class World(
         var from = 0f
         var wallD: Float
         while (true) {
-            wallD = from + map.castRay(a.x + dx * from, a.y + dy * from, dx, dy, spec.range - from, Block.BULLET)
-            if (wallD >= spec.range) break
+            wallD = from + map.castRay(a.x + dx * from, a.y + dy * from, dx, dy, spec.reach - from, Block.BULLET)
+            if (wallD >= spec.reach) break
             val cost = penetrationCost(map.hitTileX, map.hitTileY)
             if (power <= cost || (passes?.size ?: 0) >= 4) break
             bulletThrough(map.hitTileX, map.hitTileY, Damage.at(spec.damage, wallD) * mul, a.x + dx * wallD, a.y + dy * wallD, dx, dy, a)
@@ -1100,7 +1108,7 @@ class World(
             this.power.cut(b, a, smashed = true)
             return false
         }
-        if (wallD < spec.range) {
+        if (wallD < spec.reach) {
             if (map.tile(wallX, wallY) == Tile.CRATE) chem.damageCrate(wallX, wallY, dmg, hx, hy)
             map.door(wallX, wallY)?.let { damageDoor(it, dmg, a) }
             repeat(3) {
@@ -1997,7 +2005,7 @@ class World(
             return w
         }
 
-        const val VIEW_RANGE = 17f
+        const val VIEW_RANGE = 24f
         /** Each side of straight ahead that the opened-out view reaches further. */
         val SCOPE_HALF = rad(35f)
         /** Straight ahead, each side. */
@@ -2008,6 +2016,10 @@ class World(
         const val LIGHT_R = 6f
         const val LIGHT_RAYS = 96
         const val FIRE_THRESHOLD = 0.72f
+        /** Thumb drift past the fire line smaller than this is ignored. */
+        val AIM_LOCK = rad(10f)
+        /** How close to the aim a careful shot waits to be. */
+        val AIM_PRECISE = rad(1.5f)
         const val GRENADE_DRAG = 2.4f
         const val FRAG_RADIUS = 5f
         /** How far away a guard can see a mate killed. */
@@ -2017,11 +2029,11 @@ class World(
         /** At most this many guards go to check one loud noise. */
         const val MAX_RESPONDERS = 3
         /** Metres across the normal view. */
-        const val VIEW_WIDTH = 13f
+        const val VIEW_WIDTH = 26f
         /** Walking speed (of normal) with the view opened out. */
         const val ZOOMED_SPEED = 0.5f
         /** How far off a hostile still gets a marker at the edge of the screen. */
-        const val THREAT_RANGE = 32f
+        const val THREAT_RANGE = 40f
         /** The heavy's armour, and how much slower he moves. */
         const val HEAVY_ARMOR = 150f
         const val HEAVY_SPEED = 0.8f

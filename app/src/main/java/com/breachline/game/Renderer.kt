@@ -79,6 +79,8 @@ class Renderer(private val density: Float) {
     private var zoom = 1f
     private var combatZoom = 0f
     private var viewSmooth = World.VIEW_WIDTH
+    /** Speech bubbles are this much bigger than at the old, closer view. */
+    private val bubbleScale get() = (viewSmooth / 13f * 0.8f).coerceIn(1f, 2.4f)
     private var ahead = 2.6f
 
     private fun bind(w: World) {
@@ -1246,11 +1248,13 @@ class Renderer(private val density: Float) {
             p.style = Paint.Style.FILL
         }
 
-        val cx = a.x + 0.2f
-        val cy = a.y - 0.82f
+        // Bubbles grow with the view so they stay readable when everything else is small.
+        val bs = bubbleScale
+        val cx = a.x + 0.2f * bs
+        val cy = a.y - 0.5f - 0.32f * bs
         c.save()
         c.translate(cx, cy)
-        c.scale(scale, scale)
+        c.scale(scale * bs, scale * bs)
         val alpha = (255 * fade).toInt()
         // The bubble, with a tail down towards the head. An order is a word, so its bubble is wider.
         glyph.textSize = 0.2f
@@ -1426,11 +1430,11 @@ class Renderer(private val density: Float) {
         /** Seconds a bubble stays over someone's head. */
         const val BUBBLE_LIFE = 2.2f
         /** How many more metres across the view shows while someone's onto you. */
-        const val COMBAT_EXTRA = 2.5f
+        const val COMBAT_EXTRA = 4f
         /** Seconds a score popup stays up. */
         const val SCORE_POPUP = 2.8f
-        /** Map chunks kept painted (each about 1.6 MB). */
-        const val MAX_CHUNKS = 28
+        /** Map chunks kept painted (each about 1 MB): enough for the widest view. */
+        const val MAX_CHUNKS = 48
         /** The dimming over a room with its power cut: dark blue, see-through. */
         const val DARK = 0xB8040812.toInt()
     }

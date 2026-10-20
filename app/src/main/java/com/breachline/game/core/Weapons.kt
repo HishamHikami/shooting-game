@@ -94,20 +94,34 @@ enum class Attachment(val slot: AttachSlot, val label: String, val note: String)
 }
 
 /**
- * How many metres across the view can open out with this gun in hand (13 is the normal view): rifles a
- * little, scopes much more, the big sniper rifles most. Pistols, SMGs and shotguns don't open out.
+ * How many metres across the view can open out with this gun in hand (26 is the normal view): rifles a
+ * little, scopes much more, the big sniper rifles most (40 at the very most). Pistols, SMGs and
+ * shotguns don't open out.
  */
 val WeaponSpec.maxView: Float
     get() {
-        val base = when (cls) { WeaponClass.RIFLE, WeaponClass.LMG, WeaponClass.SNIPER -> 16f; else -> World.VIEW_WIDTH }
+        val base = when (cls) { WeaponClass.RIFLE, WeaponClass.LMG, WeaponClass.SNIPER -> 29f; else -> World.VIEW_WIDTH }
         val optic = when {
-            Attachment.SCOPE_8X in attachments -> 26f
-            Attachment.SCOPE_2X in attachments -> 20f
+            Attachment.SCOPE_8X in attachments -> 36f
+            Attachment.SCOPE_2X in attachments -> 32f
             else -> 0f
         }
-        val builtIn = when (id) { "LANCE_50" -> 30f; "HALCYON_338" -> 28f; else -> 0f }
+        val builtIn = when (id) { "LANCE_50" -> 40f; "HALCYON_338" -> 38f; else -> 0f }
         return maxOf(base, optic, builtIn)
     }
+
+/**
+ * How far a round flies before it's spent: at least as far as you can see with that kind of gun, so
+ * nothing on screen is out of reach (the damage still falls off with range, see [DamageProfile]).
+ * Shotgun pellets keep their short reach.
+ */
+val WeaponSpec.reach: Float
+    get() = maxOf(range, when (cls) {
+        WeaponClass.PISTOL -> 25f
+        WeaponClass.SMG -> 30f
+        WeaponClass.RIFLE, WeaponClass.LMG -> 40f
+        else -> 0f
+    })
 
 /** Whether [a] can be fitted to this gun. */
 fun WeaponSpec.accepts(a: Attachment) = a in (Arsenal.kits[id] ?: emptySet())

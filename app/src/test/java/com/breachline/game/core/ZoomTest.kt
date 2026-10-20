@@ -11,12 +11,12 @@ class ZoomTest {
         Level(
             number = 90, operation = "TEST", location = "", briefing = emptyList(), theme = Theme.CITY,
             rows = listOf(
-                "########################################",
-                "#......................................#",
-                "#......................................#",
-                "#...P..................................#",
-                "#......................................#",
-                "########################################",
+                "##################################################",
+                "#................................................#",
+                "#................................................#",
+                "#...P............................................#",
+                "#................................................#",
+                "##################################################",
             ),
             intelGoal = "", extractGoal = "", intro = "", intelDone = "", titleView = 1f to 1f,
         ),
@@ -30,18 +30,18 @@ class ZoomTest {
     fun eachGunOpensTheViewAsFarAsItsOptics() {
         assertEquals(World.VIEW_WIDTH, Arsenal.VIPER_9.maxView, 0f)
         assertEquals(World.VIEW_WIDTH, Arsenal.MAUL_8.maxView, 0f)
-        assertEquals(16f, Arsenal.KESTREL_AR.maxView, 0f)
-        assertEquals(20f, Arsenal.KESTREL_AR.with(listOf(Attachment.SCOPE_2X)).maxView, 0f)
-        assertEquals(26f, Arsenal.WRAITH_DMR.with(listOf(Attachment.SCOPE_8X)).maxView, 0f)
-        assertEquals(28f, Arsenal.HALCYON_338.maxView, 0f)
-        assertEquals(30f, Arsenal.LANCE_50.maxView, 0f)
+        assertEquals(29f, Arsenal.KESTREL_AR.maxView, 0f)
+        assertEquals(32f, Arsenal.KESTREL_AR.with(listOf(Attachment.SCOPE_2X)).maxView, 0f)
+        assertEquals(36f, Arsenal.WRAITH_DMR.with(listOf(Attachment.SCOPE_8X)).maxView, 0f)
+        assertEquals(38f, Arsenal.HALCYON_338.maxView, 0f)
+        assertEquals(40f, Arsenal.LANCE_50.maxView, 0f)
     }
 
     @Test
     fun theViewButtonStepsOutAndBack() {
         val w = world(Arsenal.LANCE_50)
         val widths = (0 until 3).map { step(w, Input().apply { zoomStep = true }); w.viewWidth }
-        assertEquals(listOf(21.5f, 30f, World.VIEW_WIDTH), widths)
+        assertEquals(listOf(33f, 40f, World.VIEW_WIDTH), widths)
     }
 
     @Test
@@ -57,7 +57,7 @@ class ZoomTest {
     fun aPinchStaysWithinWhatTheGunAllows() {
         val w = world(Arsenal.KESTREL_AR, Attachment.SCOPE_2X)
         step(w, Input().apply { zoomScale = 5f })
-        assertEquals(20f, w.viewWidth, 0f)
+        assertEquals(32f, w.viewWidth, 0f)
         step(w, Input().apply { zoomScale = 0.01f })
         assertEquals(World.VIEW_WIDTH, w.viewWidth, 0f)
     }
@@ -91,14 +91,51 @@ class ZoomTest {
     }
 
     @Test
+    fun pushingTheStickOutToFireDoesntDragTheAim() {
+        val w = world(Arsenal.HALCYON_338)
+        val p = w.player
+        // Aim straight east, then push out to fire with the thumb drifting 6 degrees.
+        val aimIn = Input().apply { aimX = 0.5f; aimY = 0f; aimLen = 0.5f }
+        repeat(30) { step(w, aimIn) }
+        val drift = rad(6f)
+        val fire = Input().apply { aimX = kotlin.math.cos(drift); aimY = kotlin.math.sin(drift); aimLen = 1f }
+        repeat(10) { step(w, fire) }
+        assertEquals(0f, p.facing, rad(0.5f))
+        // A big swing is a new aim.
+        val swing = Input().apply { aimX = 0f; aimY = 1f; aimLen = 1f }
+        repeat(30) { step(w, swing) }
+        assertEquals(PI_F / 2f, p.facing, rad(1f))
+    }
+
+    @Test
+    fun aCarefulShotWaitsUntilYouAreOnTarget() {
+        val w = world(Arsenal.HALCYON_338)
+        val p = w.player
+        p.facing = 0f
+        // Snap the stick round a quarter turn and push it out at once: no shot until you've turned.
+        val fire = Input().apply { aimX = 0f; aimY = 1f; aimLen = 1f }
+        step(w, fire)
+        assertEquals(p.weapon.spec.magSize, p.weapon.mag)
+        repeat(20) { step(w, fire) }
+        assertEquals(p.weapon.spec.magSize - 1, p.weapon.mag)
+    }
+
+    @Test
+    fun whatYouCanSeeYouCanHit() {
+        assertTrue(Arsenal.KESTREL_AR.reach >= 40f)
+        assertTrue(Arsenal.VIPER_9.reach >= 25f)
+        assertEquals(Arsenal.BREAKER_12.range, Arsenal.BREAKER_12.reach, 0f)
+    }
+
+    @Test
     fun openedOutYouSeeFurtherAheadButNotToTheSides() {
         val w = world(Arsenal.LANCE_50)
         val p = w.player
         p.facing = 0f
-        assertEquals(World.VIEW_RANGE, w.seeRange(p.x + 25f, p.y), 0f)
+        assertEquals(World.VIEW_RANGE, w.seeRange(p.x + 30f, p.y), 0f)
         step(w, Input().apply { zoomStep = true })
         step(w, Input().apply { zoomStep = true })
-        assertTrue(w.seeRange(p.x + 25f, p.y) > 25f)
-        assertEquals(World.VIEW_RANGE, w.seeRange(p.x, p.y + 25f), 0f)
+        assertTrue(w.seeRange(p.x + 30f, p.y) > 30f)
+        assertEquals(World.VIEW_RANGE, w.seeRange(p.x, p.y + 30f), 0f)
     }
 }

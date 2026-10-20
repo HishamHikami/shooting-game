@@ -36,9 +36,14 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
     (`MapArt.chunk`), with at most 28 kept (about 45 MB), so map size isn't
     limited by memory.
 - **View zoom** (`WeaponSpec.maxView`, `World.viewWidth`):
-  - Each gun allows a view up to a width: base 13 m (`World.VIEW_WIDTH`);
-    rifles, LMGs and sniper rifles 16; 2.5× scope 20; 8× scope 26; HALCYON
-    28; LANCE 30.
+  - Each gun allows a view up to a width: base 26 m (`World.VIEW_WIDTH`);
+    rifles, LMGs and sniper rifles 29; 2.5× scope 32; 8× scope 36; HALCYON
+    38; LANCE 40. Speech bubbles grow with the view.
+  - **Aim lock:** past the fire line, stick drift under 10° (`AIM_LOCK`) is
+    ignored. Single fire, or any shot zoomed out, waits for 1.5°
+    (`AIM_PRECISE`).
+  - **Reach:** rounds fly at least `WeaponSpec.reach` (pistol 25, SMG 30,
+    rifle and LMG 40); damage still follows the falloff.
   - Changed by the VIEW button (normal, half, max, back) or a pinch on the
     map. The renderer shifts the camera ahead by 0.45 × the extra width.
   - While opened out:
@@ -46,15 +51,15 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
     - +1.5° spread × zoom unless crouched;
     - aim assist × (1 + 0.6 × zoom);
     - what you can make out reaches `viewWidth + 2` m within ±35° ahead
-      (17 m elsewhere).
+      (24 m elsewhere).
   - The stick held at a run for 0.4 s, or a weapon switch, resets it.
 - **Off-screen threats** (`World.threats`, `Renderer.drawThreatMarkers`):
-  - Ten times a second, every hostile within 32 m gets a level. 2 if he has a
+  - Ten times a second, every hostile within 40 m gets a level. 2 if he has a
     clear line to you and is alert or firing (or is a dog or sniper on you).
     1 if he has a line and his suspicion is building, or a squadmate can see
     him.
   - Those off screen get an edge marker with their distance. The camera
-    widens from 13 m to 15.5 m while any are at level 2.
+    widens from 26 m to 30 m while any are at level 2.
   - A test checks that every mission's start is safe for six seconds.
 - **Score** (`core/Score.kt`, `Merit`): mission, leadership, tactics and
   penalties, each merit worth a fixed number of points. Kills are worth
