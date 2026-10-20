@@ -363,6 +363,15 @@ Which attachments a gun takes is listed gun by gun (`Arsenal.kits`), not by clas
 
 ## 6. Mission flow
 
+**Roofs** (`core/Roofs.kt`): each building (a connected run of indoor floor,
+with its doors, inner walls and furniture, and the walls around it) has a
+roof. From outside you see the roof: flat plaster in the desert, tar and
+gravel in town, with a parapet, vents, tanks and AC boxes, and a shadow on
+the ground. Whoever's inside is hidden, and so are their speech bubbles.
+Step in and that building's roof fades off. Your squad inside another
+building shows as blue dots on the roof. A hostile shooting at you from under
+a roof shows as a red pip where he is.
+
 **Checkpoints** (`core/Save.kt`): each level lists four checkpoints, and taking
 the intel adds one.
 - A checkpoint saves when you reach it, once nobody hunting you is within
@@ -373,7 +382,13 @@ the intel adds one.
 - After dying: **RETRY FROM CHECKPOINT** or **RESTART**.
 - On the home screen: **CONTINUE**.
 
-1. Pick the mission and loadout, then deploy.
+1. Pick the mission, then read the **briefing** (`Briefing.kt`): the
+   numbered orders (optional ones marked OPT), the intel, and a satellite
+   map. The map shows roofs, not rooms, and no guards. It marks only the
+   insertion point and the LZ exactly. Everything else is a rough dashed
+   circle: amber for objectives and ways in, red for threats. Check the
+   **LOADOUT** from there, then **DEPLOY**. Each level's `tasks` and `hints`
+   are in `core/Campaign.kt`.
 2. Reach the intel and download it (Dust Gate) or grab it (embassy). Cutting
    the radio is optional.
 3. Get to the extraction zone. That calls the helicopter (`core/Exfil.kt`):

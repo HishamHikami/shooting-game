@@ -83,11 +83,21 @@ class Renderer(private val density: Float) {
     private val bubbleScale get() = (viewSmooth / 13f * 0.8f).coerceIn(1f, 2.4f)
     private var ahead = 2.6f
 
+    /** Each building's painted roof (painted as it first comes into view) and how solid it is now. */
+    private var roofBmps = arrayOfNulls<Bitmap>(0)
+    private var roofAlpha = FloatArray(0)
+    private val shadowPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+        colorFilter = android.graphics.PorterDuffColorFilter(Color.BLACK, android.graphics.PorterDuff.Mode.SRC_IN)
+    }
+
     private fun bind(w: World) {
         if (boundWorld !== w) {
             boundWorld = w
             for (b in chunks.values) b.recycle()
             chunks.clear()
+            for (b in roofBmps) b?.recycle()
+            roofBmps = arrayOfNulls(w.roofs.count)
+            roofAlpha = FloatArray(w.roofs.count) { 1f }
             w.map.changed.clear()
             camX = w.player.x
             camY = w.player.y - 2f
@@ -181,6 +191,12 @@ class Renderer(private val density: Float) {
         shakeY = (shakeRnd.nextFloat() - 0.5f) * s
 
         buildPolys(w)
+        // The roof comes off the building you're in, and goes back on once you've left it.
+        val inside = if (pl.boarded) -1 else w.roofs.at(pl.x, pl.y)
+        for (b in roofAlpha.indices) {
+            val want = if (b == inside) 0f else 1f
+            roofAlpha[b] = if (want < roofAlpha[b]) max(want, roofAlpha[b] - dt * 5f) else min(want, roofAlpha[b] + dt * 3f)
+        }
 
         c.save()
         c.clipRect(view)
@@ -298,11 +314,13 @@ class Renderer(private val density: Float) {
         drawParticles(c, w, l, r, t, b)
         drawSmoke(c, w)
         drawDarkness(c, w, l, r, t, b)
+        drawRoofs(c, w, l, r, t, b)
         drawLasers(c, w)
         drawMark(c, w)
         w.heli?.let { drawHeli(c, it) }
         p.strokeCap = Paint.Cap.ROUND
         for (tr in w.tracers) {
+            if (covered(w, tr.x1, tr.y1) && covered(w, tr.x2, tr.y2)) continue
             val k = tr.life / tr.maxLife
             p.color = if (tr.team == Team.RED) 0xFFFFC27A.toInt() else 0xFFFFF0C0.toInt()
             p.alpha = (230 * k).toInt()
@@ -310,6 +328,44 @@ class Renderer(private val density: Float) {
             c.drawLine(lerp(tr.x2, tr.x1, k * 0.9f + 0.1f), lerp(tr.y2, tr.y1, k * 0.9f + 0.1f), tr.x2, tr.y2, p)
         }
         p.alpha = 255
+    }
+
+    /** Is (x, y) under a roof you can't see through just now? */
+    private fun covered(w: World, x: Float, y: Float): Boolean {
+        val b = w.roofs.at(x, y)
+        return b >= 0 && b < roofAlpha.size && roofAlpha[b] > 0.5f
+    }
+
+    /**
+     * The roofs over every building but the one you're in, with their shadows on the ground. Your
+     * squad inside one still shows as a blue dot on top, so you know where they are.
+     */
+    private fun drawRoofs(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {
+        val bd = w.roofs.bounds
+        for (i in roofAlpha.indices) {
+            val a = roofAlpha[i]
+            if (a <= 0.01f) continue
+            val x0 = bd[i * 4].toFloat()
+            val y0 = bd[i * 4 + 1].toFloat()
+            val x1 = bd[i * 4 + 2] + 1f
+            val y1 = bd[i * 4 + 3] + 1f
+            if (x1 + 1f < l || x0 > r || y1 + 1f < t || y0 > b) continue
+            val bmp = roofBmps[i] ?: MapArt.roof(w.map, w.roofs, i).also { roofBmps[i] = it }
+            shadowPaint.alpha = (90 * a).toInt()
+            tmpRect.set(x0 + ROOF_SHADOW, y0 + ROOF_SHADOW * 1.3f, x1 + ROOF_SHADOW, y1 + ROOF_SHADOW * 1.3f)
+            c.drawBitmap(bmp, null, tmpRect, shadowPaint)
+            bmpPaint.alpha = (255 * a).toInt()
+            tmpRect.set(x0, y0, x1, y1)
+            c.drawBitmap(bmp, null, tmpRect, bmpPaint)
+            bmpPaint.alpha = 255
+        }
+        for (a in w.actors) {
+            if (!a.alive || a.boarded || a.team != w.playerTeam || a === w.player || !covered(w, a.x, a.y)) continue
+            p.color = 0xCC0E1A26.toInt()
+            c.drawCircle(a.x, a.y, 0.24f, p)
+            p.color = 0xFF6AB8FF.toInt()
+            c.drawCircle(a.x, a.y, 0.16f, p)
+        }
     }
 
     private fun drawDoor(c: Canvas, d: Door) {
@@ -953,7 +1009,17 @@ class Renderer(private val density: Float) {
         for ((a, level) in w.threats) {
             val sx = cx + (a.x - camX - shakeX) * ppm
             val sy = cy + (a.y - camY - shakeY) * ppm
-            if (sx in view.left..view.right && sy in view.top..view.bottom) continue
+            if (sx in view.left..view.right && sy in view.top..view.bottom) {
+                // On screen but inside a building: a pip on the roof where he is.
+                if (level == 2 && covered(w, a.x, a.y)) {
+                    val blink = a.muzzleFlash > 0f
+                    p.color = 0xAA000000.toInt()
+                    c.drawCircle(sx, sy, 9f * d, p)
+                    p.color = 0xFFFF4A3A.toInt()
+                    c.drawCircle(sx, sy, (if (blink) 7f else 5.5f) * d, p)
+                }
+                continue
+            }
             // Along the line from the middle of the screen towards him, stopped at the edge.
             val dx = sx - cx
             val dy = sy - cy
@@ -1200,7 +1266,7 @@ class Renderer(private val density: Float) {
         // Bubbles over heads: what someone just noticed or said, popping in with a ring around them.
         // Once the bubble's gone, a guard on edge keeps a small marker.
         for (a in w.actors) {
-            if (!a.alive || a.boarded) continue
+            if (!a.alive || a.boarded || covered(w, a.x, a.y)) continue
             val e = a.emote
             val age = w.time - a.emoteAt
             if (e != null && age in 0f..BUBBLE_LIFE) {
@@ -1450,6 +1516,8 @@ class Renderer(private val density: Float) {
     var topInset = 0f
 
     companion object {
+        /** How far a roof's shadow falls, down and to the right. */
+        const val ROOF_SHADOW = 0.35f
         /** Seconds a bubble stays over someone's head. */
         const val BUBBLE_LIFE = 2.2f
         private const val PI_HALF = 1.5707964f

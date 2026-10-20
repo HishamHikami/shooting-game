@@ -75,6 +75,8 @@ class World(
     val paths = Pathfinder(map)
     val chem = Chem(this)
     val power = Power(this)
+    /** The buildings, for their roofs (see [Roofs]). */
+    val roofs = Roofs(map)
     /** The mission score: leadership and the job done, more than kills (see [Merit]). */
     val score = Score()
     private var lastFriendlyFire = -99f

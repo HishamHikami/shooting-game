@@ -71,6 +71,14 @@ class ScreenshotTest {
         gv.layout(0, 0, w, h)
         gv.step(0.5f)
         screen(gv, "00_title")
+        gv.openBriefing(now = true)
+        gv.step(0.8f)
+        screen(gv, "00_briefing_dust_gate")
+        gv.settings.level = 2
+        gv.openBriefing(now = true)
+        gv.step(0.8f)
+        screen(gv, "00_briefing_glass_ledger")
+        gv.settings.level = 1
         gv.settings.level = 2
         gv.startMission() // leaves a checkpoint behind, so CONTINUE lights up
         gv.showMenu(Menu.Page.MAIN)
@@ -208,6 +216,14 @@ class ScreenshotTest {
         // Level 1: the desert compound, from the road.
         val start = World(Campaign.DUST_GATE, seed = 3)
         shot(start, "02_dust_gate_start", controls, false)
+
+        // Roofs: from outside the HQ you see its roof; step in and it comes off.
+        val roofs = World(Campaign.DUST_GATE, seed = 3)
+        roofs.actors.filter { it.team != roofs.playerTeam }.forEach { it.alive = false }
+        roofs.player.x = 79.5f; roofs.player.y = 47.5f; roofs.player.facing = -1.57f
+        shot(roofs, "26_roofs_outside", controls, false)
+        roofs.player.x = 79.5f; roofs.player.y = 30.5f
+        shot(roofs, "27_roofs_inside", controls, false)
 
         // The motor pool: shoot the fuel drums.
         val pool = World(Campaign.DUST_GATE, seed = 3)

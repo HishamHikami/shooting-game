@@ -9,7 +9,13 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
 - **Home screen** in an old arcade/console style (amber CRT text, scanlines, a
   framed menu of numbered orders, and a dispatch ticker):
   1. **CONTINUE** goes back to the last checkpoint.
-  2. **NEW MISSION** starts the selected mission from the beginning.
+  2. **NEW MISSION** opens the **briefing** for the selected mission:
+     - the orders (optional ones marked OPT) and the intel;
+     - a satellite map with roofs on and no guards. It marks the insertion
+       point and the LZ exactly. Rough dashed circles show where the ledger,
+       the radio, ways in, the sniper, the heavy gunner and the dog patrols
+       probably are.
+     - **BACK**, **LOADOUT** and **DEPLOY**.
   3. **PLAY ONLINE** is a placeholder for online 1 vs 1, where each player
      commands a squad. It's greyed out and stamped SOON; tapping it only shows a
      "coming soon" notice.
@@ -177,6 +183,10 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   - The rest of the squad leaves a marked target to the one sent for him.
   - The mate answers "On it"; the button shows who's on it. The kill earns
     150 leadership points.
+- **Roofs:** buildings are roofed over. You can't see inside one, or who's
+  in it, until you step in, and then its roof comes off. Squadmates inside
+  other buildings show as blue dots on the roof, and a hostile firing at you
+  from under one shows as a red pip.
 - **Takedown from behind:** get within about a metre of an unaware guard from
   behind and a **TAKEDOWN** button appears, whatever you're holding. It's a
   quiet kill that only someone right next to it would hear.

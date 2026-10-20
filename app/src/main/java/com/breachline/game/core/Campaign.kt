@@ -35,7 +35,20 @@ class Level(
      * the game saves there. Die, and you go back to the last one instead of the start.
      */
     val checkpoints: List<Triple<Int, Int, String>> = emptyList(),
+    /** What the briefing tells you to do, in order. */
+    val tasks: List<Task> = emptyList(),
+    /**
+     * What recon thinks is where, for the briefing's satellite map: rough circles, never the exact
+     * spot (and the map shows no one: you find the guards yourself).
+     */
+    val hints: List<Hint> = emptyList(),
 )
+
+/** One line of the mission's orders; [optional] ones aren't needed to win, but they help. */
+class Task(val text: String, val optional: Boolean = false)
+
+/** A rough area on the briefing map (tile coordinates, radius in metres) and what might be there. */
+class Hint(val x: Float, val y: Float, val r: Float, val label: String, val danger: Boolean = false)
 
 object Campaign {
     /**
@@ -205,6 +218,24 @@ object Campaign {
             Triple(79, 46, "HQ STEPS"),
             Triple(101, 15, "NORTH GATE"),
         ),
+        tasks = listOf(
+            Task("Get inside the compound walls"),
+            Task("Download the ledger from the commander's laptop in the HQ"),
+            Task("Cut the radio, so they can't call for help", optional = true),
+            Task("Pull the pump house breaker before you use the storm drain", optional = true),
+            Task("Exfil: board the helicopter at the LZ, north of the walls"),
+        ),
+        hints = listOf(
+            Hint(75f, 31f, 10f, "LEDGER · somewhere in the HQ"),
+            Hint(45f, 40f, 7f, "RADIO · a shed, west side"),
+            Hint(25f, 76f, 7f, "PUMP HOUSE · drain power"),
+            Hint(30f, 51f, 7f, "OLD WALL DAMAGE?"),
+            Hint(112f, 12f, 6f, "WEAK WALL · breach it"),
+            Hint(64f, 94f, 6f, "SNIPER · gate tower", danger = true),
+            Hint(74f, 63f, 7f, "OVERWATCH?", danger = true),
+            Hint(109f, 34f, 9f, "HEAVY GUNNER · motor pool", danger = true),
+            Hint(119f, 91f, 12f, "DOG PATROLS", danger = true),
+        ),
     )
 
     /** Level 2, Operation Glass Ledger: the Kestrel Embassy, which the ledger points to. */
@@ -228,6 +259,18 @@ object Campaign {
             Triple(12, 25, "LOBBY"),
             Triple(12, 20, "FIRST FLOOR"),
             Triple(12, 9, "TOP FLOOR"),
+        ),
+        tasks = listOf(
+            Task("Get into the embassy from the garden"),
+            Task("Secure the buyer list in an office on the top floor"),
+            Task("Kill the lights to cover your way up", optional = true),
+            Task("Exfil: back out to the van"),
+        ),
+        hints = listOf(
+            Hint(6f, 5f, 5f, "INTEL · top-floor office"),
+            Hint(4f, 10f, 4f, "HEAVY · top floor", danger = true),
+            Hint(22f, 21f, 4f, "SNIPER · east side", danger = true),
+            Hint(19f, 34f, 5f, "DOG · the garden", danger = true),
         ),
     )
 

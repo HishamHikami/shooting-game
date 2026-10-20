@@ -30,7 +30,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 class GameView(context: Context) : View(context), Choreographer.FrameCallback {
-    enum class Screen { TITLE, LOADOUT, PLAYING, END }
+    enum class Screen { TITLE, BRIEFING, LOADOUT, PLAYING, END }
 
     private val density = resources.displayMetrics.density
     var screen = Screen.TITLE
@@ -48,11 +48,18 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     private val loadoutPanel = LoadoutPanel(settings, density, pictures) { audio.ui(it) }
     private val menu = Menu(density, settings, renderer,
         onContinue = { continueMission() },
-        onPlay = { startMission() },
+        onPlay = { openBriefing() },
         onLoadout = { openLoadout() },
         onOptionsChanged = { applyOptions() },
         onClick = { audio.ui(it) },
     )
+    private val briefing = Briefing(density,
+        onDeploy = { audio.ui(SoundId.UI_CONFIRM); startMission() },
+        onLoadout = { audio.ui(SoundId.UI_CONFIRM); openLoadout(fromBriefing = true) },
+        onBack = { audio.ui(SoundId.UI_BACK); goTitle() },
+    )
+    /** Where the loadout goes back to when you're done with it. */
+    private var loadoutReturn = Screen.TITLE
     /** The checkpoint already written to storage. */
     private var savedVersion = -1
 
@@ -111,7 +118,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     /** Back button: out of a sub-screen or a mission, back to the title. Returns false if the app should close. */
     fun onBack(): Boolean {
         when (screen) {
-            Screen.LOADOUT -> if (!loadoutPanel.back()) goTitle()
+            Screen.LOADOUT -> if (!loadoutPanel.back()) leaveLoadout()
+            Screen.BRIEFING -> goTitle()
             Screen.PLAYING, Screen.END -> goTitle()
             Screen.TITLE -> return menu.back().also { if (it) audio.ui(SoundId.UI_BACK) }
         }
@@ -149,6 +157,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     fun step(dt: Float) {
         screenTime += dt
+        if (screen == Screen.BRIEFING) briefing.update(dt)
         if (screen != Screen.PLAYING && screen != Screen.END) return
         val w = world ?: return
         controls.fill(input)
@@ -213,10 +222,23 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         begin(World.fromSave(s))
     }
 
-    fun openLoadout() {
+    /** The briefing for the selected mission: orders, intel and the satellite map, then DEPLOY. */
+    fun openBriefing(now: Boolean = false) {
+        briefing.open(level, now)
+        screen = Screen.BRIEFING
+        screenTime = 0f
+        controls.reset()
+    }
+
+    fun openLoadout(fromBriefing: Boolean = false) {
         loadoutPanel.reload()
+        loadoutReturn = if (fromBriefing) Screen.BRIEFING else Screen.TITLE
         screen = Screen.LOADOUT
         screenTime = 0f
+    }
+
+    private fun leaveLoadout() {
+        if (loadoutReturn == Screen.BRIEFING) openBriefing() else goTitle()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -225,13 +247,14 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         val y = event.y
         when (screen) {
             Screen.TITLE -> if (screenTime > 0.3f) menu.onTouch(event)
-            Screen.LOADOUT -> if (loadoutPanel.onTouch(event)) goTitle()
+            Screen.BRIEFING -> briefing.onTouch(event)
+            Screen.LOADOUT -> if (loadoutPanel.onTouch(event)) leaveLoadout()
             Screen.END -> if (up && screenTime > 1.2f) when {
                 nextOpBox.contains(x, y) -> {
                     audio.ui(SoundId.UI_CONFIRM)
                     settings.level = (world?.level?.number ?: 0) + 1
                     settings.save()
-                    startMission()
+                    openBriefing()
                 }
                 checkpointBox.contains(x, y) -> { audio.ui(SoundId.UI_CONFIRM); continueMission() }
                 retryBox.contains(x, y) -> { audio.ui(SoundId.UI_CONFIRM); startMission() }
@@ -245,6 +268,7 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     override fun onDraw(canvas: Canvas) {
         when (screen) {
             Screen.TITLE -> menu.draw(canvas, width.toFloat(), height.toFloat(), topInset, frameDt)
+            Screen.BRIEFING -> briefing.draw(canvas, width.toFloat(), height.toFloat(), topInset)
             Screen.LOADOUT -> loadoutPanel.draw(canvas, width.toFloat(), height.toFloat(), topInset)
             Screen.PLAYING, Screen.END -> {
                 val w = world ?: return

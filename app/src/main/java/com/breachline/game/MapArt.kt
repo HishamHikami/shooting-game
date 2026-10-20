@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import com.breachline.game.core.GameMap
+import com.breachline.game.core.Roofs
 import com.breachline.game.core.Theme
 import com.breachline.game.core.Tile
 import kotlin.math.max
@@ -33,6 +34,16 @@ object MapArt {
         val x0 = cx * CHUNK
         val y0 = cy * CHUNK
         paint(c, m, x0, y0, min(m.w - 1, x0 + CHUNK - 1), min(m.h - 1, y0 + CHUNK - 1))
+        return bmp
+    }
+
+    /** The whole map in one bitmap at [px] pixels per metre (for the briefing's satellite view). */
+    fun overview(m: GameMap, px: Float): Bitmap {
+        desert = m.theme == Theme.DESERT
+        val bmp = Bitmap.createBitmap((m.w * px).toInt().coerceAtLeast(1), (m.h * px).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.scale(px / PX, px / PX)
+        paint(c, m, 0, 0, m.w - 1, m.h - 1)
         return bmp
     }
 
@@ -497,6 +508,87 @@ object MapArt {
         p.color = 0x22FFFFFF
         for (k in 1..3) c.drawRect(r.left + k * PX * 0.6f, r.top + 8, r.left + k * PX * 0.6f + 2, r.bottom - 8, p)
         c.restore()
+    }
+
+    /** Pixels per metre of a painted roof (flat colour, so it needn't be as fine as the map). */
+    const val ROOF_PX = 12
+
+    /**
+     * Paints building [b]'s roof over its bounds: flat plaster in the desert, tar and gravel in town,
+     * a parapet round the edge, and a few vents, water tanks and AC boxes on top.
+     */
+    fun roof(m: GameMap, roofs: Roofs, b: Int): Bitmap {
+        val bx0 = roofs.bounds[b * 4]
+        val by0 = roofs.bounds[b * 4 + 1]
+        val bw = roofs.bounds[b * 4 + 2] - bx0 + 1
+        val bh = roofs.bounds[b * 4 + 3] - by0 + 1
+        val px = ROOF_PX.toFloat()
+        val bmp = Bitmap.createBitmap(bw * ROOF_PX, bh * ROOF_PX, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint()
+        val sand = m.theme == Theme.DESERT
+        val r = Random(b * 7717 + 3)
+        fun on(x: Int, y: Int) = m.inBounds(x, y) && roofs.building[y * m.w + x] == b
+        val base = if (sand) 0xFFB59E7E.toInt() else 0xFF4A4F57.toInt()
+        for (y in 0 until bh) for (x in 0 until bw) {
+            if (!on(bx0 + x, by0 + y)) continue
+            p.color = base
+            c.drawRect(x * px, y * px, (x + 1) * px, (y + 1) * px, p)
+        }
+        // The parapet: a raised rim along every outer edge, lit from the top-left.
+        val e = px * 0.22f
+        val lit = if (sand) 0xFFD2BE98.toInt() else 0xFF6A717B.toInt()
+        val dark = if (sand) 0xFF8A7556.toInt() else 0xFF30343A.toInt()
+        for (y in 0 until bh) for (x in 0 until bw) {
+            val gx = bx0 + x
+            val gy = by0 + y
+            if (!on(gx, gy)) continue
+            val l = x * px
+            val t = y * px
+            p.color = lit
+            if (!on(gx, gy - 1)) c.drawRect(l, t, l + px, t + e, p)
+            if (!on(gx - 1, gy)) c.drawRect(l, t, l + e, t + px, p)
+            p.color = dark
+            if (!on(gx, gy + 1)) c.drawRect(l, t + px - e, l + px, t + px, p)
+            if (!on(gx + 1, gy)) c.drawRect(l + px - e, t, l + px, t + px, p)
+        }
+        // Clutter on top, only where there's roof all round it.
+        val n = (bw * bh / 40).coerceIn(1, 10)
+        repeat(n) {
+            val x = 1 + r.nextInt(maxOf(1, bw - 3))
+            val y = 1 + r.nextInt(maxOf(1, bh - 3))
+            if (!(on(bx0 + x, by0 + y) && on(bx0 + x + 1, by0 + y) && on(bx0 + x, by0 + y + 1) && on(bx0 + x + 1, by0 + y + 1) &&
+                    on(bx0 + x - 1, by0 + y - 1) && on(bx0 + x + 2, by0 + y + 2))) return@repeat
+            val l = x * px
+            val t = y * px
+            when (r.nextInt(3)) {
+                0 -> { // An AC box with its fan.
+                    p.color = 0x55000000; c.drawRect(l + 3, t + 4, l + px * 1.4f + 3, t + px + 4, p)
+                    p.color = if (sand) 0xFFCFC6B4.toInt() else 0xFF8C939C.toInt(); c.drawRect(l, t, l + px * 1.4f, t + px, p)
+                    p.color = 0xFF3A3D42.toInt(); c.drawCircle(l + px * 0.7f, t + px * 0.5f, px * 0.32f, p)
+                }
+                1 -> { // A water tank.
+                    p.color = 0x55000000; c.drawCircle(l + px + 3, t + px + 4, px * 0.8f, p)
+                    p.color = if (sand) 0xFF6E7C86.toInt() else 0xFF2E3A44.toInt(); c.drawCircle(l + px, t + px, px * 0.8f, p)
+                    p.color = 0x33FFFFFF; c.drawCircle(l + px * 0.8f, t + px * 0.8f, px * 0.35f, p)
+                }
+                else -> { // A vent stack.
+                    p.color = 0x55000000; c.drawRect(l + 2, t + 3, l + px * 0.6f + 2, t + px * 0.6f + 3, p)
+                    p.color = 0xFF5A5F66.toInt(); c.drawRect(l, t, l + px * 0.6f, t + px * 0.6f, p)
+                    p.color = 0xFF2A2D31.toInt(); c.drawRect(l + 2, t + 2, l + px * 0.6f - 2, t + px * 0.6f - 2, p)
+                }
+            }
+        }
+        return bmp
+    }
+
+    /** [col] lightened (or darkened, for negative [d]) by [d] on each channel. */
+    fun tint(col: Int, d: Int): Int {
+        val a = col ushr 24
+        val rr = ((col shr 16 and 0xFF) + d).coerceIn(0, 255)
+        val gg = ((col shr 8 and 0xFF) + d).coerceIn(0, 255)
+        val bb = ((col and 0xFF) + d).coerceIn(0, 255)
+        return (a shl 24) or (rr shl 16) or (gg shl 8) or bb
     }
 
     private fun drawExtractLabel(c: Canvas, m: GameMap) {

@@ -1,0 +1,400 @@
+package com.breachline.game
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.view.MotionEvent
+import com.breachline.game.core.GameMap
+import com.breachline.game.core.Level
+import com.breachline.game.core.Roofs
+import com.breachline.game.core.dist
+import kotlin.math.min
+import kotlin.math.sin
+
+/**
+ * The mission briefing, before you deploy: the orders, what recon has, and a satellite picture of the
+ * ground. From up there you see roofs, not rooms, and nobody's marked: only rough circles where
+ * intelligence thinks things are, and the two places it knows for certain, where you go in and the LZ.
+ */
+class Briefing(
+    private val density: Float,
+    private val onDeploy: () -> Unit,
+    private val onLoadout: () -> Unit,
+    private val onBack: () -> Unit,
+) {
+    private var level: Level? = null
+    private var map: GameMap? = null
+    /** The satellite picture, painted off the main thread (it's the whole map). */
+    @Volatile private var picture: Bitmap? = null
+    private var time = 0f
+
+    private val mono = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+    private val monoPlain = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = mono }
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val bmpPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val dash = DashPathEffect(floatArrayOf(6f, 5f), 0f)
+
+    private val mapBox = RectF()
+    private val backBox = RectF()
+    private val loadoutBox = RectF()
+    private val deployBox = RectF()
+
+    /** Gets the briefing ready for [lv]; the picture paints in the background unless [now]. */
+    fun open(lv: Level, now: Boolean = false) {
+        time = 0f
+        if (level === lv && picture != null) return
+        level = lv
+        val m = GameMap(lv.rows, lv.theme)
+        map = m
+        picture = null
+        if (now) picture = satellite(m)
+        else Thread { val pic = satellite(m); if (map === m) picture = pic }.apply { isDaemon = true }.start()
+    }
+
+    /** The map from above, roofs on, colour washed out, with a grid every ten metres. */
+    private fun satellite(m: GameMap): Bitmap {
+        val px = (PICTURE / maxOf(m.w, m.h)).coerceIn(4f, 16f)
+        val ground = MapArt.overview(m, px)
+        val c = Canvas(ground)
+        val roofs = Roofs(m)
+        val shadow = Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = PorterDuffColorFilter(0x66000000, PorterDuff.Mode.SRC_IN) }
+        val r = RectF()
+        for (b in 0 until roofs.count) {
+            val bd = roofs.bounds
+            val roof = MapArt.roof(m, roofs, b)
+            r.set(bd[b * 4] * px, bd[b * 4 + 1] * px, (bd[b * 4 + 2] + 1) * px, (bd[b * 4 + 3] + 1) * px)
+            r.offset(px * 0.4f, px * 0.5f)
+            c.drawBitmap(roof, null, r, shadow)
+            r.offset(-px * 0.4f, -px * 0.5f)
+            c.drawBitmap(roof, null, r, bmpPaint)
+            roof.recycle()
+        }
+        // Washed out and a touch green, like an old reconnaissance print.
+        val out = Bitmap.createBitmap(ground.width, ground.height, Bitmap.Config.ARGB_8888)
+        val oc = Canvas(out)
+        val cm = ColorMatrix().apply { setSaturation(0.35f) }
+        cm.postConcat(ColorMatrix(floatArrayOf(
+            1.05f, 0f, 0f, 0f, -6f,
+            0f, 1.1f, 0f, 0f, 0f,
+            0f, 0f, 0.95f, 0f, -4f,
+            0f, 0f, 0f, 1f, 0f,
+        )))
+        oc.drawBitmap(ground, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = ColorMatrixColorFilter(cm) })
+        ground.recycle()
+        val grid = Paint().apply { color = 0x30FFFFFF; strokeWidth = 1f }
+        var g = 10
+        while (g < m.w) { oc.drawLine(g * px, 0f, g * px, out.height.toFloat(), grid); g += 10 }
+        g = 10
+        while (g < m.h) { oc.drawLine(0f, g * px, out.width.toFloat(), g * px, grid); g += 10 }
+        return out
+    }
+
+    fun update(dt: Float) { time += dt }
+
+    /** Taps on the buttons. */
+    fun onTouch(e: MotionEvent) {
+        if (e.actionMasked != MotionEvent.ACTION_UP || time < 0.3f) return
+        when {
+            deployBox.contains(e.x, e.y) -> onDeploy()
+            loadoutBox.contains(e.x, e.y) -> onLoadout()
+            backBox.contains(e.x, e.y) -> onBack()
+        }
+    }
+
+    fun draw(c: Canvas, w: Float, h: Float, topInset: Float) {
+        val lv = level ?: return
+        val m = map ?: return
+        val d = density
+        c.drawColor(BG)
+        val pad = 16f * d
+        var y = topInset + 34f * d
+
+        // The heading.
+        text.textAlign = Paint.Align.LEFT
+        text.typeface = monoPlain
+        text.textSize = 11f * d
+        text.letterSpacing = 0.2f
+        text.color = DIM
+        c.drawText("MISSION BRIEFING · LEVEL ${lv.number}", pad, y, text)
+        y += 30f * d
+        text.typeface = mono
+        text.textSize = 26f * d
+        text.letterSpacing = 0.08f
+        text.color = AMBER
+        c.drawFitted("OPERATION ${lv.operation}", pad, y, w - pad * 2, text)
+        y += 20f * d
+        text.typeface = monoPlain
+        text.textSize = 11.5f * d
+        text.letterSpacing = 0.05f
+        text.color = DIM
+        c.drawText(lv.location.uppercase(), pad, y, text)
+        y += 14f * d
+
+        // The satellite picture, as big as fits the width (and no taller than about half the screen).
+        val aspect = m.h.toFloat() / m.w
+        var mw = w - pad * 2
+        var mh = mw * aspect
+        val maxH = h * 0.38f
+        if (mh > maxH) { mh = maxH; mw = mh / aspect }
+        val mx = (w - mw) / 2f
+        mapBox.set(mx, y, mx + mw, y + mh)
+        drawMap(c, lv, m, mapBox)
+        y = mapBox.bottom + 18f * d
+        // The key.
+        text.textSize = 9.5f * d
+        text.letterSpacing = 0.06f
+        var kx = pad
+        fun key(col: Int, label: String, ring: Boolean) {
+            p.color = col
+            if (ring) {
+                p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d; p.pathEffect = dash
+                c.drawCircle(kx + 5f * d, y - 3.5f * d, 5f * d, p)
+                p.style = Paint.Style.FILL; p.pathEffect = null
+            } else c.drawCircle(kx + 5f * d, y - 3.5f * d, 4f * d, p)
+            text.color = DIM
+            c.drawText(label, kx + 14f * d, y, text)
+            kx += 14f * d + text.measureText(label) + 14f * d
+        }
+        key(INSERT, "INSERTION", false)
+        key(LZ, "LZ", false)
+        key(AMBER, "OBJECTIVE?", true)
+        key(DANGER, "THREAT?", true)
+        y += 26f * d
+
+        // The orders.
+        y = section(c, "ORDERS", pad, y)
+        var n = 1
+        for (t in lv.tasks) {
+            text.typeface = mono
+            text.textSize = 11.5f * d
+            text.letterSpacing = 0f
+            text.color = if (t.optional) DIM else AMBER
+            val tag = if (t.optional) "OPT" else "%02d".format(n++)
+            c.drawText(tag, pad, y, text)
+            text.typeface = monoPlain
+            text.color = if (t.optional) 0xFFB8A27A.toInt() else TEXT
+            y = wrap(c, t.text, pad + 34f * d, y, w - pad * 2 - 34f * d, 15f * d) + 5f * d
+        }
+        y += 8f * d
+
+        // What intelligence has.
+        y = section(c, "INTEL", pad, y)
+        text.typeface = monoPlain
+        text.textSize = 10.5f * d
+        text.letterSpacing = 0f
+        text.color = DIM
+        val bottom = h - 86f * d
+        y = wrap(c, lv.briefing.joinToString(" "), pad, y, w - pad * 2, 14f * d, bottom)
+
+        // The buttons.
+        val by = h - 70f * d
+        val gap = 10f * d
+        val bw = (w - pad * 2 - gap * 2) / 4f
+        backBox.set(pad, by, pad + bw, by + 52f * d)
+        loadoutBox.set(backBox.right + gap, by, backBox.right + gap + bw * 1.3f, by + 52f * d)
+        deployBox.set(loadoutBox.right + gap, by, w - pad, by + 52f * d)
+        button(c, backBox, "BACK", false)
+        button(c, loadoutBox, "LOADOUT", false)
+        button(c, deployBox, "DEPLOY ▶", true)
+    }
+
+    private fun drawMap(c: Canvas, lv: Level, m: GameMap, box: RectF) {
+        val d = density
+        p.color = 0xFF0C100C.toInt()
+        c.drawRect(box, p)
+        val pic = picture
+        if (pic == null) {
+            // Still coming down from the satellite.
+            text.textAlign = Paint.Align.CENTER
+            text.typeface = mono
+            text.textSize = 12f * d
+            text.color = if ((time * 2.5f).toInt() % 2 == 0) AMBER else DIM
+            c.drawText("DOWNLINKING IMAGERY…", box.centerX(), box.centerY(), text)
+            text.textAlign = Paint.Align.LEFT
+        } else {
+            c.drawBitmap(pic, null, box, bmpPaint)
+        }
+        val k = box.width() / m.w
+        fun sx(x: Float) = box.left + x * k
+        fun sy(y: Float) = box.top + y * k
+        c.save()
+        c.clipRect(box)
+        placed.clear()
+        // The scale bar and north arrow have their corners; the sure things go first.
+        val metres = if (m.w < 60) 10 else 20
+        placed.add(RectF(box.left, box.bottom - 30f * d, box.left + metres * k + 50f * d, box.bottom))
+        placed.add(RectF(box.right - 30f * d, box.top, box.right, box.top + 40f * d))
+        val ix = sx(m.playerX)
+        val iy = sy(m.playerY)
+        val lx = sx(m.extractX)
+        val ly = sy(m.extractY)
+        // Out the way you came in: one label for both.
+        val same = dist(m.playerX, m.playerY, m.extractX, m.extractY) < 4f
+        label(c, if (same) "INSERTION · LZ" else "INSERTION", ix, iy - 12f * d, INSERT, box, iy + 20f * d)
+        if (!same) label(c, "LZ", lx, ly - 12f * d, LZ, box, ly + 20f * d)
+        // The rough areas: dashed circles, gently breathing, labelled.
+        text.typeface = mono
+        text.textSize = 9f * d
+        text.letterSpacing = 0.04f
+        for ((i, hn) in lv.hints.withIndex()) {
+            val col = if (hn.danger) DANGER else AMBER
+            val r = hn.r * k * (1f + 0.04f * sin(time * 2f + i))
+            p.color = col
+            p.alpha = 34
+            c.drawCircle(sx(hn.x), sy(hn.y), r, p)
+            p.alpha = 220
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1.5f * d
+            p.pathEffect = dash
+            c.drawCircle(sx(hn.x), sy(hn.y), r, p)
+            p.pathEffect = null
+            p.style = Paint.Style.FILL
+            p.alpha = 255
+            label(c, hn.label, sx(hn.x), sy(hn.y) - r - 4f * d, col, box, sy(hn.y) + r + 13f * d)
+        }
+        // The two things known for sure, on top.
+        marker(c, lx, ly, LZ)
+        marker(c, ix, iy, INSERT)
+        c.restore()
+        // The frame, a north arrow and a scale bar.
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 1.5f * d
+        p.color = DIM
+        c.drawRect(box, p)
+        p.style = Paint.Style.FILL
+        text.textAlign = Paint.Align.CENTER
+        text.textSize = 10f * d
+        text.color = TEXT
+        val nx = box.right - 16f * d
+        val ny = box.top + 22f * d
+        c.drawText("N", nx, ny, text)
+        p.color = TEXT
+        c.drawRect(nx - 1f * d, ny + 3f * d, nx + 1f * d, ny + 14f * d, p)
+        text.textAlign = Paint.Align.LEFT
+        val bar = metres * k
+        val bx = box.left + 10f * d
+        val bby = box.bottom - 10f * d
+        p.color = 0xAA000000.toInt()
+        c.drawRect(bx - 4f * d, bby - 16f * d, bx + bar + 34f * d, bby + 5f * d, p)
+        p.color = TEXT
+        c.drawRect(bx, bby - 2f * d, bx + bar, bby, p)
+        c.drawRect(bx, bby - 6f * d, bx + 1.5f * d, bby, p)
+        c.drawRect(bx + bar - 1.5f * d, bby - 6f * d, bx + bar, bby, p)
+        text.textSize = 9f * d
+        c.drawText("$metres m", bx + bar + 5f * d, bby, text)
+    }
+
+    private fun marker(c: Canvas, x: Float, y: Float, col: Int) {
+        val d = density
+        p.color = 0xCC000000.toInt()
+        c.drawCircle(x, y, 7f * d, p)
+        p.color = col
+        c.drawCircle(x, y, 5f * d, p)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 1.5f * d
+        p.alpha = (255 * (1f - (time % 1.6f) / 1.6f)).toInt()
+        c.drawCircle(x, y, 7f * d + (time % 1.6f) * 8f * d, p)
+        p.style = Paint.Style.FILL
+        p.alpha = 255
+    }
+
+    /** Labels already on the map this frame, so the next one doesn't land on top of them. */
+    private val placed = ArrayList<RectF>()
+
+    /**
+     * A label on the map, on a dark tag so it reads over anything, kept inside the picture: at [y] if
+     * that's clear, else at [alt] (the other side of its circle), else nudged down until it is.
+     */
+    private fun label(c: Canvas, s: String, x: Float, y: Float, col: Int, box: RectF, alt: Float = y) {
+        val d = density
+        text.textAlign = Paint.Align.LEFT
+        text.typeface = mono
+        text.textSize = 9f * d
+        val tw = text.measureText(s)
+        val l = (x - tw / 2f).coerceIn(box.left + 3f * d, box.right - tw - 3f * d)
+        fun tag(b: Float) = RectF(l - 3f * d, b - 10f * d, l + tw + 3f * d, b + 3f * d)
+        fun clear(r: RectF) = placed.none { RectF.intersects(it, r) }
+        var b = y.coerceIn(box.top + 12f * d, box.bottom - 4f * d)
+        if (!clear(tag(b))) {
+            val b2 = alt.coerceIn(box.top + 12f * d, box.bottom - 4f * d)
+            if (clear(tag(b2))) b = b2
+            else {
+                var k = 0
+                while (k < 12 && !clear(tag(b))) { b = (b + 14f * d).coerceAtMost(box.bottom - 4f * d); k++ }
+            }
+        }
+        placed.add(tag(b))
+        p.color = 0xB0000000.toInt()
+        c.drawRect(l - 3f * d, b - 10f * d, l + tw + 3f * d, b + 3f * d, p)
+        text.color = col
+        c.drawText(s, l, b, text)
+    }
+
+    private fun section(c: Canvas, title: String, x: Float, y: Float): Float {
+        val d = density
+        text.typeface = mono
+        text.textSize = 11f * d
+        text.letterSpacing = 0.25f
+        text.color = AMBER
+        c.drawText(title, x, y, text)
+        p.color = 0x55E8C547
+        val tw = text.measureText(title)
+        c.drawRect(x + tw + 8f * d, y - 4f * d, x + tw + 8f * d + 400f * d, y - 3f * d, p)
+        return y + 20f * d
+    }
+
+    /** Draws [s] word-wrapped to [width]; returns the baseline after the last line. Stops at [bottom]. */
+    private fun wrap(c: Canvas, s: String, x: Float, y0: Float, width: Float, lh: Float, bottom: Float = Float.MAX_VALUE): Float {
+        var y = y0
+        var line = ""
+        for (word in s.split(' ')) {
+            val next = if (line.isEmpty()) word else "$line $word"
+            if (text.measureText(next) > width && line.isNotEmpty()) {
+                if (y + lh > bottom) { c.drawText("$line …", x, y, text); return y + lh }
+                c.drawText(line, x, y, text)
+                y += lh
+                line = word
+            } else line = next
+        }
+        if (line.isNotEmpty() && y <= bottom) { c.drawText(line, x, y, text); y += lh }
+        return y
+    }
+
+    private fun button(c: Canvas, box: RectF, label: String, main: Boolean) {
+        val d = density
+        p.color = if (main) AMBER else 0x22E8C547
+        c.drawRoundRect(box, 6f * d, 6f * d, p)
+        if (!main) {
+            p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d; p.color = 0x88E8C547.toInt()
+            c.drawRoundRect(box, 6f * d, 6f * d, p)
+            p.style = Paint.Style.FILL
+        }
+        text.typeface = mono
+        text.textAlign = Paint.Align.CENTER
+        text.textSize = 14f * d
+        text.letterSpacing = 0.12f
+        text.color = if (main) BG else AMBER
+        c.drawFitted(label, box.centerX(), box.centerY() + 5f * d, box.width() - 12f * d, text)
+        text.textAlign = Paint.Align.LEFT
+    }
+
+    companion object {
+        /** About how many pixels across the satellite picture is painted. */
+        const val PICTURE = 1100f
+        private const val BG = 0xFF0A0C0A.toInt()
+        private const val AMBER = 0xFFE8C547.toInt()
+        private const val DIM = 0xFF8C7A52.toInt()
+        private const val TEXT = 0xFFE6DCC4.toInt()
+        private const val DANGER = 0xFFFF6A5A.toInt()
+        private const val INSERT = 0xFF6AB8FF.toInt()
+        private const val LZ = 0xFF7CE08A.toInt()
+    }
+}
