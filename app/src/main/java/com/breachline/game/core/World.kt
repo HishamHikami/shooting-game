@@ -522,8 +522,8 @@ class World(
         if (input.reload) startReload(p)
         if (input.switchWeapon) { switchWeapon(p); pendingShot = false }
         if (input.cycleMode && p.weapon.cycleMode()) sound(SoundId.SWITCH, p.x, p.y, 0.4f)
-        if (input.tac1 && tactical1Left > 0 && p.cooldown <= 0f) { tactical1Left--; throwGrenade(p, tactical1.kind, 7.5f) }
-        if (input.tac2 && tactical2Left > 0 && p.cooldown <= 0f) { tactical2Left--; throwGrenade(p, tactical2.kind, 7.5f) }
+        if (input.tac1 && tactical1Left > 0 && p.cooldown <= 0f && useTactical(p, tactical1)) tactical1Left--
+        if (input.tac2 && tactical2Left > 0 && p.cooldown <= 0f && useTactical(p, tactical2)) tactical2Left--
     }
 
     private fun aimAssist(p: Actor, aim: Float): Float {
@@ -650,6 +650,20 @@ class World(
             sound(SoundId.DOOR_KICK, cx, cy)
             emitNoise(cx, cy, 14f, NoiseKind.KICK, a)
             shakeIfNear(cx, cy, 0.12f)
+            // Whoever's right behind it takes the door in the face.
+            for (v in actors) {
+                if (v === a || !v.alive || v.boarded || v.team == a.team) continue
+                val ox = v.x - cx
+                val oy = v.y - cy
+                val d = hypot(ox, oy)
+                if (d > KICK_REACH || ox * (cx - a.x) + oy * (cy - a.y) <= 0f) continue
+                val len = max(d, 0.05f)
+                v.kvx += ox / len * 6f
+                v.kvy += oy / len * 6f
+                v.stunTimer = max(v.stunTimer, 1.5f)
+                v.emote(Emote.DOWN, time)
+                applyDamage(v, 10f, a, ox / len, oy / len)
+            }
         } else {
             sound(SoundId.DOOR_OPEN, cx, cy, 0.6f)
             emitNoise(cx, cy, 4f, NoiseKind.DOOR, a)
@@ -793,11 +807,30 @@ class World(
     private fun fireRay(a: Actor, ang: Float, spec: WeaponSpec): Boolean {
         val dx = cos(ang)
         val dy = sin(ang)
-        val wallD = map.castRay(a.x, a.y, dx, dy, spec.range, Block.BULLET)
+        // Through whatever the round can punch through (doors, crates, thin walls...), losing a share of
+        // its damage each time, until something stops it.
+        var power = spec.ammo.penetration
+        var mul = 1f
+        var passes: ArrayList<Pair<Float, Float>>? = null
+        var from = 0f
+        var wallD: Float
+        while (true) {
+            wallD = from + map.castRay(a.x + dx * from, a.y + dy * from, dx, dy, spec.range - from, Block.BULLET)
+            if (wallD >= spec.range) break
+            val cost = penetrationCost(map.hitTileX, map.hitTileY)
+            if (power <= cost || (passes?.size ?: 0) >= 4) break
+            bulletThrough(map.hitTileX, map.hitTileY, Damage.at(spec.damage, wallD) * mul, a.x + dx * wallD, a.y + dy * wallD, dx, dy, a)
+            mul *= (power - cost) / power
+            power -= cost
+            (passes ?: ArrayList<Pair<Float, Float>>().also { passes = it }).add(wallD to mul)
+            from = wallD + 0.02f
+        }
         val nx = map.hitNx
         val ny = map.hitNy
         val wallX = map.hitTileX
         val wallY = map.hitTileY
+        /** What's left of the damage at distance [t], after whatever it went through on the way. */
+        fun mulAt(t: Float): Float = passes?.lastOrNull { it.first < t }?.second ?: 1f
         var victim: Actor? = null
         var prop: Prop? = null
         var bestT = wallD
@@ -836,7 +869,7 @@ class World(
         val hx = a.x + dx * bestT
         val hy = a.y + dy * bestT
         tracers.add(Tracer(mx, my, hx, hy, a.team))
-        val dmg = Damage.at(spec.damage, bestT)
+        val dmg = Damage.at(spec.damage, bestT) * mulAt(bestT)
         if (victim != null) {
             repeat(4) {
                 particles.add(Particle(hx, hy, dx * (1.5f + rnd.nextFloat() * 2f) + (rnd.nextFloat() - 0.5f) * 1.5f,
@@ -861,6 +894,7 @@ class World(
         }
         if (wallD < spec.range) {
             if (map.tile(wallX, wallY) == Tile.CRATE) chem.damageCrate(wallX, wallY, dmg, hx, hy)
+            map.door(wallX, wallY)?.let { damageDoor(it, dmg, a) }
             repeat(3) {
                 particles.add(Particle(hx, hy, (nx + (rnd.nextFloat() - 0.5f) * 1.6f) * 2.5f,
                     (ny + (rnd.nextFloat() - 0.5f) * 1.6f) * 2.5f, 0.18f, PKind.SPARK, 0.12f))
@@ -1007,6 +1041,173 @@ class World(
     // ------------------------------------------------------------------ grenades
 
     /** Throws so the grenade comes to rest roughly [distance] metres away (unless it hits a wall). */
+    /** Throws a grenade, or sets a breaching charge. False if nothing happened (no door or wall to set a charge on). */
+    private fun useTactical(a: Actor, t: Tactical): Boolean {
+        if (t.kind == GrenadeKind.BREACH) return plantCharge(a)
+        throwGrenade(a, t.kind, 7.5f)
+        return true
+    }
+
+    /** A door that's still up, or a thin wall: what a breaching charge can open. */
+    fun breachable(tx: Int, ty: Int): Boolean = when (map.tile(tx, ty)) {
+        Tile.THIN_WALL -> true
+        Tile.DOOR -> map.door(tx, ty)?.destroyed == false
+        else -> false
+    }
+
+    /**
+     * Sticks a breaching charge on the door or thin wall [a] is standing at and facing. It goes off after
+     * [BREACH_FUSE] seconds: time to step to the side. False if there's nothing to set it on.
+     */
+    fun plantCharge(a: Actor): Boolean {
+        val cx = floor(a.x).toInt()
+        val cy = floor(a.y).toInt()
+        var bx = -1
+        var by = -1
+        var best = Float.MAX_VALUE
+        for (ty in cy - 2..cy + 2) for (tx in cx - 2..cx + 2) {
+            if (!breachable(tx, ty)) continue
+            val d = dist(a.x, a.y, tx + 0.5f, ty + 0.5f)
+            val off = abs(angleDiff(a.facing, atan2(ty + 0.5f - a.y, tx + 0.5f - a.x)))
+            if (d > 1.7f || off > rad(100f)) continue
+            if (d + off < best) { best = d + off; bx = tx; by = ty }
+        }
+        if (bx < 0) {
+            if (a === player) toast("Stand at a door or thin wall to set the charge")
+            return false
+        }
+        // On the face towards us.
+        val px = bx + 0.5f
+        val py = by + 0.5f
+        val (gx, gy) = if (abs(a.x - px) > abs(a.y - py)) (px + 0.55f * kotlin.math.sign(a.x - px)) to py
+            else px to (py + 0.55f * kotlin.math.sign(a.y - py))
+        grenades.add(Grenade(gx, gy, 0f, 0f, a, GrenadeKind.BREACH).apply { targetX = bx; targetY = by })
+        a.cooldown = 0.6f
+        sound(SoundId.PIN, gx, gy, 0.8f)
+        if (a.team == playerTeam) say(a, VoiceLine.BREACHING, 1f, 1f)
+        return true
+    }
+
+    /**
+     * The charge goes off: the door or wall is gone, and the blast goes into the room beyond. Everyone
+     * there is thrown, stunned and hurt (badly if right behind it); on your side it's just a jolt.
+     */
+    private fun breach(g: Grenade) {
+        val tx = g.targetX
+        val ty = g.targetY
+        val cx = tx + 0.5f
+        val cy = ty + 0.5f
+        var fx = cx - g.x
+        var fy = cy - g.y
+        val fl = max(hypot(fx, fy), 0.01f)
+        fx /= fl; fy /= fl
+        when (map.tile(tx, ty)) {
+            Tile.THIN_WALL -> breakWall(tx, ty)
+            Tile.DOOR -> map.door(tx, ty)?.let { if (!it.destroyed) { it.destroyed = true; it.hp = 0f; pathsChanged() } }
+            else -> {}
+        }
+        sound(SoundId.EXPLOSION, cx, cy)
+        emitNoise(cx, cy, 30f, NoiseKind.FLASH, g.owner)
+        shakeIfNear(cx, cy, 0.6f)
+        decals.add(Decal(g.x, g.y, rnd.nextFloat() * TAU, DecalKind.SCORCH, 0.35f))
+        particles.add(Particle(cx, cy, 0f, 0f, 0.3f, PKind.FIRE, 0.6f))
+        repeat(16) {
+            // Debris blown into the room.
+            val ang = atan2(fy, fx) + (rnd.nextFloat() - 0.5f) * 1.6f
+            val s = 3f + rnd.nextFloat() * 6f
+            particles.add(Particle(cx, cy, cos(ang) * s, sin(ang) * s, 0.4f + rnd.nextFloat() * 0.3f,
+                if (it % 2 == 0) PKind.SPLINTER else PKind.DUST, 0.08f, rnd.nextFloat() * TAU, (rnd.nextFloat() - 0.5f) * 30f))
+        }
+        repeat(8) {
+            particles.add(Particle(cx + fx * rnd.nextFloat(), cy + fy * rnd.nextFloat(), fx * rnd.nextFloat(), fy * rnd.nextFloat(),
+                2f + rnd.nextFloat(), PKind.SMOKE, 0.5f + rnd.nextFloat() * 0.4f))
+        }
+        blastActive = true
+        for (v in actors.toList()) {
+            if (!v.alive || v.boarded) continue
+            val ox = v.x - cx
+            val oy = v.y - cy
+            val d = max(hypot(ox, oy), 0.05f)
+            if (ox * fx + oy * fy > 0f && d < BREACH_REACH && sightClear(cx, cy, v.x, v.y)) {
+                val k = 1f - d / BREACH_REACH
+                v.stunTimer = max(v.stunTimer, 1.2f + 2.3f * k)
+                if (v.team != g.owner.team) v.revealTimer = 3f
+                v.kvx += ox / d * 8f * k
+                v.kvy += oy / d * 8f * k
+                applyDamage(v, 75f * k * k, g.owner, ox / d, oy / d)
+            } else if (d < 1.6f) {
+                v.stunTimer = max(v.stunTimer, 0.5f)
+                applyDamage(v, 8f * (1f - d / 1.6f), g.owner, ox / d, oy / d)
+            }
+        }
+        blastActive = false
+        for (p in chem.props) {
+            if (!p.alive) continue
+            val ox = p.x - cx
+            val oy = p.y - cy
+            val d = max(hypot(ox, oy), 0.05f)
+            if (ox * fx + oy * fy <= 0f || d > BREACH_REACH) continue
+            val k = 1f - d / BREACH_REACH
+            p.vx += ox / d * 120f * k / p.mass
+            p.vy += oy / d * 120f * k / p.mass
+        }
+    }
+
+    /** Knocks a hole in a thin wall: rubble on the floor and a new way through. */
+    fun breakWall(tx: Int, ty: Int) {
+        if (map.tile(tx, ty) != Tile.THIN_WALL) return
+        map.setTile(tx, ty, Tile.RUBBLE)
+        chem.resetTile(ty * map.w + tx)
+        pathsChanged()
+        val cx = tx + 0.5f
+        val cy = ty + 0.5f
+        sound(SoundId.DOOR_KICK, cx, cy)
+        repeat(10) {
+            val ang = rnd.nextFloat() * TAU
+            val s = 1f + rnd.nextFloat() * 3f
+            particles.add(Particle(cx, cy, cos(ang) * s, sin(ang) * s, 0.8f + rnd.nextFloat() * 0.6f, PKind.DUST, 0.12f + rnd.nextFloat() * 0.1f))
+        }
+    }
+
+    /**
+     * How much punch a round needs to go through tile (tx, ty) (see [AmmoType.penetration]); real walls,
+     * pillars and marble counters stop everything.
+     */
+    fun penetrationCost(tx: Int, ty: Int): Float = when (map.tile(tx, ty)) {
+        Tile.DOOR -> 0.35f
+        Tile.HEDGE -> 0.15f
+        Tile.CRATE -> if (chem.crateHp[ty * map.w + tx] < 0f) Float.MAX_VALUE else 0.5f
+        Tile.VAN -> 0.9f
+        Tile.THIN_WALL -> 0.8f
+        else -> Float.MAX_VALUE
+    }
+
+    /** A round going through a door, crate or wall: splinters and dust on both sides, and it takes a share of the damage. */
+    private fun bulletThrough(tx: Int, ty: Int, dmg: Float, hx: Float, hy: Float, dx: Float, dy: Float, src: Actor) {
+        when (map.tile(tx, ty)) {
+            Tile.CRATE -> chem.damageCrate(tx, ty, dmg * 0.5f, hx, hy)
+            Tile.DOOR -> map.door(tx, ty)?.let { damageDoor(it, dmg * 0.5f, src) }
+            else -> {}
+        }
+        particles.add(Particle(hx, hy, -dx * 0.6f, -dy * 0.6f, 0.5f, PKind.DUST, 0.12f))
+        particles.add(Particle(hx + dx, hy + dy, dx * 1.5f, dy * 1.5f, 0.5f, PKind.DUST, 0.1f))
+    }
+
+    /** Shooting a door up: splinters, and with enough it comes apart (a close shotgun blast does it in one). */
+    fun damageDoor(d: Door, dmg: Float, src: Actor?) {
+        if (d.destroyed) return
+        d.hp -= dmg
+        val cx = d.x + 0.5f
+        val cy = d.y + 0.5f
+        chem.splinter(cx, cy)
+        if (d.hp > 0f) return
+        d.destroyed = true
+        pathsChanged()
+        repeat(8) { chem.splinter(cx, cy) }
+        sound(SoundId.DOOR_KICK, cx, cy)
+        emitNoise(cx, cy, 10f, NoiseKind.KICK, src)
+    }
+
     fun throwGrenade(a: Actor, kind: GrenadeKind, distance: Float, angle: Float = a.facing) {
         val dx = cos(angle)
         val dy = sin(angle)
@@ -1072,6 +1273,7 @@ class World(
                 chem.explode(g.x, g.y, FRAG_RADIUS, 170f, g.owner)
             }
             GrenadeKind.FLASH -> explodeFlash(g)
+            GrenadeKind.BREACH -> breach(g)
             GrenadeKind.SMOKE -> {
                 chem.smokes.add(Smoke(g.x, g.y))
                 sound(SoundId.HISS, g.x, g.y, 0.8f)
@@ -1405,6 +1607,10 @@ class World(
         const val BODY_RANGE = 9f
         /** At most this many guards go to check one loud noise. */
         const val MAX_RESPONDERS = 3
+        /** How far behind a door a kick knocks someone over. */
+        const val KICK_REACH = 1.3f
+        /** How far into the room a breaching charge's blast reaches. */
+        const val BREACH_REACH = 4.5f
         /** Seconds between sending guards round the side of the same target. */
         const val FLANK_GAP = 8f
         /** How far (in tiles walked) a guard will go to get round the side. */

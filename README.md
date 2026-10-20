@@ -47,7 +47,7 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
     - sniper rifles: HALCYON .338, WRAITH DMR, LANCE .50;
     - shotguns: BREAKER-12, MAUL-8, RAMPART AUTO, COACH SxS.
   - **Secondary:** VIPER-9, MAMBA .45, RATTLER MP, FANG knife, MACHETE.
-  - **Two tacticals:** frag, flash, smoke, decoy or incendiary.
+  - **Two tacticals:** frag, flash, smoke, decoy, incendiary or breaching charge.
   - Customizing fits optics, muzzles, magazines and underbarrel parts, each
     with its own picture.
   - It sounds like an armoury:
@@ -95,6 +95,18 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   - Glass shatters when it's shot (loud, and you can climb through after).
     Crates break under fire.
   - Walking into boxes pushes them.
+  - **Penetration:** rounds go through doors, crates, hedges, car bodies and
+    thin walls if they have the punch, losing damage each time. Pistol rounds
+    stop at a door. Rifle rounds go through doors, crates and hedges. 7.62 and
+    up get through car bodies and thin walls. The .50 goes through all of it.
+    Pellets stop at the first thing they hit. Real walls stop everything.
+  - **Thin walls** (office partitions, mud brick) look lighter than real
+    walls. A breaching charge or a grenade right against one blows a hole
+    you can walk through.
+  - **Doors** can be shot apart; a close shotgun blast takes one off.
+  - **Breaching charge:** stand at a door or thin wall and use it. It goes off
+    after 2.5 s, so step to the side. Everyone in the room beyond is thrown,
+    stunned and hurt; on your side it's only a jolt.
   - Guards hear footsteps in water and on broken glass from further away.
 - **Enemies:** everyone is always drawn where they really are, so nobody
   appears out of thin air. A loud noise sends only the three nearest guards
@@ -121,7 +133,8 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
 ## Controls
 
 - **Left thumb:** move. Push the stick all the way to sprint. Sprinting into
-  a door kicks it open, which is loud.
+  a door kicks it open, which is loud and knocks down whoever is right
+  behind it.
 - **Right thumb:** aim. Push past the dashed ring to fire.
 - **CROUCH:** move slowly and quietly, with tighter aim.
 - **RELOAD**, the two tactical buttons (what you picked in the loadout), and

@@ -46,7 +46,7 @@ class Decal(var x: Float, var y: Float, var rot: Float, val kind: DecalKind, val
     var vy = 0f
 }
 
-enum class GrenadeKind { FRAG, FLASH, SMOKE, DECOY, FIRE }
+enum class GrenadeKind { FRAG, FLASH, SMOKE, DECOY, FIRE, BREACH }
 
 /** A smoke grenade's cloud: nobody sees through it. */
 class Smoke(val x: Float, val y: Float) {
@@ -64,9 +64,15 @@ class Decoy(val x: Float, val y: Float, val owner: Actor) {
 }
 
 class Grenade(var x: Float, var y: Float, var vx: Float, var vy: Float, val owner: Actor, val kind: GrenadeKind) {
-    var fuse = when (kind) { GrenadeKind.FRAG -> 2.2f; GrenadeKind.FIRE -> 1.1f; else -> 1.4f }
+    var fuse = when (kind) { GrenadeKind.FRAG -> 2.2f; GrenadeKind.FIRE -> 1.1f; GrenadeKind.BREACH -> BREACH_FUSE; else -> 1.4f }
+    /** For a breaching charge: the door or wall tile it's stuck to. */
+    var targetX = -1
+    var targetY = -1
     var spin = 0f
     var bounceCooldown = 0f
 }
+
+/** Seconds from setting a breaching charge to the blast: time to step aside. */
+const val BREACH_FUSE = 2.5f
 
 class Toast(val text: String, var life: Float = 2.8f)

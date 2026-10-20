@@ -503,7 +503,7 @@ class Chem(private val w: World) {
         }
     }
 
-    private fun splinter(x: Float, y: Float) {
+    fun splinter(x: Float, y: Float) {
         val a = w.rnd.nextFloat() * TAU
         val s = 1.5f + w.rnd.nextFloat() * 3f
         w.particles.add(Particle(x, y, cos(a) * s, sin(a) * s, 0.5f + w.rnd.nextFloat() * 0.3f, PKind.SPLINTER, 0.07f,
@@ -626,6 +626,8 @@ class Chem(private val w: World) {
             when (t) {
                 Tile.WINDOW -> if (k > 0.15f) shatter(tx, ty)
                 Tile.CRATE -> damageCrate(tx, ty, 260f * k, tx + 0.5f, ty + 0.5f)
+                // A blast right up against a thin wall knocks a hole in it.
+                Tile.THIN_WALL -> if (k > 0.6f) w.breakWall(tx, ty)
                 Tile.DOOR -> map.door(tx, ty)?.let { door ->
                     if (k > 0.55f) { door.destroyed = true; w.pathsChanged() }
                     else if (door.open < 1f) { door.opening = true; door.speed = 9f; door.swing = if (door.horizontal) (if (y < ty + 0.5f) 1f else -1f) else (if (x < tx + 0.5f) -1f else 1f) }

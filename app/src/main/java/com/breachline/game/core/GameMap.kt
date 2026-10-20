@@ -34,7 +34,12 @@ enum class Tile(
     WINDOW(true, false, false),
 
     /** Blocking depends on the door's state, see [Door]. */
-    DOOR(false, false, false);
+    DOOR(false, false, false),
+
+    /** A thin wall (office partition, mud brick): like a wall, but heavy rounds go through it and a charge blows a hole in it. */
+    THIN_WALL(true, true, true),
+    /** What's left of a thin wall once it's blown: a hole you can walk through, rubble on the floor. */
+    RUBBLE(false, false, false);
 
     val isFloor: Boolean
         get() = this == CONCRETE || this == WOOD || this == CARPET || this == MARBLE ||
@@ -53,6 +58,8 @@ class Door(val x: Int, val y: Int, val horizontal: Boolean) {
 
     /** Burnt down or blown off its hinges: an open doorway for good. */
     var destroyed = false
+    /** Shot or blasted to pieces at 0 (a close shotgun blast does it in one). */
+    var hp = DOOR_HP
 
     val blocksSight get() = !destroyed && open < 0.35f
     val blocksMove get() = !destroyed && open < 0.7f
@@ -69,8 +76,10 @@ class PropSpawn(val x: Float, val y: Float, val kind: PropKind)
 
 /**
  * The tile grid. Markers: P you, T teammates, E/S guards, I intel, R radio, X extraction;
- * b fuel barrel, q gas cylinder, k wooden box, f spilled fuel, ~ water.
+ * b fuel barrel, q gas cylinder, k wooden box, f spilled fuel, ~ water; % thin wall.
  */
+const val DOOR_HP = 100f
+
 class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
     val w = rows[0].length
     val h = rows.size
@@ -135,6 +144,7 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
                 's' -> Tile.SAND
                 'd' -> Tile.DIRT
                 '~' -> Tile.PUDDLE
+                '%' -> Tile.THIN_WALL
                 else -> Tile.CONCRETE // markers are resolved below
             }
             underlay[i] = tiles[i]
@@ -200,7 +210,7 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
 
     private fun isWallish(rows: List<String>, x: Int, y: Int): Boolean {
         if (x < 0 || y < 0 || x >= w || y >= h) return true
-        return rows[y][x] in "#owD"
+        return rows[y][x] in "#owD%"
     }
 
     fun index(x: Float, y: Float) = floor(y).toInt() * w + floor(x).toInt()
@@ -304,36 +314,36 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
         /** The one location: the Kestrel Embassy, seen from above. North (row 0) is the top floor. */
         val KESTREL_EMBASSY = listOf(
             "##########################",
-            "#:::::::#,,,S,,,,#:::::::#",
-            "#:cc::::#,,,,,,,,#:c:c:c:#",
-            "#:::I:::#,,cccc,,#:::::::#",
-            "#:cc::E:#,,,,,,E,#:c:c:c:#",
-            "#:::::::#,,,,,,,,#:::S:::#",
-            "#:::::::#,,,,,,,,#:::::::#",
+            "#:::::::%,,,S,,,,%:::::::#",
+            "#:cc::::%,,,,,,,,%:c:c:c:#",
+            "#:::I:::%,,cccc,,%:::::::#",
+            "#:cc::E:%,,,,,,E,%:c:c:c:#",
+            "#:::::::%,,,,,,,,%:::S:::#",
+            "#:::::::%,,,,,,,,%:::::::#",
             "####D#######D#########D###",
             "#.q....................b.#",
             "#..E.....................#",
             "#........................#",
             "######D####.....####D#####",
-            "#,,,,,,,kk#.....#:::::E::#",
-            "#,cc,,cc,,#.....#::::c:::#",
+            "#,,,,,,,kk%.....%:::::E::#",
+            "#,cc,,cc,,%.....%::::c:::#",
             "#,cc,,cc,,D..E..D::::c:::#",
-            "#,,,,,,,,,#.....#:E::::::#",
-            "#,cc,,cc,,#.....#::::::::#",
-            "#,cc,E,cc,#.....#::cc::::#",
-            "#,,,,,,,,q#.....#::::::::#",
+            "#,,,,,,,,,%.....%:E::::::#",
+            "#,cc,,cc,,%.....%::::::::#",
+            "#,cc,E,cc,%.....%::cc::::#",
+            "#,,,,,,,,q%.....%::::::::#",
             "######D####.....####D#####",
             "#........................#",
             "#..............S.......b.#",
             "#........................#",
             "###D########..########D###",
-            "#.....#============#.....#",
-            "#.c.c.#=o========o=#..c..#",
+            "#.....%============%.....#",
+            "#.c.c.%=o========o=%..c..#",
             "#.....D============D.....#",
-            "#..E..#====cccc====#..E..#",
-            "#.....#============#.....#",
-            "#.c.c.#=o========o=#..c..#",
-            "#.....#=====E======#.....#",
+            "#..E..%====cccc====%..E..#",
+            "#.....%============%.....#",
+            "#.c.c.%=o========o=%..c..#",
+            "#.....%=====E======%.....#",
             "##www###ww##DD##ww###www##",
             "#ggggggggggg__ggggggg~~gg#",
             "#ghhgggggggg__gggggggghhg#",

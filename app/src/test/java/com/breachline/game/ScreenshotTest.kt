@@ -195,5 +195,22 @@ class ScreenshotTest {
         shot(ex, "11_exfil_boarding", controls, false)
         until { ex.heli?.let { it.phase == com.breachline.game.core.HeliPhase.DEPART && it.timer > 2f } == true }
         shot(ex, "12_exfil_wheels_up", controls, false)
+
+        // Breaching: a charge on an embassy office wall, and the room beyond just after it goes.
+        val br = World(Campaign.GLASS_LEDGER, Loadout(Build(Arsenal.VALKYRIE_762), Build(Arsenal.VIPER_9), Tactical.BREACH, Tactical.FLASH), seed = 3)
+        br.actors.filter { it.team != br.playerTeam }.forEach { it.brain = null }
+        br.player.x = 9.5f; br.player.y = 16.5f
+        br.player.facing = 0f
+        br.squadmates().forEachIndexed { i, m -> m.x = 7.3f; m.y = 13.2f + i * 1.1f }
+        val bin = Input()
+        bin.tac1 = true
+        br.update(1f / 60f, bin)
+        br.player.y = 17.6f
+        run(br, Input(), 1.2f)
+        shot(br, "13_breach_set", controls, false)
+        run(br, Input(), 1.45f)
+        shot(br, "14_breach_blown", controls, false)
+        run(br, Input(), 2.5f)
+        shot(br, "15_breach_through", controls, false)
     }
 }

@@ -220,6 +220,16 @@ class Renderer(private val density: Float) {
                     c.drawCircle(0.12f, 0f, 0.05f + 0.02f * sin(w.time * 30f), p)
                     c.restore()
                 }
+                GrenadeKind.BREACH -> {
+                    // A charge stuck to the door, its light blinking faster as it runs down.
+                    p.color = 0xFF5B5A3E.toInt()
+                    c.drawRect(g.x - 0.13f, g.y - 0.09f, g.x + 0.13f, g.y + 0.09f, p)
+                    p.color = 0xFF2B2B22.toInt()
+                    c.drawRect(g.x - 0.13f, g.y - 0.02f, g.x + 0.13f, g.y + 0.02f, p)
+                    val rate = if (g.fuse < 0.8f) 12f else 4f
+                    p.color = if ((w.time * rate).toInt() % 2 == 0) 0xFFFF3A2A.toInt() else 0xFF5A1A14.toInt()
+                    c.drawCircle(g.x + 0.07f, g.y - 0.05f, 0.03f, p)
+                }
                 else -> {
                     p.color = if (g.kind == GrenadeKind.SMOKE) 0xFF9AA39A.toInt() else 0xFF8E948A.toInt()
                     c.save(); c.translate(g.x, g.y); c.rotate(deg(g.spin))

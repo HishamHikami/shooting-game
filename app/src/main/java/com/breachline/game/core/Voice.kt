@@ -19,6 +19,7 @@ enum class VoiceLine(val text: String, val mood: Mood, val emote: Emote, val hos
     TANGO_DOWN("Tango down.", Mood.CHEER, Emote.OK),
     FRAG_OUT("Frag out!", Mood.URGENT, Emote.GRENADE),
     FLASH_OUT("Flashbang out!", Mood.URGENT, Emote.GRENADE),
+    BREACHING("Charge set! Stand clear!", Mood.URGENT, Emote.GRENADE),
     GRENADE("Grenade! Get back!", Mood.ALERT, Emote.GRENADE),
     HIT("I'm hit!", Mood.HURT, Emote.DOWN),
     MAN_DOWN("Man down!", Mood.ALERT, Emote.DOWN),

@@ -45,6 +45,27 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
   - Blasts set off other drums (chain reactions), smash glass and crates,
     and blow doors in.
   - Walking into a box pushes it.
+- **Penetration** (`World.fireRay`, `penetrationCost`): each calibre has a
+  penetration value (`AmmoType.penetration`) and each material a cost.
+  - A round goes through a material while it has more punch left than the
+    cost. Each time it loses that share of its punch and the same share of
+    its damage.
+  - Values: 9mm 0.3, .45 0.32, 5.56 0.75, 5.7 0.8, 7.62 1.05, .338 1.6,
+    .50 3, shells 0.
+  - Costs: hedge 0.15, door 0.35, crate 0.5, thin wall 0.8, van 0.9. Walls,
+    pillars and marble counters stop everything.
+  - Doors have 100 hp: a round that stops in one deals full damage to it, a
+    round that goes through deals half.
+- **Breaching:**
+  - Thin walls (`%`, `Tile.THIN_WALL`) block like walls. A breaching charge,
+    or a blast with over 60% of its force against one, turns it into
+    `Tile.RUBBLE`, which you can walk through.
+  - The charge (`World.plantCharge`) sticks to the nearest door or thin wall
+    within 1.7 m in front of you and goes off after 2.5 s. Within 4.5 m on
+    the far side it stuns for 1.2–3.5 s, throws and does up to 75 damage. On
+    the near side it's a jolt.
+  - A kicked door (sprinting into it) stuns whoever is within 1.3 m behind
+    it for 1.5 s and throws them back.
 - **Sound:** splashing through water and crunching over broken glass carry
   much further than footsteps. Sounds from things you can't see show as
   rings: red for hostiles, blue for your squad.
@@ -95,7 +116,7 @@ The loadout screen (title → LOADOUT) has four slots:
     below the bore. Magazines show on the customize page.
   - `AttachmentFitTest` renders every gun with parts fitted onto one sheet
     for checking.
-- **Two tacticals**, two of each: frag, flash, smoke, decoy or incendiary.
+- **Two tacticals**, two of each: frag, flash, smoke, decoy, incendiary or breaching charge.
 
 Each weapon has a picture with **EQUIP** and **CUSTOMIZE**. Customizing fits
 attachments one slot at a time:

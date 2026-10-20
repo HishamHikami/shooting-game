@@ -59,7 +59,7 @@ object MapArt {
             val ox = PX * 0.16f
             val oy = PX * 0.22f
             when (t) {
-                Tile.WALL, Tile.WINDOW -> c.drawRect(x * PX + ox, y * PX + oy, (x + 1) * PX + ox, (y + 1) * PX + oy, shadow)
+                Tile.WALL, Tile.WINDOW, Tile.THIN_WALL -> c.drawRect(x * PX + ox, y * PX + oy, (x + 1) * PX + ox, (y + 1) * PX + oy, shadow)
                 Tile.PILLAR -> c.drawCircle((x + 0.5f) * PX + ox, (y + 0.5f) * PX + oy, PX * 0.4f, shadow)
                 Tile.CRATE, Tile.HEDGE -> c.drawRect(x * PX + ox * 0.6f, y * PX + oy * 0.6f, (x + 1) * PX + ox * 0.6f, (y + 1) * PX + oy * 0.6f, shadow)
                 else -> {}
@@ -85,6 +85,8 @@ object MapArt {
         for (y in ay..by) for (x in ax..bx) {
             val t = m.tile(x, y)
             if (t == Tile.SHATTERED) { drawShattered(c, p, m, x, y); continue }
+            if (t == Tile.THIN_WALL) { drawThinWall(c, p, m, x, y); continue }
+            if (t == Tile.RUBBLE) { drawRubble(c, p, m, x, y); continue }
             if (t != Tile.WALL && t != Tile.WINDOW) continue
             p.color = if (desert) 0xFF4E4232.toInt() else 0xFF23272E.toInt()
             c.drawRect(x * PX.toFloat(), y * PX.toFloat(), (x + 1f) * PX, (y + 1f) * PX, p)
@@ -139,12 +141,73 @@ object MapArt {
         }
     }
 
+    private fun thinWallColor() = if (desert) 0xFF7C6347.toInt() else 0xFF59606A.toInt()
+
+    private fun runsAcross(m: GameMap, x: Int, y: Int) =
+        listOf(m.tile(x - 1, y), m.tile(x + 1, y)).any { it == Tile.WALL || it == Tile.THIN_WALL || it == Tile.RUBBLE || it == Tile.DOOR }
+
+    /** A thin wall: lighter than a real one, laid in courses (mud brick in the desert, plaster board in town). */
+    private fun drawThinWall(c: Canvas, p: Paint, m: GameMap, x: Int, y: Int) {
+        val l = x * PX.toFloat()
+        val t = y * PX.toFloat()
+        val base = thinWallColor()
+        p.color = base
+        c.drawRect(l, t, l + PX, t + PX, p)
+        val across = runsAcross(m, x, y)
+        p.color = shade(base, -22)
+        val n = if (desert) 3 else 2
+        for (i in 1 until n + 1) {
+            if (across) {
+                val ly = t + PX * i / (n + 1f)
+                c.drawRect(l, ly - 0.8f, l + PX, ly + 0.8f, p)
+                val jx = l + PX * (if (i % 2 == 0) 0.3f else 0.7f)
+                c.drawRect(jx - 0.8f, ly - PX / (n + 1f), jx + 0.8f, ly, p)
+            } else {
+                val lx = l + PX * i / (n + 1f)
+                c.drawRect(lx - 0.8f, t, lx + 0.8f, t + PX, p)
+                val jy = t + PX * (if (i % 2 == 0) 0.3f else 0.7f)
+                c.drawRect(lx - PX / (n + 1f), jy - 0.8f, lx, jy + 0.8f, p)
+            }
+        }
+        // A crack or two, so it reads as something that gives.
+        val r = Random(x * 53 + y * 97)
+        p.color = shade(base, -40)
+        p.strokeWidth = 1.4f
+        val sx = l + PX * (0.2f + r.nextFloat() * 0.6f)
+        val sy = t + PX * (0.2f + r.nextFloat() * 0.6f)
+        c.drawLine(sx, sy, sx + PX * 0.18f, sy + PX * 0.12f, p)
+        c.drawLine(sx + PX * 0.18f, sy + PX * 0.12f, sx + PX * 0.12f, sy + PX * 0.28f, p)
+    }
+
+    /** A thin wall blown open: broken ends on either side and rubble across the gap. */
+    private fun drawRubble(c: Canvas, p: Paint, m: GameMap, x: Int, y: Int) {
+        val l = x * PX.toFloat()
+        val t = y * PX.toFloat()
+        val base = thinWallColor()
+        val r = Random(x * 211 + y * 37)
+        p.color = base
+        if (runsAcross(m, x, y)) {
+            c.drawRect(l, t, l + PX * 0.12f, t + PX, p)
+            c.drawRect(l + PX * 0.88f, t, l + PX, t + PX, p)
+        } else {
+            c.drawRect(l, t, l + PX, t + PX * 0.12f, p)
+            c.drawRect(l, t + PX * 0.88f, l + PX, t + PX, p)
+        }
+        repeat(14) {
+            p.color = shade(base, r.nextInt(-30, 20))
+            val sx = l + PX * (0.1f + r.nextFloat() * 0.8f)
+            val sy = t + PX * (0.1f + r.nextFloat() * 0.8f)
+            val s = PX * (0.05f + r.nextFloat() * 0.1f)
+            c.drawRect(sx, sy, sx + s, sy + s * (0.5f + r.nextFloat() * 0.5f), p)
+        }
+    }
+
     private var desert = false
 
     private fun open(m: GameMap, x: Int, y: Int): Boolean {
         if (!m.inBounds(x, y)) return false
         val t = m.tile(x, y)
-        return t != Tile.WALL && t != Tile.WINDOW
+        return t != Tile.WALL && t != Tile.WINDOW && t != Tile.THIN_WALL
     }
 
     private fun shade(color: Int, amount: Int): Int {

@@ -8,8 +8,14 @@ enum class WeaponClass(val label: String) {
 }
 
 /** Ammo is shared between weapons that fire the same round. */
-enum class AmmoType(val label: String) {
-    NINE_MM("9mm"), ACP(".45"), PDW("5.7"), RIFLE("5.56"), HEAVY("7.62"), MAGNUM(".338"), FIFTY(".50"), SHELLS("12 gauge"), NONE(""),
+/**
+ * [penetration]: how much a round can punch through before it stops (see World.penetrationCost): a
+ * pistol round stops at a door, rifle rounds go through doors, crates and car bodies, the heavy rounds
+ * through thin walls, and the .50 through nearly anything short of a real wall. Pellets stop at once.
+ */
+enum class AmmoType(val label: String, val penetration: Float) {
+    NINE_MM("9mm", 0.3f), ACP(".45", 0.32f), PDW("5.7", 0.8f), RIFLE("5.56", 0.75f), HEAVY("7.62", 1.05f),
+    MAGNUM(".338", 1.6f), FIFTY(".50", 3f), SHELLS("12 gauge", 0f), NONE("", 0f),
 }
 
 enum class FireMode(val label: String) { AUTO("AUTO"), BURST("BURST"), SINGLE("SINGLE") }
@@ -387,6 +393,7 @@ enum class Tactical(val label: String, val kind: GrenadeKind, val note: String) 
     SMOKE("SMOKE", GrenadeKind.SMOKE, "A thick cloud for 14 s that nobody can see through"),
     DECOY("DECOY", GrenadeKind.DECOY, "Makes noise for 9 s: guards come to look"),
     INCENDIARY("INCENDIARY", GrenadeKind.FIRE, "Splashes burning fuel: sets grass, wood and fuel alight"),
+    BREACH("BREACH CHARGE", GrenadeKind.BREACH, "Set on a door or thin wall: blows it in and stuns whoever's behind"),
 }
 
 /** What you take into a mission: primary, secondary (pistol or knife) and two tactical slots. */
