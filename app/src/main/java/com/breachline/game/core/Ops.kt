@@ -242,7 +242,7 @@ class Ops(private val w: World) {
     }
 
     companion object {
-        const val FREE_RANGE = 1.1f
+        const val FREE_RANGE = 1.6f
         const val FREE_TIME = 2f
         const val PLANT_RANGE = 1.3f
         const val PLANT_TIME = 3f
