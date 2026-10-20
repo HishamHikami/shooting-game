@@ -30,9 +30,14 @@ class Input {
     var tac2 = false
     /** An order for the squad, given this frame. */
     var order: Order? = null
+    /** Step the view out a level (the VIEW button), and the pinch this frame (<1 opens the view out... >1 in). */
+    var zoomStep = false
+    var zoomScale = 1f
 
     fun clearEdges() {
         order = null
+        zoomStep = false
+        zoomScale = 1f
         reload = false
         switchWeapon = false
         cycleMode = false
@@ -70,6 +75,23 @@ class World(
     private var lastFriendlyFire = -99f
 
     fun award(m: Merit) = score.add(m, time)
+
+    /**
+     * How many metres across the view shows: [VIEW_WIDTH] normally, further out with a gun that allows
+     * it (see [maxView]). Opened out, you look further ahead and move slowly.
+     */
+    var viewWidth = VIEW_WIDTH
+        private set
+    val zoomedOut get() = viewWidth > VIEW_WIDTH + 0.5f
+    /** 0..1: how far out the view is, of what this gun allows. */
+    val zoomK get() = player.weapon.spec.maxView.let { if (it <= VIEW_WIDTH) 0f else ((viewWidth - VIEW_WIDTH) / (it - VIEW_WIDTH)).coerceIn(0f, 1f) }
+    private var runHeld = 0f
+
+    /** The VIEW button: normal, half way out, all the way out, and back. */
+    private fun nextViewStep(cur: Float, max: Float): Float {
+        if (max <= VIEW_WIDTH + 0.5f) return VIEW_WIDTH
+        return listOf(VIEW_WIDTH + (max - VIEW_WIDTH) / 2f, max).firstOrNull { it > cur + 0.5f } ?: VIEW_WIDTH
+    }
 
     /**
      * Hostiles you should know about, even off screen: 2 = onto you (he can see you and is fighting,
@@ -626,7 +648,17 @@ class World(
         if (mlen > 1f) { mx /= mlen; my /= mlen }
         val aiming = input.aimLen > 0.15f
         p.crouching = input.crouch
-        p.sprinting = mlen > 0.9f && !aiming && !p.crouching
+        // Opening the view out (or back in), as far as this gun allows.
+        val maxView = p.weapon.spec.maxView
+        if (input.zoomStep) viewWidth = nextViewStep(viewWidth, maxView)
+        if (input.zoomScale != 1f) viewWidth = (viewWidth * input.zoomScale).coerceIn(VIEW_WIDTH, max(VIEW_WIDTH, maxView))
+        viewWidth = min(viewWidth, max(VIEW_WIDTH, maxView))
+        // Breaking into a run drops the long view.
+        if (zoomedOut && mlen > 0.9f && !aiming && !p.crouching) {
+            runHeld += dt
+            if (runHeld > 0.4f) viewWidth = VIEW_WIDTH
+        } else runHeld = 0f
+        p.sprinting = mlen > 0.9f && !aiming && !p.crouching && !zoomedOut
         // A downed mate: stop beside them to patch them up; keep moving and you drag them along
         // (into cover first, if they're out in the open). Sprint to let go.
         p.dragging?.let { d -> if (!d.downed || !d.alive || p.sprinting) { if (d.draggedBy === p) d.draggedBy = null; p.dragging = null } }
@@ -639,6 +671,8 @@ class World(
         if (aiming && !p.crouching) spd *= 0.85f
         if (p.stunTimer > 0f) spd *= 0.4f
         if (p.dragging != null) spd = min(spd, DRAG_SPEED)
+        // Watching far down a scope, you move slowly.
+        if (zoomedOut) spd = min(spd, 3.1f * ZOOMED_SPEED)
         moveActor(p, mx * spd * dt, my * spd * dt)
         p.dragging?.let { d -> if (mlen < 0.15f) reviveStep(p, d, dt) }
         // Walk up to a guard with his hands up to tie him.
@@ -676,7 +710,7 @@ class World(
 
         input.order?.let { command(it) }
         if (input.reload) startReload(p)
-        if (input.switchWeapon) { switchWeapon(p); pendingShot = false }
+        if (input.switchWeapon) { switchWeapon(p); pendingShot = false; viewWidth = VIEW_WIDTH }
         if (input.cycleMode && p.weapon.cycleMode()) sound(SoundId.SWITCH, p.x, p.y, 0.4f)
         if (input.tac1 && tactical1Left > 0 && p.cooldown <= 0f && useTactical(p, tactical1)) tactical1Left--
         if (input.tac2 && tactical2Left > 0 && p.cooldown <= 0f && useTactical(p, tactical2)) tactical2Left--
@@ -695,7 +729,8 @@ class World(
                 best = diff
             }
         }
-        return best * 0.55f
+        // Tiny targets far down a scope get a little more help.
+        return best * 0.55f * (1f + 0.6f * zoomK)
     }
 
     private fun updateActor(a: Actor, dt: Float) {
@@ -908,6 +943,8 @@ class World(
         a.cooldown = spec.interval
         var spread = spec.spread * spec.hipSpread + a.bloom + extraSpread + rad(2.5f) * min(1f, a.speed / 4f)
         if (a.armWound) spread += rad(3f)
+        // Holding a long view is shaky unless you're down and steady.
+        if (a === player && zoomedOut && !a.crouching) spread += rad(1.5f) * zoomK
         if (a.crouching) spread *= 0.7f
         if (a.crouching && spec.bipod) spread *= 0.6f
         var anyHit = false
@@ -1755,10 +1792,17 @@ class World(
     }
 
     /** How directly a point is in front of you: 1 in the centre of view, fading to the sides (ignores walls). */
+    /** How far you make things out towards (x, y): further, straight ahead, with the view opened out. */
+    fun seeRange(x: Float, y: Float): Float {
+        if (!zoomedOut) return VIEW_RANGE
+        val p = player
+        return if (abs(angleDiff(p.facing, atan2(y - p.y, x - p.x))) < SCOPE_HALF) max(VIEW_RANGE, viewWidth + 2f) else VIEW_RANGE
+    }
+
     fun coneFactor(x: Float, y: Float): Float {
         val p = player
         val d = dist(p.x, p.y, x, y)
-        if (d > VIEW_RANGE) return 0f
+        if (d > seeRange(x, y)) return 0f
         val diff = abs(angleDiff(p.facing, atan2(y - p.y, x - p.x)))
         var v = when {
             diff <= SHARP_HALF -> 1f
@@ -1776,8 +1820,9 @@ class World(
             if (!a.alive) { a.seen = 0f; continue }
             var target = 0f
             val d = dist(p.x, p.y, a.x, a.y)
-            if (d < VIEW_RANGE && sightClear(p.x, p.y, a.x, a.y)) {
-                val far = clamp((VIEW_RANGE - d) / (VIEW_RANGE * 0.3f), 0f, 1f)
+            val range = seeRange(a.x, a.y)
+            if (d < range && sightClear(p.x, p.y, a.x, a.y)) {
+                val far = clamp((range - d) / (range * 0.3f), 0f, 1f)
                 target = max(coneFactor(a.x, a.y), PERIPHERAL_SEEN * far)
                 if (lightActive && d < LIGHT_R) target = max(target, 0.8f)
             }
@@ -1953,6 +1998,8 @@ class World(
         }
 
         const val VIEW_RANGE = 17f
+        /** Each side of straight ahead that the opened-out view reaches further. */
+        val SCOPE_HALF = rad(35f)
         /** Straight ahead, each side. */
         val SHARP_HALF = rad(60f)
         val FADE_HALF = rad(100f)
@@ -1969,6 +2016,10 @@ class World(
         const val BODY_RANGE = 9f
         /** At most this many guards go to check one loud noise. */
         const val MAX_RESPONDERS = 3
+        /** Metres across the normal view. */
+        const val VIEW_WIDTH = 13f
+        /** Walking speed (of normal) with the view opened out. */
+        const val ZOOMED_SPEED = 0.5f
         /** How far off a hostile still gets a marker at the edge of the screen. */
         const val THREAT_RANGE = 32f
         /** The heavy's armour, and how much slower he moves. */

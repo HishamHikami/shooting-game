@@ -35,6 +35,19 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
   - The map is painted in 16 × 16-tile chunks as they come into view
     (`MapArt.chunk`), with at most 28 kept (about 45 MB), so map size isn't
     limited by memory.
+- **View zoom** (`WeaponSpec.maxView`, `World.viewWidth`):
+  - Each gun allows a view up to a width: base 13 m (`World.VIEW_WIDTH`);
+    rifles, LMGs and sniper rifles 16; 2.5× scope 20; 8× scope 26; HALCYON
+    28; LANCE 30.
+  - Changed by the VIEW button (normal, half, max, back) or a pinch on the
+    map. The renderer shifts the camera ahead by 0.45 × the extra width.
+  - While opened out:
+    - walking speed 0.5×, no sprint;
+    - +1.5° spread × zoom unless crouched;
+    - aim assist × (1 + 0.6 × zoom);
+    - what you can make out reaches `viewWidth + 2` m within ±35° ahead
+      (17 m elsewhere).
+  - The stick held at a run for 0.4 s, or a weapon switch, resets it.
 - **Off-screen threats** (`World.threats`, `Renderer.drawThreatMarkers`):
   - Ten times a second, every hostile within 32 m gets a level. 2 if he has a
     clear line to you and is alert or firing (or is a dog or sniper on you).

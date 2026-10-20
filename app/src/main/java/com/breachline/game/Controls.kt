@@ -11,6 +11,7 @@ import android.view.MotionEvent
 import com.breachline.game.core.Input
 import com.breachline.game.core.Order
 import com.breachline.game.core.World
+import com.breachline.game.core.maxView
 import kotlin.math.hypot
 import kotlin.math.min
 
@@ -62,7 +63,7 @@ class Controls(private val density: Float) {
         }
     }
 
-    enum class Btn { SWITCH, MODE, RELOAD, CROUCH, TAC1, TAC2 }
+    enum class Btn { SWITCH, MODE, RELOAD, CROUCH, TAC1, TAC2, VIEW }
 
     class Button(val id: Btn) {
         var cx = 0f
@@ -84,6 +85,10 @@ class Controls(private val density: Float) {
     private var wantTac1 = false
     private var wantTac2 = false
     private var wantMode = false
+    private var wantView = false
+    /** Two fingers on the map: a pinch opens the view out or in. */
+    private val pinch = HashMap<Int, Pair<Float, Float>>()
+    private var pinchScale = 1f
 
     // Squad orders: a SQUAD button at the bottom right of the view opens a small grid of order chips.
     private val squadBtn = RectF()
@@ -123,6 +128,7 @@ class Controls(private val density: Float) {
         }
         place(Btn.SWITCH, width * 0.47f, top + ph * 0.13f, width * 0.36f)
         place(Btn.MODE, width * 0.76f, top + ph * 0.13f, width * 0.11f)
+        place(Btn.VIEW, width * 0.2f, top + ph * 0.13f, width * 0.11f)
         place(Btn.RELOAD, width * 0.92f, top + ph * 0.24f)
         place(Btn.CROUCH, width * 0.08f, top + ph * 0.24f)
         place(Btn.TAC1, width * 0.5f, top + ph * 0.55f)
@@ -158,9 +164,27 @@ class Controls(private val density: Float) {
                     if (id == move.pointer) move.drag(e.getX(i), e.getY(i))
                     if (id == aim.pointer) aim.drag(e.getX(i), e.getY(i))
                 }
+                // Pinching on the map: fingers apart brings the view in, together opens it out.
+                if (pinch.size == 2) {
+                    val (a, b) = pinch.keys.toList()
+                    val ia = e.findPointerIndex(a)
+                    val ib = e.findPointerIndex(b)
+                    if (ia >= 0 && ib >= 0) {
+                        val (ax, ay) = pinch[a]!!
+                        val (bx, by) = pinch[b]!!
+                        val before = hypot(ax - bx, ay - by)
+                        val now = hypot(e.getX(ia) - e.getX(ib), e.getY(ia) - e.getY(ib))
+                        if (before > 1f && now > 1f) pinchScale *= before / now
+                        pinch[a] = e.getX(ia) to e.getY(ia)
+                        pinch[b] = e.getX(ib) to e.getY(ib)
+                    }
+                }
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> up(e.getPointerId(e.actionIndex))
-            MotionEvent.ACTION_CANCEL -> { move.release(); aim.release() }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                pinch.remove(e.getPointerId(e.actionIndex))
+                up(e.getPointerId(e.actionIndex))
+            }
+            MotionEvent.ACTION_CANCEL -> { move.release(); aim.release(); pinch.clear() }
         }
     }
 
@@ -170,8 +194,9 @@ class Controls(private val density: Float) {
             chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) -> wantOrder = o; squadOpen = false; return }
             if (y < panelTop) { squadOpen = false; return }
         }
-        // A little grace above the panel so a thumb landing high still counts.
-        if (y < panelTop - 24f * density) return
+        // A little grace above the panel so a thumb landing high still counts; above that, the map
+        // (where two fingers pinch the view).
+        if (y < panelTop - 24f * density) { if (pinch.size < 2) pinch[id] = x to y; return }
         for (b in buttons) if (b.hit(x, y)) {
             b.pressed = 1f
             when (b.id) {
@@ -181,6 +206,7 @@ class Controls(private val density: Float) {
                 Btn.TAC1 -> wantTac1 = true
                 Btn.TAC2 -> wantTac2 = true
                 Btn.CROUCH -> crouch = !crouch
+                Btn.VIEW -> wantView = true
             }
             return
         }
@@ -206,6 +232,10 @@ class Controls(private val density: Float) {
         if (wantTac1) input.tac1 = true
         if (wantTac2) input.tac2 = true
         if (wantMode) input.cycleMode = true
+        if (wantView) input.zoomStep = true
+        input.zoomScale = pinchScale
+        pinchScale = 1f
+        wantView = false
         wantOrder?.let { input.order = it }
         wantOrder = null
         wantReload = false; wantSwitch = false; wantTac1 = false; wantTac2 = false; wantMode = false
@@ -215,6 +245,7 @@ class Controls(private val density: Float) {
         move.release(); aim.release()
         crouch = false
         squadOpen = false
+        pinch.clear(); pinchScale = 1f
     }
 
     fun draw(c: Canvas, w: World, dt: Float) {
@@ -254,6 +285,19 @@ class Controls(private val density: Float) {
                         fill.color = if (k == p.weaponIndex) 0xFFE8D9A8.toInt() else 0x40FFFFFF
                         c.drawCircle(b.cx - b.w / 2 + b.r * 0.6f + k * b.r * 0.32f, b.cy, b.r * 0.09f, fill)
                     }
+                }
+                Btn.VIEW -> {
+                    // How far the view opens out with this gun: dim if it doesn't.
+                    tmpRect.set(b.cx - b.w / 2, b.cy - b.r * 0.62f, b.cx + b.w / 2, b.cy + b.r * 0.62f)
+                    val can = ws.spec.maxView > World.VIEW_WIDTH + 0.5f
+                    fill.color = when { b.pressed > 0f -> 0x33FFFFFF; w.zoomedOut -> 0x40E8D9A8; else -> 0x14FFFFFF }
+                    c.drawRoundRect(tmpRect, b.r, b.r, fill)
+                    stroke.color = if (w.zoomedOut) 0xAAE8D9A8.toInt() else 0x30FFFFFF
+                    stroke.strokeWidth = 1.2f * density
+                    c.drawRoundRect(tmpRect, b.r, b.r, stroke)
+                    text.textSize = b.r * 0.34f
+                    text.color = if (can) 0xCCFFFFFF.toInt() else 0x50FFFFFF
+                    c.drawText("VIEW ${w.viewWidth.toInt()}m", b.cx, b.cy + text.textSize * 0.35f, text)
                 }
                 Btn.MODE -> {
                     tmpRect.set(b.cx - b.w / 2, b.cy - b.r * 0.62f, b.cx + b.w / 2, b.cy + b.r * 0.62f)

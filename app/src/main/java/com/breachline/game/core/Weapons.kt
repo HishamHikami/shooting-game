@@ -93,6 +93,22 @@ enum class Attachment(val slot: AttachSlot, val label: String, val note: String)
     BIPOD(AttachSlot.UNDERBARREL, "BIPOD", "Far less recoil when mounted, crouched or prone"),
 }
 
+/**
+ * How many metres across the view can open out with this gun in hand (13 is the normal view): rifles a
+ * little, scopes much more, the big sniper rifles most. Pistols, SMGs and shotguns don't open out.
+ */
+val WeaponSpec.maxView: Float
+    get() {
+        val base = when (cls) { WeaponClass.RIFLE, WeaponClass.LMG, WeaponClass.SNIPER -> 16f; else -> World.VIEW_WIDTH }
+        val optic = when {
+            Attachment.SCOPE_8X in attachments -> 26f
+            Attachment.SCOPE_2X in attachments -> 20f
+            else -> 0f
+        }
+        val builtIn = when (id) { "LANCE_50" -> 30f; "HALCYON_338" -> 28f; else -> 0f }
+        return maxOf(base, optic, builtIn)
+    }
+
 /** Whether [a] can be fitted to this gun. */
 fun WeaponSpec.accepts(a: Attachment) = a in (Arsenal.kits[id] ?: emptySet())
 

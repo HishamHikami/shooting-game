@@ -284,6 +284,17 @@ class ScreenshotTest {
         controls.draw(cTh, th, 1f / 60f)
         save(bmpTh, "22_threat_markers")
 
+        // Sniping: the HALCYON opened all the way out, looking up the parade ground; the same spot at
+        // the normal view for comparison.
+        val sn = World(Campaign.DUST_GATE, Loadout(Build(Arsenal.HALCYON_338), Build(Arsenal.VIPER_9), Tactical.SMOKE, Tactical.FRAG), seed = 3)
+        sn.actors.filter { it.team != sn.playerTeam }.forEach { it.brain = null }
+        sn.player.x = 78.5f; sn.player.y = 90.5f; sn.player.facing = -1.57f
+        sn.player.crouching = true
+        sn.squadmates().forEachIndexed { i, m -> m.x = 77f + i; m.y = 92f }
+        shot(sn, "23_view_normal", controls, false)
+        repeat(2) { sn.update(1f / 60f, Input().apply { zoomStep = true; crouch = true }) }
+        shot(sn, "24_view_sniper", controls, false)
+
         // A live cable in the embassy garden pond.
         val lv = World(Campaign.GLASS_LEDGER, seed = 3)
         lv.actors.filter { it.team != lv.playerTeam }.forEach { it.brain = null }

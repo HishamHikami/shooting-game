@@ -78,6 +78,7 @@ class Renderer(private val density: Float) {
 
     private var zoom = 1f
     private var combatZoom = 0f
+    private var viewSmooth = World.VIEW_WIDTH
     private var ahead = 2.6f
 
     private fun bind(w: World) {
@@ -149,13 +150,15 @@ class Renderer(private val density: Float) {
         bind(w)
         val pl = w.player
         // Aiming looks further ahead; through a scope the view also pulls back to show more.
-        val scoped = aiming && pl.weapon.spec.scope
-        zoom = lerp(zoom, if (scoped) 0.68f else if (aiming) 0.92f else 1f, min(1f, dt * 4f))
-        ahead = lerp(ahead, if (scoped) 6.5f else if (aiming) 3.6f else 2.6f, min(1f, dt * 4f))
+        // The opened-out view (VIEW button or pinch) reaches ahead, the way you're facing, not all round.
+        viewSmooth = lerp(viewSmooth, w.viewWidth, min(1f, dt * 5f))
+        val extraView = viewSmooth - World.VIEW_WIDTH
+        zoom = lerp(zoom, if (aiming) 0.92f else 1f, min(1f, dt * 4f))
+        ahead = lerp(ahead, (if (aiming) 3.6f else 2.6f) + extraView * 0.45f, min(1f, dt * 4f))
         // How much of the map fits across: more than the guards' own sight would leave you blind to,
         // and a bit more again while someone's onto you.
         combatZoom = lerp(combatZoom, if (w.underFire) 1f else 0f, min(1f, dt * 1.5f))
-        ppm = view.width() / (VIEW_WIDTH + COMBAT_EXTRA * combatZoom) * zoom
+        ppm = view.width() / (viewSmooth + COMBAT_EXTRA * combatZoom * (1f - min(1f, extraView / COMBAT_EXTRA))) * zoom
         // Camera looks ahead in the direction you face, so there's more room in front of you.
         // Once you're aboard the helicopter, it follows the helicopter out.
         val h = w.heli
@@ -225,11 +228,12 @@ class Renderer(private val density: Float) {
 
     private fun drawWorld(c: Canvas, w: World, wide: Boolean = false) {
         drawMap(c, w)
-        val span = if (wide) 16f else 12f / zoom
-        val l = camX - span * 0.7f
-        val r = camX + span * 0.7f
-        val t = camY - span * 1.2f
-        val b = camY + span * 1.2f
+        // Whatever the canvas shows (with a margin), however far out the view is.
+        c.getClipBounds(clipBounds)
+        val l = clipBounds.left - 1f
+        val r = clipBounds.right + 1f
+        val t = clipBounds.top - 1f
+        val b = clipBounds.bottom + 1f
         drawGround(c, w, l, r, t, b)
         for (d in w.decals) if (d.x in l..r && d.y in t..b) drawDecal(c, d)
         for (d in w.map.doors) if (d.x + 1 > l && d.x < r && d.y + 1 > t && d.y < b) drawDoor(c, d)
@@ -1421,8 +1425,7 @@ class Renderer(private val density: Float) {
     companion object {
         /** Seconds a bubble stays over someone's head. */
         const val BUBBLE_LIFE = 2.2f
-        /** Metres of map across the screen, and how many more while someone's onto you. */
-        const val VIEW_WIDTH = 13f
+        /** How many more metres across the view shows while someone's onto you. */
         const val COMBAT_EXTRA = 2.5f
         /** Seconds a score popup stays up. */
         const val SCORE_POPUP = 2.8f
