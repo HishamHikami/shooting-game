@@ -22,6 +22,15 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
      - **Ways in:** the south gate (sniper in the tower); the scrub-hidden
        gap in the west wall; the storm drain (live water until the pump
        house breaker is pulled); thin mud-brick walls to breach.
+     - **Dressing:**
+       - New tiles: `ROCK` (`r`), see-over and bullet-proof; `SANDBAG`
+         (`u`), see-over, penetration cost 1.5.
+       - Outside: about 70 rock outcrops, 40 scrub patches, nine ruins,
+         three huts, four wrecks, the road checkpoint and a mortar pit.
+       - Inside: containers, sandbag Ls, two canvas tents (thin walls), a
+         fuel depot, a vehicle shed, a latrine block and a flagpole.
+       - It's placed only on open sand or dirt, kept clear of guards, the
+         start, gates, patrol corners and checkpoints.
      - **Hostiles:** 33, including two heavies, two snipers and two
        handlers with dogs. Six patrol routes, five checkpoints.
      - Download the ledger in the HQ (stand at the laptop for 4 s),

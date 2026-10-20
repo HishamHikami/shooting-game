@@ -1575,6 +1575,7 @@ class World(
         Tile.CRATE -> if (chem.crateHp[ty * map.w + tx] < 0f) Float.MAX_VALUE else 0.5f
         Tile.VAN -> 0.9f
         Tile.THIN_WALL -> 0.8f
+        Tile.SANDBAG -> 1.5f
         else -> Float.MAX_VALUE
     }
 

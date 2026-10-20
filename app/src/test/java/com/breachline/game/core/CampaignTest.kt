@@ -172,14 +172,15 @@ class StealthTest {
         w.actors.filter { it.team != w.playerTeam && it.brain !is EnemyBrain }.forEach { it.alive = false }
         val enemies = w.actors.filter { it.alive && it.team != w.playerTeam }
         w.actors.filter { it.role == Role.TEAMMATE }.forEach { it.alive = false }
-        p.x = 30.5f; p.y = 40.5f; p.facing = -PI_F / 2f
+        // On the paved road through the compound: nothing in the way.
+        p.x = 61.5f; p.y = 82.5f; p.facing = -PI_F / 2f
         val target = enemies[0]
-        target.x = 30.5f; target.y = 34.5f; target.facing = -PI_F / 2f
+        target.x = 61.5f; target.y = 76.5f; target.facing = -PI_F / 2f
         target.hp = 10f
         enemies.drop(1).forEachIndexed { i, e -> e.x = 6.5f + (i % 10); e.y = 4.5f + (i / 10) * 0.8f }
         val others = enemies.drop(1)
         if (mateNearby) {
-            others[0].x = 33.5f; others[0].y = 33.5f
+            others[0].x = 63.5f; others[0].y = 74.5f
             others[0].facing = kotlin.math.atan2(target.y - others[0].y, target.x - others[0].x)
         }
         return Triple(w, target, others)

@@ -52,6 +52,14 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
      - **Inside the walls:** the HQ (ledger in the commander's office), barracks,
        mess hall, comms shed (radio), warehouse, motor pool and garage,
        gatehouse, a water tower and the parade ground.
+     - **Outside the walls:** rock outcrops, scrub, ruined buildings, shepherd
+       huts, burnt-out vehicles, a sandbagged checkpoint on the south road
+       and a mortar pit by the helipad.
+     - **On the parade ground:** shipping containers, sandbag positions,
+       tents, a fuel depot, a vehicle shed, a latrine block and supply
+       stacks: cover everywhere, so crossing it is a choice of routes.
+     - Rocks block you and bullets, but you can see over them. Sandbags are
+       the same, and soak up almost every round.
      - **The main south gate** is watched from the gate tower.
      - **Other ways in:**
        - a collapsed stretch of the west wall hidden in thick scrub;

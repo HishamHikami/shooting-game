@@ -73,7 +73,8 @@ object MapArt {
             when (t) {
                 Tile.WALL, Tile.WINDOW, Tile.THIN_WALL -> c.drawRect(x * PX + ox, y * PX + oy, (x + 1) * PX + ox, (y + 1) * PX + oy, shadow)
                 Tile.PILLAR -> c.drawCircle((x + 0.5f) * PX + ox, (y + 0.5f) * PX + oy, PX * 0.4f, shadow)
-                Tile.CRATE, Tile.HEDGE -> c.drawRect(x * PX + ox * 0.6f, y * PX + oy * 0.6f, (x + 1) * PX + ox * 0.6f, (y + 1) * PX + oy * 0.6f, shadow)
+                Tile.CRATE, Tile.HEDGE, Tile.SANDBAG -> c.drawRect(x * PX + ox * 0.6f, y * PX + oy * 0.6f, (x + 1) * PX + ox * 0.6f, (y + 1) * PX + oy * 0.6f, shadow)
+                Tile.ROCK -> c.drawCircle((x + 0.5f) * PX + ox * 0.7f, (y + 0.5f) * PX + oy * 0.7f, PX * 0.5f, shadow)
                 else -> {}
             }
         }
@@ -82,6 +83,8 @@ object MapArt {
         for (y in ay..by) for (x in ax..bx) {
             when (m.tile(x, y)) {
                 Tile.CRATE -> drawCover(c, p, m, x, y)
+                Tile.ROCK -> drawRock(c, p, m, x, y, Random(x * 613 + y * 211))
+                Tile.SANDBAG -> drawSandbags(c, p, m, x, y)
                 Tile.HEDGE -> drawHedge(c, p, x, y, Random(x * 31 + y * 977))
                 Tile.PILLAR -> {
                     p.color = 0xFF464B53.toInt()
@@ -375,6 +378,63 @@ object MapArt {
                 p.style = Paint.Style.STROKE
                 c.drawRect(l + 2, t + 2, r - 2, b - 2, p)
                 p.style = Paint.Style.FILL
+            }
+        }
+    }
+
+    /** A boulder: a few overlapping lumps of stone, lit from the top left, run together with its neighbours. */
+    private fun drawRock(c: Canvas, p: Paint, m: GameMap, x: Int, y: Int, rnd: Random) {
+        val base = if (desert) 0xFF8C7A62.toInt() else 0xFF6E7076.toInt()
+        val l = x * PX.toFloat()
+        val t = y * PX.toFloat()
+        // Bridge into rock next door so an outcrop reads as one mass.
+        p.color = shade(base, -18)
+        if (m.tile(x + 1, y) == Tile.ROCK) c.drawRect(l + PX * 0.5f, t + PX * 0.2f, l + PX * 1.5f, t + PX * 0.8f, p)
+        if (m.tile(x, y + 1) == Tile.ROCK) c.drawRect(l + PX * 0.2f, t + PX * 0.5f, l + PX * 0.8f, t + PX * 1.5f, p)
+        repeat(4) {
+            val cx = l + PX * (0.3f + rnd.nextFloat() * 0.4f)
+            val cy = t + PX * (0.3f + rnd.nextFloat() * 0.4f)
+            val r = PX * (0.26f + rnd.nextFloat() * 0.16f)
+            p.color = shade(base, -22)
+            c.drawCircle(cx + r * 0.12f, cy + r * 0.15f, r, p)
+            p.color = shade(base, rnd.nextInt(-8, 9))
+            c.drawCircle(cx, cy, r * 0.92f, p)
+            p.color = shade(base, 24)
+            c.drawCircle(cx - r * 0.3f, cy - r * 0.32f, r * 0.38f, p)
+        }
+        // A crack or two.
+        p.color = shade(base, -40)
+        p.strokeWidth = 1.2f
+        val sx = l + PX * (0.3f + rnd.nextFloat() * 0.3f)
+        val sy = t + PX * (0.35f + rnd.nextFloat() * 0.3f)
+        c.drawLine(sx, sy, sx + PX * 0.2f, sy + PX * 0.08f, p)
+    }
+
+    /** A sandbag wall: rows of fat tan bags, laid along the wall's line, staggered. */
+    private fun drawSandbags(c: Canvas, p: Paint, m: GameMap, x: Int, y: Int) {
+        val l = x * PX.toFloat()
+        val t = y * PX.toFloat()
+        val across = m.tile(x - 1, y) == Tile.SANDBAG || m.tile(x + 1, y) == Tile.SANDBAG
+        val rows = 2
+        for (row in 0 until rows) {
+            for (k in -1..2) {
+                val off = if (row % 2 == 0) 0f else 0.25f
+                val a = (k * 0.5f + off)
+                if (a < -0.25f || a > 0.95f) continue
+                val bx0: Float; val by0: Float; val bx1: Float; val by1: Float
+                if (across) {
+                    bx0 = l + PX * a; bx1 = bx0 + PX * 0.52f
+                    by0 = t + PX * (0.08f + row * 0.43f); by1 = by0 + PX * 0.42f
+                } else {
+                    by0 = t + PX * a; by1 = by0 + PX * 0.52f
+                    bx0 = l + PX * (0.08f + row * 0.43f); bx1 = bx0 + PX * 0.42f
+                }
+                p.color = 0xFF6E5C3E.toInt()
+                c.drawRoundRect(bx0 + 1.5f, by0 + 1.5f, bx1 + 1.5f, by1 + 1.5f, PX * 0.16f, PX * 0.16f, p)
+                p.color = if ((row + k) % 2 == 0) 0xFFB39C6E.toInt() else 0xFFA48E62.toInt()
+                c.drawRoundRect(bx0, by0, bx1, by1, PX * 0.16f, PX * 0.16f, p)
+                p.color = 0x55FFFFFF
+                c.drawRoundRect(bx0 + PX * 0.06f, by0 + PX * 0.05f, bx1 - PX * 0.2f, by0 + PX * 0.14f, PX * 0.05f, PX * 0.05f, p)
             }
         }
     }

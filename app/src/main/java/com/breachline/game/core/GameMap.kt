@@ -39,7 +39,12 @@ enum class Tile(
     /** A thin wall (office partition, mud brick): like a wall, but heavy rounds go through it and a charge blows a hole in it. */
     THIN_WALL(true, true, true),
     /** What's left of a thin wall once it's blown: a hole you can walk through, rubble on the floor. */
-    RUBBLE(false, false, false);
+    RUBBLE(false, false, false),
+
+    /** A boulder or rock outcrop: low enough to see over, stops people and bullets. */
+    ROCK(true, false, true),
+    /** A sandbag wall: low cover you can see over; it soaks up most rounds. */
+    SANDBAG(true, false, true);
 
     val isFloor: Boolean
         get() = this == CONCRETE || this == WOOD || this == CARPET || this == MARBLE ||
@@ -78,7 +83,7 @@ class PropSpawn(val x: Float, val y: Float, val kind: PropKind)
  * The tile grid. Markers: P you, T teammates, E/S guards, I intel, R radio, X extraction;
  * b fuel barrel, q gas cylinder, k wooden box, f spilled fuel, ~ water; % thin wall;
  * F fuse box (on the wall beside that tile), z live cable on the floor;
- * H heavy, N sniper, K dog handler (with his dog).
+ * H heavy, N sniper, K dog handler (with his dog); r rock, u sandbags.
  */
 const val DOOR_HP = 100f
 
@@ -145,6 +150,8 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
                 'X' -> Tile.EXTRACT
                 'c' -> Tile.CRATE
                 'h' -> Tile.HEDGE
+                'r' -> Tile.ROCK
+                'u' -> Tile.SANDBAG
                 'v' -> Tile.VAN
                 'w' -> Tile.WINDOW
                 'D' -> Tile.DOOR
