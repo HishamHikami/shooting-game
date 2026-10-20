@@ -70,9 +70,28 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
   - Those off screen get an edge marker with their distance. The camera
     widens from 26 m to 30 m while any are at level 2.
   - A test checks that every mission's start is safe for six seconds.
+- **Squad roles** (`SquadRole`): SNIPER, POINTMAN, MEDIC, GUNNER, each
+  with its own suppressed gun.
+  - The squad is SNIPER, POINTMAN, MEDIC, or POINTMAN, MEDIC, GUNNER if
+    your primary is a sniper rifle.
+  - Sniper: 26 m sight, single precise shots, trails 1.35× further back.
+    Gunner: bursts of 6–9. Medic: revives 1.7× faster, counted 12 m nearer
+    when choosing who rescues.
+- **Marking** (`World.mark`, `TeammateBrain.doTask`):
+  - The hostile within 8° of your facing that you can see becomes the mark.
+  - The squadmate chosen to take him: one with a clean shot within range
+    (sniper 40 m, others 22 m; sniper favoured) shoots; otherwise, if the
+    target is unaware, the cheapest path (pointman favoured) sneaks
+    crouched to 0.9 m behind him and does a takedown.
+  - A sneaking mate switches to the gun if spotted, and gives up after
+    25 s. A squad kill of the mark scores `MARKED_KILL` (150).
+- **Takedowns** (`World.takedownTarget`, `World.takedown`): within 1.4 m,
+  and either more than 100° round behind his facing while he's unaware, or
+  he's stunned. A silent kill (a 2 m noise), with any weapon.
 - **Score** (`core/Score.kt`, `Merit`): mission, leadership, tactics and
   penalties, each merit worth a fixed number of points. Kills are worth
-  little; killing a prisoner costs 800. Kept in checkpoints and broken down
+  little; killing a prisoner costs 800. The alarm and being seen cost
+  nothing, so loud play isn't punished. Kept in checkpoints and broken down
   on the end screen. Stars: 1 for finishing, 2 at `Score.SILVER`, 3 at
   `Score.GOLD`.
 - **Chemistry** (`core/Chem.kt`), on the tile grid:

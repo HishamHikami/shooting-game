@@ -92,6 +92,13 @@ class Controls(private val density: Float) {
 
     // Squad orders: a SQUAD button at the bottom right of the view opens a small grid of order chips.
     private val squadBtn = RectF()
+    // MARK (bottom left of the view): mark the hostile you're aiming at for the squad. TAKEDOWN (just
+    // above the panel, only when you're behind an unaware guard).
+    private val markBtn = RectF()
+    private val takedownBtn = RectF()
+    private var takedownShown = false
+    private var wantMark = false
+    private var wantTakedown = false
     var squadOpen = false
     private val chips = Order.values().map { it to RectF() }
     private var wantOrder: Order? = null
@@ -135,6 +142,8 @@ class Controls(private val density: Float) {
         place(Btn.TAC2, width * 0.5f, top + ph * 0.84f)
         val bw = 84f * density
         squadBtn.set(width - 10f * density - bw, top - 52f * density, width - 10f * density, top - 10f * density)
+        markBtn.set(10f * density, top - 52f * density, 10f * density + bw, top - 10f * density)
+        takedownBtn.set(width / 2f - 78f * density, top - 64f * density, width / 2f + 78f * density, top - 12f * density)
         // Two rows of three, to the left of the button: firing orders and movement orders mixed, labels short.
         val gap = 6f * density
         val cw = min(96f * density, (squadBtn.left - gap - 10f * density - 2 * gap) / 3f)
@@ -190,6 +199,8 @@ class Controls(private val density: Float) {
 
     private fun down(id: Int, x: Float, y: Float) {
         if (squadBtn.contains(x, y)) { squadOpen = !squadOpen; return }
+        if (!squadOpen && markBtn.contains(x, y)) { wantMark = true; return }
+        if (takedownShown && takedownBtn.contains(x, y)) { wantTakedown = true; return }
         if (squadOpen) {
             chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) -> wantOrder = o; squadOpen = false; return }
             if (y < panelTop) { squadOpen = false; return }
@@ -233,6 +244,9 @@ class Controls(private val density: Float) {
         if (wantTac2) input.tac2 = true
         if (wantMode) input.cycleMode = true
         if (wantView) input.zoomStep = true
+        if (wantMark) input.mark = true
+        if (wantTakedown) input.takedown = true
+        wantMark = false; wantTakedown = false
         input.zoomScale = pinchScale
         pinchScale = 1f
         wantView = false
@@ -254,6 +268,7 @@ class Controls(private val density: Float) {
         c.drawRect(0f, panelTop, width, panelTop + 1.5f * density, fill)
 
         drawSquad(c, w)
+        drawMarkAndTakedown(c, w)
         drawStick(c, move, "MOVE", false, 0f)
         val firing = aim.active && hypot(aim.vx, aim.vy) >= World.FIRE_THRESHOLD
         drawStick(c, aim, if (w.player.weapon.spec.melee) "AIM · STAB" else "AIM · FIRE", firing, World.FIRE_THRESHOLD)
@@ -348,6 +363,32 @@ class Controls(private val density: Float) {
                 }
             }
         }
+    }
+
+    /** MARK, lit when your aim is on a hostile; TAKEDOWN, big and only when it's on offer. */
+    private fun drawMarkAndTakedown(c: Canvas, w: World) {
+        val d = density
+        val aimed = w.markCandidate() != null
+        fill.color = if (aimed) 0xCC3A1414.toInt() else 0x99000000.toInt()
+        c.drawRoundRect(markBtn, 10f * d, 10f * d, fill)
+        stroke.color = if (aimed) 0xFFFF5A4A.toInt() else 0x60FF5A4A
+        stroke.strokeWidth = 1.5f * d
+        c.drawRoundRect(markBtn, 10f * d, 10f * d, stroke)
+        text.textSize = 13f * d
+        text.color = if (aimed) 0xFFFF8A7A.toInt() else 0x80FF8A7A.toInt()
+        c.drawText("MARK", markBtn.centerX(), markBtn.top + 18f * d, text)
+        text.textSize = 9.5f * d
+        text.color = 0xAAFFFFFF.toInt()
+        val who = w.markedBy
+        c.drawText(if (who != null) "${who.callsign} ON IT" else "SQUAD TAKEDOWN", markBtn.centerX(), markBtn.top + 33f * d, text)
+
+        takedownShown = w.takedownTarget() != null
+        if (!takedownShown) return
+        fill.color = 0xE0E8C547.toInt()
+        c.drawRoundRect(takedownBtn, 14f * d, 14f * d, fill)
+        text.textSize = 17f * d
+        text.color = 0xFF1A1408.toInt()
+        c.drawText("TAKEDOWN", takedownBtn.centerX(), takedownBtn.centerY() + 6f * d, text)
     }
 
     /** The SQUAD button (showing the standing orders) and, when open, the order chips. */

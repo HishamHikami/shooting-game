@@ -86,7 +86,7 @@ class ScoreTest {
     fun theScoreSurvivesACheckpoint() {
         val w = world()
         w.award(Merit.CAPTURE)
-        w.award(Merit.SPOTTED)
+        w.award(Merit.FRIENDLY_FIRE)
         val s = Save.decode(w.snapshot("TEST").encode())!!
         val back = Score().apply { load(s.score) }
         assertEquals(w.score.total, back.total)

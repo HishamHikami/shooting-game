@@ -33,8 +33,13 @@ class Input {
     /** Step the view out a level (the VIEW button), and the pinch this frame (<1 opens the view out... >1 in). */
     var zoomStep = false
     var zoomScale = 1f
+    /** Mark the hostile you're aiming at for the squad; take down the one you're behind. */
+    var mark = false
+    var takedown = false
 
     fun clearEdges() {
+        mark = false
+        takedown = false
         order = null
         zoomStep = false
         zoomScale = 1f
@@ -75,6 +80,103 @@ class World(
     private var lastFriendlyFire = -99f
 
     fun award(m: Merit) = score.add(m, time)
+
+    // ------------------------------------------------------------------ takedowns and marked targets
+
+    /**
+     * A guard you can take down quietly right now: close, unaware of you (or stunned), and you're
+     * behind him. Any weapon in your hands will do.
+     */
+    fun takedownTarget(): Actor? {
+        val p = player
+        if (!p.active) return null
+        return actors.filter { t ->
+            t.alive && !t.surrendered && t.team != playerTeam && dist(t.x, t.y, p.x, p.y) < TAKEDOWN_REACH &&
+                (t.stunTimer > 0f || (t.brain?.alerted != true && abs(angleDiff(t.facing, atan2(p.y - t.y, p.x - t.x))) > TAKEDOWN_BEHIND))
+        }.minByOrNull { dist2(it.x, it.y, p.x, p.y) }
+    }
+
+    /** [a] takes [t] down at close quarters: quick, quiet (only someone right there hears it). */
+    fun takedown(a: Actor, t: Actor) {
+        val dx = t.x - a.x
+        val dy = t.y - a.y
+        val len = max(hypot(dx, dy), 0.05f)
+        a.facing = atan2(dy, dx)
+        sound(SoundId.KNIFE, t.x, t.y, 0.6f)
+        if (a === player) { stats.takedowns++; award(Merit.TAKEDOWN) }
+        t.lastZone = null
+        applyDamage(t, 999f, a, dx / len, dy / len, quiet = true)
+        emitNoise(t.x, t.y, 2f, NoiseKind.STEP, a)
+    }
+
+    /** The hostile you've marked for the squad to take down, and who's doing it. */
+    var marked: Actor? = null
+        private set
+    var markedBy: Actor? = null
+        private set
+
+    /** The hostile your aim is on, close enough to the line you're facing to mark. */
+    fun markCandidate(): Actor? {
+        val p = player
+        if (!p.active) return null
+        var best: Actor? = null
+        var bestOff = MARK_CONE
+        for (t in actors) {
+            if (!t.alive || t.surrendered || t.team == playerTeam) continue
+            val d = dist(p.x, p.y, t.x, t.y)
+            if (d > max(VIEW_RANGE, viewWidth + 2f) || !sightClear(p.x, p.y, t.x, t.y)) continue
+            val off = abs(angleDiff(p.facing, atan2(t.y - p.y, t.x - p.x)))
+            if (off < bestOff) { bestOff = off; best = t }
+        }
+        return best
+    }
+
+    /**
+     * Marks the hostile you're aiming at, and hands him to the squadmate best placed to take him down
+     * silently: someone who already has a clean shot (the sniper first), otherwise the one who can sneak
+     * up behind him (the pointman first) while he's unaware.
+     */
+    fun mark(): Boolean {
+        val t = markCandidate() ?: run { toast("Aim at a hostile to mark him"); return false }
+        markedBy?.let { (it.brain as? TeammateBrain)?.dropTask() }
+        marked = t
+        markedBy = null
+        var best: Actor? = null
+        var bestCost = Float.MAX_VALUE
+        var shoot = false
+        for (m in squadmates()) {
+            if (!m.active || m.dragging != null) continue
+            val d = dist(m.x, m.y, t.x, t.y)
+            val clean = sightClear(m.x, m.y, t.x, t.y) && map.lineClear(m.x, m.y, t.x, t.y, Block.BULLET)
+            val shotRange = if (m.squadRole == SquadRole.SNIPER) 40f else 22f
+            if (clean && d < min(shotRange, m.weapon.spec.reach)) {
+                val cost = d * 0.2f - (if (m.squadRole == SquadRole.SNIPER) 10f else 0f)
+                if (cost < bestCost) { bestCost = cost; best = m; shoot = true }
+            }
+            if (t.brain?.alerted != true) {
+                val path = paths.find(floor(m.x).toInt(), floor(m.y).toInt(), floor(t.x).toInt(), floor(t.y).toInt()) ?: continue
+                val cost = path.size + 5f - (if (m.squadRole == SquadRole.POINTMAN) 8f else 0f)
+                if (cost < bestCost) { bestCost = cost; best = m; shoot = false }
+            }
+        }
+        player.emote(Emote.ORDER, time)
+        player.emoteText = "TAKE HIM"
+        val who = best ?: run {
+            toast("Nobody can get to him")
+            marked = null
+            return false
+        }
+        markedBy = who
+        (who.brain as TeammateBrain).takeDown(this, who, t, shoot)
+        say(who, VoiceLine.ON_IT, 1f, 0f)
+        return true
+    }
+
+    /** The marked target's done with (dead, gave up, or the job was dropped). */
+    fun clearMark() {
+        marked = null
+        markedBy = null
+    }
 
     /**
      * How many metres across the view shows: [VIEW_WIDTH] normally, further out with a gun that allows
@@ -130,7 +232,6 @@ class World(
     /** A guard has seen one of yours: it costs you, and it's counted. */
     fun spotted() {
         stats.alerts++
-        award(Merit.SPOTTED)
     }
     val actors = ArrayList<Actor>()
     val player: Actor
@@ -225,12 +326,14 @@ class World(
         player.weapons.add(WeaponState(loadout.primary.spec))
         player.weapons.add(WeaponState(loadout.secondary.spec))
         actors.add(player)
-        map.teammateSpawns.forEach { (x, y) ->
+        val roles = SquadRole.squadFor(loadout.primary.weapon)
+        map.teammateSpawns.forEachIndexed { i, (x, y) ->
             val female = rnd.nextBoolean()
             val name = if (female) femaleNames.removeAt(0) else maleNames.removeAt(0)
             val t = Actor(nextId++, Role.TEAMMATE, playerTeam, x, y, name, female, Look.random(rnd))
-            // The squad's rifles are suppressed too, so they don't give you away.
-            t.weapons.add(WeaponState(Arsenal.KESTREL_AR.with(listOf(Attachment.SUPPRESSOR))).apply { reserve = 9999 })
+            t.squadRole = roles[i % roles.size]
+            // Each carries the gun for the job, suppressed so they don't give you away.
+            t.weapons.add(WeaponState(t.squadRole!!.gun).apply { reserve = 9999 })
             t.brain = TeammateBrain(actors.size - 1)
             actors.add(t)
         }
@@ -717,6 +820,8 @@ class World(
         triggerWas = trigger
 
         input.order?.let { command(it) }
+        if (input.mark) mark()
+        if (input.takedown) takedownTarget()?.let { takedown(p, it) }
         if (input.reload) startReload(p)
         if (input.switchWeapon) { switchWeapon(p); pendingShot = false; viewWidth = VIEW_WIDTH }
         if (input.cycleMode && p.weapon.cycleMode()) sound(SoundId.SWITCH, p.x, p.y, 0.4f)
@@ -1206,7 +1311,8 @@ class World(
     fun reviveStep(r: Actor, d: Actor, dt: Float) {
         if (!d.downed) return
         if (d.reviveProgress == 0f && r.team == playerTeam && r !== player) say(r, VoiceLine.PATCHING, 1f, 0f)
-        d.reviveProgress += dt / REVIVE_TIME
+        // The medic is quicker at it.
+        d.reviveProgress += dt / REVIVE_TIME * (if (r.squadRole == SquadRole.MEDIC) MEDIC_SPEED else 1f)
         r.crouching = true
         if (d.reviveProgress >= 1f) revive(d, r)
     }
@@ -1329,6 +1435,12 @@ class World(
         v.kvx = 0f; v.kvy = 0f
         sound(SoundId.DEATH, v.x, v.y, 0.8f)
         if (v.team != playerTeam) {
+            if (v === marked) {
+                // The squad got him, whoever of them it was.
+                if (src != null && src !== player && src.team == playerTeam) award(Merit.MARKED_KILL)
+                markedBy?.let { (it.brain as? TeammateBrain)?.dropTask() }
+                clearMark()
+            }
             if (v.surrendered && src?.team == playerTeam) {
                 // He'd given up.
                 award(Merit.PRISONER_KILLED)
@@ -1876,7 +1988,6 @@ class World(
         if (callTimer > 0f) return
         callTimer = -1f
         alarm = true
-        award(Merit.ALARM)
         toast("Alarm raised: the guards are searching for you")
         // The radio sends a few more guards to where you were seen; the rest tighten up at their posts.
         val (tx, ty) = (c.brain as? EnemyBrain)?.lastKnown ?: (player.x to player.y)
@@ -2029,6 +2140,13 @@ class World(
         const val BODY_RANGE = 9f
         /** At most this many guards go to check one loud noise. */
         const val MAX_RESPONDERS = 3
+        /** How close behind a guard you need to be to take him down, and what counts as behind. */
+        const val TAKEDOWN_REACH = 1.4f
+        val TAKEDOWN_BEHIND = rad(100f)
+        /** How close to your aim a hostile must be to mark him. */
+        val MARK_CONE = rad(8f)
+        /** How much quicker the medic patches someone up. */
+        const val MEDIC_SPEED = 1.7f
         /** Metres across the normal view. */
         const val VIEW_WIDTH = 26f
         /** Walking speed (of normal) with the view opened out. */

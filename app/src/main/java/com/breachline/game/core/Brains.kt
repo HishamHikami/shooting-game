@@ -1,5 +1,6 @@
 package com.breachline.game.core
 
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
@@ -773,6 +774,62 @@ class TeammateBrain(private val slot: Int) : Brain() {
     override val alerted get() = target != null
     val engaged get() = target != null
 
+    // A marked target to take down: by gun (a clean shot) or by hand (sneaking up behind him).
+    private var task: Actor? = null
+    private var taskShoot = false
+    private var taskTime = 0f
+
+    fun takeDown(w: World, a: Actor, t: Actor, shoot: Boolean) {
+        task = t
+        taskShoot = shoot
+        taskTime = 0f
+        dropCover()
+        resetNav()
+    }
+
+    fun dropTask() { task = null }
+
+    /** Working on a marked target. True while busy with it. */
+    private fun doTask(w: World, a: Actor, dt: Float): Boolean {
+        val t = task ?: return false
+        if (!t.alive || t.surrendered || w.marked !== t) { task = null; return false }
+        taskTime += dt
+        if (taskTime > TASK_TIME) {
+            task = null
+            w.say(a, VoiceLine.CANT_REACH, 1f, 0f)
+            w.clearMark()
+            return false
+        }
+        val d = dist(a.x, a.y, t.x, t.y)
+        val clean = w.sightClear(a.x, a.y, t.x, t.y) && w.map.lineClear(a.x, a.y, t.x, t.y, Block.BULLET)
+        // Going in by hand, until he notices: then it's the gun.
+        if (!taskShoot && t.brain?.alerted == true && clean) taskShoot = true
+        a.crouching = true
+        if (!taskShoot) {
+            val behind = abs(angleDiff(t.facing, atan2(a.y - t.y, a.x - t.x))) > World.TAKEDOWN_BEHIND
+            if (d < World.TAKEDOWN_REACH && (behind || t.stunTimer > 0f)) {
+                w.takedown(a, t)
+                task = null
+                w.say(a, VoiceLine.TANGO_DOWN, 1f, 0f)
+                return true
+            }
+            // Round to his back, keeping low.
+            val bx = t.x - cos(t.facing) * 0.9f
+            val by = t.y - sin(t.facing) * 0.9f
+            navigate(w, a, if (d < 3f) bx else t.x, if (d < 3f) by else t.y, SNEAK_SPEED, dt)
+            return true
+        }
+        if (!clean) {
+            // No shot from here: close in until there is one.
+            navigate(w, a, t.x, t.y, 2.4f, dt)
+            return true
+        }
+        val want = atan2(t.y - a.y, t.x - a.x)
+        a.facing = turnTowards(a.facing, want, 6f * dt)
+        if (abs(angleDiff(a.facing, want)) < 0.02f) w.tryFire(a, 0f)
+        return true
+    }
+
     fun onOrder(w: World, a: Actor, o: Order) {
         if (o == Order.HOLD) { holdX = a.x; holdY = a.y }
         dropCover()
@@ -806,11 +863,14 @@ class TeammateBrain(private val slot: Int) : Brain() {
         if (dodgeGrenade(w, a, dt)) return
         if (a.downed) return
         if (rescue(w, a, dt)) return
+        if (doTask(w, a, dt)) return
+        val sniper = a.squadRole == SquadRole.SNIPER
         perceiveTimer -= dt
         if (perceiveTimer <= 0f) {
             perceiveTimer = 0.1f
             val prev = target
-            target = w.actors.filter { it.alive && !it.surrendered && it.team != a.team && w.canSee(a, it, PI_F, 14f) }
+            // The sniper sees much further, through his scope.
+            target = w.actors.filter { it.alive && !it.surrendered && it.team != a.team && w.canSee(a, it, PI_F, if (sniper) SNIPER_SIGHT else 14f) }
                 .minByOrNull { dist2(a.x, a.y, it.x, it.y) }
             if (target != null && target !== prev) {
                 if (prev == null) a.emote(Emote.ALERT, w.time)
@@ -826,12 +886,13 @@ class TeammateBrain(private val slot: Int) : Brain() {
             val clear = w.map.lineClear(a.x, a.y, t.x, t.y, Block.BULLET)
             if (reaction <= 0f && clear && mayShoot(w, a, t) && kotlin.math.abs(angleDiff(a.facing, want)) < 0.12f) {
                 if (burstLeft > 0) {
-                    if (w.tryFire(a, rad(2f))) burstLeft--
+                    if (w.tryFire(a, if (sniper) 0f else rad(2f))) burstLeft--
                 } else {
                     burstPause -= dt
                     if (burstPause <= 0f) {
-                        burstLeft = 3 + w.rnd.nextInt(2)
-                        burstPause = 0.3f + w.rnd.nextFloat() * 0.3f
+                        // The sniper: one careful shot at a time. The gunner: long bursts.
+                        burstLeft = when (a.squadRole) { SquadRole.SNIPER -> 1; SquadRole.GUNNER -> 6 + w.rnd.nextInt(4); else -> 3 + w.rnd.nextInt(2) }
+                        burstPause = if (sniper) 0.9f else 0.3f + w.rnd.nextFloat() * 0.3f
                     }
                 }
             }
@@ -867,8 +928,8 @@ class TeammateBrain(private val slot: Int) : Brain() {
             if (a.dragging != null) { a.dragging = null; dragToX = -1f }
             patient = w.actors.filter { d ->
                 d.alive && d.downed && (d.draggedBy == null || d.draggedBy === a) && dist(d.x, d.y, a.x, a.y) < 25f &&
-                    // Ours to get: we're the nearest of the squad who's up.
-                    w.squadmates().filter { it.active }.minByOrNull { dist2(it.x, it.y, d.x, d.y) } === a
+                    // Ours to get: we're the nearest of the squad who's up (the medic counts as nearer).
+                    w.squadmates().filter { it.active }.minByOrNull { dist(it.x, it.y, d.x, d.y) - (if (it.squadRole == SquadRole.MEDIC) 12f else 0f) } === a
             }.minByOrNull { dist2(it.x, it.y, a.x, a.y) } ?: return false
             // In a fight, only you are worth dropping it for.
             if (target != null && patient !== w.player) return false
@@ -949,7 +1010,8 @@ class TeammateBrain(private val slot: Int) : Brain() {
         // Formation: one on each flank, a third trailing behind. Spread out, the gaps are much wider.
         val wide = if (spread) 2.8f else 1f
         val side = when (slot % 3) { 1 -> -0.9f; 2 -> 0.9f; else -> 0f } * wide
-        val back = (if (slot % 3 == 0) 2.4f else 1.5f) * (if (spread) 1.6f else 1f)
+        // The sniper hangs back, where he can see over the rest of you.
+        val back = (if (slot % 3 == 0) 2.4f else 1.5f) * (if (spread) 1.6f else 1f) * (if (a.squadRole == SquadRole.SNIPER) 1.35f else 1f)
         val m = w.map
         fun ok(x: Float, y: Float) = m.tile(floor(x).toInt(), floor(y).toInt()).isFloor && m.lineClear(p.x, p.y, x, y, Block.MOVE)
         // If a wall's in the way, pull the spot in towards you rather than giving up on it.
@@ -991,6 +1053,15 @@ class TeammateBrain(private val slot: Int) : Brain() {
             glanceAngle = atan2(src.y - a.y, src.x - a.x)
             glanceTimer = 2f
         }
+    }
+
+    companion object {
+        /** Seconds to get a marked target before giving up on him. */
+        const val TASK_TIME = 25f
+        /** Creeping up behind someone. */
+        const val SNEAK_SPEED = 1.9f
+        /** How far the squad's sniper sees. */
+        const val SNIPER_SIGHT = 26f
     }
 }
 

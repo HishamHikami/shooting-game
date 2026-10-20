@@ -29,6 +29,8 @@ enum class VoiceLine(val text: String, val mood: Mood, val emote: Emote, val hos
     INTEL("Intel secured. Let's move!", Mood.CHEER, Emote.OK),
     COVERING("I've got your back.", Mood.CHAT, Emote.TALK),
     PULLING("Got you! Pulling you out!", Mood.URGENT, Emote.TALK),
+    ON_IT("On it.", Mood.CHAT, Emote.OK),
+    CANT_REACH("Can't get to him.", Mood.CHAT, Emote.TALK),
     PATCHING("Hang on, patching you up.", Mood.CHAT, Emote.TALK),
     BACK_UP("Thanks. I'm back in it.", Mood.CHEER, Emote.OK),
 

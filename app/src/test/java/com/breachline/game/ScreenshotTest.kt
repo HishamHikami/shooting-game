@@ -91,7 +91,7 @@ class ScreenshotTest {
                 com.breachline.game.core.Merit.SQUAD_HOME, com.breachline.game.core.Merit.SQUAD_HOME, com.breachline.game.core.Merit.REVIVE,
                 com.breachline.game.core.Merit.CAPTURE, com.breachline.game.core.Merit.TAKEDOWN, com.breachline.game.core.Merit.TAKEDOWN,
                 com.breachline.game.core.Merit.KILL, com.breachline.game.core.Merit.HEADSHOT, com.breachline.game.core.Merit.SQUAD_KIA,
-                com.breachline.game.core.Merit.SPOTTED, com.breachline.game.core.Merit.ORDER, com.breachline.game.core.Merit.ORDER).forEach { w.award(it) }
+                com.breachline.game.core.Merit.MARKED_KILL, com.breachline.game.core.Merit.ORDER, com.breachline.game.core.Merit.ORDER).forEach { w.award(it) }
             w.phase = com.breachline.game.core.Phase.WON
         }
         gv.step(3f)
@@ -294,6 +294,20 @@ class ScreenshotTest {
         shot(sn, "23_view_normal", controls, false)
         repeat(2) { sn.update(1f / 60f, Input().apply { zoomStep = true; crouch = true }) }
         shot(sn, "24_view_sniper", controls, false)
+
+        // Marking a guard for the squad, and a takedown on offer from behind another.
+        val mk = World(Campaign.DUST_GATE, seed = 3)
+        val hs = mk.actors.filter { it.team != mk.playerTeam }
+        hs.forEach { it.brain = null }
+        mk.player.x = 75.5f; mk.player.y = 72.5f
+        val behind = hs[7]; behind.x = 75.5f; behind.y = 71.4f; behind.facing = -1.57f
+        val far = hs[8]; far.x = 82.5f; far.y = 62.5f; far.facing = 0f
+        mk.squadmates().forEachIndexed { i, m -> m.x = 73.5f + i; m.y = 75f }
+        mk.player.facing = kotlin.math.atan2(far.y - mk.player.y, far.x - mk.player.x)
+        mk.mark()
+        mk.squadmates().forEach { it.brain = null }
+        run(mk, Input(), 0.3f)
+        shot(mk, "25_mark_and_takedown", controls, false)
 
         // A live cable in the embassy garden pond.
         val lv = World(Campaign.GLASS_LEDGER, seed = 3)

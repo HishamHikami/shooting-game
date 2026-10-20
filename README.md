@@ -36,8 +36,9 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   - **Tactics:** never spotted 800; hostile captured 300; silent takedown
     120; breach 60; fire or blast kill 80; headshot 30; a kill only 40.
   - **Penalties:** killing a prisoner −800; squadmate killed −500; squadmate
-    down −60; you down −150; hurting your own squad −150; alarm raised −300;
-    each time you're spotted −40.
+    down −60; you down −150; hurting your own squad −150. Playing loud costs
+    nothing: no penalty for the alarm or for being seen (staying unseen
+    still earns its own bonus).
   - Points pop up on screen as you earn or lose them. The end screen breaks
     the score down.
   - **Medals:** one star for finishing, two at 2,800, three at 4,000. The best
@@ -153,6 +154,27 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
     any water they're lying in too, until their fuse box is cut. Guards and
     your squad walk round them.
   - Guards hear footsteps in water and on broken glass from further away.
+- **Squad roles:** each squadmate has a job and the suppressed gun for it,
+  shown next to their name.
+  - **Sniper** (scoped WRAITH DMR): hangs back, sees 26 m, fires precise
+    single shots.
+  - **Pointman** (SPECTER SMG): does the knife work.
+  - **Medic** (KESTREL): patches people up 1.7× faster and goes to the downed
+    first.
+  - **Gunner** (BRUTE LMG): long bursts.
+  - The squad is sniper, pointman and medic. Bring a sniper rifle yourself
+    and the gunner replaces the sniper.
+- **Mark a target:** aim at a hostile and tap **MARK** (bottom left). A red
+  reticle marks him, and the squadmate best placed takes him down
+  silently:
+  - whoever already has a clean shot, the sniper first, shoots him;
+  - otherwise the pointman (or whoever's closest) sneaks round behind him
+    and uses the knife, switching to his gun if he's spotted.
+  - The mate answers "On it"; the button shows who's on it. The kill earns
+    150 leadership points.
+- **Takedown from behind:** get within about a metre of an unaware guard from
+  behind and a **TAKEDOWN** button appears, whatever you're holding. It's a
+  quiet kill that only someone right next to it would hear.
 - **Wounds:** where a round lands matters. Head hits do double damage. Leg
   hits make you limp (65% speed) and arm hits shake your aim, for the rest of
   the mission. Wounded soldiers show a bloodied dressing.

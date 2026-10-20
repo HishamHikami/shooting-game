@@ -299,6 +299,7 @@ class Renderer(private val density: Float) {
         drawSmoke(c, w)
         drawDarkness(c, w, l, r, t, b)
         drawLasers(c, w)
+        drawMark(c, w)
         w.heli?.let { drawHeli(c, it) }
         p.strokeCap = Paint.Cap.ROUND
         for (tr in w.tracers) {
@@ -988,6 +989,28 @@ class Renderer(private val density: Float) {
 
     private val threatArrow = Path()
 
+    /** The hostile you've marked for the squad: a pulsing red reticle round him and TARGET over his head. */
+    private fun drawMark(c: Canvas, w: World) {
+        val t = w.marked ?: return
+        if (!t.alive) return
+        val bs = bubbleScale
+        val pulse = 0.85f + 0.15f * sin(w.time * 7f)
+        val r = 0.55f * pulse * bs.coerceAtMost(1.6f)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 0.05f * bs.coerceAtMost(1.6f)
+        p.color = 0xFFFF3A2A.toInt()
+        c.drawCircle(t.x, t.y, r, p)
+        for (k in 0 until 4) {
+            val a = k * PI_HALF
+            c.drawLine(t.x + kotlin.math.cos(a) * r * 0.7f, t.y + kotlin.math.sin(a) * r * 0.7f,
+                t.x + kotlin.math.cos(a) * r * 1.35f, t.y + kotlin.math.sin(a) * r * 1.35f, p)
+        }
+        p.style = Paint.Style.FILL
+        glyph.textSize = 0.36f * bs
+        glyph.color = 0xFFFF3A2A.toInt()
+        c.drawText("TARGET", t.x, t.y - r * 1.5f, glyph)
+    }
+
     /** The handler's dog, from above: a long body, head and ears, a wagging tail, a red collar. */
     private fun drawDog(c: Canvas, a: Actor, time: Float) {
         c.save()
@@ -1429,6 +1452,7 @@ class Renderer(private val density: Float) {
     companion object {
         /** Seconds a bubble stays over someone's head. */
         const val BUBBLE_LIFE = 2.2f
+        private const val PI_HALF = 1.5707964f
         /** How many more metres across the view shows while someone's onto you. */
         const val COMBAT_EXTRA = 4f
         /** Seconds a score popup stays up. */
@@ -1521,10 +1545,11 @@ class Renderer(private val density: Float) {
         for (a in w.actors) {
             if (a.role != Role.TEAMMATE) continue
             hud.color = when { !a.alive -> 0x60FFFFFF; a.downed -> 0xFFFF6A5A.toInt(); else -> 0xFF8CC8FF.toInt() }
+            val role = a.squadRole?.label?.let { " · $it" } ?: ""
             val label = when {
-                !a.alive -> "${a.callsign} KIA"
-                a.downed -> "${a.callsign} DOWN ${a.bleedOut.toInt()}s"
-                else -> "${a.callsign} ${(a.hp).toInt()}"
+                !a.alive -> "${a.callsign}$role KIA"
+                a.downed -> "${a.callsign}$role DOWN ${a.bleedOut.toInt()}s"
+                else -> "${a.callsign}$role ${(a.hp).toInt()}"
             }
             c.drawText(label, view.right - 14f * d, top + 14f * d + row * 16f * d, hud)
             row++

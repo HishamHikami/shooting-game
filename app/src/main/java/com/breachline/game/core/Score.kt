@@ -3,7 +3,8 @@ package com.breachline.game.core
 /**
  * What earns (or costs) points in a mission. You're scored as a squad leader, not a gunman: getting
  * the job done, bringing everyone home, taking prisoners and staying unseen are worth far more than
- * kills, and some things cost you (killing a prisoner most of all).
+ * kills, and some things cost you (killing a prisoner most of all). Playing loud isn't punished:
+ * the alarm and being seen cost nothing; staying unseen just earns its own bonus.
  */
 enum class Merit(val label: String, val points: Int, val group: MeritGroup) {
     // The mission.
@@ -17,6 +18,7 @@ enum class Merit(val label: String, val points: Int, val group: MeritGroup) {
     SQUAD_REVIVE("Squadmate revived by the squad", 120, MeritGroup.LEADERSHIP),
     ORDER("Order given", 15, MeritGroup.LEADERSHIP),
     SQUAD_KILL("Squad kill on your call", 40, MeritGroup.LEADERSHIP),
+    MARKED_KILL("Marked target taken down", 150, MeritGroup.LEADERSHIP),
     // How it was done.
     GHOST("Never spotted", 800, MeritGroup.TACTICS),
     CAPTURE("Hostile captured", 300, MeritGroup.TACTICS),
@@ -31,8 +33,6 @@ enum class Merit(val label: String, val points: Int, val group: MeritGroup) {
     SQUAD_DOWN("Squadmate down", -60, MeritGroup.PENALTY),
     YOU_DOWN("You went down", -150, MeritGroup.PENALTY),
     FRIENDLY_FIRE("Hurt your own squad", -150, MeritGroup.PENALTY),
-    ALARM("Alarm raised", -300, MeritGroup.PENALTY),
-    SPOTTED("Spotted", -40, MeritGroup.PENALTY),
 }
 
 enum class MeritGroup(val label: String) { MISSION("MISSION"), LEADERSHIP("LEADERSHIP"), TACTICS("TACTICS"), PENALTY("PENALTIES") }
