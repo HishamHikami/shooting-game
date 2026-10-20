@@ -71,6 +71,40 @@ class World(
 
     fun award(m: Merit) = score.add(m, time)
 
+    /**
+     * Hostiles you should know about, even off screen: 2 = onto you (he can see you and is fighting,
+     * the dog's after you, the sniper's on you), 1 = getting suspicious, or seen by your squad.
+     */
+    val threats = HashMap<Actor, Int>()
+    private var threatTimer = 0f
+    /** Someone's onto you right now (the camera pulls back to show more). */
+    val underFire get() = threats.containsValue(2)
+
+    private fun updateThreats(dt: Float) {
+        threatTimer -= dt
+        if (threatTimer > 0f) return
+        threatTimer = 0.1f
+        threats.clear()
+        val p = player
+        if (!p.alive) return
+        val squad = squadmates().filter { it.active }
+        for (a in actors) {
+            if (!a.alive || a.surrendered || a.team == playerTeam) continue
+            val d = dist(a.x, a.y, p.x, p.y)
+            val sees = d < THREAT_RANGE && sightClear(a.x, a.y, p.x, p.y)
+            val b = a.brain
+            val level = when {
+                b is SniperBrain && b.target != null -> 2
+                b is DogBrain && b.target != null -> 2
+                sees && (b?.alerted == true || a.muzzleFlash > 0f) -> 2
+                sees && (b?.awareness ?: 0f) > 0.15f -> 1
+                squad.any { m -> canSee(m, a, PI_F, 14f) } -> 1
+                else -> 0
+            }
+            if (level > 0) threats[a] = level
+        }
+    }
+
     /** A guard has seen one of yours: it costs you, and it's counted. */
     fun spotted() {
         stats.alerts++
@@ -206,8 +240,14 @@ class World(
             if (role == Role.RIFLEMAN || role == Role.HANDLER) e.frags = 1
             if (role == Role.HEAVY) { e.armor = HEAVY_ARMOR; e.maxArmor = HEAVY_ARMOR }
             e.brain = if (role == Role.SNIPER) {
-                // Watching the way in: towards where you start.
-                val toward = atan2(map.playerY - s.y, map.playerX - s.x)
+                // Watching the longest open view from his post: down a hall, across a yard.
+                var toward = 0f
+                var best = -1f
+                for (k in 0 until 48) {
+                    val ang = k * TAU / 48
+                    val d = map.castRay(s.x, s.y, cos(ang), sin(ang), SniperBrain.SIGHT, Block.SIGHT)
+                    if (d > best + 0.5f) { best = d; toward = ang }
+                }
                 e.facing = toward
                 SniperBrain(toward)
             } else EnemyBrain(s.x, s.y, patrols = role != Role.HEAVY && routes[i] == null && i % 2 == 0, route = routes[i])
@@ -532,6 +572,7 @@ class World(
         coordinateGuards(dt)
         for (a in actors) updateActor(a, dt)
         updateDowned(dt)
+        updateThreats(dt)
         separate()
         for (d in map.doors) if (d.opening) {
             d.open = min(1f, d.open + d.speed * dt)
@@ -1928,6 +1969,8 @@ class World(
         const val BODY_RANGE = 9f
         /** At most this many guards go to check one loud noise. */
         const val MAX_RESPONDERS = 3
+        /** How far off a hostile still gets a marker at the edge of the screen. */
+        const val THREAT_RANGE = 32f
         /** The heavy's armour, and how much slower he moves. */
         const val HEAVY_ARMOR = 150f
         const val HEAVY_SPEED = 0.8f

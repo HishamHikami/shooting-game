@@ -77,6 +77,7 @@ class Renderer(private val density: Float) {
     private var redVignette: Paint? = null
 
     private var zoom = 1f
+    private var combatZoom = 0f
     private var ahead = 2.6f
 
     private fun bind(w: World) {
@@ -151,7 +152,10 @@ class Renderer(private val density: Float) {
         val scoped = aiming && pl.weapon.spec.scope
         zoom = lerp(zoom, if (scoped) 0.68f else if (aiming) 0.92f else 1f, min(1f, dt * 4f))
         ahead = lerp(ahead, if (scoped) 6.5f else if (aiming) 3.6f else 2.6f, min(1f, dt * 4f))
-        ppm = view.width() / 10.5f * zoom
+        // How much of the map fits across: more than the guards' own sight would leave you blind to,
+        // and a bit more again while someone's onto you.
+        combatZoom = lerp(combatZoom, if (w.underFire) 1f else 0f, min(1f, dt * 1.5f))
+        ppm = view.width() / (VIEW_WIDTH + COMBAT_EXTRA * combatZoom) * zoom
         // Camera looks ahead in the direction you face, so there's more room in front of you.
         // Once you're aboard the helicopter, it follows the helicopter out.
         val h = w.heli
@@ -922,6 +926,62 @@ class Renderer(private val density: Float) {
         p.alpha = 255
     }
 
+    /**
+     * Hostiles off the screen that you need to know about: a marker on the edge pointing at each, red
+     * for one who's onto you (flashing as he fires), yellow for one getting suspicious or spotted by
+     * your squad, with how far away he is.
+     */
+    private fun drawThreatMarkers(c: Canvas, w: World, view: RectF) {
+        if (w.threats.isEmpty()) return
+        val d = density
+        val cx = view.centerX()
+        val cy = view.top + view.height() * 0.5f
+        val inset = 26f * d
+        val left = view.left + inset
+        val right = view.right - inset
+        val top = view.top + 70f * d
+        val bottom = view.bottom - inset
+        hud.textAlign = Paint.Align.CENTER
+        hud.textSize = 10f * d
+        for ((a, level) in w.threats) {
+            val sx = cx + (a.x - camX - shakeX) * ppm
+            val sy = cy + (a.y - camY - shakeY) * ppm
+            if (sx in view.left..view.right && sy in view.top..view.bottom) continue
+            // Along the line from the middle of the screen towards him, stopped at the edge.
+            val dx = sx - cx
+            val dy = sy - cy
+            var k = 1f
+            if (dx > 0f) k = min(k, (right - cx) / dx) else if (dx < 0f) k = min(k, (left - cx) / dx)
+            if (dy > 0f) k = min(k, (bottom - cy) / dy) else if (dy < 0f) k = min(k, (top - cy) / dy)
+            val mx = cx + dx * k
+            val my = cy + dy * k
+            val ang = atan2(dy, dx)
+            val firing = a.muzzleFlash > 0f || (a.brain as? com.breachline.game.core.SniperBrain)?.let { it.lock > 0.6f } == true
+            val col = if (level == 2) 0xFFFF4A3A.toInt() else 0xFFE8C547.toInt()
+            val r = (if (firing) 15f else 12f) * d
+            c.save()
+            c.translate(mx, my)
+            c.rotate(deg(ang))
+            p.color = 0xAA000000.toInt()
+            c.drawCircle(-r * 0.2f, 0f, r * 1.05f, p)
+            p.color = col
+            p.alpha = if (firing) 255 else 220
+            threatArrow.rewind()
+            threatArrow.moveTo(r, 0f); threatArrow.lineTo(-r * 0.6f, -r * 0.75f); threatArrow.lineTo(-r * 0.25f, 0f); threatArrow.lineTo(-r * 0.6f, r * 0.75f)
+            threatArrow.close()
+            c.drawPath(threatArrow, p)
+            p.alpha = 255
+            c.restore()
+            hud.color = col
+            val dist = dist(a.x, a.y, w.player.x, w.player.y).toInt()
+            val tx = mx - kotlin.math.cos(ang) * 26f * d
+            val ty = my - kotlin.math.sin(ang) * 26f * d + 4f * d
+            c.drawText("${dist}m", tx, ty, hud)
+        }
+    }
+
+    private val threatArrow = Path()
+
     /** The handler's dog, from above: a long body, head and ears, a wagging tail, a red collar. */
     private fun drawDog(c: Canvas, a: Actor, time: Float) {
         c.save()
@@ -1361,6 +1421,9 @@ class Renderer(private val density: Float) {
     companion object {
         /** Seconds a bubble stays over someone's head. */
         const val BUBBLE_LIFE = 2.2f
+        /** Metres of map across the screen, and how many more while someone's onto you. */
+        const val VIEW_WIDTH = 13f
+        const val COMBAT_EXTRA = 2.5f
         /** Seconds a score popup stays up. */
         const val SCORE_POPUP = 2.8f
         /** Map chunks kept painted (each about 1.6 MB). */
@@ -1475,6 +1538,8 @@ class Renderer(private val density: Float) {
             py += 16f * d
         }
         hud.alpha = 255
+
+        drawThreatMarkers(c, w, view)
 
         // You're down: how long you've got, and whether help is on the way.
         if (pl.downed) {

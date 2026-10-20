@@ -117,8 +117,12 @@ class SpecialistsTest {
         val w = world(*range)
         val p = w.player
         val s = one(w, Role.SNIPER)
+        // Watching the way you come in.
+        val toward = kotlin.math.atan2(p.y - s.y, p.x - s.x)
+        s.facing = toward
+        s.brain = SniperBrain(toward)
         val sb = s.brain as SniperBrain
-        // He starts looking at where you come in; you're 18 m off, beyond anyone else's sight.
+        // You're 18 m off, beyond anyone else's sight.
         assertTrue(dist(s.x, s.y, p.x, p.y) > 15f)
         var firstHit = -1f
         run(w, 5f) { if (firstHit < 0f && p.hp < p.maxHp) firstHit = w.time }

@@ -184,6 +184,16 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
     the handler walks the yard and the sniper watches the gate road; in
     the embassy the heavy guards the top floor, the handler walks the
     garden and the sniper watches it through the lobby windows.
+- **Knowing where the threat is:** the view shows 13 m across, pulling back to
+  15.5 m while someone's onto you.
+  - Every hostile off screen who matters gets a marker on the edge of the
+    screen, pointing at him, with his distance.
+    - **Red** means he can see you and is fighting (or it's a dog on your
+      trail, or a sniper on you). It grows and flashes as he fires.
+    - **Yellow** means he's getting suspicious, or your squad can see him.
+  - Turn towards the marker to bring him on screen, instead of firing blind.
+  - Nobody can see, smell or shoot you where a mission starts. Snipers watch
+    the longest open view from their post, not the start.
 - **Enemies:** everyone is always drawn where they really are, so nobody
   appears out of thin air. A loud noise sends only the three nearest guards
   to look; the rest stay at their posts, alert. Patrols walk set routes.

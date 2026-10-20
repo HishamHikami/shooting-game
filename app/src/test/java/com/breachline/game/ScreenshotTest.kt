@@ -259,6 +259,31 @@ class ScreenshotTest {
         run(dg, Input(), 0.3f)
         shot(dg, "21_town", controls, false)
 
+        // Off-screen threats: one guard firing at you from the east, one getting suspicious to the
+        // north-west; the camera pulls back while you're under fire.
+        val th = World(Campaign.DUST_GATE, seed = 3)
+        val gs2 = th.actors.filter { it.team != th.playerTeam }
+        gs2.forEach { it.alive = false }
+        th.player.x = 76.5f; th.player.y = 77.5f; th.player.facing = -1.57f
+        th.squadmates().forEachIndexed { i, m -> m.x = 75.5f + i; m.y = 79f }
+        val shooter = gs2[10]; shooter.alive = true; shooter.x = 92.5f; shooter.y = 79.5f
+        shooter.brain = null; shooter.facing = kotlin.math.PI.toFloat()
+        val watcher = gs2[11]; watcher.alive = true; watcher.x = 66.5f; watcher.y = 64.5f; watcher.brain = null
+        repeat(40) {
+            shooter.cooldown = 0f; shooter.muzzleFlash = 0.06f
+            th.threats.clear()
+            th.update(1f / 60f, Input())
+            th.threats[shooter] = 2; th.threats[watcher] = 1
+        }
+        th.player.hp = 100f
+        val bmpTh = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val cTh = android.graphics.Canvas(bmpTh)
+        val rTh = Renderer(density)
+        val viewTh = android.graphics.RectF(0f, 0f, w.toFloat(), h * 0.665f)
+        repeat(90) { shooter.muzzleFlash = 0.06f; th.threats[shooter] = 2; th.threats[watcher] = 1; rTh.draw(cTh, th, viewTh, 1f / 60f, false) }
+        controls.draw(cTh, th, 1f / 60f)
+        save(bmpTh, "22_threat_markers")
+
         // A live cable in the embassy garden pond.
         val lv = World(Campaign.GLASS_LEDGER, seed = 3)
         lv.actors.filter { it.team != lv.playerTeam }.forEach { it.brain = null }
