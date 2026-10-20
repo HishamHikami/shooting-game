@@ -168,19 +168,45 @@ class World(
         val routes = HashMap<Int, List<Pair<Float, Float>>>()
         for (r in level.routes) {
             val (sx, sy) = r.first()
-            val best = map.enemySpawns.indices.filter { it !in routes }
+            val best = map.enemySpawns.indices.filter { it !in routes && map.enemySpawns[it].kind != SpawnKind.SNIPER }
                 .minByOrNull { dist2(map.enemySpawns[it].x, map.enemySpawns[it].y, sx + 0.5f, sy + 0.5f) } ?: continue
             routes[best] = r.map { (x, y) -> x + 0.5f to y + 0.5f }
         }
         val enemyTeam = if (playerTeam == Team.BLUE) Team.RED else Team.BLUE
         map.enemySpawns.forEachIndexed { i, s ->
-            val role = if (s.kind == SpawnKind.SHOTGUNNER) Role.SHOTGUNNER else Role.RIFLEMAN
-            val e = Actor(nextId++, role, enemyTeam, s.x, s.y, "HOSTILE", rnd.nextFloat() < 0.35f, Look.random(rnd))
-            e.weapons.add(WeaponState(if (role == Role.SHOTGUNNER) Arsenal.MAUL_8 else Arsenal.KESTREL_AR).apply { reserve = 9999 })
+            val role = when (s.kind) {
+                SpawnKind.SHOTGUNNER -> Role.SHOTGUNNER
+                SpawnKind.HEAVY -> Role.HEAVY
+                SpawnKind.SNIPER -> Role.SNIPER
+                SpawnKind.HANDLER -> Role.HANDLER
+                SpawnKind.RIFLEMAN -> Role.RIFLEMAN
+            }
+            val e = Actor(nextId++, role, enemyTeam, s.x, s.y, "HOSTILE", role != Role.HEAVY && rnd.nextFloat() < 0.35f, Look.random(rnd))
+            val gun = when (role) {
+                Role.SHOTGUNNER -> Arsenal.MAUL_8
+                Role.HEAVY -> Arsenal.ANVIL_60
+                // A scoped rifle, steady from his hide; a little lighter than yours so one hit doesn't always drop you.
+                Role.SNIPER -> Arsenal.HALCYON_338.copy(spread = rad(0.5f), damage = Arsenal.HALCYON_338.damage.copy(base = SNIPER_DAMAGE))
+                else -> Arsenal.KESTREL_AR
+            }
+            e.weapons.add(WeaponState(gun).apply { reserve = 9999 })
             e.facing = rnd.nextFloat() * TAU
-            if (role == Role.RIFLEMAN) e.frags = 1
-            e.brain = EnemyBrain(s.x, s.y, patrols = routes[i] == null && i % 2 == 0, route = routes[i])
+            if (role == Role.RIFLEMAN || role == Role.HANDLER) e.frags = 1
+            if (role == Role.HEAVY) { e.armor = HEAVY_ARMOR; e.maxArmor = HEAVY_ARMOR }
+            e.brain = if (role == Role.SNIPER) {
+                // Watching the way in: towards where you start.
+                val toward = atan2(map.playerY - s.y, map.playerX - s.x)
+                e.facing = toward
+                SniperBrain(toward)
+            } else EnemyBrain(s.x, s.y, patrols = role != Role.HEAVY && routes[i] == null && i % 2 == 0, route = routes[i])
             actors.add(e)
+            if (role == Role.HANDLER) {
+                val dog = Actor(nextId++, Role.DOG, enemyTeam, s.x + 0.7f, s.y, "DOG", false, Look.random(rnd))
+                dog.weapons.add(WeaponState(Arsenal.FANG))
+                dog.facing = e.facing
+                dog.brain = DogBrain(e)
+                actors.add(dog)
+            }
         }
         toast(level.intro)
         computeVisibility()
@@ -432,7 +458,7 @@ class World(
             var spot: Triple<Float, Float, Int>? = null
             // The two riflemen nearest the target are the ones who might go.
             val able = group.filter { g ->
-                g.role != Role.SHOTGUNNER && (g.brain as EnemyBrain).combatTime >= 2.5f && g.stunTimer <= 0f && g.burning <= 0f
+                (g.role == Role.RIFLEMAN || g.role == Role.HANDLER) && (g.brain as EnemyBrain).combatTime >= 2.5f && g.stunTimer <= 0f && g.burning <= 0f
             }.sortedBy { dist2(it.x, it.y, t.x, t.y) }.take(2)
             for (g in able) {
                 val s = flankSpot(t, cx, cy, g) ?: continue
@@ -699,8 +725,9 @@ class World(
 
     fun moveActor(a: Actor, dx0: Float, dy0: Float) {
         // A leg wound: a limp.
-        val dx = if (a.legWound) dx0 * LIMP else dx0
-        val dy = if (a.legWound) dy0 * LIMP else dy0
+        val k = (if (a.legWound) LIMP else 1f) * (if (a.role == Role.HEAVY) HEAVY_SPEED else 1f)
+        val dx = dx0 * k
+        val dy = dy0 * k
         val len = hypot(dx, dy)
         if (len < 1e-6f) return
         val probe = a.radius + 0.3f
@@ -957,7 +984,7 @@ class World(
             val fy = victim.y - a.y
             val off = abs(fx * dy - fy * dx) / (victim.radius + 0.04f)
             val zone = Damage.zone(off, rnd.nextFloat())
-            applyDamage(victim, dmg * zone.mul, a, dx, dy, zone = zone)
+            applyDamage(victim, dmg * zone.mul, a, dx, dy, zone = zone, pen = spec.ammo.penetration)
             return true
         }
         if (prop != null) {
@@ -990,8 +1017,24 @@ class World(
         return false
     }
 
-    fun applyDamage(v: Actor, dmg: Float, src: Actor?, dx: Float, dy: Float, quiet: Boolean = false, zone: HitZone? = null) {
+    fun applyDamage(v: Actor, dmg0: Float, src: Actor?, dx: Float, dy: Float, quiet: Boolean = false, zone: HitZone? = null, pen: Float = -1f) {
         if (!v.alive) return
+        var dmg = dmg0
+        // Body armour soaks most of a hit anywhere but the head; heavier rounds get more of it through.
+        if (v.armor > 0f && zone != HitZone.HEAD) {
+            val through = if (pen < 0f) 0.5f else min(1f, 0.2f + 0.35f * pen)
+            val soak = dmg * (1f - through)
+            v.armor -= soak
+            dmg -= soak
+            sound(SoundId.ARMOR_HIT, v.x, v.y, 0.5f)
+            particles.add(Particle(v.x - dx * 0.2f, v.y - dy * 0.2f, -dx * 2f, -dy * 2f, 0.2f, PKind.SPARK, 0.08f))
+            if (v.armor <= 0f) {
+                dmg -= v.armor
+                v.armor = 0f
+                repeat(8) { chem.splinter(v.x, v.y) }
+                if (src === player) toast("His armour's gone")
+            }
+        }
         v.hp -= dmg
         v.timeSinceHit = 0f
         if (v.hp > 0f) when (zone) {
@@ -1013,7 +1056,7 @@ class World(
                 sound(SoundId.HURT, v.x, v.y)
             } else {
                 sound(SoundId.HIT, v.x, v.y, 0.7f)
-                if (v.hp > 0f) {
+                if (v.hp > 0f && v.role != Role.DOG) {
                     if (v.team == playerTeam) say(v, VoiceLine.HIT, 0.35f, 5f) else say(v, VoiceLine.H_HIT, 0.3f, 4f)
                 }
             }
@@ -1105,7 +1148,7 @@ class World(
      */
     private fun checkSurrenders() {
         for (g in actors) {
-            if (!g.alive || g.surrendered || g.team == playerTeam || g.burning > 0f) continue
+            if (!g.alive || g.surrendered || g.team == playerTeam || g.burning > 0f || g.role == Role.HEAVY) continue
             val eb = g.brain as? EnemyBrain ?: continue
             var threat: Actor? = null
             var td = SURRENDER_RANGE
@@ -1539,7 +1582,7 @@ class World(
             val k = 1f - d / 11f
             when {
                 a.team != g.owner.team -> {
-                    a.stunTimer = max(a.stunTimer, 1f + 3.2f * k)
+                    a.stunTimer = max(a.stunTimer, (1f + 3.2f * k) * (if (a.role == Role.HEAVY) 0.4f else 1f))
                     a.revealTimer = 3f
                     a.brain?.onDamaged(this, a, g.owner)
                 }
@@ -1840,6 +1883,11 @@ class World(
         const val BODY_RANGE = 9f
         /** At most this many guards go to check one loud noise. */
         const val MAX_RESPONDERS = 3
+        /** The heavy's armour, and how much slower he moves. */
+        const val HEAVY_ARMOR = 150f
+        const val HEAVY_SPEED = 0.8f
+        /** Damage of the enemy sniper's rifle, per hit (head hits double). */
+        const val SNIPER_DAMAGE = 70f
         /** Damage past zero that kills outright instead of knocking down. */
         const val OVERKILL = 60f
         /** Seconds a downed soldier lasts. */

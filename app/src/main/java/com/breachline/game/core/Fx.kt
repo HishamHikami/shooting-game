@@ -10,6 +10,10 @@ enum class SoundId {
     GLASS, CLANG, HISS, IGNITE, WOOD_BREAK, KNIFE, RADIO_CUT, SIZZLE,
     /** Electricity: a shock, a breaker thrown, and the lights dying. */
     ZAP, BREAKER, POWER_DOWN,
+    /** The dog. */
+    BARK, BITE,
+    /** A round smacking into body armour. */
+    ARMOR_HIT,
     // Menus and the armoury.
     HELI,
     UI_CLICK, UI_BACK, UI_CONFIRM, GUN_HANDLE, GUN_RACK, ATTACH_RAIL, ATTACH_SCREW, ATTACH_MAG, ATTACH_CLAMP, ATTACH_REMOVE, TAC_PICK,

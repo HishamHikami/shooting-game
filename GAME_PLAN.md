@@ -118,6 +118,30 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
   - Standing next to him for 1.5 s ties him: captured, for good.
   - If nobody on your side within 12 m can see him for 10 s, he recovers
     and comes looking.
+- **Specialist hostiles** (markers `H`, `N`, `K`; `core/Specialists.kt`):
+  - **Heavy** (`Role.HEAVY`):
+    - 150 armour. A hit anywhere but the head lets `0.2 + 0.35 × penetration`
+      of the damage through (shells 20%, 5.56 46%, 7.62 57%, .50 100%); the
+      armour takes the rest. Blasts and blades let half through.
+    - Moves at 0.8×, 40% of the flash stun and blast shove. Bursts of 6–10.
+      Advances to 6 m while firing; never takes cover, flanks or
+      surrenders.
+  - **Sniper** (`SniperBrain`):
+    - Stationary, crouched. Sweeps ±0.7 rad around the way in (towards the
+      player's start). Sees 28 m in a ±20° cone, cut short by darkness and
+      blocked by smoke.
+    - Aim lock builds over 1.6 s while on target, then a 70-damage shot
+      every 2.4 s. A noise or a hit makes him look that way.
+    - His laser is drawn for every sniper wherever he is, and stops on the
+      first person in its path.
+  - **Dog** (`DogBrain`, spawned with each handler):
+    - 45 health, small and fast (5.2 m/s). Scent: anyone on your side
+      within 9 m with a clear line, or within 3.5 m regardless.
+    - Points and barks (a 14 m shout that guards hear), sends the handler
+      to look, and attacks after 2.5 s, or at once when close or once the
+      handler's fighting or gone.
+    - Bite: 22 damage, a short stun, a leg or arm wound. Otherwise stays
+      at heel.
 - **Sound:** splashing through water and crunching over broken glass carry
   much further than footsteps. Sounds from things you can't see show as
   rings: red for hostiles, blue for your squad.

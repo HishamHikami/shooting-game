@@ -262,5 +262,21 @@ class ScreenshotTest {
         gs[0].legWound = true
         wd.time += 0.3f
         shot(wd, "18_down_and_surrender", controls, false)
+
+        // The new hostiles in the embassy garden: the handler and his dog, a heavy, and the sniper's
+        // laser through the lobby windows.
+        val sp = World(Campaign.GLASS_LEDGER, seed = 3)
+        sp.player.x = 11.5f; sp.player.y = 37.5f
+        sp.player.facing = -2.2f
+        sp.squadmates().forEachIndexed { i, m -> m.x = 12.5f + i; m.y = 38.6f }
+        sp.actors.filter { it.team != sp.playerTeam && it.role != com.breachline.game.core.Role.SNIPER }.forEach { it.brain = null }
+        val heavy = sp.actors.first { it.role == com.breachline.game.core.Role.HEAVY }
+        heavy.x = 13.6f; heavy.y = 33.5f; heavy.facing = 1.9f
+        val handler = sp.actors.first { it.role == com.breachline.game.core.Role.HANDLER }
+        handler.x = 7.5f; handler.y = 34.2f; handler.facing = 0.6f
+        val dog = sp.actors.first { it.role == com.breachline.game.core.Role.DOG }
+        dog.x = 8.4f; dog.y = 34.9f; dog.facing = 0.6f
+        run(sp, Input(), 0.5f)
+        shot(sp, "19_new_hostiles", controls, false)
     }
 }

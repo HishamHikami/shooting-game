@@ -65,7 +65,7 @@ class Door(val x: Int, val y: Int, val horizontal: Boolean) {
     val blocksMove get() = !destroyed && open < 0.7f
 }
 
-enum class SpawnKind { RIFLEMAN, SHOTGUNNER }
+enum class SpawnKind { RIFLEMAN, SHOTGUNNER, HEAVY, SNIPER, HANDLER }
 
 class Spawn(val x: Float, val y: Float, val kind: SpawnKind)
 
@@ -77,7 +77,8 @@ class PropSpawn(val x: Float, val y: Float, val kind: PropKind)
 /**
  * The tile grid. Markers: P you, T teammates, E/S guards, I intel, R radio, X extraction;
  * b fuel barrel, q gas cylinder, k wooden box, f spilled fuel, ~ water; % thin wall;
- * F fuse box (on the wall beside that tile), z live cable on the floor.
+ * F fuse box (on the wall beside that tile), z live cable on the floor;
+ * H heavy, N sniper, K dog handler (with his dog).
  */
 const val DOOR_HP = 100f
 
@@ -160,7 +161,7 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
             val i = y * w + x
             val needsFloor = c !in "#o.,:=g_aXwsd~" // markers, doors and cover sit on a floor
             if (needsFloor) underlay[i] = guessFloor(rows, x, y)
-            if (c in "PTESIRbqkfFz") tiles[i] = underlay[i]
+            if (c in "PTESIRbqkfFzHNK") tiles[i] = underlay[i]
             val cx = x + 0.5f
             val cy = y + 0.5f
             when (c) {
@@ -168,6 +169,9 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
                 'T' -> teammateSpawns.add(cx to cy)
                 'E' -> enemySpawns.add(Spawn(cx, cy, SpawnKind.RIFLEMAN))
                 'S' -> enemySpawns.add(Spawn(cx, cy, SpawnKind.SHOTGUNNER))
+                'H' -> enemySpawns.add(Spawn(cx, cy, SpawnKind.HEAVY))
+                'N' -> enemySpawns.add(Spawn(cx, cy, SpawnKind.SNIPER))
+                'K' -> enemySpawns.add(Spawn(cx, cy, SpawnKind.HANDLER))
                 'I' -> { intelX = cx; intelY = cy }
                 'R' -> { radioX = cx; radioY = cy }
                 'b' -> propSpawns.add(PropSpawn(cx, cy, PropKind.BARREL))
@@ -330,7 +334,7 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
             "#:::::::%,,,,,,,,%:::::::#",
             "####D#######D#########D###",
             "#.q...........F........b.#",
-            "#..E.....................#",
+            "#..H.....................#",
             "#........................#",
             "######D####.....####D#####",
             "#,,,,,,,kk%.....%:::::E::#",
@@ -351,11 +355,11 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
             "#..E..%====cccc====%..E..#",
             "#.....%============%.....#",
             "#.c.c.%=o========o=%..c..#",
-            "#.....%=====E======%.....#",
+            "#..N..%=====E======%.....#",
             "##www###ww##DD##ww###www##",
             "#ggggggggggg__ggggggz~~gg#",
             "#ghhgggggggg__gggggggghhg#",
-            "#ghhggggEggg__ggkggggghhg#",
+            "#ghhggggKggg__ggkggggghhg#",
             "#gg~gggggggg__gggkggggggg#",
             "#gggcchggggg__gggggghccgg#",
             "#g~~~ggggggg__ggggggggggg#",

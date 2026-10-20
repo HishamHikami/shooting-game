@@ -157,6 +157,9 @@ internal object Synth {
         SoundId.KNIFE -> whoosh()
         SoundId.RADIO_CUT -> mix(0.5f, click(0.03f, 0.9f, 0f), tone(0.25f, 2600f, 0.05f, 0.25f), click(0.03f, 0.7f, 0.1f))
         SoundId.SIZZLE -> noise(0.6f, 0.25f, 0.85f, 0.25f)
+        SoundId.BARK -> mix(0.6f, tone(0.09f, 520f, 0.05f, 0.45f), noise3(0.08f, 0f, 0.35f), shift(tone(0.1f, 470f, 0.05f, 0.45f), 0.17f), noise3(0.08f, 0.17f, 0.35f))
+        SoundId.BITE -> mix(0.6f, click(0.04f, 1f, 0f), click(0.03f, 0.8f, 0.06f), tone(0.12f, 180f, 0.04f, 0.3f))
+        SoundId.ARMOR_HIT -> mix(0.5f, tone(0.25f, 1650f, 0.05f, 0.35f), tone(0.2f, 2900f, 0.03f, 0.2f), click(0.02f, 0.8f, 0f))
         SoundId.ZAP -> mix(0.55f, buzz(0.3f, 120f, 0.35f), *(0 until 6).map { click(0.012f, 0.6f, it * 0.045f) }.toTypedArray())
         SoundId.BREAKER -> mix(0.6f, click(0.04f, 1f, 0f), tone(0.12f, 260f, 0.04f, 0.4f), click(0.02f, 0.5f, 0.05f))
         SoundId.POWER_DOWN -> mix(0.4f, sweep(0.9f, 240f, 40f, 0.5f), click(0.03f, 0.7f, 0f))
@@ -298,6 +301,19 @@ internal object Synth {
             val hp = n - prev
             prev = n
             b[i] = (hp * 0.5f + sin(2.0 * PI * 1800.0 * t).toFloat() * 0.5f) * exp(-t / (dur * 0.3f)) * gain
+        }
+        return b
+    }
+
+    /** A short burst of rough noise starting at [at] (the breath in a bark). */
+    private fun noise3(dur: Float, at: Float, gain: Float): FloatArray {
+        val b = buf(at + dur)
+        val start = (at * RATE).toInt()
+        var y = 0f
+        for (i in start until b.size) {
+            val t = (i - start).toFloat() / RATE
+            y += 0.5f * (rnd.nextFloat() * 2f - 1f - y)
+            b[i] = y * exp(-t / (dur * 0.4f)) * gain
         }
         return b
     }

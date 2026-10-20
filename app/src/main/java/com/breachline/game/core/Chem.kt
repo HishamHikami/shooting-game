@@ -582,8 +582,9 @@ class Chem(private val w: World) {
             val nx = (a.x - x) / len
             val ny = (a.y - y) / len
             // Thrown off their feet: a hard shove that slides off.
-            a.kvx += nx * 11f * k
-            a.kvy += ny * 11f * k
+            val shove = if (a.role == Role.HEAVY) 4f else 11f
+            a.kvx += nx * shove * k
+            a.kvy += ny * shove * k
             if (a.alive) {
                 if (k > 0.5f) a.stunTimer = max(a.stunTimer, 0.6f * k)
                 w.applyDamage(a, damage * k.pow(1.2f), owner, nx, ny)

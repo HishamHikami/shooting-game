@@ -246,6 +246,7 @@ class Renderer(private val density: Float) {
         for (a in w.actors) {
             if (!a.alive || a.boarded || a.x !in l..r || a.y !in t..b) continue
             if (a.downed) { drawDowned(c, w, a); continue }
+            if (a.role == Role.DOG) { drawDog(c, a, w.time); continue }
             drawActor(c, a, 1f)
             if (a.surrendered && !a.restrained && a.restrainProgress > 0f) progressRing(c, a.x, a.y, a.restrainProgress, 0xFFE8C547.toInt())
         }
@@ -253,6 +254,7 @@ class Renderer(private val density: Float) {
         drawParticles(c, w, l, r, t, b)
         drawSmoke(c, w)
         drawDarkness(c, w, l, r, t, b)
+        drawLasers(c, w)
         w.heli?.let { drawHeli(c, it) }
         p.strokeCap = Paint.Cap.ROUND
         for (tr in w.tracers) {
@@ -666,6 +668,12 @@ class Renderer(private val density: Float) {
 
     private fun drawCorpse(c: Canvas, d: Decal) {
         val a = d.actor ?: return
+        if (a.role == Role.DOG) {
+            c.save(); c.translate(d.x, d.y); c.rotate(deg(d.rot) + 90f)
+            drawDogBody(c, a, 0f, false, 0f)
+            c.restore()
+            return
+        }
         val col = intArrayOf(a.look.uniform, a.look.vest, if (a.look.headgear == 3) a.look.skin else a.look.helmet)
         c.save()
         c.translate(d.x, d.y)
@@ -732,6 +740,8 @@ class Renderer(private val density: Float) {
         p.alpha = ((if (a.role == Role.PLAYER) 220 else 140) * alpha).toInt()
         c.drawCircle(0f, 0f, 0.42f, p)
         p.style = Paint.Style.FILL
+        // The heavy is a size bigger than everyone else.
+        if (a.role == Role.HEAVY) c.scale(1.15f, 1.15f)
         c.rotate(deg(a.facing))
         val sway = sin(a.walkPhase) * min(1f, a.speed / 3f) * 7f
         val crouch = if (a.crouching) 0.85f else 1f
@@ -800,7 +810,8 @@ class Renderer(private val density: Float) {
         // Shoulders, swaying as they walk.
         c.save()
         c.rotate(sway)
-        val sw = if (a.role == Role.SHOTGUNNER) 0.34f else 0.3f
+        val heavy = a.role == Role.HEAVY
+        val sw = when { heavy -> 0.37f; a.role == Role.SHOTGUNNER -> 0.34f; else -> 0.3f }
         if (lk.backpack) {
             p.color = if (hit) Color.WHITE else shade(lk.vest, -12); p.alpha = al
             c.drawRoundRect(-0.3f, -0.17f, -0.1f, 0.17f, 0.06f, 0.06f, p)
@@ -809,6 +820,21 @@ class Renderer(private val density: Float) {
         c.drawRoundRect(-0.17f * crouch, -sw * crouch, 0.13f * crouch, sw * crouch, 0.12f, 0.12f, p)
         p.color = if (hit) Color.WHITE else lk.vest; p.alpha = al
         c.drawRoundRect(-0.12f, -0.17f, 0.1f, 0.17f, 0.06f, 0.06f, p)
+        if (heavy) {
+            // Armour plates over the chest and shoulders (gone once they're shot off).
+            if (a.armor > 0f) {
+                p.color = if (hit) Color.WHITE else 0xFF3A4048.toInt(); p.alpha = al
+                c.drawRoundRect(-0.16f, -0.24f, 0.15f, 0.24f, 0.07f, 0.07f, p)
+                p.color = 0xFF545C66.toInt(); p.alpha = al
+                c.drawRoundRect(-0.1f, -0.31f, 0.06f, -0.2f, 0.04f, 0.04f, p)
+                c.drawRoundRect(-0.1f, 0.2f, 0.06f, 0.31f, 0.04f, 0.04f, p)
+                p.color = 0xFF23272D.toInt(); p.alpha = al
+                c.drawRect(-0.02f, -0.2f, 0.01f, 0.2f, p)
+            } else {
+                p.color = 0xFF2A2D31.toInt(); p.alpha = al
+                c.drawRect(-0.12f, -0.12f, 0.08f, -0.08f, p)
+            }
+        }
         // Team armbands on both shoulders.
         p.color = team; p.alpha = al
         c.drawRect(-0.07f, -sw * crouch, 0.05f, -sw * crouch + 0.08f, p)
@@ -847,10 +873,105 @@ class Renderer(private val density: Float) {
                 c.drawCircle(-0.03f, 0f, 0.115f, p)
             }
         }
+        if (heavy) {
+            // A full helmet with a dark visor.
+            p.color = if (hit) Color.WHITE else 0xFF2E3339.toInt(); p.alpha = al
+            c.drawCircle(0f, 0f, 0.175f, p)
+            p.color = 0xFF101317.toInt(); p.alpha = al
+            c.drawRoundRect(0.05f, -0.12f, 0.17f, 0.12f, 0.05f, 0.05f, p)
+            p.color = 0x55A8D8FF; p.alpha = (85 * alpha).toInt()
+            c.drawRect(0.1f, -0.08f, 0.14f, -0.02f, p)
+        }
         p.color = 0x30FFFFFF; p.alpha = (48 * alpha).toInt()
         c.drawCircle(-0.04f, -0.04f, 0.07f, p)
         c.restore()
         p.alpha = 255
+    }
+
+    /** The handler's dog, from above: a long body, head and ears, a wagging tail, a red collar. */
+    private fun drawDog(c: Canvas, a: Actor, time: Float) {
+        c.save()
+        c.translate(a.x, a.y)
+        p.color = 0x45000000
+        c.drawOval(-0.36f, -0.2f, 0.4f, 0.24f, p)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 0.03f
+        p.color = teamColor(a.team); p.alpha = 130
+        c.drawCircle(0f, 0f, 0.36f, p)
+        p.style = Paint.Style.FILL
+        p.alpha = 255
+        c.rotate(deg(a.facing))
+        drawDogBody(c, a, time, a.hitFlash > 0f, if (a.sprinting) 1f else min(1f, a.speed / 2f))
+        c.restore()
+    }
+
+    private fun drawDogBody(c: Canvas, a: Actor, time: Float, hit: Boolean, run: Float) {
+        val coat = if (hit) Color.WHITE else 0xFF8A5E34.toInt()
+        val saddle = 0xFF2B2119.toInt()
+        // Tail.
+        val wag = sin(time * (8f + run * 6f)) * (0.5f - run * 0.3f)
+        p.color = coat; p.strokeWidth = 0.06f; p.strokeCap = Paint.Cap.ROUND
+        c.drawLine(-0.3f, 0f, -0.48f, wag * 0.25f, p)
+        // Legs, moving when it runs.
+        val stride = sin(time * 14f) * 0.06f * run
+        p.color = shade(coat, -25)
+        for ((lx, ly) in listOf(0.18f to 0.11f, 0.18f to -0.11f, -0.2f to 0.1f, -0.2f to -0.1f)) {
+            c.drawCircle(lx + (if (ly > 0) stride else -stride), ly, 0.045f, p)
+        }
+        // Body and the dark saddle on its back.
+        p.color = coat
+        c.drawOval(-0.32f, -0.12f, 0.24f, 0.12f, p)
+        p.color = saddle
+        c.drawOval(-0.24f, -0.08f, 0.1f, 0.08f, p)
+        // Collar, head, muzzle and ears.
+        p.color = 0xFFC8302A.toInt()
+        c.drawRect(0.2f, -0.07f, 0.24f, 0.07f, p)
+        p.color = coat
+        c.drawCircle(0.3f, 0f, 0.1f, p)
+        p.color = shade(coat, -30)
+        c.drawOval(0.34f, -0.05f, 0.47f, 0.05f, p)
+        p.color = 0xFF111111.toInt()
+        c.drawCircle(0.46f, 0f, 0.022f, p)
+        p.color = saddle
+        c.drawOval(0.22f, -0.13f, 0.3f, -0.05f, p)
+        c.drawOval(0.22f, 0.05f, 0.3f, 0.13f, p)
+    }
+
+    /**
+     * Every sniper's laser, wherever he is: a red line from his rifle to whatever it lands on, faint
+     * while he's sweeping, bright and steady once he's settling his aim on someone.
+     */
+    private fun drawLasers(c: Canvas, w: World) {
+        for (a in w.actors) {
+            val sb = a.brain as? com.breachline.game.core.SniperBrain ?: continue
+            if (!a.alive || a.surrendered) continue
+            val dx = cos(a.facing)
+            val dy = sin(a.facing)
+            val sx = a.x + dx * 0.8f
+            val sy = a.y + dy * 0.8f
+            var end = w.map.castRay(sx, sy, dx, dy, com.breachline.game.core.SniperBrain.LASER, Block.SIGHT)
+            // It stops on the first person in the way (a red dot on them).
+            for (t in w.actors) {
+                if (t === a || !t.alive || t.boarded) continue
+                val fx = t.x - sx
+                val fy = t.y - sy
+                val along = fx * dx + fy * dy
+                if (along < 0f || along > end) continue
+                if (fx * fx + fy * fy - along * along < t.radius * t.radius) end = along
+            }
+            val wobble = if (a.stunTimer > 0f) sin(w.time * 20f) * 0.2f else 0f
+            val ex = sx + (dx - dy * wobble) * end
+            val ey = sy + (dy + dx * wobble) * end
+            val k = sb.lock
+            p.strokeCap = Paint.Cap.ROUND
+            p.color = 0xFFFF2A1E.toInt()
+            p.alpha = (115 + 125 * k).toInt()
+            p.strokeWidth = 0.028f + 0.02f * k
+            c.drawLine(sx, sy, ex, ey, p)
+            p.alpha = (150 + 100 * k).toInt()
+            c.drawCircle(ex, ey, 0.05f + 0.04f * k, p)
+            p.alpha = 255
+        }
     }
 
     private fun drawParticles(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {

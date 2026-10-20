@@ -168,7 +168,9 @@ class StealthTest {
     private fun setup(mateNearby: Boolean): Triple<World, Actor, List<Actor>> {
         val w = World(Campaign.DUST_GATE, Loadout.DEFAULT, seed = 5)
         val p = w.player
-        val enemies = w.actors.filter { it.team != w.playerTeam }
+        // Ordinary guards only: the sniper and the dog have their own ways of noticing things.
+        w.actors.filter { it.team != w.playerTeam && it.brain !is EnemyBrain }.forEach { it.alive = false }
+        val enemies = w.actors.filter { it.alive && it.team != w.playerTeam }
         w.actors.filter { it.role == Role.TEAMMATE }.forEach { it.alive = false }
         p.x = 30.5f; p.y = 40.5f; p.facing = -PI_F / 2f
         val target = enemies[0]

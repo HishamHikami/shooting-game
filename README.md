@@ -138,6 +138,26 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   6 m). He puts his hands up (white-flag bubble). Walk up to him to tie him;
   that counts as captured. Leave him unwatched for 10 s and he picks his gun
   back up. Your squad doesn't shoot guards who've given up.
+- **New hostiles:**
+  - **Heavy:** bigger, in plate armour with a visor, carrying an ANVIL-60.
+    His armour soaks most of a body hit until it's shot off, and heavier
+    rounds get more through (pellets barely scratch it; the .50 ignores
+    it). Head shots ignore it. He walks at you firing long bursts, doesn't
+    hide or flank, shrugs off most of a flashbang and blasts, and never
+    surrenders.
+  - **Sniper:** holds an overwatch spot and sweeps a narrow arc. He sees
+    28 m (less in the dark), much further than other guards, and the red
+    laser on his rifle shows exactly where he's looking. Once he's on you
+    the laser steadies and brightens for 1.6 s before he fires, so move.
+    Smoke blinds him like anyone else.
+  - **Dog handler:** a rifleman with a dog at heel. The dog doesn't need to
+    see you: it smells anyone within 9 m, in the dark, through smoke,
+    behind it. It barks and points, which brings the handler and anyone
+    who hears; then it runs you down and bites (leg or arm wounds).
+  - Each level has one of each: at Dust Gate the heavy holds the HQ hall,
+    the handler walks the yard and the sniper watches the gate road; in
+    the embassy the heavy guards the top floor, the handler walks the
+    garden and the sniper watches it through the lobby windows.
 - **Enemies:** everyone is always drawn where they really are, so nobody
   appears out of thin air. A loud noise sends only the three nearest guards
   to look; the rest stay at their posts, alert. Patrols walk set routes.

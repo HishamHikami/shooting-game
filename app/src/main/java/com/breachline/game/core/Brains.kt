@@ -519,7 +519,13 @@ class EnemyBrain(
         val d = dist(a.x, a.y, t.x, t.y)
         // Riflemen fight from cover when there's some close by: duck behind it, lean out to shoot. While
         // ducked they can't see you, but they know where you were and keep watching for a few seconds.
-        if (a.role != Role.SHOTGUNNER && d > 3.5f && lostTimer < 6f && takeCover(w, a, t, a.x, a.y, dt)) {
+        // The heavy doesn't hide: he walks at you, firing.
+        if (a.role == Role.HEAVY && targetVisible) {
+            shootAt(w, a, t.x, t.y, dt, inaccuracy)
+            if (d > 6f) navigate(w, a, t.x, t.y, 2f, dt, faceMove = false)
+            return
+        }
+        if (a.role != Role.SHOTGUNNER && a.role != Role.HEAVY && d > 3.5f && lostTimer < 6f && takeCover(w, a, t, a.x, a.y, dt)) {
             if (targetVisible) shootAt(w, a, t.x, t.y, dt, inaccuracy)
             else if (peeking) suppress(w, a, dt)
             maybeThrowFrag(w, a, dt)
@@ -573,8 +579,8 @@ class EnemyBrain(
         } else {
             burstPause -= dt
             if (burstPause <= 0f) {
-                burstLeft = if (a.role == Role.SHOTGUNNER) 1 else 3 + w.rnd.nextInt(3)
-                burstPause = 0.35f + w.rnd.nextFloat() * 0.45f
+                burstLeft = when (a.role) { Role.SHOTGUNNER -> 1; Role.HEAVY -> 6 + w.rnd.nextInt(5); else -> 3 + w.rnd.nextInt(3) }
+                burstPause = if (a.role == Role.HEAVY) 0.25f + w.rnd.nextFloat() * 0.2f else 0.35f + w.rnd.nextFloat() * 0.45f
             }
         }
     }

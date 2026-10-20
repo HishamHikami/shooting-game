@@ -5,7 +5,11 @@ import kotlin.random.Random
 /** Blue and red. The player's side is blue for now; later a player could pick either. */
 enum class Team { BLUE, RED }
 
-enum class Role { PLAYER, TEAMMATE, RIFLEMAN, SHOTGUNNER }
+/**
+ * HEAVY: armoured, slow, a machine gun. SNIPER: holds an overwatch spot, a laser on his rifle.
+ * HANDLER: a rifleman with a DOG.
+ */
+enum class Role { PLAYER, TEAMMATE, RIFLEMAN, SHOTGUNNER, HEAVY, SNIPER, HANDLER, DOG }
 
 /** How a soldier looks: a random mix of gear. The team shows as an armband and a ring, not the uniform. */
 class Look(
@@ -55,9 +59,12 @@ class Actor(
     val female: Boolean,
     val look: Look,
 ) {
-    val radius = 0.3f
-    val maxHp = 100f
+    val radius = if (role == Role.DOG) 0.22f else 0.3f
+    val maxHp = if (role == Role.DOG) 45f else 100f
     var hp = maxHp
+    /** Body armour (the heavy): soaks most of a hit to the body until it's shot away. */
+    var armor = 0f
+    var maxArmor = 0f
 
     /** Shot in the leg: limps. Shot in the arm: shakier aim. For the rest of the mission. */
     var legWound = false
