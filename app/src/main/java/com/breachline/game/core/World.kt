@@ -40,12 +40,15 @@ class Input {
     var detonate = false
     /** Hand the hostage to a squadmate to keep safe, or have them bring her back. */
     var hostageOrder = false
+    /** Switch your weapon light (and your squad's) on or off. */
+    var light = false
 
     fun clearEdges() {
         mark = false
         takedown = false
         detonate = false
         hostageOrder = false
+        light = false
         order = null
         zoomStep = false
         zoomScale = 1f
@@ -418,6 +421,8 @@ class World(
             h.facing = rnd.nextFloat() * TAU
             actors.add(h)
         }
+        // At night you start with your lights on.
+        for (a in actors) if (a.team == playerTeam && (a === player || a.role == Role.TEAMMATE)) a.lightOn = level.night
         toast(level.intro)
         computeVisibility()
     }
@@ -425,6 +430,17 @@ class World(
     /** The mission's other jobs (hostage, HVT, charges) and the lights at night. */
     val ops = Ops(this)
     val lights = Lights(this)
+
+    /**
+     * Weapon lights on or off, yours and your squad's together. On, you see in the dark but you're seen
+     * from far off; off, a guard has to be within a few metres to make you out.
+     */
+    fun setLight(on: Boolean, quiet: Boolean = false) {
+        for (a in actors) if (a.team == playerTeam && (a === player || a.role == Role.TEAMMATE)) a.lightOn = on
+        if (quiet) return
+        sound(SoundId.SWITCH, player.x, player.y, 0.5f)
+        toast(if (on) "Lights on: you can see, and be seen" else "Lights off: harder to spot in the dark")
+    }
 
     /** Saves at the next quiet moment, under [name] (an objective done). */
     fun markCheckpoint(name: String) { pendingCheckpoint = name }
@@ -482,7 +498,7 @@ class World(
         val fresh = GameMap(level.rows, level.theme)
         fun st(a: Actor) = Save.ActorState(a.id, a.alive, a.x, a.y, a.facing, a.hp,
             (if (a.legWound) 1 else 0) or (if (a.armWound) 2 else 0) or (if (a.surrendered) 4 else 0) or (if (a.restrained) 8 else 0) or
-                (if (a.captive) 16 else 0))
+                (if (a.captive) 16 else 0) or (if (a.lightOn) 32 else 0))
         return Save(
             level = level.number,
             name = name,
@@ -520,6 +536,7 @@ class World(
         p.facing = s.player.facing
         p.hp = s.player.hp
         p.legWound = s.player.flags and 1 != 0
+        setLight(s.player.flags and 32 != 0, quiet = true)
         p.armWound = s.player.flags and 2 != 0
         s.weapons.forEachIndexed { i, (mag, reserve, mode) ->
             p.weapons.getOrNull(i)?.let { ws ->
@@ -623,7 +640,7 @@ class World(
      * just fired a gun with no suppressor and lit themselves up).
      */
     fun spotRange(t: Actor, range: Float): Float = when {
-        t.muzzleFlash > 0.03f -> range
+        t.muzzleFlash > 0.03f || t.lightOn -> range
         power.dark(t.x, t.y) -> min(range, Power.DARK_SIGHT)
         level.night && !lights.lit(t.x, t.y) -> min(range, Lights.NIGHT_SIGHT)
         else -> range
@@ -881,6 +898,7 @@ class World(
         if (input.mark) mark()
         if (input.takedown) takedownTarget()?.let { takedown(p, it) }
         if (input.detonate) ops.detonate()
+        if (input.light) setLight(!p.lightOn)
         if (input.hostageOrder) { if (ops.hostageGuard == null) ops.guardHostage() else ops.recallHostage() }
         if (input.reload) startReload(p)
         if (input.switchWeapon) { switchWeapon(p); pendingShot = false; viewWidth = VIEW_WIDTH }

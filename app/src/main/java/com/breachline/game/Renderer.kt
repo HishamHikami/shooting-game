@@ -468,10 +468,16 @@ class Renderer(private val density: Float) {
             if (a.muzzleFlash > 0f) lightAt(c, a.x, a.y, 4.5f, a.muzzleFlash / 0.05f)
             when {
                 a === w.player -> {
-                    lightAt(c, a.x, a.y, 3.4f, 0.85f)
-                    if (a.active) coneAt(c, w, a.x, a.y, a.facing, rad(24f), 12f, 0.9f, erase)
+                    // Light on: a beam ahead and a pool round you. Off: just what you can make out up close.
+                    if (a.lightOn) {
+                        lightAt(c, a.x, a.y, 3.4f, 0.85f)
+                        if (a.active) coneAt(c, w, a.x, a.y, a.facing, rad(24f), 12f, 0.9f, erase)
+                    } else lightAt(c, a.x, a.y, 2.8f, 0.55f)
                 }
-                a.team == w.playerTeam -> lightAt(c, a.x, a.y, 1.8f, if (a.captive) 0.35f else 0.7f)
+                a.team == w.playerTeam -> {
+                    if (a.lightOn && a.active) coneAt(c, w, a.x, a.y, a.facing, rad(18f), 7f, 0.6f, erase)
+                    lightAt(c, a.x, a.y, if (a.lightOn) 1.8f else 1.2f, if (a.captive) 0.35f else if (a.lightOn) 0.7f else 0.4f)
+                }
                 a.active && a.role != Role.DOG && a.role != Role.SNIPER && a.stunTimer <= 0f && !covered(w, a.x, a.y) -> {
                     // Guards carry flashlights: you see where they're looking, and them.
                     lightAt(c, a.x, a.y, 1.2f, 0.7f)
@@ -1028,6 +1034,21 @@ class Renderer(private val density: Float) {
                 while (tx <= end && pw.darkAt(ty * m.w + tx)) tx++
                 c.drawRect(start.toFloat(), ty.toFloat(), tx.toFloat(), ty + 1f, p)
             }
+        }
+        // Your own light in a dark room.
+        val pl = w.player
+        if (pl.lightOn && pl.active && pw.dark(pl.x, pl.y)) {
+            beam.rewind()
+            beam.moveTo(pl.x, pl.y)
+            val half = rad(24f)
+            for (k in 0..10) {
+                val ang = pl.facing - half + 2f * half * k / 10f
+                val d = m.castRay(pl.x, pl.y, cos(ang), sin(ang), com.breachline.game.core.Power.DARK_SIGHT, Block.SIGHT)
+                beam.lineTo(pl.x + cos(ang) * d, pl.y + sin(ang) * d)
+            }
+            beam.close()
+            at(beamShader, pl.x, pl.y)
+            c.drawPath(beam, beamPaint)
         }
         for (a in w.actors) {
             if (!a.alive || a.team == w.playerTeam || a.stunTimer > 0f || !pw.dark(a.x, a.y)) continue

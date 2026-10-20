@@ -97,6 +97,12 @@ class Actor(
     var restrained = false
     var restrainProgress = 0f
 
+    /**
+     * Your side: weapon light switched on. You see in the dark, and so does anyone looking your way:
+     * in the dark a guard makes you out at full range instead of a few metres.
+     */
+    var lightOn = false
+
     /** Held prisoner (the hostage, until you cut him loose): nobody's target. */
     var captive = false
 

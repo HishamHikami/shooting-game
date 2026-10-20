@@ -63,7 +63,7 @@ class Controls(private val density: Float) {
         }
     }
 
-    enum class Btn { SWITCH, MODE, RELOAD, CROUCH, TAC1, TAC2, VIEW }
+    enum class Btn { SWITCH, MODE, RELOAD, CROUCH, TAC1, TAC2, VIEW, LIGHT }
 
     class Button(val id: Btn) {
         var cx = 0f
@@ -72,7 +72,7 @@ class Controls(private val density: Float) {
         var w = 0f
         var pressed = 0f
         fun hit(x: Float, y: Float): Boolean =
-            if (w > 0f) x in cx - w / 2 - r * 0.3f..cx + w / 2 + r * 0.3f && y in cy - r * 1.3f..cy + r * 1.3f
+            if (w > 0f) x in cx - w / 2 - r * 0.3f..cx + w / 2 + r * 0.3f && y in cy - r * 0.85f..cy + r * 0.85f
             else hypot(x - cx, y - cy) < r * 1.3f
     }
 
@@ -86,6 +86,7 @@ class Controls(private val density: Float) {
     private var wantTac2 = false
     private var wantMode = false
     private var wantView = false
+    private var wantLight = false
     /** Two fingers on the map: a pinch opens the view out or in. */
     private val pinch = HashMap<Int, Pair<Float, Float>>()
     private var pinchScale = 1f
@@ -147,6 +148,7 @@ class Controls(private val density: Float) {
         place(Btn.CROUCH, width * 0.08f, top + ph * 0.24f)
         place(Btn.TAC1, width * 0.5f, top + ph * 0.55f)
         place(Btn.TAC2, width * 0.5f, top + ph * 0.84f)
+        place(Btn.LIGHT, width * 0.075f, top + ph * 0.075f, width * 0.12f)
         val bw = 84f * density
         squadBtn.set(width - 10f * density - bw, top - 52f * density, width - 10f * density, top - 10f * density)
         markBtn.set(10f * density, top - 52f * density, 10f * density + bw, top - 10f * density)
@@ -229,6 +231,7 @@ class Controls(private val density: Float) {
                 Btn.TAC2 -> wantTac2 = true
                 Btn.CROUCH -> crouch = !crouch
                 Btn.VIEW -> wantView = true
+                Btn.LIGHT -> wantLight = true
             }
             return
         }
@@ -255,6 +258,8 @@ class Controls(private val density: Float) {
         if (wantTac2) input.tac2 = true
         if (wantMode) input.cycleMode = true
         if (wantView) input.zoomStep = true
+        if (wantLight) input.light = true
+        wantLight = false
         if (wantMark) input.mark = true
         if (wantTakedown) input.takedown = true
         if (wantDetonate) input.detonate = true
@@ -326,6 +331,18 @@ class Controls(private val density: Float) {
                     text.textSize = b.r * 0.34f
                     text.color = if (can) 0xCCFFFFFF.toInt() else 0x50FFFFFF
                     c.drawText("VIEW ${w.viewWidth.toInt()}m", b.cx, b.cy + text.textSize * 0.35f, text)
+                }
+                Btn.LIGHT -> {
+                    // Weapon light: lit up when it's on.
+                    tmpRect.set(b.cx - b.w / 2, b.cy - b.r * 0.55f, b.cx + b.w / 2, b.cy + b.r * 0.55f)
+                    fill.color = when { b.pressed > 0f -> 0x33FFFFFF; p.lightOn -> 0x55FFE6A8; else -> 0x14FFFFFF }
+                    c.drawRoundRect(tmpRect, b.r, b.r, fill)
+                    stroke.color = if (p.lightOn) 0xCCFFE6A8.toInt() else 0x30FFFFFF
+                    stroke.strokeWidth = 1.2f * density
+                    c.drawRoundRect(tmpRect, b.r, b.r, stroke)
+                    text.textSize = b.r * 0.32f
+                    text.color = if (p.lightOn) 0xFFFFF0C8.toInt() else 0xAAFFFFFF.toInt()
+                    c.drawText(if (p.lightOn) "LIGHT ON" else "LIGHT OFF", b.cx, b.cy + text.textSize * 0.35f, text)
                 }
                 Btn.MODE -> {
                     tmpRect.set(b.cx - b.w / 2, b.cy - b.r * 0.62f, b.cx + b.w / 2, b.cy + b.r * 0.62f)

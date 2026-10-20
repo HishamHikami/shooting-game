@@ -40,7 +40,7 @@ class Save(
     val ops: List<Int> = emptyList(),
     val searchlights: List<Boolean> = emptyList(),
 ) {
-    /** [flags]: 1 leg wound, 2 arm wound, 4 surrendered, 8 tied up, 16 held captive. */
+    /** [flags]: 1 leg wound, 2 arm wound, 4 surrendered, 8 tied up, 16 held captive, 32 light on. */
     class ActorState(val id: Int, val alive: Boolean, val x: Float, val y: Float, val facing: Float, val hp: Float, val flags: Int = 0)
     class PropState(val kind: PropKind, val x: Float, val y: Float, val rot: Float, val hp: Float)
 

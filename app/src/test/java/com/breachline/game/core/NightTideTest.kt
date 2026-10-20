@@ -180,6 +180,7 @@ class NightTideTest {
         val spot = (0 until w.map.w * w.map.h).map { (it % w.map.w) + 0.5f to (it / w.map.w) + 0.5f }
             .first { (x, y) -> w.map.tile(x.toInt(), y.toInt()) == Tile.ASPHALT && y > 30f && y < 100f && !w.lights.lit(x, y) }
         p.x = spot.first; p.y = spot.second
+        w.setLight(false, quiet = true)
         assertEquals(Lights.NIGHT_SIGHT, w.spotRange(p, 15f), 1e-3f)
         // Under a lamp: seen as by day.
         val lamp = w.lights.lamps.first()

@@ -245,6 +245,8 @@ class ScreenshotTest {
         // Night Tide: the fence cut at night, in the rain.
         val nt = World(Campaign.NIGHT_TIDE, seed = 3)
         shot(nt, "28_night_tide_start", controls, false)
+        nt.setLight(false, quiet = true)
+        shot(nt, "28_night_tide_lights_off", controls, false)
         // The crane yard, a searchlight sweeping it, guards with their flashlights.
         val crane = World(Campaign.NIGHT_TIDE, seed = 3)
         crane.player.x = 70.5f; crane.player.y = 40.5f; crane.player.facing = 0f
