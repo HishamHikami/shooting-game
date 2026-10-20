@@ -66,6 +66,25 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
     the near side it's a jolt.
   - A kicked door (sprinting into it) stuns whoever is within 1.3 m behind
     it for 1.5 s and throws them back.
+- **Electricity** (`core/Power.kt`):
+  - Fuse boxes (`F`) light the indoor tiles of their building: a search
+    from all the boxes at once gives each indoor tile, up to 22 steps away,
+    to the box that reaches it first. Outdoor tiles are never dark.
+  - **Cutting:** standing within 1.1 m of a box for 1.2 s pulls the breaker
+    (quiet). Shooting the box, or a blast near it, smashes it: off for good,
+    with a loud clang.
+  - **Guards:** those on that circuit show a **?**. The nearest guard within
+    30 m who isn't fighting says "Who killed the lights?", walks to the box
+    and restores it after 2.5 s (or finds it smashed and searches).
+  - **Darkness:** a guard spots someone standing in a dark room only within
+    7 m (his flashlight, in his field of view) and at half the usual rate.
+    An unsuppressed muzzle flash lights you up. Your squad isn't affected.
+    Dark rooms are drawn dimmed, not black, with guards' flashlight beams.
+  - **Live cables** (`z`) belong to the nearest box. While it's live, the
+    cable and any water touching it (spreading through connected water)
+    shock anyone standing there: 45 damage a second and locked up. Those
+    tiles count as hazards, so bots route round them.
+  - The state of each box is kept in checkpoints.
 - **Sound:** splashing through water and crunching over broken glass carry
   much further than footsteps. Sounds from things you can't see show as
   rings: red for hostiles, blue for your squad.

@@ -32,6 +32,8 @@ class Save(
     val doors: List<Triple<Int, Float, Boolean>>,
     val burnt: List<Int>,
     val stats: IntArray,
+    /** Each fuse box: on, and smashed. */
+    val power: List<Pair<Boolean, Boolean>> = emptyList(),
 ) {
     class ActorState(val id: Int, val alive: Boolean, val x: Float, val y: Float, val facing: Float, val hp: Float)
     class PropState(val kind: PropKind, val x: Float, val y: Float, val rot: Float, val hp: Float)
@@ -58,6 +60,7 @@ class Save(
             "doors=" + doors.joinToString(";") { "${it.first},${it.second},${if (it.third) 1 else 0}" },
             "burnt=" + burnt.joinToString(","),
             "stats=" + stats.joinToString(","),
+            "power=" + power.joinToString(";") { "${if (it.first) 1 else 0},${if (it.second) 1 else 0}" },
         ).joinToString("\n")
     }
 
@@ -95,6 +98,7 @@ class Save(
                     doors = list("doors").map { Triple(it[0].toInt(), it[1].toFloat(), it[2] == "1") },
                     burnt = m["burnt"].orEmpty().split(',').mapNotNull { it.toIntOrNull() },
                     stats = m["stats"]!!.split(',').map { it.toInt() }.toIntArray(),
+                    power = list("power").map { (it[0] == "1") to (it[1] == "1") },
                 )
             } catch (_: Exception) {
                 null

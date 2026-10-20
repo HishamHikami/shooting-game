@@ -61,6 +61,7 @@ class World(
     val rnd = Random(seed)
     val paths = Pathfinder(map)
     val chem = Chem(this)
+    val power = Power(this)
     val actors = ArrayList<Actor>()
     val player: Actor
     val playerTeam = Team.BLUE
@@ -248,6 +249,7 @@ class World(
             doors = map.doors.mapIndexedNotNull { i, d -> if (d.open > 0f || d.destroyed) Triple(i, d.open, d.destroyed) else null },
             burnt = chem.burnt.indices.filter { chem.burnt[it] > 0.3f },
             stats = intArrayOf(stats.shots, stats.hits, stats.kills, stats.squadKills, stats.alerts, stats.takedowns, stats.environmentKills),
+            power = power.state,
         )
     }
 
@@ -291,6 +293,7 @@ class World(
         }
         for ((i, open, destroyed) in s.doors) map.doors.getOrNull(i)?.let { it.open = open; it.destroyed = destroyed }
         for (i in s.burnt) if (i in chem.burnt.indices) chem.burnt[i] = 1f
+        power.load(s.power)
         val st = s.stats
         if (st.size >= 7) {
             stats.shots = st[0]; stats.hits = st[1]; stats.kills = st[2]; stats.squadKills = st[3]
@@ -341,6 +344,39 @@ class World(
         squadmates().minByOrNull { dist2(it.x, it.y, x, y) }
 
     fun pathsChanged() { mapVersion++ }
+
+    /**
+     * How far [t] can be made out: in a dark room only as far as a flashlight reaches (unless they've
+     * just fired a gun with no suppressor and lit themselves up).
+     */
+    fun spotRange(t: Actor, range: Float): Float =
+        if (t.muzzleFlash > 0.03f || !power.dark(t.x, t.y)) range else min(range, Power.DARK_SIGHT)
+
+    /**
+     * A circuit went dead. The guards in those rooms wonder what happened; the nearest guard who isn't
+     * fighting goes to put the breaker back on (or finds it smashed).
+     */
+    fun onPowerCut(box: Int, by: Actor?, smashed: Boolean) {
+        val b = power.boxes[box]
+        if (by === player) toast(if (smashed) "Fuse box smashed: the lights are out for good" else "Lights out")
+        var fixer: Actor? = null
+        var best = Float.MAX_VALUE
+        for (a in actors) {
+            val eb = a.brain as? EnemyBrain ?: continue
+            if (!a.alive || eb.alerted) continue
+            val idx = map.index(a.x, a.y)
+            if (idx in power.circuit.indices && power.circuit[idx] == box) {
+                a.emote(Emote.QUESTION, time)
+                eb.awareness = max(eb.awareness, 0.2f)
+            }
+            val d = dist(a.x, a.y, b.x, b.y)
+            if (d < FIXER_RANGE && d < best) { best = d; fixer = a }
+        }
+        fixer?.let { f ->
+            say(f, VoiceLine.LIGHTS, 1f, 0f)
+            (f.brain as EnemyBrain).checkFuseBox(this, f, b)
+        }
+    }
 
     // ------------------------------------------------------------------ guard tactics
 
@@ -445,6 +481,7 @@ class World(
         }
         updateGrenades(dt)
         chem.update(dt)
+        power.update(dt)
         computeVisibility()
         updateSeen(dt)
         squadChatter()
@@ -890,6 +927,11 @@ class World(
         // The radio set: shoot it and it's dead.
         if (radioUp && a.team == playerTeam && ray(map.radioX, map.radioY, 0.3f) < bestT) {
             cutRadio(a)
+            return false
+        }
+        // A fuse box: shot to pieces, the lights go for good.
+        for (b in this.power.boxes) if (!b.broken && a.team == playerTeam && ray(b.x, b.y, 0.25f) < bestT) {
+            this.power.cut(b, a, smashed = true)
             return false
         }
         if (wallD < spec.range) {
@@ -1495,6 +1537,14 @@ class World(
             radioProgress = min(1f, radioProgress + dt / RADIO_CUT_TIME)
             if (radioProgress >= 1f) cutRadio(p)
         }
+        // Standing at a fuse box pulls the breaker, quietly.
+        for (b in power.boxes) {
+            if (!b.live) continue
+            if (dist(p.x, p.y, b.x, b.y) < 1.1f) {
+                b.progress = min(1f, b.progress + dt / Power.CUT_TIME)
+                if (b.progress >= 1f) power.cut(b, p, smashed = false)
+            } else b.progress = max(0f, b.progress - dt)
+        }
         if (intelTaken && heli == null && map.tile(floor(p.x).toInt(), floor(p.y).toInt()) == Tile.EXTRACT) {
             // Call in the helicopter; hold the landing zone until it's down.
             heli = Helicopter.inbound(map, map.extractX, map.extractY)
@@ -1607,6 +1657,8 @@ class World(
         const val BODY_RANGE = 9f
         /** At most this many guards go to check one loud noise. */
         const val MAX_RESPONDERS = 3
+        /** How far away a guard will come from to put the lights back on. */
+        const val FIXER_RANGE = 30f
         /** How far behind a door a kick knocks someone over. */
         const val KICK_REACH = 1.3f
         /** How far into the room a breaching charge's blast reaches. */

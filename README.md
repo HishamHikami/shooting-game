@@ -107,6 +107,17 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   - **Breaching charge:** stand at a door or thin wall and use it. It goes off
     after 2.5 s, so step to the side. Everyone in the room beyond is thrown,
     stunned and hurt; on your side it's only a jolt.
+  - **Electricity:** each building's lights run off a fuse box on the wall.
+    Stand at one for about a second to pull the breaker quietly; the rooms
+    on its circuit go dark. In the dark, guards see only about 7 m, by
+    flashlight (you can see their beams), and are slower to make you out,
+    unless you fire an unsuppressed gun. They notice the lights going out,
+    and the nearest one walks over to switch them back on. Shoot the box
+    instead and it's smashed: dark for good, but loud. Your squad has night
+    vision.
+  - **Live cables** lying on the floor shock anyone who touches them, and
+    any water they're lying in too, until their fuse box is cut. Guards and
+    your squad walk round them.
   - Guards hear footsteps in water and on broken glass from further away.
 - **Enemies:** everyone is always drawn where they really are, so nobody
   appears out of thin air. A loud noise sends only the three nearest guards

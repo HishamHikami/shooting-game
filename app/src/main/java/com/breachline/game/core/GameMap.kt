@@ -76,7 +76,8 @@ class PropSpawn(val x: Float, val y: Float, val kind: PropKind)
 
 /**
  * The tile grid. Markers: P you, T teammates, E/S guards, I intel, R radio, X extraction;
- * b fuel barrel, q gas cylinder, k wooden box, f spilled fuel, ~ water; % thin wall.
+ * b fuel barrel, q gas cylinder, k wooden box, f spilled fuel, ~ water; % thin wall;
+ * F fuse box (on the wall beside that tile), z live cable on the floor.
  */
 const val DOOR_HP = 100f
 
@@ -108,7 +109,12 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
     /** Tiles that start with fuel spilled on them. */
     val oilSpawns = ArrayList<Int>()
 
-    /** Tiles on fire right now: bots route around them. */
+    /** Fuse boxes (see Power), at the centre of the tile in front of the wall they hang on. */
+    val fuseBoxes = ArrayList<Pair<Float, Float>>()
+    /** Tiles with a live cable lying on the floor. */
+    val wires = ArrayList<Int>()
+
+    /** Tiles on fire (or live with current) right now: bots route around them. */
     val hazard = BooleanArray(w * h)
 
     /** Tiles changed during play (crates smashed, windows shattered, hedges burnt), for the renderer to repaint. */
@@ -154,7 +160,7 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
             val i = y * w + x
             val needsFloor = c !in "#o.,:=g_aXwsd~" // markers, doors and cover sit on a floor
             if (needsFloor) underlay[i] = guessFloor(rows, x, y)
-            if (c in "PTESIRbqkf") tiles[i] = underlay[i]
+            if (c in "PTESIRbqkfFz") tiles[i] = underlay[i]
             val cx = x + 0.5f
             val cy = y + 0.5f
             when (c) {
@@ -168,6 +174,8 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
                 'q' -> propSpawns.add(PropSpawn(cx, cy, PropKind.GAS))
                 'k' -> propSpawns.add(PropSpawn(cx, cy, PropKind.BOX))
                 'f' -> oilSpawns.add(i)
+                'F' -> fuseBoxes.add(cx to cy)
+                'z' -> wires.add(i)
                 'D' -> {
                     val horizontal = isWallish(rows, x - 1, y) || isWallish(rows, x + 1, y)
                     val d = Door(x, y, horizontal)
@@ -321,7 +329,7 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
             "#:::::::%,,,,,,,,%:::S:::#",
             "#:::::::%,,,,,,,,%:::::::#",
             "####D#######D#########D###",
-            "#.q....................b.#",
+            "#.q...........F........b.#",
             "#..E.....................#",
             "#........................#",
             "######D####.....####D#####",
@@ -333,19 +341,19 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
             "#,cc,E,cc,%.....%::cc::::#",
             "#,,,,,,,,q%.....%::::::::#",
             "######D####.....####D#####",
-            "#........................#",
+            "#F.......................#",
             "#..............S.......b.#",
             "#........................#",
             "###D########..########D###",
             "#.....%============%.....#",
-            "#.c.c.%=o========o=%..c..#",
+            "#.c.c.%Fo========o=%..c..#",
             "#.....D============D.....#",
             "#..E..%====cccc====%..E..#",
             "#.....%============%.....#",
             "#.c.c.%=o========o=%..c..#",
             "#.....%=====E======%.....#",
             "##www###ww##DD##ww###www##",
-            "#ggggggggggg__ggggggg~~gg#",
+            "#ggggggggggg__ggggggz~~gg#",
             "#ghhgggggggg__gggggggghhg#",
             "#ghhggggEggg__ggkggggghhg#",
             "#gg~gggggggg__gggkggggggg#",

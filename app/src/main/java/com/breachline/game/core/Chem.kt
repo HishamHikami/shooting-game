@@ -113,6 +113,8 @@ class Chem(private val w: World) {
 
     fun wet(i: Int) = map.tiles[i] == Tile.PUDDLE
 
+    fun fireAtIndex(i: Int) = fire[i]
+
     /** Fire at a world position (0..1). */
     fun fireAt(x: Float, y: Float): Float {
         val tx = floor(x).toInt()
@@ -186,7 +188,7 @@ class Chem(private val w: World) {
         val mw = map.w
         for (i in 0 until n) {
             val f = fire[i]
-            map.hazard[i] = f > 0.1f
+            map.hazard[i] = f > 0.1f || w.power.shocking[i]
             if (f <= 0f) continue
             if (wet(i)) { fire[i] = 0f; continue }
             // Spilled fuel burns off first and hot; the tile's own fuel slower.
@@ -640,6 +642,7 @@ class Chem(private val w: World) {
             else if (d < radius * 0.35f && fuel[i] > 0f && w.rnd.nextFloat() < 0.5f) ignite(i, 0.3f)
         }
         if (w.radioUp && w.map.radioX >= 0f && dist(x, y, w.map.radioX, w.map.radioY) < radius * 0.7f) w.cutRadio(owner)
+        for (b in w.power.boxes) if (!b.broken && dist(x, y, b.x, b.y) < radius * 0.7f) w.power.cut(b, owner, smashed = true)
         if (fireRadius > 0f) for (k in 0 until 14) {
             val a = w.rnd.nextFloat() * TAU
             val s = 2f + w.rnd.nextFloat() * 4f

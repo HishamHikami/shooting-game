@@ -347,7 +347,7 @@ class EnemyBrain(
                 if (awareness > 0.3f) {
                     a.facing = turnTowards(a.facing, atan2(suspectY - a.y, suspectX - a.x), 3f * dt)
                 } else if (navigate(w, a, goalX, goalY, if (urgent) 2.7f else 1.5f, dt)) {
-                    enterSearch(w, a)
+                    if (!workOnFuseBox(w, a, dt)) enterSearch(w, a)
                 }
             }
             State.SEARCH -> {
@@ -361,6 +361,34 @@ class EnemyBrain(
             }
             State.PATROL -> patrol(w, a, dt)
         }
+    }
+
+    /** The fuse box being checked: walk over and put the breaker back on (or find it smashed). */
+    private var fixing: FuseBox? = null
+    private var fixTimer = 0f
+
+    fun checkFuseBox(w: World, a: Actor, b: FuseBox) {
+        if (state == State.COMBAT) return
+        investigate(b.x, b.y, false, 0.2f)
+        fixing = b
+        fixTimer = 0f
+    }
+
+    /** At the fuse box: a couple of seconds to get the lights back. True while still working on it. */
+    private fun workOnFuseBox(w: World, a: Actor, dt: Float): Boolean {
+        val b = fixing ?: return false
+        a.facing = turnTowards(a.facing, atan2(b.y - a.y, b.x - a.x), 4f * dt)
+        if (b.broken) {
+            fixing = null
+            w.say(a, VoiceLine.SEARCH, 1f, 0f)
+            awareness = max(awareness, 0.29f)
+            return false
+        }
+        fixTimer += dt
+        if (fixTimer < FIX_TIME) return true
+        w.power.restore(b)
+        fixing = null
+        return false
     }
 
     /** Saw a mate killed: go for whoever did it if they're in sight, otherwise rush to the body. */
@@ -385,7 +413,7 @@ class EnemyBrain(
         var bestD = Float.MAX_VALUE
         for (t in w.actors) {
             if (!t.alive || t.team == a.team) continue
-            if (!w.canSee(a, t, rad(65f), 15f)) continue
+            if (!w.canSee(a, t, rad(65f), w.spotRange(t, 15f))) continue
             val d = dist(a.x, a.y, t.x, t.y)
             if (t === target) { best = t; bestD = d; break }
             if (d < bestD) { best = t; bestD = d }
@@ -416,6 +444,8 @@ class EnemyBrain(
         if (best.sprinting) rate *= 1.3f
         if (state != State.PATROL || everAlerted) rate *= 1.8f
         if (w.alarm) rate *= 1.5f
+        // A shape in a dark room, caught in a flashlight beam: slower to make out.
+        if (w.spotRange(best, 15f) < 15f) rate *= 0.5f
         val off = kotlin.math.abs(angleDiff(a.facing, atan2(best.y - a.y, best.x - a.x)))
         if (off > rad(40f)) rate *= 0.6f
         awareness += rate * step
@@ -440,6 +470,7 @@ class EnemyBrain(
         awareness = 1f
         if (state == State.COMBAT) return
         state = State.COMBAT
+        fixing = null
         combatTime = 0f
         tactic = Tactic.ENGAGE
         dropCover()
@@ -695,6 +726,11 @@ class EnemyBrain(
         lastKnownY = src.y
         val want = atan2(src.y - a.y, src.x - a.x)
         a.facing = turnTowards(a.facing, want, 0.8f)
+    }
+
+    companion object {
+        /** Seconds at a fuse box to get the lights back on. */
+        const val FIX_TIME = 2.5f
     }
 }
 

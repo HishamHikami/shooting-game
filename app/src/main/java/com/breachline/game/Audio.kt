@@ -157,6 +157,9 @@ internal object Synth {
         SoundId.KNIFE -> whoosh()
         SoundId.RADIO_CUT -> mix(0.5f, click(0.03f, 0.9f, 0f), tone(0.25f, 2600f, 0.05f, 0.25f), click(0.03f, 0.7f, 0.1f))
         SoundId.SIZZLE -> noise(0.6f, 0.25f, 0.85f, 0.25f)
+        SoundId.ZAP -> mix(0.55f, buzz(0.3f, 120f, 0.35f), *(0 until 6).map { click(0.012f, 0.6f, it * 0.045f) }.toTypedArray())
+        SoundId.BREAKER -> mix(0.6f, click(0.04f, 1f, 0f), tone(0.12f, 260f, 0.04f, 0.4f), click(0.02f, 0.5f, 0.05f))
+        SoundId.POWER_DOWN -> mix(0.4f, sweep(0.9f, 240f, 40f, 0.5f), click(0.03f, 0.7f, 0f))
         SoundId.HELI -> rotor()
         // Menus: little square-wave blips, like an old console.
         SoundId.UI_CLICK -> mix(0.35f, blip(0.045f, 1320f, 0f), click(0.01f, 0.4f, 0f))
@@ -295,6 +298,31 @@ internal object Synth {
             val hp = n - prev
             prev = n
             b[i] = (hp * 0.5f + sin(2.0 * PI * 1800.0 * t).toFloat() * 0.5f) * exp(-t / (dur * 0.3f)) * gain
+        }
+        return b
+    }
+
+    /** Mains hum gone wrong: a harsh square-ish buzz with a crackle. */
+    private fun buzz(dur: Float, hz: Float, gain: Float): FloatArray {
+        val b = buf(dur)
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            val sq = if (sin(2.0 * PI * hz * t) > 0.0) 1f else -1f
+            val env = min(1f, t / 0.005f) * min(1f, (dur - t) / 0.05f)
+            b[i] = (sq * 0.6f + (rnd.nextFloat() * 2f - 1f) * 0.4f) * env * gain
+        }
+        return b
+    }
+
+    /** A tone sliding from [from] to [to] Hz and fading: something powering down. */
+    private fun sweep(dur: Float, from: Float, to: Float, gain: Float): FloatArray {
+        val b = buf(dur)
+        var phase = 0.0
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            val hz = from + (to - from) * (t / dur)
+            phase += 2.0 * PI * hz / RATE
+            b[i] = sin(phase).toFloat() * (1f - t / dur) * min(1f, t / 0.01f) * gain
         }
         return b
     }

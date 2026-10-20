@@ -27,8 +27,10 @@ import com.breachline.game.core.Block
 import com.breachline.game.core.deg
 import com.breachline.game.core.dist
 import com.breachline.game.core.lerp
+import com.breachline.game.core.rad
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -196,6 +198,7 @@ class Renderer(private val density: Float) {
         if (!w.intelTaken) drawIntel(c, w)
         else drawExtractGlow(c, w)
         if (w.map.radioX >= 0f) drawRadio(c, w)
+        drawPower(c, w, l, r, t, b)
         for (pr in w.chem.props) if (pr.alive && pr.x in l..r && pr.y in t..b) drawProp(c, pr, w.time)
         for (dc in w.chem.decoys) {
             p.color = 0xFF3A3F45.toInt()
@@ -247,6 +250,7 @@ class Renderer(private val density: Float) {
         drawFire(c, w, l, r, t, b)
         drawParticles(c, w, l, r, t, b)
         drawSmoke(c, w)
+        drawDarkness(c, w, l, r, t, b)
         w.heli?.let { drawHeli(c, it) }
         p.strokeCap = Paint.Cap.ROUND
         for (tr in w.tracers) {
@@ -501,6 +505,133 @@ class Renderer(private val density: Float) {
     }
 
     /** The radio set (the optional target): a green box with an antenna, dead and smoking once cut. */
+    /** Fuse boxes on the walls, cables on the floor, and the water they've made live. */
+    private fun drawPower(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {
+        val pw = w.power
+        val m = w.map
+        for (i in m.wires) {
+            val x = i % m.w
+            val y = i / m.w
+            if (x + 1 < l || x > r || y + 1 < t || y > b) continue
+            // The cable runs on to the next bit of cable, or into the water.
+            p.strokeCap = Paint.Cap.ROUND
+            for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
+                val ni = (y + dy) * m.w + (x + dx)
+                // ...or back into the wall it comes out of.
+                if (!m.inBounds(x + dx, y + dy) || (ni !in m.wires && m.tiles[ni] != Tile.PUDDLE && !m.tiles[ni].blocksMove)) continue
+                val ex = x + 0.5f + dx * 0.55f
+                val ey = y + 0.5f + dy * 0.55f
+                p.color = 0xFF111111.toInt(); p.strokeWidth = 0.07f
+                c.drawLine(x + 0.5f, y + 0.5f, ex, ey, p)
+                p.color = 0xFF3A3A3A.toInt(); p.strokeWidth = 0.025f
+                c.drawLine(x + 0.5f, y + 0.48f, ex, ey - 0.02f, p)
+            }
+            p.color = 0xFF111111.toInt()
+            c.drawCircle(x + 0.5f, y + 0.5f, 0.06f, p)
+            // Bare copper at the end, crackling while it's live.
+            p.color = 0xFFC87A3A.toInt()
+            c.drawCircle(x + 0.5f, y + 0.5f, 0.03f, p)
+            if (pw.shocking[i] && sin(w.time * 37f + i) > 0.6f) {
+                p.color = 0xCC9FD8FF.toInt()
+                c.drawCircle(x + 0.5f, y + 0.5f, 0.12f, p)
+            }
+        }
+        if (pw.anyShocking) {
+            // Live water: a cold blue shimmer that flickers.
+            for (ty in t.toInt().coerceAtLeast(0)..b.toInt().coerceAtMost(m.h - 1)) for (tx in l.toInt().coerceAtLeast(0)..r.toInt().coerceAtMost(m.w - 1)) {
+                val i = ty * m.w + tx
+                if (!pw.shocking[i] || m.tiles[i] != Tile.PUDDLE) continue
+                val f = 0.5f + 0.5f * sin(w.time * 23f + tx * 1.7f + ty * 2.3f)
+                p.color = 0x5FB8E4FF
+                p.alpha = (80 + 90 * f).toInt()
+                c.drawRect(tx + 0.1f, ty + 0.1f, tx + 0.9f, ty + 0.9f, p)
+                p.alpha = 255
+                if (f > 0.7f) {
+                    p.color = 0xFFE8F6FF.toInt(); p.strokeWidth = 0.02f
+                    c.drawLine(tx + 0.25f, ty + 0.4f, tx + 0.5f, ty + 0.55f, p)
+                    c.drawLine(tx + 0.5f, ty + 0.55f, tx + 0.7f, ty + 0.45f, p)
+                }
+            }
+        }
+        for (box in pw.boxes) {
+            if (box.x + 1 < l || box.x - 1 > r || box.y + 1 < t || box.y - 1 > b) continue
+            // On the wall beside its tile.
+            val bx = floor(box.x).toInt()
+            val by = floor(box.y).toInt()
+            var ox = 0f
+            var oy = 0f
+            for ((dx, dy) in listOf(0 to -1, -1 to 0, 1 to 0, 0 to 1)) if (m.blocks(bx + dx, by + dy, Block.MOVE)) { ox = dx * 0.36f; oy = dy * 0.36f; break }
+            val x = box.x + ox
+            val y = box.y + oy
+            p.color = 0x55000000
+            c.drawRect(x - 0.17f + 0.04f, y - 0.13f + 0.05f, x + 0.17f + 0.04f, y + 0.13f + 0.05f, p)
+            p.color = if (box.broken) 0xFF3A3632.toInt() else 0xFF7D838A.toInt()
+            c.drawRect(x - 0.17f, y - 0.13f, x + 0.17f, y + 0.13f, p)
+            p.color = if (box.broken) 0xFF24211E.toInt() else 0xFF5E646B.toInt()
+            c.drawRect(x - 0.13f, y - 0.09f, x + 0.13f, y + 0.09f, p)
+            // A yellow warning flash on the door.
+            p.color = 0xFFE8C547.toInt()
+            c.drawRect(x - 0.04f, y - 0.06f, x + 0.04f, y + 0.0f, p)
+            p.color = when {
+                box.broken -> if (sin(w.time * 19f) > 0.7f) 0xFFFFE6A0.toInt() else 0xFF2A2A2A.toInt()
+                box.on -> 0xFF5CFF6A.toInt()
+                else -> 0xFFFF4030.toInt()
+            }
+            c.drawCircle(x + 0.1f, y + 0.07f, 0.025f, p)
+            if (box.progress > 0f && box.live) {
+                p.style = Paint.Style.STROKE; p.strokeWidth = 0.06f
+                p.color = 0xFFE8C547.toInt()
+                tmpRect.set(box.x - 0.45f, box.y - 0.45f, box.x + 0.45f, box.y + 0.45f)
+                c.drawArc(tmpRect, -90f, 360f * box.progress, false, p)
+                p.style = Paint.Style.FILL
+            }
+        }
+    }
+
+    /**
+     * Rooms with the power cut are dim (not black: you can still see what's there), and guards in them
+     * sweep flashlight beams that show where they're looking.
+     */
+    private fun drawDarkness(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {
+        val pw = w.power
+        val m = w.map
+        if (pw.boxes.none { !it.live }) return
+        p.color = DARK
+        for (ty in t.toInt().coerceAtLeast(0)..b.toInt().coerceAtMost(m.h - 1)) {
+            var tx = l.toInt().coerceAtLeast(0)
+            val end = r.toInt().coerceAtMost(m.w - 1)
+            while (tx <= end) {
+                if (!pw.darkAt(ty * m.w + tx)) { tx++; continue }
+                // Runs of dark tiles in one rectangle.
+                val start = tx
+                while (tx <= end && pw.darkAt(ty * m.w + tx)) tx++
+                c.drawRect(start.toFloat(), ty.toFloat(), tx.toFloat(), ty + 1f, p)
+            }
+        }
+        for (a in w.actors) {
+            if (!a.alive || a.team == w.playerTeam || a.stunTimer > 0f || !pw.dark(a.x, a.y)) continue
+            if (a.x !in l..r || a.y !in t..b) continue
+            beam.rewind()
+            beam.moveTo(a.x, a.y)
+            val half = rad(24f)
+            for (k in 0..10) {
+                val ang = a.facing - half + 2f * half * k / 10f
+                val dx = cos(ang)
+                val dy = sin(ang)
+                val d = m.castRay(a.x, a.y, dx, dy, com.breachline.game.core.Power.DARK_SIGHT, Block.SIGHT)
+                beam.lineTo(a.x + dx * d, a.y + dy * d)
+            }
+            beam.close()
+            at(beamShader, a.x, a.y)
+            c.drawPath(beam, beamPaint)
+        }
+    }
+
+    private val beam = Path()
+    private val beamShader = RadialGradient(0f, 0f, com.breachline.game.core.Power.DARK_SIGHT,
+        intArrayOf(0x88FFF1C8.toInt(), 0x44FFF1C8, 0x00FFF1C8), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+    private val beamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = beamShader }
+
     private fun drawRadio(c: Canvas, w: World) {
         val x = w.map.radioX
         val y = w.map.radioY
@@ -1021,6 +1152,8 @@ class Renderer(private val density: Float) {
     companion object {
         /** Seconds a bubble stays over someone's head. */
         const val BUBBLE_LIFE = 2.2f
+        /** The dimming over a room with its power cut: dark blue, see-through. */
+        const val DARK = 0xB8040812.toInt()
     }
 
     private fun drawHud(c: Canvas, w: World, view: RectF) {

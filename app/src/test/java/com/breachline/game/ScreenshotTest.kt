@@ -212,5 +212,25 @@ class ScreenshotTest {
         shot(br, "14_breach_blown", controls, false)
         run(br, Input(), 2.5f)
         shot(br, "15_breach_through", controls, false)
+
+        // Lights out in the Dust Gate HQ hall: dim rooms, a guard's flashlight, the box showing red.
+        val dk = World(Campaign.DUST_GATE, seed = 3)
+        dk.actors.filter { it.team != dk.playerTeam }.forEach { it.brain = null }
+        dk.player.x = 20.5f; dk.player.y = 19.5f
+        dk.player.facing = 0f
+        dk.squadmates().forEachIndexed { i, m -> m.x = 20.5f; m.y = 20.5f + i * 0.9f }
+        dk.power.boxes.first { it.y < 20f && it.x < 21f }.let { dk.power.cut(it, dk.player, smashed = false) }
+        dk.actors.filter { it.team != dk.playerTeam && dist(it.x, it.y, 25f, 18.5f) < 3f }.forEach { it.facing = 2.6f }
+        run(dk, Input(), 0.4f)
+        shot(dk, "16_lights_out", controls, false)
+
+        // A live cable in the embassy garden pond.
+        val lv = World(Campaign.GLASS_LEDGER, seed = 3)
+        lv.actors.filter { it.team != lv.playerTeam }.forEach { it.brain = null }
+        lv.player.x = 18.5f; lv.player.y = 34.5f
+        lv.player.facing = -1.2f
+        lv.squadmates().forEachIndexed { i, m -> m.x = 16.5f + i; m.y = 35.5f }
+        run(lv, Input(), 0.6f)
+        shot(lv, "17_live_water", controls, false)
     }
 }
