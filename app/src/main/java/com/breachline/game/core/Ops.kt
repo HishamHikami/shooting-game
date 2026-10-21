@@ -68,7 +68,8 @@ class Ops(private val w: World) {
         if (w.level.intelRequired && !w.intelTaken) return false
         if (w.level.hvtRequired && hvt != null && hvtState == HvtState.AT_LARGE) return false
         if (hostage != null && (hostage.captive || !hostage.alive)) return false
-        if (charges.isNotEmpty() && !detonated) return false
+        if (w.level.chargesRequired && charges.isNotEmpty() && !detonated) return false
+        if (w.convoy.active && !w.convoy.holdDone) return false
         return true
     }
 
@@ -224,6 +225,8 @@ class Ops(private val w: World) {
             w.blastActive = true
             w.chem.explode(c.x, c.y, 5f, 220f, w.player, fireRadius = 2.5f)
             w.blastActive = false
+            // At the pass the charge is under the bridge: it comes down.
+            if (w.convoy.active) { w.convoy.collapseBridge(c.x, c.y); continue }
             // The container it was stuck to is a burnt-out wreck you can climb through.
             val cx = floor(c.x).toInt()
             val cy = floor(c.y).toInt()
@@ -236,7 +239,7 @@ class Ops(private val w: World) {
         }
         w.pathsChanged()
         w.shake = min(1f, w.shake + 0.6f)
-        w.toast("Shipment destroyed")
+        if (!w.convoy.active) w.toast("Shipment destroyed")
     }
 
     // ------------------------------------------------------------------ the HVT
@@ -313,11 +316,12 @@ class Ops(private val w: World) {
     /** The main objective line. */
     fun goal(): String? {
         val h = hostage
+        w.convoy.goal()?.let { return it }
         return when {
             burnLeft > 0f -> "THEY'RE BURNING IT! GET TO THE SAFE · ${kotlin.math.ceil(burnLeft).toInt()} s"
             h != null && h.captive -> "FREE THE HOSTAGE · WAREHOUSE"
-            charges.isNotEmpty() && !allPlanted -> "SET THE CHARGES · CRANE YARD ($chargesPlanted/${charges.size})"
-            charges.isNotEmpty() && !detonated -> if (canDetonate) "DETONATE THE CHARGES" else "GET CLEAR OF THE CHARGES (${SAFE_DISTANCE.toInt()} m), THEN DETONATE"
+            w.level.chargesRequired && charges.isNotEmpty() && !allPlanted -> "SET THE CHARGES · CRANE YARD ($chargesPlanted/${charges.size})"
+            w.level.chargesRequired && charges.isNotEmpty() && !detonated -> if (canDetonate) "DETONATE THE CHARGES" else "GET CLEAR OF THE CHARGES (${SAFE_DISTANCE.toInt()} m), THEN DETONATE"
             w.level.hvtRequired && hvt != null && hvtState == HvtState.AT_LARGE -> "TAKE THE $NAME · ${w.level.hvtWhere}"
             else -> null
         }
@@ -337,8 +341,9 @@ class Ops(private val w: World) {
     /** Where the objective pointer points, while one of these jobs is the main one. */
     fun goalPoint(): Pair<Float, Float>? {
         val h = hostage
+        w.convoy.goalPoint()?.let { return it }
         if (h != null && h.captive) return h.x to h.y
-        if (charges.isNotEmpty() && !allPlanted) return charges.filter { !it.planted }.minByOrNull { dist2(it.x, it.y, w.player.x, w.player.y) }!!.let { it.x to it.y }
+        if (w.level.chargesRequired && charges.isNotEmpty() && !allPlanted) return charges.filter { !it.planted }.minByOrNull { dist2(it.x, it.y, w.player.x, w.player.y) }!!.let { it.x to it.y }
         return null
     }
 

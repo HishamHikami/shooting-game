@@ -21,6 +21,9 @@ enum class SoundId {
     UI_CLICK, UI_BACK, UI_CONFIRM, GUN_HANDLE, GUN_RACK, ATTACH_RAIL, ATTACH_SCREW, ATTACH_MAG, ATTACH_CLAMP, ATTACH_REMOVE, TAC_PICK,
 }
 
+/** A footprint in the snow (where, which way, and when it was left). */
+class Print(val x: Float, val y: Float, val rot: Float, val time: Float, val left: Boolean)
+
 class SoundEvent(val id: SoundId, val x: Float, val y: Float, val volume: Float)
 
 class Tracer(val x1: Float, val y1: Float, val x2: Float, val y2: Float, val team: Team) {

@@ -203,7 +203,11 @@ class Renderer(private val density: Float) {
         c.save()
         c.clipRect(view)
         // Beyond the map, plain ground of the same kind (only seen when the camera follows the helicopter out).
-        c.drawColor(if (w.map.theme == com.breachline.game.core.Theme.DESERT) 0xFF9E8458.toInt() else 0xFF2C2E32.toInt())
+        c.drawColor(when (w.map.theme) {
+            com.breachline.game.core.Theme.DESERT -> 0xFF9E8458.toInt()
+            com.breachline.game.core.Theme.SNOW -> 0xFFDCE3EA.toInt()
+            else -> 0xFF2C2E32.toInt()
+        })
 
         // The whole map, clear everywhere.
         c.save()
@@ -256,12 +260,14 @@ class Renderer(private val density: Float) {
         val b = clipBounds.bottom + 1f
         drawGround(c, w, l, r, t, b)
         for (d in w.decals) if (d.x in l..r && d.y in t..b) drawDecal(c, d)
+        drawPrints(c, w, l, r, t, b)
         for (d in w.map.doors) if (d.x + 1 > l && d.x < r && d.y + 1 > t && d.y < b) drawDoor(c, d)
         if (!w.intelTaken) drawIntel(c, w)
         else drawExtractGlow(c, w)
         if (w.map.radioX >= 0f) drawRadio(c, w)
         drawPower(c, w, l, r, t, b)
         drawCharges(c, w)
+        drawConvoy(c, w)
         for (pr in w.chem.props) if (pr.alive && pr.x in l..r && pr.y in t..b) drawProp(c, pr, w.time)
         for (dc in w.chem.decoys) {
             p.color = 0xFF3A3F45.toInt()
@@ -322,6 +328,7 @@ class Renderer(private val density: Float) {
         drawRoofs(c, w, l, r, t, b)
         if (w.level.night) drawNight(c, w, l, r, t, b)
         if (w.level.rain) drawRain(c, w, l, r, t, b)
+        if (w.level.blizzard) drawSnow(c, w, l, r, t, b)
         drawLasers(c, w)
         drawMark(c, w)
         w.heli?.let { if (it.boat) drawBoat(c, it, w.time) else drawHeli(c, it) }
@@ -636,6 +643,112 @@ class Renderer(private val density: Float) {
     }
 
     private val boatHull = Path()
+
+    /** Footprints in the snow: little dark ovals, left-right, fading as the snow fills them in. */
+    private fun drawPrints(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {
+        if (w.prints.isEmpty()) return
+        p.color = 0xFF6F8296.toInt()
+        for (pr in w.prints) {
+            if (pr.x !in l..r || pr.y !in t..b) continue
+            val k = 1f - ((w.time - pr.time) / World.PRINT_LIFE).coerceIn(0f, 1f)
+            if (k <= 0f) continue
+            p.alpha = (110 * k).toInt()
+            c.save()
+            c.translate(pr.x, pr.y)
+            c.rotate(deg(pr.rot))
+            val side = if (pr.left) -0.09f else 0.09f
+            c.drawOval(-0.08f, side - 0.04f, 0.08f, side + 0.04f, p)
+            c.restore()
+        }
+        p.alpha = 255
+    }
+
+    /** The convoy's trucks, the mine spots on the road, and the cut into the armoured truck's doors. */
+    private fun drawConvoy(c: Canvas, w: World) {
+        val cv = w.convoy
+        if (!cv.active) return
+        for (m in cv.mines) {
+            if (m.blown) continue
+            if (m.planted) {
+                p.color = 0xFF3A3F35.toInt()
+                c.drawCircle(m.x, m.y, 0.22f, p)
+                p.color = if ((w.time * 2f).toInt() % 2 == 0) 0xFFFF3A2A.toInt() else 0xFF5A1A14.toInt()
+                c.drawCircle(m.x, m.y, 0.06f, p)
+            } else {
+                p.style = Paint.Style.STROKE; p.strokeWidth = 0.05f; p.color = 0xCCE8C547.toInt()
+                c.drawCircle(m.x, m.y, 0.3f, p)
+                c.drawLine(m.x - 0.2f, m.y, m.x + 0.2f, m.y, p)
+                p.style = Paint.Style.FILL
+                if (m.progress > 0f) progressRing(c, m.x, m.y, m.progress, 0xFFFF6A3A.toInt())
+            }
+        }
+        for (tr in cv.trucks) {
+            if (!cv.onMap(tr)) continue
+            c.save()
+            c.translate(tr.x, tr.y)
+            c.rotate(deg(tr.heading))
+            p.color = 0x55000000
+            c.drawRoundRect(-2.1f, -0.85f, 2.5f, 1.15f, 0.3f, 0.3f, p)
+            val wreck = tr.destroyed
+            when (tr.kind) {
+                com.breachline.game.core.TruckKind.ARMOURED -> {
+                    p.color = if (wreck) 0xFF26262A.toInt() else 0xFF4A4F4A.toInt()
+                    c.drawRoundRect(-2.2f, -1.0f, 2.2f, 1.0f, 0.25f, 0.25f, p)
+                    p.color = if (wreck) 0xFF1A1A1C.toInt() else 0xFF5B615A.toInt()
+                    c.drawRect(-2.0f, -0.8f, 0.9f, 0.8f, p)
+                    // Armour plates and the back doors.
+                    p.color = 0x33000000
+                    for (k in 0 until 4) c.drawRect(-1.9f + k * 0.7f, -0.8f, -1.86f + k * 0.7f, 0.8f, p)
+                    p.color = 0xFF2E3230.toInt()
+                    c.drawRect(-2.2f, -0.6f, -2.05f, 0.6f, p)
+                }
+                else -> {
+                    p.color = if (wreck) 0xFF2A2622.toInt() else 0xFF4E5A3A.toInt()
+                    c.drawRoundRect(-2.2f, -0.9f, 0.8f, 0.9f, 0.2f, 0.2f, p)
+                    // Canvas over the back, ribbed.
+                    p.color = if (wreck) 0xFF1F1C19.toInt() else 0xFF6B7350.toInt()
+                    c.drawRect(-2.1f, -0.8f, 0.7f, 0.8f, p)
+                    p.color = 0x22000000
+                    for (k in 0 until 5) c.drawRect(-1.9f + k * 0.55f, -0.8f, -1.85f + k * 0.55f, 0.8f, p)
+                }
+            }
+            // The cab, its windscreen, the headlights.
+            p.color = if (wreck) 0xFF1E1E20.toInt() else 0xFF3F4A35.toInt()
+            c.drawRoundRect(0.9f, -0.85f, 2.2f, 0.85f, 0.25f, 0.25f, p)
+            p.color = if (wreck) 0xFF101012.toInt() else 0xFF20323E.toInt()
+            c.drawRect(1.7f, -0.7f, 1.95f, 0.7f, p)
+            if (!wreck) {
+                p.color = 0xFFFFF2C0.toInt()
+                c.drawCircle(2.2f, -0.6f, 0.08f, p); c.drawCircle(2.2f, 0.6f, 0.08f, p)
+            }
+            c.restore()
+        }
+        if (cv.cargoProgress > 0f && !cv.cargoSecured) progressRing(c, cv.doorX, cv.doorY, cv.cargoProgress, 0xFFE8C547.toInt())
+    }
+
+    /**
+     * The snowstorm: snow drifting down all the time, and in a whiteout a wall of white everywhere but
+     * a few metres round you.
+     */
+    private fun drawSnow(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {
+        val tm = w.time
+        val n = ((r - l) * (b - t) / 6f).toInt().coerceIn(40, 260)
+        p.color = 0xCCFFFFFF.toInt()
+        val bz = w.blizzard
+        for (k in 0 until n) {
+            val h1 = (k * 0.6180339f) % 1f
+            val h2 = (k * 0.7548776f + 0.31f) % 1f
+            val x = l + ((h1 + tm * (0.02f + bz * 0.12f)) % 1f) * (r - l)
+            val y = t + ((h2 + tm * (0.05f + h1 * 0.04f)) % 1f) * (b - t)
+            c.drawCircle(x, y, 0.035f + h1 * 0.03f, p)
+        }
+        if (bz <= 0.01f) return
+        val pl = w.player
+        val layer = c.saveLayer(l, t, r, b, null)
+        c.drawColor(((0xE0 * bz).toInt() shl 24) or 0xE8EEF3)
+        lightAt(c, pl.x, pl.y, World.BLIZZARD_SIGHT + 2f, 0.95f)
+        c.restoreToCount(layer)
+    }
 
     /** Is the room behind opening [o] lit (its fuse box live)? */
     private fun roomLit(w: World, o: com.breachline.game.core.Roofs.Opening): Boolean {

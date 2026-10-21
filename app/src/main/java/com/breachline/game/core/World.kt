@@ -245,6 +245,8 @@ class World(
         stats.alerts++
     }
     val actors = ArrayList<Actor>()
+    private var convoyCrews: List<List<Actor>> = emptyList()
+    private var convoyQrf: List<Actor> = emptyList()
     val player: Actor
     val playerTeam = Team.BLUE
     val stats = Stats()
@@ -285,6 +287,25 @@ class World(
     val decals = ArrayList<Decal>()
     val grenades = ArrayList<Grenade>()
     val toasts = ArrayList<Toast>()
+    /** Footprints left in the snow by your side (oldest first). */
+    val prints = ArrayList<Print>()
+    private var printLeft = false
+    private var trackTimer = 0f
+
+    /**
+     * The snowstorm (levels with [Level.blizzard]): 0 clear, 1 a whiteout. Every [BLIZZARD_PERIOD]
+     * seconds one rolls through and lasts [BLIZZARD_LENGTH]: nobody sees more than a few metres in it.
+     */
+    val blizzard: Float
+        get() {
+            if (!level.blizzard) return 0f
+            val t = time % BLIZZARD_PERIOD - (BLIZZARD_PERIOD - BLIZZARD_LENGTH)
+            if (t < 0f) return 0f
+            return min(1f, min(t, BLIZZARD_LENGTH - t) / BLIZZARD_RAMP)
+        }
+
+    /** How far anyone sees right now, at most, given the weather. */
+    fun weatherRange(range: Float): Float = if (blizzard <= 0f) range else lerp(range, min(range, BLIZZARD_SIGHT), blizzard)
 
     /** Muzzle flash lighting up the room around you. */
     val lightPoly = FloatArray(LIGHT_RAYS * 2)
@@ -412,6 +433,32 @@ class World(
                 actors.firstOrNull { it.team != playerTeam && it.x == s.x && it.y == s.y }?.let { (it.brain as? EnemyBrain)?.escort = hvt }
             }
         }
+        // The convoy's crews ride in their trucks, and the reinforcements wait off the map: all out of
+        // sight (boarded) until they arrive.
+        if (level.convoyPath.size >= 2) {
+            val (sx, sy) = level.convoyPath.first().let { (x, y) -> x + 0.5f to y + 0.5f }
+            fun rider(role: Role, gun: WeaponSpec, x: Float = sx, y: Float = sy): Actor {
+                val a = Actor(nextId++, role, enemyTeam, x, y, "HOSTILE", rnd.nextFloat() < 0.3f, Look.random(rnd))
+                a.weapons.add(WeaponState(gun).apply { reserve = 9999 })
+                if (role == Role.RIFLEMAN) a.frags = 1
+                a.brain = EnemyBrain(x, y, patrols = false)
+                a.boarded = true
+                actors.add(a)
+                return a
+            }
+            val commander = Actor(nextId++, Role.HVT, enemyTeam, sx, sy, level.hvtName.removePrefix("the ").uppercase(), false, Look.SUIT)
+            commander.weapons.add(WeaponState(Arsenal.VIPER_9).apply { reserve = 9999 })
+            commander.brain = HvtBrain(sx, sy, if (map.escapeX >= 0f) map.escapeX else sx, if (map.escapeX >= 0f) map.escapeY else sy, roams = false)
+            commander.boarded = true
+            actors.add(commander)
+            val lead = List(3) { rider(if (it == 2) Role.SHOTGUNNER else Role.RIFLEMAN, if (it == 2) Arsenal.MAUL_8 else Arsenal.KESTREL_AR) }
+            val armd = List(2) { rider(Role.RIFLEMAN, Arsenal.KESTREL_AR).also { (it.brain as EnemyBrain).escort = commander } } + commander
+            val rear = List(3) { rider(Role.RIFLEMAN, Arsenal.KESTREL_AR) }
+            convoyCrews = listOf(lead, armd, rear)
+            val (qx, qy) = map.qrfSpawns.firstOrNull() ?: (sx to sy)
+            convoyQrf = List(12) { rider(if (it % 4 == 3) Role.HEAVY else Role.RIFLEMAN, if (it % 4 == 3) Arsenal.ANVIL_60 else Arsenal.KESTREL_AR, qx, qy)
+                .also { a -> if (a.role == Role.HEAVY) { a.armor = HEAVY_ARMOR; a.maxArmor = HEAVY_ARMOR } } }
+        }
         // The hostage, tied up where they're holding her.
         if (map.hostageX >= 0f) {
             val h = Actor(nextId++, Role.HOSTAGE, playerTeam, map.hostageX, map.hostageY, "HOSTAGE", true, Look.CIVILIAN)
@@ -430,6 +477,8 @@ class World(
     /** The mission's other jobs (hostage, HVT, charges) and the lights at night. */
     val ops = Ops(this)
     val lights = Lights(this)
+    /** The convoy (Whiteout); a level without one has an idle one. */
+    val convoy = Convoy(this, convoyCrews, convoyQrf)
 
     /**
      * Weapon lights on or off, yours and your squad's together. On, you see in the dark but you're seen
@@ -440,6 +489,37 @@ class World(
         if (quiet) return
         sound(SoundId.SWITCH, player.x, player.y, 0.5f)
         toast(if (on) "Lights on: you can see, and be seen" else "Lights off: harder to spot in the dark")
+    }
+
+    /**
+     * Guards on patrol notice fresh footprints in front of them and follow where they lead. (A blizzard
+     * soon covers them over.)
+     */
+    private fun followTracks(dt: Float) {
+        if (prints.isEmpty()) return
+        trackTimer -= dt
+        if (trackTimer > 0f) return
+        trackTimer = 0.5f
+        // Snow fills them in: faster in a whiteout.
+        val life = if (blizzard > 0.5f) PRINT_LIFE * 0.3f else PRINT_LIFE
+        prints.removeAll { time - it.time > life }
+        for (g in actors) {
+            if (!g.alive || g.boarded || g.surrendered) continue
+            val eb = g.brain as? EnemyBrain ?: continue
+            if (eb.alerted || eb.state == EnemyBrain.State.INVESTIGATE) continue
+            var best: Print? = null
+            for (pr in prints) {
+                if (pr.time <= eb.trackTime) continue
+                val d = dist(g.x, g.y, pr.x, pr.y)
+                if (d > weatherRange(TRACK_SIGHT) || abs(angleDiff(g.facing, atan2(pr.y - g.y, pr.x - g.x))) > rad(70f)) continue
+                if (!sightClear(g.x, g.y, pr.x, pr.y)) continue
+                if (best == null || pr.time > best.time) best = pr
+            }
+            // Follow the trail on: the freshest print near the one he saw.
+            val seen = best ?: continue
+            val ahead = prints.filter { it.time >= seen.time && dist(it.x, it.y, seen.x, seen.y) < TRACK_STEP }.maxByOrNull { it.time } ?: seen
+            eb.followTrack(this, g, ahead.x, ahead.y, ahead.time)
+        }
     }
 
     /** Saves at the next quiet moment, under [name] (an objective done). */
@@ -498,7 +578,7 @@ class World(
         val fresh = GameMap(level.rows, level.theme)
         fun st(a: Actor) = Save.ActorState(a.id, a.alive, a.x, a.y, a.facing, a.hp,
             (if (a.legWound) 1 else 0) or (if (a.armWound) 2 else 0) or (if (a.surrendered) 4 else 0) or (if (a.restrained) 8 else 0) or
-                (if (a.captive) 16 else 0) or (if (a.lightOn) 32 else 0))
+                (if (a.captive) 16 else 0) or (if (a.lightOn) 32 else 0) or (if (a.boarded) 64 else 0))
         return Save(
             level = level.number,
             name = name,
@@ -526,6 +606,7 @@ class World(
             score = score.counts.toList(),
             ops = ops.state,
             searchlights = lights.state,
+            convoy = convoy.state,
         )
     }
 
@@ -558,6 +639,7 @@ class World(
             a.facing = st.facing
             a.legWound = st.flags and 1 != 0
             a.armWound = st.flags and 2 != 0
+            a.boarded = st.flags and 64 != 0
             if (st.alive && st.flags and 4 != 0) {
                 a.surrendered = true
                 a.restrained = st.flags and 8 != 0
@@ -583,6 +665,7 @@ class World(
         score.load(s.score)
         ops.load(s.ops)
         lights.load(s.searchlights)
+        convoy.load(s.convoy)
         val st = s.stats
         if (st.size >= 7) {
             stats.shots = st[0]; stats.hits = st[1]; stats.kills = st[2]; stats.squadKills = st[3]
@@ -785,6 +868,8 @@ class World(
         updateAlarm(dt)
         lights.update(dt)
         ops.update(dt)
+        convoy.update(dt)
+        followTracks(dt)
         checkObjectives(dt)
         heli?.let { h ->
             h.update(this, dt)
@@ -973,6 +1058,12 @@ class World(
                 Tile.SHATTERED -> radius = max(radius * 2f, 6f)
                 else -> {}
             }
+            // Footprints in the snow: yours and your squad's (theirs don't matter to anyone).
+            if (a.team == playerTeam && !a.captive && map.tile(floor(a.x).toInt(), floor(a.y).toInt()) == Tile.SNOW) {
+                printLeft = !printLeft
+                prints.add(Print(a.x, a.y, atan2(a.y - a.lastY + 1e-4f, a.x - a.lastX), time, printLeft))
+                if (prints.size > MAX_PRINTS) prints.removeAt(0)
+            }
             // Rain drowns them out (indoors you're dry, and heard as ever).
             if (level.rain && power.circuit[map.index(a.x, a.y).coerceIn(0, map.w * map.h - 1)] < 0) radius *= RAIN_MUFFLE
             emitNoise(a.x, a.y, radius, NoiseKind.STEP, a)
@@ -1059,6 +1150,7 @@ class World(
     }
 
     fun pushOut(a: Actor) {
+        convoy.pushOut(a)
         val r = a.radius
         val minX = floor(a.x - r).toInt()
         val maxX = floor(a.x + r).toInt()
@@ -1113,7 +1205,7 @@ class World(
     fun canSee(a: Actor, t: Actor, halfFov: Float, range: Float): Boolean {
         if (t.boarded || t.downed || t.captive) return false
         val d = dist(a.x, a.y, t.x, t.y)
-        if (d > range) return false
+        if (d > weatherRange(range)) return false
         if (d > 1.6f && abs(angleDiff(a.facing, atan2(t.y - a.y, t.x - a.x))) > halfFov) return false
         return sightClear(a.x, a.y, t.x, t.y)
     }
@@ -1243,6 +1335,16 @@ class World(
             if (!t.alive || t.boarded || t.downed || t.captive || t.team == a.team) continue
             val hit = ray(t.x, t.y, t.radius + 0.04f)
             if (hit < bestT) { bestT = hit; victim = t; prop = null }
+        }
+        // The convoy's trucks: rounds smack into them.
+        convoy.rayHit(a.x, a.y, dx, dy, bestT)?.let { (truck, t) ->
+            val hx = a.x + dx * t
+            val hy = a.y + dy * t
+            tracers.add(Tracer(a.x + dx * 0.55f, a.y + dy * 0.55f, hx, hy, a.team))
+            repeat(3) { particles.add(Particle(hx, hy, (-dx + (rnd.nextFloat() - 0.5f) * 1.6f) * 2.5f, (-dy + (rnd.nextFloat() - 0.5f) * 1.6f) * 2.5f, 0.18f, PKind.SPARK, 0.12f)) }
+            sound(SoundId.ARMOR_HIT, hx, hy, 0.4f)
+            convoy.shot(truck, Damage.at(spec.damage, t) * mulAt(t))
+            return false
         }
         // A near miss cracks past your head.
         if (a.team != player.team && victim !== player && player.alive) {
@@ -1446,7 +1548,7 @@ class World(
      */
     private fun checkSurrenders() {
         for (g in actors) {
-            if (!g.alive || g.surrendered || g.team == playerTeam || g.burning > 0f || g.role == Role.HEAVY) continue
+            if (!g.alive || g.boarded || g.surrendered || g.team == playerTeam || g.burning > 0f || g.role == Role.HEAVY) continue
             val eb = g.brain as? EnemyBrain ?: continue
             var threat: Actor? = null
             var td = SURRENDER_RANGE
@@ -1998,9 +2100,9 @@ class World(
     /** How directly a point is in front of you: 1 in the centre of view, fading to the sides (ignores walls). */
     /** How far you make things out towards (x, y): further, straight ahead, with the view opened out. */
     fun seeRange(x: Float, y: Float): Float {
-        if (!zoomedOut) return VIEW_RANGE
         val p = player
-        return if (abs(angleDiff(p.facing, atan2(y - p.y, x - p.x))) < SCOPE_HALF) max(VIEW_RANGE, viewWidth + 2f) else VIEW_RANGE
+        val r = if (zoomedOut && abs(angleDiff(p.facing, atan2(y - p.y, x - p.x))) < SCOPE_HALF) max(VIEW_RANGE, viewWidth + 2f) else VIEW_RANGE
+        return weatherRange(r)
     }
 
     fun coneFactor(x: Float, y: Float): Float {
@@ -2082,7 +2184,7 @@ class World(
     private fun checkObjectives(dt: Float) {
         val p = player
         if (!p.alive) return
-        if (!intelTaken) {
+        if (map.hasIntel && !intelTaken) {
             val d = dist(p.x, p.y, map.intelX, map.intelY)
             if (level.intelTime <= 0f) {
                 if (d < 0.9f) takeIntel()
@@ -2272,5 +2374,16 @@ class World(
         const val RADIO_CUT_TIME = 2f
         /** How far footsteps carry in the rain, of normal. */
         const val RAIN_MUFFLE = 0.55f
+        /** Footprints: how long they last, how many are kept, how far a guard spots them, and the step along a trail. */
+        const val PRINT_LIFE = 60f
+        const val MAX_PRINTS = 400
+        const val TRACK_SIGHT = 9f
+        const val TRACK_STEP = 6f
+        /** The blizzard: one every this many seconds, lasting this long, ramping in and out over this. */
+        const val BLIZZARD_PERIOD = 75f
+        const val BLIZZARD_LENGTH = 25f
+        const val BLIZZARD_RAMP = 4f
+        /** How far anyone sees in a whiteout. */
+        const val BLIZZARD_SIGHT = 8f
     }
 }

@@ -165,6 +165,38 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   says how far off the next one is. While missions are still being built,
   every mission is open (`Campaign.ALL_OPEN = true`); set it to false for
   release.
+- **Level 3:**
+  3. **Operation Whiteout:** Kerem Pass, a mountain pass at dawn in a
+     snowstorm (150 × 120 m). A three-truck convoy carries a stolen warhead
+     trigger through the pass: a lead truck, the armoured truck with the
+     trigger and the convoy's commander, and a rear truck.
+     - **The convoy** sets off 4 minutes in (20 s after the alarm, if that's
+       sooner) and drives the road from the west edge to the east edge. If
+       it gets through, the mission is lost.
+     - **Stop it any way you like:**
+       - lay a mine on one of three marked road spots (3 s each);
+       - set a charge under the bridge and blow it with DETONATE;
+       - shoot the fuel drums on the avalanche shelf, which buries the road
+         in snow;
+       - shoot up the lead truck's engine.
+     - Anything under the avalanche or on the falling bridge is wrecked. If
+       the armoured truck is destroyed before you have the trigger, the
+       mission is lost.
+     - **Once it stops**, every crew climbs out and comes for you, including
+       the commander. Capturing him alive is optional, and he runs for the
+       far end of the road.
+     - **Cut into the armoured truck's back doors** (5 s) for the trigger.
+     - **Then hold for 90 s** until the helicopter reaches the frozen lake,
+       while reinforcements come up the road from both ends in three waves.
+       Cut the relay station's radio on the ridge first, and only two smaller
+       waves come, later.
+     - **Snow:**
+       - you and your squad leave footprints, and a patrolling guard who sees
+         fresh ones follows the trail;
+       - every 75 s a whiteout rolls through for 25 s, and nobody, on either
+         side, sees more than about 8 m in it.
+     - Stopped trucks are solid, so routes go round them.
+     - Finishing Whiteout is what reveals the side missions.
 - **Loadout** (title screen), with a picture of every weapon and part (the
   newer ones generated with Higgsfield) and **EQUIP** and **CUSTOMIZE**:
   - **Primary:**

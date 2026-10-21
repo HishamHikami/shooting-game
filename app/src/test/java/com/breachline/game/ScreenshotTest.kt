@@ -184,8 +184,10 @@ class ScreenshotTest {
                 }
                 dot(a.x, a.y, col, if (a.role == com.breachline.game.core.Role.PLAYER) 7f else 5f)
             }
-            dot(m.intelX, m.intelY, 0xFFE040FB.toInt(), 7f)
-            label("INTEL", m.intelX, m.intelY - 1.2f, 0xFFE040FB.toInt())
+            if (m.hasIntel) {
+                dot(m.intelX, m.intelY, 0xFFE040FB.toInt(), 7f)
+                label("INTEL", m.intelX, m.intelY - 1.2f, 0xFFE040FB.toInt())
+            }
             if (m.radioX >= 0f) { dot(m.radioX, m.radioY, 0xFF40E0FF.toInt(), 6f); label("RADIO", m.radioX, m.radioY - 1.2f, 0xFF40E0FF.toInt()) }
             label("EXTRACT", m.extractX, m.extractY + 0.4f, 0xFFFFD84A.toInt(), 17f)
             label("START", m.playerX, m.playerY + 2.4f, 0xFF8CC8FF.toInt(), 17f)
@@ -199,6 +201,17 @@ class ScreenshotTest {
                 label("BREACH", 111.5f, 13f, 0xFFFFB08A.toInt(), 13f); label("BREACH", 126.5f, 80f, 0xFFFFB08A.toInt(), 13f)
                 label("BREACH", 37f, 25.5f, 0xFFFFB08A.toInt(), 13f); label("BREACH", 94.5f, 28f, 0xFFFFB08A.toInt(), 13f)
                 label("MORTAR PIT", 121f, 2.6f); label("CHECKPOINT", 61.5f, 104.5f)
+            }
+            if (lv == Campaign.WHITEOUT) {
+                label("RELAY", 22f, 16.5f); label("FROZEN LAKE", 30f, 40.5f, 0xFFFFE9B0.toInt(), 17f); label("CHECKPOINT", 53f, 90.5f)
+                label("AVALANCHE SHELF", 70f, 64.5f, 0xFFFF6A5A.toInt()); label("BRIDGE", 104f, 77f, 0xFFFFE9B0.toInt(), 16f)
+                label("CAMP", 77f, 90f); label("GORGE", 104f, 40f, 0xFFFFE9B0.toInt(), 17f)
+                label("CONVOY IN ▶", 8f, 97.5f, 0xFFFFB08A.toInt(), 16f); label("CONVOY OUT ▶", 136f, 27.5f, 0xFFFFB08A.toInt(), 16f)
+                for ((x, y) in m.mineSites) { dot(x, y, 0xFFE8C547.toInt(), 5f); label("MINE", x, y - 1f, 0xFFE8C547.toInt(), 12f) }
+                for ((x, y) in Campaign.WHITEOUT.convoyPath.zipWithNext()) {
+                    paint.color = 0x88FFB08A.toInt(); paint.strokeWidth = 4f
+                    c.drawLine((x.first + 0.5f) * px, (x.second + 0.5f) * px, (y.first + 0.5f) * px, (y.second + 0.5f) * px, paint)
+                }
             }
             if (lv == Campaign.NIGHT_TIDE) {
                 label("FREIGHTER", 60f, 2.2f, 0xFFFFE9B0.toInt(), 18f); label("BRIDGE", 93.5f, 2.2f); label("THE QUAY", 20f, 18f, 0xFFFFE9B0.toInt(), 17f)
@@ -282,6 +295,30 @@ class ScreenshotTest {
         bt.squadmates().forEachIndexed { i, m -> m.x = bt.player.x - 2.5f - i * 0.7f; m.y = bt.player.y + 1f }
         run(bt, Input(), 6f)
         shot(bt, "33_night_boat", controls, false)
+
+        // Whiteout: the trees above the pass, the convoy coming along the road, an ambush, the whiteout.
+        val wo = World(Campaign.WHITEOUT, seed = 3)
+        shot(wo, "37_whiteout_start", controls, false)
+        val road = World(Campaign.WHITEOUT, seed = 3)
+        road.actors.filter { it.team != road.playerTeam && !it.boarded }.forEach { it.alive = false }
+        road.player.x = 60.5f; road.player.y = 75.5f; road.player.facing = 1.57f
+        road.squadmates().forEachIndexed { i, m -> m.x = 58.5f + i; m.y = 73.5f }
+        while (!road.convoy.started) road.update(0.1f, Input())
+        run(road, Input(), 9f)
+        shot(road, "38_whiteout_convoy", controls, false)
+        val amb = World(Campaign.WHITEOUT, seed = 3)
+        amb.actors.filter { it.team != amb.playerTeam && !it.boarded }.forEach { it.alive = false }
+        amb.convoy.mines[1].planted = true
+        amb.player.x = 80.5f; amb.player.y = 73.5f; amb.player.facing = 1.57f
+        amb.squadmates().forEachIndexed { i, m -> m.x = 78.5f + i; m.y = 72.5f }
+        while (!amb.convoy.started) amb.update(0.1f, Input())
+        while (!amb.convoy.dismounted && amb.time < 400f) amb.update(1f / 30f, Input())
+        run(amb, Input(), 0.5f)
+        shot(amb, "39_whiteout_ambush", controls, false)
+        val wh = World(Campaign.WHITEOUT, seed = 3)
+        wh.player.x = 30.5f; wh.player.y = 66.5f
+        wh.time = World.BLIZZARD_PERIOD - World.BLIZZARD_LENGTH / 2f
+        shot(wh, "40_whiteout_blizzard", controls, false)
 
         // Side missions.
         val ash = World(Campaign.ASH_TRAIL, seed = 3)

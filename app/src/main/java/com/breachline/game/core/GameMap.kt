@@ -53,11 +53,20 @@ enum class Tile(
     /** Steel deck plating: a ship's deck, a jetty. */
     DECK(false, false, false),
     /** A chain-link fence: stops you, not your eyes or your bullets. */
-    FENCE(true, false, false);
+    FENCE(true, false, false),
+
+    /** Deep snow: you leave footprints in it that a guard can follow. */
+    SNOW(false, false, false),
+    /** A frozen lake. */
+    ICE(false, false, false),
+    /** A sheer drop (a gorge): nobody crosses it but by the bridge. */
+    CHASM(true, false, false),
+    /** A bank of snow (an avalanche's run-out, a drift): low, stops you and bullets, you see over it. */
+    DRIFT(true, false, true);
 
     val isFloor: Boolean
         get() = this == CONCRETE || this == WOOD || this == CARPET || this == MARBLE ||
-            this == GRASS || this == PATH || this == ASPHALT || this == EXTRACT || this == SAND || this == DIRT || this == PUDDLE || this == DECK
+            this == GRASS || this == PATH || this == ASPHALT || this == EXTRACT || this == SAND || this == DIRT || this == PUDDLE || this == DECK || this == SNOW || this == ICE
 }
 
 enum class Block { MOVE, SIGHT, BULLET, THROWN }
@@ -96,6 +105,8 @@ class PropSpawn(val x: Float, val y: Float, val kind: PropKind)
  * Night Tide: W water, n shipping container, m steel deck, l chain-link fence, L lamp post,
  * Q searchlight tower, C where a demolition charge goes, J the hostage, V the HVT, G his bodyguards,
  * Y where the HVT runs to if it all goes loud.
+ * Whiteout: * snow, i ice, x a gorge, j a snowdrift, M a spot for a mine on the road, A the avalanche's
+ * trigger (where a blast brings it down), Z the ground it buries, U where reinforcements come in.
  */
 const val DOOR_HP = 100f
 
@@ -141,6 +152,17 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
     var hostageY = -1f
     var escapeX = -1f
     var escapeY = -1f
+    /** Is there intel (marker I) on this map? */
+    var hasIntel = false
+    /** Whiteout: mine spots on the road, the avalanche trigger and what it buries, reinforcement entries. */
+    val mineSites = ArrayList<Pair<Float, Float>>()
+    var avalancheX = -1f
+    var avalancheY = -1f
+    val avalancheTiles = ArrayList<Int>()
+    val qrfSpawns = ArrayList<Pair<Float, Float>>()
+
+    /** Tiles blocked by something that isn't a tile (a stopped truck): nobody walks through them. */
+    val solid = BooleanArray(w * h)
 
     /** Tiles on fire (or live with current) right now: bots route around them. */
     val hazard = BooleanArray(w * h)
@@ -186,6 +208,10 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
                 'm' -> Tile.DECK
                 'l' -> Tile.FENCE
                 'Q' -> Tile.PILLAR
+                '*' -> Tile.SNOW
+                'i' -> Tile.ICE
+                'x' -> Tile.CHASM
+                'j' -> Tile.DRIFT
                 else -> Tile.CONCRETE // markers are resolved below
             }
             underlay[i] = tiles[i]
@@ -193,9 +219,9 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
         for (y in 0 until h) for (x in 0 until w) {
             val c = rows[y][x]
             val i = y * w + x
-            val needsFloor = c !in "#o.,:=g_aXwsd~Wm" // markers, doors and cover sit on a floor
+            val needsFloor = c !in "#o.,:=g_aXwsd~Wm*ix" // markers, doors and cover sit on a floor
             if (needsFloor) underlay[i] = guessFloor(rows, x, y)
-            if (c in "PTESIRbqkfFzHNKLCJVGY") tiles[i] = underlay[i]
+            if (c in "PTESIRbqkfFzHNKLCJVGYMAZU") tiles[i] = underlay[i]
             val cx = x + 0.5f
             val cy = y + 0.5f
             when (c) {
@@ -206,7 +232,11 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
                 'H' -> enemySpawns.add(Spawn(cx, cy, SpawnKind.HEAVY))
                 'N' -> enemySpawns.add(Spawn(cx, cy, SpawnKind.SNIPER))
                 'K' -> enemySpawns.add(Spawn(cx, cy, SpawnKind.HANDLER))
-                'I' -> { intelX = cx; intelY = cy }
+                'I' -> { intelX = cx; intelY = cy; hasIntel = true }
+                'M' -> mineSites.add(cx to cy)
+                'A' -> { avalancheX = cx; avalancheY = cy }
+                'Z' -> avalancheTiles.add(i)
+                'U' -> qrfSpawns.add(cx to cy)
                 'R' -> { radioX = cx; radioY = cy }
                 'b' -> propSpawns.add(PropSpawn(cx, cy, PropKind.BARREL))
                 'q' -> propSpawns.add(PropSpawn(cx, cy, PropKind.GAS))
@@ -290,6 +320,7 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
     fun blocks(x: Int, y: Int, mode: Block): Boolean {
         if (!inBounds(x, y)) return true
         val t = tiles[y * w + x]
+        if (mode == Block.MOVE && solid[y * w + x]) return true
         if (t == Tile.DOOR) {
             val d = doorAt[y * w + x] ?: return false
             return if (mode == Block.MOVE) d.blocksMove else d.blocksSight
@@ -305,6 +336,7 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
     /** True if a bot can plan a route through this tile (closed doors count as passable). */
     fun walkable(x: Int, y: Int): Boolean {
         if (!inBounds(x, y)) return false
+        if (solid[y * w + x]) return false
         val t = tiles[y * w + x]
         return t == Tile.DOOR || !t.blocksMove
     }

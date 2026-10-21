@@ -726,6 +726,23 @@ class EnemyBrain(
         }
     }
 
+    /** When the newest footprint this guard has followed was left (so he only ever follows fresher ones). */
+    var trackTime = -1f
+
+    /**
+     * Footprints in the snow, fresh ones: he goes to look where they lead (the next print he'll see from
+     * there is fresher still, and so he follows the trail).
+     */
+    fun followTrack(w: World, a: Actor, x: Float, y: Float, time: Float) {
+        if (state == State.COMBAT) return
+        trackTime = time
+        if (state == State.PATROL) {
+            a.emote(Emote.QUESTION, w.time)
+            w.say(a, VoiceLine.NOISE, 0.5f)
+        }
+        investigate(x, y, false, 0.25f)
+    }
+
     /** Heard something loud, but others are closer and went to look: stay put, alert, facing it. */
     fun hearDistant(w: World, a: Actor, x: Float, y: Float) {
         if (state == State.COMBAT) return

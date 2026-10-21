@@ -41,6 +41,12 @@ enum class Merit(val label: String, val points: Int, val group: MeritGroup) {
     MANIFEST("Manifest downloaded", 300, MeritGroup.MISSION),
     SEARCHLIGHT("Searchlight out", 100, MeritGroup.TACTICS),
     HVT_ESCAPED("The HVT got away", -500, MeritGroup.PENALTY),
+    // Whiteout.
+    CONVOY_STOPPED("Convoy stopped", 500, MeritGroup.MISSION),
+    TRIGGER("Trigger secured", 1000, MeritGroup.MISSION),
+    HELD("Held until the helicopter", 400, MeritGroup.MISSION),
+    AVALANCHE("Avalanche on the convoy", 250, MeritGroup.TACTICS),
+    MINE("Mine laid", 60, MeritGroup.TACTICS),
 }
 
 enum class MeritGroup(val label: String) { MISSION("MISSION"), LEADERSHIP("LEADERSHIP"), TACTICS("TACTICS"), PENALTY("PENALTIES") }

@@ -19,13 +19,13 @@ class CampaignTest {
             assertTrue(lv.operation, m.tiles.any { it == Tile.EXTRACT })
             val sx = cell(m.playerX)
             val sy = cell(m.playerY)
-            assertNotNull("${lv.operation} intel", paths.find(sx, sy, cell(m.intelX), cell(m.intelY), 20000))
+            if (m.hasIntel) assertNotNull("${lv.operation} intel", paths.find(sx, sy, cell(m.intelX), cell(m.intelY), 20000))
             assertNotNull("${lv.operation} extract", paths.find(sx, sy, cell(m.extractX), cell(m.extractY), 20000))
             if (m.radioX >= 0f) assertNotNull("${lv.operation} radio", paths.find(sx, sy, cell(m.radioX), cell(m.radioY), 20000))
             for (r in lv.routes) for ((x, y) in r) assertTrue("${lv.operation} route point $x,$y", m.walkable(x, y))
             // Somewhere to play with: things that burn, blow up and put fire out.
             assertTrue(lv.operation, m.propSpawns.any { it.kind == PropKind.BARREL })
-            assertTrue(lv.operation, m.tiles.any { it == Tile.PUDDLE })
+            assertTrue(lv.operation, m.tiles.any { it == Tile.PUDDLE || it == Tile.ICE })
         }
     }
 
@@ -246,7 +246,7 @@ class BubbleTest {
 class ExfilTest {
     @Test
     fun theHelicopterComesInEveryoneBoardsAndItLeaves() {
-        for (lv in Campaign.levels.filter { !it.boatExfil }) {
+        for (lv in Campaign.levels.filter { !it.boatExfil && it.convoyPath.isEmpty() }) {
             val w = World(lv, seed = 4)
             val p = w.player
             w.actors.filter { it.team != w.playerTeam }.forEach { it.alive = false }

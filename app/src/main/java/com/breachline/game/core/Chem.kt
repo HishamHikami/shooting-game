@@ -252,7 +252,7 @@ class Chem(private val w: World) {
                 w.pathsChanged()
             }
             Tile.HEDGE -> {
-                map.underlay[i] = if (map.theme == Theme.DESERT) Tile.SAND else Tile.GRASS
+                map.underlay[i] = when (map.theme) { Theme.DESERT -> Tile.SAND; Theme.SNOW -> Tile.SNOW; else -> Tile.GRASS }
                 map.setTile(x, y, map.underlay[i])
                 w.pathsChanged()
             }
@@ -644,6 +644,7 @@ class Chem(private val w: World) {
         }
         if (w.radioUp && w.map.radioX >= 0f && dist(x, y, w.map.radioX, w.map.radioY) < radius * 0.7f) w.cutRadio(owner)
         for (b in w.power.boxes) if (!b.broken && dist(x, y, b.x, b.y) < radius * 0.7f) w.power.cut(b, owner, smashed = true)
+        w.convoy.blast(x, y, radius, damage)
         if (fireRadius > 0f) for (k in 0 until 14) {
             val a = w.rnd.nextFloat() * TAU
             val s = 2f + w.rnd.nextFloat() * 4f

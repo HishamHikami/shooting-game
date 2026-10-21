@@ -66,6 +66,29 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
      - Medals at 3,800 and 5,400 (`Level.silver`/`gold`).
      The old embassy level now lives only in the tests
      (`TestLevels.GLASS_LEDGER`), as a small sandbox map.
+   - **Level 3, Whiteout** (`Campaign.WHITEOUT`; theme `SNOW`; tiles `SNOW`,
+     `ICE`, `CHASM`, `DRIFT`; markers `M` mine, `A`/`Z` avalanche trigger
+     and run-out, `U` reinforcement entry):
+     - **`core/Convoy.kt`:** trucks move along `Level.convoyPath` at 5 m/s,
+       7.5 m apart, starting at `convoyTime` (240 s, or 20 s after the
+       alarm). A truck stops when the road 2.8 m ahead blocks.
+       - Hit points: 420, and 1600 for the armoured truck. Bullets do 50%
+         (4% to the armoured truck), blasts do 160% (70%).
+       - Mines do 900. The avalanche and a bridge collapse wreck whatever is
+         under them.
+       - When the convoy stops, the crews (boarded actors) dismount and its
+         trucks become `GameMap.solid`.
+       - The cargo takes 5 s to cut out, then the hold lasts 90 s. Waves
+         come at 8/40/70 s, or 30/70 s with one fewer each when the relay
+         radio is cut.
+       - Failure: the convoy reaches the end of the road, or the armoured
+         truck is destroyed before the cargo is out.
+     - **Footprints:** `World.prints` last 60 s (18 s in a whiteout).
+       `followTracks` sends patrolling guards along fresh ones they see
+       within 9 m.
+     - **Blizzard:** `World.blizzard` cycles every 75 s with a 25 s
+       whiteout. `weatherRange` caps everyone's sight at 8 m in it.
+     - `Level.chargesRequired = false`: the bridge charge is optional.
    - **Hostage guard** (`Ops.guardHostage` / `recallHostage`, `Input.hostageOrder`):
      the guard is the medic or the nearest squadmate. `Ops.safeSpot` scores
      tiles within 12 (by path length) for being seen by guards within 30 m,

@@ -10,8 +10,11 @@ import com.breachline.game.core.GameMap
 import com.breachline.game.core.Roofs
 import com.breachline.game.core.Theme
 import com.breachline.game.core.Tile
+import com.breachline.game.core.TAU
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 import kotlin.random.Random
 
 /**
@@ -28,6 +31,7 @@ object MapArt {
     /** Paints chunk (cx, cy) into [reuse] if given (a spare chunk bitmap), or a new bitmap. */
     fun chunk(m: GameMap, cx: Int, cy: Int, reuse: Bitmap?): Bitmap {
         desert = m.theme == Theme.DESERT
+        snow = m.theme == Theme.SNOW
         val bmp = reuse ?: Bitmap.createBitmap(CHUNK * PX, CHUNK * PX, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.translate(-cx * CHUNK * PX.toFloat(), -cy * CHUNK * PX.toFloat())
@@ -40,6 +44,7 @@ object MapArt {
     /** The whole map in one bitmap at [px] pixels per metre (for the briefing's satellite view). */
     fun overview(m: GameMap, px: Float): Bitmap {
         desert = m.theme == Theme.DESERT
+        snow = m.theme == Theme.SNOW
         val bmp = Bitmap.createBitmap((m.w * px).toInt().coerceAtLeast(1), (m.h * px).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.scale(px / PX, px / PX)
@@ -50,6 +55,7 @@ object MapArt {
     /** Repaints the tiles around (x, y) on chunk (cx, cy) after it changed. */
     fun repaint(bmp: Bitmap, m: GameMap, cx: Int, cy: Int, x: Int, y: Int) {
         desert = m.theme == Theme.DESERT
+        snow = m.theme == Theme.SNOW
         val c = Canvas(bmp)
         c.translate(-cx * CHUNK * PX.toFloat(), -cy * CHUNK * PX.toFloat())
         val x0 = cx * CHUNK
@@ -96,7 +102,8 @@ object MapArt {
                 Tile.CRATE -> drawCover(c, p, m, x, y)
                 Tile.ROCK -> drawRock(c, p, m, x, y, Random(x * 613 + y * 211))
                 Tile.SANDBAG -> drawSandbags(c, p, m, x, y)
-                Tile.HEDGE -> drawHedge(c, p, x, y, Random(x * 31 + y * 977))
+                Tile.HEDGE -> if (snow) drawPine(c, p, x, y, Random(x * 31 + y * 977)) else drawHedge(c, p, x, y, Random(x * 31 + y * 977))
+                Tile.DRIFT -> drawDrift(c, p, m, x, y, Random(x * 17 + y * 389))
                 Tile.PILLAR -> {
                     p.color = 0xFF464B53.toInt()
                     c.drawCircle((x + 0.5f) * PX, (y + 0.5f) * PX, PX * 0.38f, p)
@@ -303,6 +310,7 @@ object MapArt {
     }
 
     private var desert = false
+    private var snow = false
 
     private fun open(m: GameMap, x: Int, y: Int): Boolean {
         if (!m.inBounds(x, y)) return false
@@ -401,6 +409,37 @@ object MapArt {
                 c.drawRect(l + PX / 2f - 1 + (if (y % 2 == 0) PX / 4f else -PX / 4f), tp, l + PX / 2f + 1 + (if (y % 2 == 0) PX / 4f else -PX / 4f), b, p)
                 specks(c, p, x, y, 0xFF8F8775.toInt(), 12, 12, 2f, rnd)
             }
+            Tile.SNOW -> {
+                // Snow: near-white, blue in the hollows, a sparkle here and there.
+                p.color = 0xFFE9EEF3.toInt()
+                c.drawRect(l, tp, r, b, p)
+                specks(c, p, x, y, 0xFFDCE4EC.toInt(), 30, 10, 3f, rnd)
+                p.color = 0x22597896
+                if (rnd.nextFloat() < 0.4f) c.drawOval(l + rnd.nextFloat() * PX * 0.5f, tp + rnd.nextFloat() * PX * 0.6f,
+                    l + PX * (0.4f + rnd.nextFloat() * 0.6f), tp + PX * (0.5f + rnd.nextFloat() * 0.5f), p)
+            }
+            Tile.ICE -> {
+                // A frozen lake: pale blue-grey with cracks and a dusting of snow.
+                p.color = 0xFFB9CEDA.toInt()
+                c.drawRect(l, tp, r, b, p)
+                p.color = 0x66FFFFFF
+                if (rnd.nextFloat() < 0.5f) c.drawRect(l, tp + rnd.nextFloat() * PX, r, tp + rnd.nextFloat() * PX + 2f, p)
+                p.color = 0x55607D8E; p.strokeWidth = 1.2f
+                if (rnd.nextFloat() < 0.35f) c.drawLine(l + rnd.nextFloat() * PX, tp, l + rnd.nextFloat() * PX, b, p)
+            }
+            Tile.CHASM -> {
+                // The gorge: a drop into shadow, lighter rock at its lips.
+                p.color = 0xFF1A1E24.toInt()
+                c.drawRect(l, tp, r, b, p)
+                p.color = 0xFF0B0D10.toInt()
+                c.drawRect(l + PX * 0.2f, tp, r - PX * 0.2f, b, p)
+                p.color = 0xFF6E747C.toInt()
+                val e = PX * 0.18f
+                if (m.tile(x - 1, y) != Tile.CHASM) c.drawRect(l, tp, l + e, b, p)
+                if (m.tile(x + 1, y) != Tile.CHASM) c.drawRect(r - e, tp, r, b, p)
+                if (m.tile(x, y - 1) != Tile.CHASM) c.drawRect(l, tp, r, tp + e, p)
+                if (m.tile(x, y + 1) != Tile.CHASM) c.drawRect(l, b - e, r, b, p)
+            }
             Tile.WATER -> {
                 // Dark harbour water, a few ripples, and a pale line where it laps the quay.
                 p.color = 0xFF10222E.toInt()
@@ -433,7 +472,16 @@ object MapArt {
                 if (x % 3 == 0) c.drawRect(l, tp, l + 1.5f, b, p)
                 if (y % 2 == 0) c.drawRect(l, tp, r, tp + 1.5f, p)
             }
-            Tile.ASPHALT, Tile.EXTRACT -> {
+            Tile.ASPHALT, Tile.EXTRACT -> if (snow && t == Tile.ASPHALT) {
+                // A road through the snow: packed and grey, two dark ruts.
+                p.color = 0xFFB3B9BF.toInt()
+                c.drawRect(l, tp, r, b, p)
+                specks(c, p, x, y, 0xFFB3B9BF.toInt(), 30, 10, 2f, rnd)
+                p.color = 0x33303A44
+                val horiz = m.tile(x - 1, y) == Tile.ASPHALT && m.tile(x + 1, y) == Tile.ASPHALT
+                if (horiz) { c.drawRect(l, tp + PX * 0.3f, r, tp + PX * 0.38f, p); c.drawRect(l, tp + PX * 0.62f, r, tp + PX * 0.7f, p) }
+                else { c.drawRect(l + PX * 0.3f, tp, l + PX * 0.38f, b, p); c.drawRect(l + PX * 0.62f, tp, l + PX * 0.7f, b, p) }
+            } else {
                 p.color = 0xFF34363A.toInt()
                 c.drawRect(l, tp, r, b, p)
                 specks(c, p, x, y, 0xFF34363A.toInt(), 40, 9, 2f, rnd)
@@ -556,6 +604,41 @@ object MapArt {
         }
     }
 
+    /** A pine from above: a dark star of boughs with snow lying on them. */
+    private fun drawPine(c: Canvas, p: Paint, x: Int, y: Int, rnd: Random) {
+        val cx = (x + 0.5f) * PX + (rnd.nextFloat() - 0.5f) * PX * 0.2f
+        val cy = (y + 0.5f) * PX + (rnd.nextFloat() - 0.5f) * PX * 0.2f
+        p.color = 0x33000000
+        c.drawCircle(cx + PX * 0.12f, cy + PX * 0.16f, PX * 0.55f, p)
+        for (k in 0 until 3) {
+            val r = PX * (0.55f - k * 0.15f)
+            p.color = if (k == 0) 0xFF1F3A2A.toInt() else if (k == 1) 0xFF294A35.toInt() else 0xFF335A40.toInt()
+            for (j in 0 until 8) {
+                val a = j * TAU / 8 + k * 0.3f
+                c.drawCircle(cx + cos(a) * r * 0.55f, cy + sin(a) * r * 0.55f, r * 0.45f, p)
+            }
+        }
+        p.color = 0xCCF2F6FA.toInt()
+        repeat(5) {
+            val a = rnd.nextFloat() * TAU
+            val d = PX * (0.1f + rnd.nextFloat() * 0.3f)
+            c.drawCircle(cx + cos(a) * d, cy + sin(a) * d, PX * (0.06f + rnd.nextFloat() * 0.06f), p)
+        }
+    }
+
+    /** A bank of snow: soft white mounds run together. */
+    private fun drawDrift(c: Canvas, p: Paint, m: GameMap, x: Int, y: Int, rnd: Random) {
+        repeat(4) {
+            val cx = (x + 0.2f + rnd.nextFloat() * 0.6f) * PX
+            val cy = (y + 0.2f + rnd.nextFloat() * 0.6f) * PX
+            val r = PX * (0.38f + rnd.nextFloat() * 0.2f)
+            p.color = 0xFFB6C3CF.toInt()
+            c.drawCircle(cx + r * 0.15f, cy + r * 0.2f, r, p)
+            p.color = 0xFFF4F7FA.toInt()
+            c.drawCircle(cx, cy, r * 0.9f, p)
+        }
+    }
+
     private fun drawHedge(c: Canvas, p: Paint, x: Int, y: Int, rnd: Random) {
         repeat(7) {
             p.color = if (it % 2 == 0) 0xFF2D4720.toInt() else 0xFF3A5A2A.toInt()
@@ -635,7 +718,8 @@ object MapArt {
         val sand = m.theme == Theme.DESERT
         val r = Random(b * 7717 + 3)
         fun on(x: Int, y: Int) = m.inBounds(x, y) && roofs.building[y * m.w + x] == b
-        val base = if (sand) 0xFFB59E7E.toInt() else 0xFF4A4F57.toInt()
+        val snowy = m.theme == Theme.SNOW
+        val base = if (sand) 0xFFB59E7E.toInt() else if (snowy) 0xFFE4EAF0.toInt() else 0xFF4A4F57.toInt()
         // Doors, holes and broken windows in the outside wall are left open: you see them from above.
         fun hole(x: Int, y: Int) = m.inBounds(x, y) && roofs.opening[y * m.w + x] && Roofs.see(m.tiles[y * m.w + x])
         for (y in 0 until bh) for (x in 0 until bw) {
@@ -645,8 +729,8 @@ object MapArt {
         }
         // The parapet: a raised rim along every outer edge, lit from the top-left.
         val e = px * 0.22f
-        val lit = if (sand) 0xFFD2BE98.toInt() else 0xFF6A717B.toInt()
-        val dark = if (sand) 0xFF8A7556.toInt() else 0xFF30343A.toInt()
+        val lit = if (sand) 0xFFD2BE98.toInt() else if (snowy) 0xFFFFFFFF.toInt() else 0xFF6A717B.toInt()
+        val dark = if (sand) 0xFF8A7556.toInt() else if (snowy) 0xFF9AA8B5.toInt() else 0xFF30343A.toInt()
         for (y in 0 until bh) for (x in 0 until bw) {
             val gx = bx0 + x
             val gy = by0 + y

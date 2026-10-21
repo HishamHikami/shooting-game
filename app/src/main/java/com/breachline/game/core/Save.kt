@@ -39,8 +39,10 @@ class Save(
     /** The mission's other jobs (see [Ops.state]) and which searchlights are shot out. */
     val ops: List<Int> = emptyList(),
     val searchlights: List<Boolean> = emptyList(),
+    /** The convoy (see [Convoy.state]). */
+    val convoy: List<Float> = emptyList(),
 ) {
-    /** [flags]: 1 leg wound, 2 arm wound, 4 surrendered, 8 tied up, 16 held captive, 32 light on. */
+    /** [flags]: 1 leg wound, 2 arm wound, 4 surrendered, 8 tied up, 16 held captive, 32 light on, 64 out of sight (in a truck, not here yet). */
     class ActorState(val id: Int, val alive: Boolean, val x: Float, val y: Float, val facing: Float, val hp: Float, val flags: Int = 0)
     class PropState(val kind: PropKind, val x: Float, val y: Float, val rot: Float, val hp: Float)
 
@@ -70,6 +72,7 @@ class Save(
             "score=" + score.joinToString(","),
             "ops=" + ops.joinToString(","),
             "lights=" + searchlights.joinToString(",") { if (it) "1" else "0" },
+            "convoy=" + convoy.joinToString(","),
         ).joinToString("\n")
     }
 
@@ -112,6 +115,7 @@ class Save(
                     score = m["score"].orEmpty().split(',').mapNotNull { it.toIntOrNull() },
                     ops = m["ops"].orEmpty().split(',').mapNotNull { it.toIntOrNull() },
                     searchlights = m["lights"].orEmpty().split(',').filter { it.isNotEmpty() }.map { it == "1" },
+                    convoy = m["convoy"].orEmpty().split(',').mapNotNull { it.toFloatOrNull() },
                 )
             } catch (_: Exception) {
                 null

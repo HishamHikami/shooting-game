@@ -29,7 +29,7 @@ class NightTideWalkthroughTest {
             w.update(1f / 60f, Input().apply { moveX = (tx - p.x) / d * 0.85f; moveY = (ty - p.y) / d * 0.85f })
             t += 1f / 60f
         }
-        assertTrue("$label: got there", hypot(gx - p.x, gy - p.y) < 0.6f)
+        assertTrue("$label: got there (at ${p.x},${p.y} for $gx,$gy, phase ${w.phase}, hp ${p.hp}, t $t)", hypot(gx - p.x, gy - p.y) < 0.6f)
     }
     private fun idle(w: World, s: Float) { var t = 0f; while (t < s && w.phase == Phase.PLAYING) { w.update(1f/60f, Input()); t += 1f/60f } }
     @Test fun theWholeMissionCanBeDoneOnFoot() {
@@ -83,5 +83,43 @@ class NightTideWalkthroughTest {
         idle(w, 40f)
         assertEquals(Phase.WON, w.phase)
         assertTrue(v.boarded)
+    }
+
+    /**
+     * Whiteout on foot: down from the trees to lay a mine on the road, clear of it while the convoy comes
+     * and stops on it, to the armoured truck's doors, hold for the helicopter, then out over the lake.
+     * (The guards are cleared away as they come: this is about the route and the jobs.)
+     */
+    @Test fun whiteoutCanBeDoneOnFoot() {
+        val w = World(Campaign.WHITEOUT, seed = 3)
+        fun clear() = w.actors.filter { it.team != w.playerTeam && !it.boarded && it.role != Role.HVT }.forEach { it.alive = false }
+        clear()
+        val mine = w.convoy.mines[1]
+        walk(w, mine.x, mine.y, "to the mine spot", maxT = 200f)
+        idle(w, Convoy.MINE_TIME + 0.3f)
+        assertTrue(mine.planted)
+        assertFalse("still time before the convoy", w.convoy.started)
+        // Somewhere off the road, a few metres back from the mine.
+        val (cx, cy) = (0 until w.map.w * w.map.h).map { (it % w.map.w) to (it / w.map.w) }
+            .filter { (x, y) -> w.map.tile(x, y) == Tile.SNOW && y < 74 && kotlin.math.abs(x - 88) < 8 }
+            .minByOrNull { (x, y) -> kotlin.math.abs(y - 72) + kotlin.math.abs(x - 86) }!!
+        walk(w, cx + 0.5f, cy + 0.5f, "clear of the road")
+        var t = 0f
+        while (!w.convoy.dismounted && t < 400f && w.phase == Phase.PLAYING) { w.update(1f / 30f, Input()); t += 1f / 30f }
+        assertTrue(w.convoy.stopped)
+        assertFalse(w.convoy.armoured.destroyed)
+        clear()
+        walk(w, w.convoy.doorX, w.convoy.doorY, "to the armoured truck's doors")
+        t = 0f
+        while (!w.convoy.cargoSecured && t < 10f) { clear(); w.update(1f / 30f, Input()); t += 1f / 30f }
+        assertTrue(w.convoy.cargoSecured)
+        t = 0f
+        while (!w.convoy.holdDone && t < 120f && w.phase == Phase.PLAYING) { clear(); w.update(1f / 30f, Input()); t += 1f / 30f }
+        assertTrue(w.convoy.holdDone)
+        walk(w, w.map.extractX + 3.5f, w.map.extractY, "to the lake", maxT = 200f)
+        t = 0f
+        while (w.phase == Phase.PLAYING && t < 60f) { clear(); w.update(1f / 30f, Input()); t += 1f / 30f }
+        assertEquals(Phase.WON, w.phase)
+        assertEquals(1, w.score.count(Merit.TRIGGER))
     }
 }
