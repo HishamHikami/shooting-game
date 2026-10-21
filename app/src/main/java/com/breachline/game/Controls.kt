@@ -148,7 +148,7 @@ class Controls(private val density: Float) {
         place(Btn.CROUCH, width * 0.08f, top + ph * 0.24f)
         place(Btn.TAC1, width * 0.5f, top + ph * 0.55f)
         place(Btn.TAC2, width * 0.5f, top + ph * 0.84f)
-        place(Btn.LIGHT, width * 0.075f, top + ph * 0.075f, width * 0.12f)
+        place(Btn.LIGHT, width * 0.5f, top + ph * 0.34f, width * 0.15f)
         val bw = 84f * density
         squadBtn.set(width - 10f * density - bw, top - 52f * density, width - 10f * density, top - 10f * density)
         markBtn.set(10f * density, top - 52f * density, 10f * density + bw, top - 10f * density)

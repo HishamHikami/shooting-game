@@ -100,7 +100,7 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
        searchlight beams, by fires and in rooms with the power on. In the dark
        a guard sees you only at 9 m. Guards carry flashlights, so you see
        where they're looking. Cut the substation and the yard lamps go out.
-     - **Weapon light (LIGHT button, top left of the controls; works in
+     - **Weapon light (LIGHT button, centre of the controls above FRAG; works in
        every mission):**
        - It switches your light and your squad's together.
        - On, you see in the dark, but any guard looking your way sees you
