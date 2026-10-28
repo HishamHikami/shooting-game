@@ -1164,7 +1164,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
 
     companion object {
         /** Seconds to get a marked target before giving up on him. */
-        const val TASK_TIME = 25f
+        const val TASK_TIME = 45f
         /** Creeping up behind someone. */
         const val SNEAK_SPEED = 1.9f
         /** How far the squad's sniper sees. */

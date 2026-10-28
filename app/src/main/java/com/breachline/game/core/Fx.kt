@@ -4,6 +4,8 @@ enum class NoiseKind { STEP, SHOT, DOOR, KICK, SHOUT, FLASH }
 
 enum class SoundId {
     SHOT_PISTOL, SHOT_SMG, SHOT_SHOTGUN, SHOT_RIFLE,
+    /** Through a suppressor: a dull cough and the action cycling, not a crack (a pistol or SMG, and anything bigger). */
+    SHOT_SUPPRESSED, SHOT_SUPPRESSED_HEAVY,
     RELOAD_PISTOL, RELOAD_SMG, RELOAD_RIFLE, SHELL_IN, PUMP, EMPTY,
     DOOR_OPEN, DOOR_KICK, HIT, HITMARK, HURT, FLASH_BANG, EXPLOSION, PIN, BOUNCE, WHIZ,
     PICKUP, SWITCH, THROW, DEATH,

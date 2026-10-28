@@ -75,20 +75,72 @@ class SquadRolesTest {
     }
 
     @Test
-    fun aMarkedTargetInTheOpenIsShotByTheSniper() {
+    fun aMarkedTargetIsStalkedAndTakenDownByHandNotShotFromWhereTheyStand() {
         val w = world(yard)
         val g = w.actors.filter { it.team != w.playerTeam }.minByOrNull { it.y }!!
         g.brain = null
+        // The other guard stands looking at the wall, out of it.
+        val other = w.actors.first { it.team != w.playerTeam && it !== g }
+        other.brain = null
+        other.facing = 0f
+        g.facing = -kotlin.math.PI.toFloat() / 2f // and he's looking north, away from us
         val p = w.player
         p.facing = kotlin.math.atan2(g.y - p.y, g.x - p.x)
         assertTrue(w.markCandidate() === g)
         w.update(1f / 60f, Input().apply { mark = true })
         assertTrue(w.marked === g)
-        assertEquals(SquadRole.SNIPER, w.markedBy?.squadRole)
-        run(w, 6f) { p.facing = kotlin.math.atan2(g.y - p.y, g.x - p.x) }
-        assertFalse(g.alive)
+        val mate = w.markedBy!!
+        val (sx, sy) = mate.x to mate.y
+        // A moment later he's on his way, and the target's still standing: nobody fired from the start.
+        run(w, 1.5f) {
+            p.facing = kotlin.math.atan2(g.y - p.y, g.x - p.x)
+            g.facing = kotlin.math.atan2(g.y - mate.y, g.x - mate.x) // looking away from him
+        }
+        assertTrue("not shot on the spot", g.alive)
+        assertTrue("moving up", dist(mate.x, mate.y, sx, sy) > 0.5f)
+        var shots = 0
+        run(w, 30f) {
+            p.facing = kotlin.math.atan2(g.y - p.y, g.x - p.x)
+            g.facing = kotlin.math.atan2(g.y - mate.y, g.x - mate.x) // looking away from him
+            if (mate.muzzleFlash > 0.01f) shots++
+        }
+        assertFalse("taken down", g.alive)
+        assertEquals("by hand, not a shot", 0, shots)
         assertEquals(1, w.score.count(Merit.MARKED_KILL))
         assertNull(w.marked)
+    }
+
+    @Test
+    fun aGuardWhoIsAlreadyFightingIsShotFromCover() {
+        val w = world(yard)
+        val g = w.actors.filter { it.team != w.playerTeam }.minByOrNull { it.y }!!
+        val p = w.player
+        // He's onto us.
+        (g.brain as EnemyBrain).onDamaged(w, g, p)
+        g.brain = object : Brain() { override val alerted get() = true }
+        p.facing = kotlin.math.atan2(g.y - p.y, g.x - p.x)
+        w.update(1f / 60f, Input().apply { mark = true })
+        assertEquals(SquadRole.SNIPER, w.markedBy?.squadRole)
+    }
+
+    @Test
+    fun suppressedShotsSoundDifferent() {
+        val w = world(yard)
+        val p = w.player
+        p.weapons[p.weaponIndex] = WeaponState(Arsenal.KESTREL_AR.with(listOf(Attachment.SUPPRESSOR)))
+        w.tryFire(p)
+        assertTrue(w.sounds.any { it.id == SoundId.SHOT_SUPPRESSED_HEAVY })
+        assertFalse(w.sounds.any { it.id == SoundId.SHOT_RIFLE })
+        w.sounds.clear()
+        p.weapons[p.weaponIndex] = WeaponState(Arsenal.KESTREL_AR)
+        p.cooldown = 0f
+        w.tryFire(p)
+        assertTrue(w.sounds.any { it.id == SoundId.SHOT_RIFLE })
+        w.sounds.clear()
+        p.weapons[p.weaponIndex] = WeaponState(Arsenal.VIPER_9.with(listOf(Attachment.SUPPRESSOR)))
+        p.cooldown = 0f
+        w.tryFire(p)
+        assertTrue(w.sounds.any { it.id == SoundId.SHOT_SUPPRESSED })
     }
 
     @Test

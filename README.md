@@ -219,6 +219,8 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
 - **Silent kills:** a suppressed shot carries only 2.5 m. Only a guard who
   sees his mate drop, or later finds the body, reacts; nobody else hears a
   thing. Your squad's rifles are suppressed too.
+  - A suppressed gun sounds suppressed: a dull cough and the clack of the
+    action, not a crack. Rifles and shotguns cough deeper than pistols and SMGs.
 - **Bubbles and babble:** when anyone notices something or speaks, a small
   speech bubble pops up over their head, outlined in their team colour:
   - **!** they've spotted someone, with a ring pulsing out around them;
@@ -291,9 +293,12 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
 - **Mark a target:** aim at a hostile and tap **MARK** (bottom left). A red
   reticle marks him, and the squadmate best placed takes him down
   silently:
-  - whoever already has a clean shot, the sniper first, shoots him;
-  - otherwise the pointman (or whoever's closest) sneaks round behind him
-    and uses the knife, switching to his gun if he's spotted.
+  - if he hasn't noticed you, nobody shoots him from where they stand. The
+    pointman (or whoever has the shortest way round) leaves his spot, creeps
+    up crouched, gets round behind him and takes him down by hand. He
+    switches to his gun only if the target spots him on the way in.
+  - only a guard who's already fighting is shot straight away, by whoever
+    has a clean line (the sniper first).
   - **Sneaking in:** if any guard is looking his way, he doesn't push on.
     He gets behind the nearest cover from that guard (or freezes, crouched),
     shows **WAIT**, and holds until the guard looks elsewhere, then carries

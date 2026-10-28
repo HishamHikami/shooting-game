@@ -129,6 +129,8 @@ internal object Synth {
         SoundId.SHOT_SMG -> shot(0.25f, 0.03f, 0.55f, 170f, 0.45f, 0.75f)
         SoundId.SHOT_SHOTGUN -> shot(0.65f, 0.09f, 0.33f, 85f, 0.9f, 1f)
         SoundId.SHOT_RIFLE -> shot(0.35f, 0.04f, 0.45f, 125f, 0.55f, 0.8f)
+        SoundId.SHOT_SUPPRESSED -> suppressed(heavy = false)
+        SoundId.SHOT_SUPPRESSED_HEAVY -> suppressed(heavy = true)
         SoundId.RELOAD_PISTOL -> mix(0.7f, click(0.02f, 0.5f, 0f), click(0.025f, 0.6f, 0.45f), click(0.02f, 0.8f, 0.95f))
         SoundId.RELOAD_SMG -> mix(0.7f, click(0.03f, 0.5f, 0f), click(0.03f, 0.6f, 0.7f), click(0.02f, 0.8f, 1.5f), click(0.02f, 0.7f, 1.62f))
         SoundId.RELOAD_RIFLE -> mix(0.7f, click(0.03f, 0.6f, 0f), click(0.035f, 0.6f, 0.9f), click(0.025f, 0.9f, 1.9f), click(0.02f, 0.8f, 2.05f))
@@ -279,6 +281,26 @@ internal object Synth {
             b[i] = (y * (env + tail) * 1.6f + body) * gain
         }
         return pcm(b)
+    }
+
+    /**
+     * A suppressed shot: the gas let out through the can is a soft, low "pfft" (noise filtered twice,
+     * so no crack), a small thump, and the metallic clack of the action cycling just after.
+     */
+    private fun suppressed(heavy: Boolean): ShortArray {
+        val b = buf(if (heavy) 0.24f else 0.18f)
+        var y = 0f
+        var y2 = 0f
+        val decay = if (heavy) 0.03f else 0.02f
+        val hz = if (heavy) 95f else 120f
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            y += 0.14f * (rnd.nextFloat() * 2f - 1f - y)
+            y2 += 0.3f * (y - y2)
+            val thump = sin(2.0 * PI * hz * t).toFloat() * exp(-t / 0.025f) * 0.3f
+            b[i] = (y2 * exp(-t / decay) * 4f + thump) * 0.9f
+        }
+        return mix(0.95f, b, click(0.012f, 0.55f, if (heavy) 0.03f else 0.02f), click(0.01f, 0.35f, if (heavy) 0.075f else 0.055f))
     }
 
     private fun noise(dur: Float, decay: Float, lp: Float, gain: Float): ShortArray {

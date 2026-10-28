@@ -143,9 +143,10 @@ class World(
     }
 
     /**
-     * Marks the hostile you're aiming at, and hands him to the squadmate best placed to take him down
-     * silently: someone who already has a clean shot (the sniper first), otherwise the one who can sneak
-     * up behind him (the pointman first) while he's unaware.
+     * Marks the hostile you're aiming at, and hands him to the squadmate best placed to sneak up behind
+     * him and take him down by hand (the pointman first, then whoever has the shortest way round to
+     * him). Nobody just shoots him from where they stand: they move up on him first. Only a guard who's
+     * already fighting is fair game for a shot from wherever there's a clean one.
      */
     fun mark(): Boolean {
         val t = markCandidate() ?: run { toast("Aim at a hostile to mark him"); return false }
@@ -154,22 +155,24 @@ class World(
         markedBy = null
         var best: Actor? = null
         var bestCost = Float.MAX_VALUE
-        var shoot = false
+        val fighting = t.brain?.alerted == true
         for (m in squadmates()) {
             if (!m.active || m.dragging != null || m === ops.hostageGuard) continue
-            val d = dist(m.x, m.y, t.x, t.y)
-            val clean = sightClear(m.x, m.y, t.x, t.y) && map.lineClear(m.x, m.y, t.x, t.y, Block.BULLET)
-            val shotRange = if (m.squadRole == SquadRole.SNIPER) 40f else 22f
-            if (clean && d < min(shotRange, m.weapon.spec.reach)) {
+            if (fighting) {
+                // He knows we're here: the best clean shot (the sniper first).
+                val d = dist(m.x, m.y, t.x, t.y)
+                val clean = sightClear(m.x, m.y, t.x, t.y) && map.lineClear(m.x, m.y, t.x, t.y, Block.BULLET)
+                val shotRange = if (m.squadRole == SquadRole.SNIPER) 40f else 22f
+                if (!clean || d > min(shotRange, m.weapon.spec.reach)) continue
                 val cost = d * 0.2f - (if (m.squadRole == SquadRole.SNIPER) 10f else 0f)
-                if (cost < bestCost) { bestCost = cost; best = m; shoot = true }
-            }
-            if (t.brain?.alerted != true) {
+                if (cost < bestCost) { bestCost = cost; best = m }
+            } else {
                 val path = paths.find(floor(m.x).toInt(), floor(m.y).toInt(), floor(t.x).toInt(), floor(t.y).toInt()) ?: continue
-                val cost = path.size + 5f - (if (m.squadRole == SquadRole.POINTMAN) 8f else 0f)
-                if (cost < bestCost) { bestCost = cost; best = m; shoot = false }
+                val cost = path.size - (if (m.squadRole == SquadRole.POINTMAN) 8f else 0f) + (if (m.squadRole == SquadRole.GUNNER) 6f else 0f)
+                if (cost < bestCost) { bestCost = cost; best = m }
             }
         }
+        val shoot = fighting
         player.emote(Emote.ORDER, time)
         player.emoteText = "TAKE HIM"
         val who = best ?: run {
@@ -1246,13 +1249,14 @@ class World(
         particles.add(Particle(a.x + cos(a.facing) * 0.25f, a.y + sin(a.facing) * 0.25f,
             ex * (2f + rnd.nextFloat()), ey * (2f + rnd.nextFloat()), 0.45f, PKind.CASING, 0.06f,
             rnd.nextFloat() * TAU, 20f))
-        val sid = when (spec.cls) {
-            WeaponClass.PISTOL -> SoundId.SHOT_PISTOL
-            WeaponClass.SMG -> SoundId.SHOT_SMG
-            WeaponClass.SHOTGUN -> SoundId.SHOT_SHOTGUN
+        val sid = when {
+            spec.suppressed -> if (spec.cls == WeaponClass.PISTOL || spec.cls == WeaponClass.SMG) SoundId.SHOT_SUPPRESSED else SoundId.SHOT_SUPPRESSED_HEAVY
+            spec.cls == WeaponClass.PISTOL -> SoundId.SHOT_PISTOL
+            spec.cls == WeaponClass.SMG -> SoundId.SHOT_SMG
+            spec.cls == WeaponClass.SHOTGUN -> SoundId.SHOT_SHOTGUN
             else -> SoundId.SHOT_RIFLE
         }
-        sound(sid, a.x, a.y, if (spec.suppressed) 0.3f else 1f)
+        sound(sid, a.x, a.y, if (spec.suppressed) 0.75f else 1f)
         if (spec.cls == WeaponClass.SHOTGUN) sound(SoundId.PUMP, a.x, a.y, 0.5f)
         emitNoise(a.x, a.y, spec.noise, NoiseKind.SHOT, a)
         if (a === player) {
