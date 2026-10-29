@@ -9,11 +9,30 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # Artifacts count against the account's storage quota until they expire: clear out old
+      # builds first (keeping the last few APKs) so there's always room for this one.
+      - name: Clear old artifacts
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const all = await github.paginate(github.rest.actions.listArtifactsForRepo,
+              { owner: context.repo.owner, repo: context.repo.repo, per_page: 100 });
+            all.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+            let apks = 0;
+            for (const a of all) {
+              if (a.expired) continue;
+              if (a.name === 'BreachLine-apk' && ++apks <= 3) continue;
+              await github.rest.actions.deleteArtifact({ owner: context.repo.owner, repo: context.repo.repo, artifact_id: a.id });
+              core.info(`deleted ${a.name} (${a.size_in_bytes} bytes) from ${a.created_at}`);
+            }
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-java@v4
@@ -37,21 +56,25 @@ jobs:
         with:
           name: BreachLine-apk
           path: BreachLine-build*.apk
+          retention-days: 14
 
+      # Screenshots are big (~50 MB): only when the workflow is run by hand.
       - name: Render screenshots
+        if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         env:
           SCREENSHOTS: "1"
         run: ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' --console=plain
 
       - name: Upload screenshots
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch'
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
           path: build/screenshots/*.png
           if-no-files-found: ignore
+          retention-days: 3
 
       - name: Attach APK to a GitHub release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
