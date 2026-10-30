@@ -28,7 +28,7 @@ jobs:
             let apks = 0;
             for (const a of all) {
               if (a.expired) continue;
-              if (a.name === 'BreachLine-apk' && ++apks <= 1) continue;
+              if (a.name === 'BreachLine-apk' && ++apks <= 3) continue;
               await github.rest.actions.deleteArtifact({ owner: context.repo.owner, repo: context.repo.repo, artifact_id: a.id });
               core.info(`deleted ${a.name} (${a.size_in_bytes} bytes) from ${a.created_at}`);
             }
@@ -63,9 +63,9 @@ jobs:
             --title "Latest build (#${GITHUB_RUN_NUMBER}, ${GITHUB_REF_NAME})" \
             --notes "APK built from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}. Replaced on every push."
 
-      # On a pull request there's no release to publish to: keep the APK as a short-lived artifact.
-      - name: Upload APK (pull requests)
-        if: github.event_name == 'pull_request'
+      # The APK as a download on the run's page too. Kept a week, so the storage quota stays
+      # free; if it ever fills anyway, the release above still has the APK.
+      - name: Upload APK
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
