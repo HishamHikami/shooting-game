@@ -437,3 +437,12 @@ To get a GitHub Release with the APK attached, push a tag such as `v0.1.0`.
 SCREENSHOTS=1 ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*'
 # rendered frames: build/screenshots/*.png
 ```
+
+## Google Play bundle
+
+`./gradlew :app:bundleRelease` builds `app/build/outputs/bundle/release/app-release.aab`
+(targets API 36). It's signed with the Play upload key when one is available, either
+`keystore/upload.properties` (storeFile, storePassword, keyAlias, keyPassword) beside its
+`.jks`, or the same four as `UPLOAD_STORE_FILE`, `UPLOAD_STORE_PASSWORD`, `UPLOAD_KEY_ALIAS`
+and `UPLOAD_KEY_PASSWORD` environment variables. Neither is ever committed. Set
+`GITHUB_RUN_NUMBER` for the version code, which must go up with every upload.

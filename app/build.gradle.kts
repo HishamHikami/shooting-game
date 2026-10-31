@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,16 +7,25 @@ plugins {
 
 android {
     namespace = "com.breachline.game"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.breachline.game"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         // CI run number, so every new build installs over the previous one.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "0.1.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
     }
+
+    // The Play upload key: never committed. Either keystore/upload.properties (storeFile,
+    // storePassword, keyAlias, keyPassword) next to the .jks, or the same four as UPLOAD_*
+    // environment variables (for CI secrets). Without it, everything is signed with the dev key.
+    val uploadProps = Properties().apply {
+        rootProject.file("keystore/upload.properties").takeIf { it.exists() }?.reader()?.use { load(it) }
+    }
+    fun upload(key: String) = System.getenv("UPLOAD_" + key.replace(Regex("([A-Z])"), "_$1").uppercase()) ?: uploadProps.getProperty(key)
+    val hasUploadKey = upload("storeFile") != null
 
     signingConfigs {
         // Development key committed to the repo so every CI build can be
@@ -25,6 +36,12 @@ android {
             keyAlias = "dev"
             keyPassword = "breachline"
         }
+        if (hasUploadKey) create("upload") {
+            storeFile = rootProject.file(upload("storeFile")!!)
+            storePassword = upload("storePassword")
+            keyAlias = upload("keyAlias")
+            keyPassword = upload("keyPassword")
+        }
     }
 
     buildTypes {
@@ -32,7 +49,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.getByName("dev")
+            signingConfig = signingConfigs.getByName(if (hasUploadKey) "upload" else "dev")
         }
         debug {
             signingConfig = signingConfigs.getByName("dev")
