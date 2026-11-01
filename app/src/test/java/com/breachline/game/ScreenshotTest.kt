@@ -247,6 +247,52 @@ class ScreenshotTest {
     }
 
     @Test
+    fun aiming() {
+        assumeTrue(System.getenv("SCREENSHOTS") == "1")
+        val controls = Controls(density).apply { layout(w, h, h * 0.665f) }
+        val yard = listOf(
+            "##############################",
+            "#............................#",
+            "#............................#",
+            "#..............E.............#",
+            "#............................#",
+            "#............................#",
+            "#............................#",
+            "#............................#",
+            "#..............P.............#",
+            "#............................#",
+            "##############################",
+        )
+        fun scene() = World(com.breachline.game.core.Level(number = 95, operation = "TEST", location = "", briefing = emptyList(),
+            theme = com.breachline.game.core.Theme.DESERT, rows = yard, intelGoal = "", extractGoal = "", intro = "", intelDone = "",
+            titleView = 1f to 1f), seed = 3).also { w ->
+            w.squadmates().forEach { it.alive = false }
+            w.actors.filter { it.team != w.playerTeam }.forEach { it.brain = null; it.facing = 0f }
+        }
+        val up = Input().apply { aimX = 0.08f; aimY = -0.6f; aimLen = 0.6f }
+        // Just raised: the cone's wide.
+        val raw = scene()
+        run(raw, up, 0.05f)
+        shot(raw, "40_aim_cone_loose", controls, true)
+        // Held still for a moment, on him: tight, and lit up.
+        val steady = scene()
+        run(steady, up, 1f)
+        shot(steady, "41_aim_cone_steady_on_target", controls, true)
+        // Hits, a headshot and a kill, marked where they landed.
+        val marks = scene()
+        val g = marks.actors.first { it.team != marks.playerTeam }
+        marks.hitMarks.add(World.HitMark(g.x - 1.5f, g.y + 0.5f, com.breachline.game.core.HitKind.HIT, marks.time))
+        marks.hitMarks.add(World.HitMark(g.x + 1.5f, g.y + 0.5f, com.breachline.game.core.HitKind.HEAD, marks.time))
+        marks.hitMarks.add(World.HitMark(g.x, g.y, com.breachline.game.core.HitKind.KILL, marks.time))
+        val r = Renderer(density)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val view = RectF(0f, 0f, w.toFloat(), h * 0.665f)
+        repeat(60) { r.draw(c, marks, view, 1f / 60f, false) }
+        save(bmp, "42_hit_marks")
+    }
+
+    @Test
     fun frames() {
         assumeTrue(System.getenv("SCREENSHOTS") == "1")
         val controls = Controls(density).apply { layout(w, h, h * 0.665f) }

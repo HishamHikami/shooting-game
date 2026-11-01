@@ -8,6 +8,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.view.MotionEvent
+import com.breachline.game.core.FireMode
 import com.breachline.game.core.Input
 import com.breachline.game.core.Order
 import com.breachline.game.core.World
@@ -29,9 +30,14 @@ class Controls(private val density: Float) {
         val active get() = pointer >= 0
         var vx = 0f
         var vy = 0f
+        /** When the thumb came down (ms) and how far it has strayed (0..1 of the radius): tap or drag. */
+        var downAt = 0L
+        var strayed = 0f
 
         fun begin(id: Int, x: Float, y: Float) {
             pointer = id
+            downAt = android.os.SystemClock.uptimeMillis()
+            strayed = 0f
             baseX = x; baseY = y
             knobX = x; knobY = y
             vx = 0f; vy = 0f
@@ -53,6 +59,7 @@ class Controls(private val density: Float) {
             knobY = baseY + dy * clampK
             vx = (knobX - baseX) / radius
             vy = (knobY - baseY) / radius
+            strayed = maxOf(strayed, hypot(vx, vy))
         }
 
         fun release() {
@@ -242,8 +249,20 @@ class Controls(private val density: Float) {
 
     private fun up(id: Int) {
         if (id == move.pointer) move.release()
-        if (id == aim.pointer) aim.release()
+        if (id == aim.pointer) {
+            val held = (android.os.SystemClock.uptimeMillis() - aim.downAt) / 1000f
+            if (held < World.TAP_TIME && aim.strayed < 0.3f) wantTap = true
+            else { wantRelease = true; releaseX = aim.vx; releaseY = aim.vy }
+            aim.release()
+        }
     }
+
+    private var wantTap = false
+    private var wantRelease = false
+    private var releaseX = 0f
+    private var releaseY = 0f
+    /** Set from the options: single and burst fire when the thumb lifts. */
+    var releaseToFire = true
 
     fun fill(input: Input) {
         input.moveX = move.vx
@@ -251,6 +270,9 @@ class Controls(private val density: Float) {
         input.aimX = aim.vx
         input.aimY = aim.vy
         input.aimLen = if (aim.active) hypot(aim.vx, aim.vy) else 0f
+        if (wantRelease) { input.aimRelease = true; input.releaseX = releaseX; input.releaseY = releaseY }
+        if (wantTap) input.aimTap = true
+        wantRelease = false; wantTap = false
         input.crouch = crouch
         if (wantReload) input.reload = true
         if (wantSwitch) input.switchWeapon = true
@@ -275,6 +297,7 @@ class Controls(private val density: Float) {
 
     fun reset() {
         move.release(); aim.release()
+        wantRelease = false; wantTap = false
         crouch = false
         squadOpen = false
         pinch.clear(); pinchScale = 1f
@@ -288,11 +311,19 @@ class Controls(private val density: Float) {
         drawSquad(c, w)
         drawMarkAndTakedown(c, w)
         drawStick(c, move, "MOVE", false, 0f)
-        val firing = aim.active && hypot(aim.vx, aim.vy) >= World.FIRE_THRESHOLD
-        drawStick(c, aim, if (w.player.weapon.spec.melee) "AIM · STAB" else "AIM · FIRE", firing, World.FIRE_THRESHOLD)
+        // With release-to-fire, only an automatic gun fires past the ring: the ring's shown for it alone.
+        val ws = w.player.weapon
+        val ringFires = !releaseToFire || (ws.mode == FireMode.AUTO && !ws.spec.melee)
+        val firing = ringFires && aim.active && hypot(aim.vx, aim.vy) >= World.FIRE_THRESHOLD
+        val label = when {
+            ws.spec.melee -> if (releaseToFire) "AIM · LIFT TO STAB" else "AIM · STAB"
+            !releaseToFire -> "AIM · FIRE"
+            ws.mode == FireMode.AUTO -> "AIM · PUSH TO FIRE"
+            else -> "AIM · LIFT TO FIRE"
+        }
+        drawStick(c, aim, label, firing, if (ringFires) World.FIRE_THRESHOLD else 0f)
 
         val p = w.player
-        val ws = p.weapon
         for (b in buttons) {
             b.pressed = maxOf(0f, b.pressed - dt * 5f)
             when (b.id) {

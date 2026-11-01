@@ -94,6 +94,7 @@ class ZoomTest {
     fun pushingTheStickOutToFireDoesntDragTheAim() {
         val w = world(Arsenal.HALCYON_338)
         val p = w.player
+        w.releaseToFire = false // pushing the stick out fires
         // Aim straight east, then push out to fire with the thumb drifting 6 degrees.
         val aimIn = Input().apply { aimX = 0.5f; aimY = 0f; aimLen = 0.5f }
         repeat(30) { step(w, aimIn) }
@@ -111,6 +112,7 @@ class ZoomTest {
     fun aCarefulShotWaitsUntilYouAreOnTarget() {
         val w = world(Arsenal.HALCYON_338)
         val p = w.player
+        w.releaseToFire = false // pushing the stick out fires
         p.facing = 0f
         // Snap the stick round a quarter turn and push it out at once: no shot until you've turned.
         val fire = Input().apply { aimX = 0f; aimY = 1f; aimLen = 1f }

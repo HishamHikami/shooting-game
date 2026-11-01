@@ -161,6 +161,16 @@ class Menu(
             Row("SOUND EFFECTS", if (settings.sound) "[ON]  off" else " on  [OFF]", true) { settings.sound = !settings.sound; settings.save(); onOptionsChanged() },
             Row("VOICES", if (settings.voices) "[ON]  off" else " on  [OFF]", true) { settings.voices = !settings.voices; settings.save(); onOptionsChanged() },
             Row("VIBRATION", if (settings.vibration) "[ON]  off" else " on  [OFF]", true) { settings.vibration = !settings.vibration; settings.save(); onOptionsChanged() },
+            Row("FIRE", if (settings.releaseToFire) "[LIFT THUMB]  push out" else " lift thumb  [PUSH OUT]", true) {
+                settings.releaseToFire = !settings.releaseToFire; settings.save(); onOptionsChanged()
+            },
+            Row("AIM SPEED", AIM_SPEEDS.joinToString("  ") { (n, v) -> if (v == settings.aimSensitivity) "[$n]" else n.lowercase() }, true) {
+                val i = AIM_SPEEDS.indexOfFirst { it.second == settings.aimSensitivity }
+                settings.aimSensitivity = AIM_SPEEDS[(i + 1) % AIM_SPEEDS.size].second; settings.save(); onOptionsChanged()
+            },
+            Row("AIM ASSIST", listOf("OFF", "LOW", "HIGH").mapIndexed { i, n -> if (i == settings.aimAssist) "[$n]" else n.lowercase() }.joinToString("  "), true) {
+                settings.aimAssist = (settings.aimAssist + 1) % 3; settings.save(); onOptionsChanged()
+            },
             Row(if (confirmReset) "TAP AGAIN TO ERASE" else "RESET PROGRESS", "MISSIONS, RECORD AND CHECKPOINT", true) {
                 if (confirmReset) { settings.resetProgress(); confirmReset = false } else confirmReset = true
             },
@@ -520,6 +530,8 @@ class Menu(
     }
 
     companion object {
+        /** Fine-aim speed choices for the options page. */
+        private val AIM_SPEEDS = listOf("SLOW" to 0.7f, "NORMAL" to 1f, "FAST" to 1.4f)
         private val TICKER = listOf(
             "COURIER CELL SPOTTED AT DUST GATE",
             "FUEL DRUMS LEAK WHEN SHOT. MIND WHERE YOU STAND",

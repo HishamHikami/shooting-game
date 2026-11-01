@@ -13,6 +13,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
+import com.breachline.game.core.AimAssist
 import com.breachline.game.core.Campaign
 import com.breachline.game.core.Input
 import com.breachline.game.core.Level
@@ -161,6 +162,10 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         if (screen != Screen.PLAYING && screen != Screen.END) return
         val w = world ?: return
         controls.fill(input)
+        controls.releaseToFire = settings.releaseToFire
+        w.releaseToFire = settings.releaseToFire
+        w.aimSensitivity = settings.aimSensitivity
+        w.aimAssistLevel = AimAssist.entries[settings.aimAssist.coerceIn(0, 2)]
         val n = ceil(dt / (1f / 90f)).toInt().coerceAtLeast(1)
         val sub = dt / n
         repeat(n) { w.update(sub, input) }

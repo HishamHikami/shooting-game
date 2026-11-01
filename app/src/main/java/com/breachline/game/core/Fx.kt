@@ -16,6 +16,8 @@ enum class SoundId {
     BARK, BITE,
     /** A round smacking into body armour. */
     ARMOR_HIT,
+    /** Your shot put him down, or took him in the head: a heavier, double tick. */
+    HITMARK_KILL,
     // Menus and the armoury.
     HELI,
     /** The exfil boat's engine. */

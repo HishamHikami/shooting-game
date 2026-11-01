@@ -145,6 +145,7 @@ internal object Synth {
         SoundId.DOOR_KICK -> shot(0.4f, 0.07f, 0.25f, 65f, 1f, 0.9f)
         SoundId.HIT -> shot(0.12f, 0.025f, 0.3f, 220f, 0.7f, 0.5f)
         SoundId.HITMARK -> mix(0.5f, tone(0.05f, 2100f, 0.012f, 0.35f))
+        SoundId.HITMARK_KILL -> mix(0.6f, tone(0.05f, 1500f, 0.015f, 0.4f), click(0.012f, 0.5f, 0f), delayed(tone(0.06f, 2600f, 0.02f, 0.35f), 0.055f))
         SoundId.HURT -> shot(0.2f, 0.05f, 0.2f, 90f, 1f, 0.7f)
         SoundId.FLASH_BANG -> flash()
         SoundId.PICKUP -> mix(0.5f, tone(0.18f, 880f, 0.08f, 0.4f), shift(tone(0.3f, 1320f, 0.12f, 0.4f), 0.12f))
@@ -364,6 +365,12 @@ internal object Synth {
             b[i] = sin(phase).toFloat() * (1f - t / dur) * min(1f, t / 0.01f) * gain
         }
         return b
+    }
+
+    /** [b], starting [at] seconds in. */
+    private fun delayed(b: FloatArray, at: Float): FloatArray {
+        val n = (at * RATE).toInt()
+        return FloatArray(n + b.size) { if (it < n) 0f else b[it - n] }
     }
 
     private fun tone(dur: Float, hz: Float, decay: Float, gain: Float): FloatArray {

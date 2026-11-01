@@ -13,6 +13,12 @@ import kotlin.random.Random
 
 enum class Phase { PLAYING, WON, LOST }
 
+/** How hard your aim is pulled onto a hostile in sight. */
+enum class AimAssist { OFF, LOW, HIGH }
+
+/** What one of your shots did: hit him, hit him in the head, or put him down. */
+enum class HitKind { HIT, HEAD, KILL }
+
 /** What the touch controls ask for this frame. */
 class Input {
     var moveX = 0f
@@ -21,6 +27,12 @@ class Input {
     var aimY = 0f
     /** 0..1 how far the aim stick is pushed. */
     var aimLen = 0f
+    /** The thumb just came off the aim stick, last pushed this way (for release-to-fire). */
+    var aimRelease = false
+    var releaseX = 0f
+    var releaseY = 0f
+    /** A quick tap on the aim stick: snap onto the nearest hostile in sight and fire. */
+    var aimTap = false
     var crouch = false
     var reload = false
     var switchWeapon = false
@@ -44,6 +56,8 @@ class Input {
     var light = false
 
     fun clearEdges() {
+        aimRelease = false
+        aimTap = false
         mark = false
         takedown = false
         detonate = false
@@ -281,6 +295,9 @@ class World(
     var damageDir = 0f
     var damageDirTimer = 0f
     var hitMarker = 0f
+    /** Where your shots landed lately: a mark on the target, a different one for a headshot or a kill. */
+    class HitMark(val x: Float, val y: Float, val kind: HitKind, val at: Float)
+    val hitMarks = ArrayList<HitMark>()
 
     val sounds = ArrayList<SoundEvent>()
     val voices = ArrayList<VoiceEvent>()
@@ -351,6 +368,20 @@ class World(
     private var triggerWas = false
     /** Where the aim stick was pointing before it was pushed out to fire. */
     private var aimHold = 0f
+    /** The stick's direction last frame, for fine aim (small thumb moves turn you less). */
+    private var lastStick = 0f
+    private var wasAiming = false
+    /** The last moment the stick was inside the fire ring (so we know when it was pushed out). */
+    private var pushedAt = 0f
+    /** Fired while the stick was held this time (auto past the ring), so letting go doesn't fire again. */
+    private var firedThisAim = false
+
+    // Aiming options (from Settings).
+    /** Fire single and burst shots when the thumb comes off the aim stick, not by pushing it out. */
+    var releaseToFire = true
+    /** How fast small thumb moves turn you: 1 is normal. */
+    var aimSensitivity = 1f
+    var aimAssistLevel = AimAssist.HIGH
     private var pendingShot = false
     private var downloadToast = false
 
@@ -952,29 +983,74 @@ class World(
             } else g.restrainProgress = max(0f, g.restrainProgress - dt)
         }
 
+        // Holding still on the aim steadies it; moving, sprinting or turning hard throws it off.
+        val still = aiming && mlen < 0.15f && p.stunTimer <= 0f
+        p.steady = if (still) min(1f, p.steady + dt / STEADY_TIME) else max(0f, p.steady - dt * 4f)
+
+        val ws = p.weapon
         var trigger = false
+        val stick = atan2(input.aimY, input.aimX)
+        // Does pushing past the ring fire? Always without release-to-fire; with it, only an automatic gun.
+        val pushesToFire = !releaseToFire || (ws.mode == FireMode.AUTO && !ws.spec.melee)
+        if (input.aimLen < FIRE_THRESHOLD) pushedAt = time
         if (aiming) {
-            // Pushing the stick out to fire drags the thumb sideways a little: below the fire line the
-            // stick aims; past it, small drift is ignored and the shot goes where you were aiming (a big,
-            // deliberate swing still turns you).
-            val stick = atan2(input.aimY, input.aimX)
-            if (input.aimLen < FIRE_THRESHOLD || abs(angleDiff(stick, aimHold)) > AIM_LOCK) aimHold = stick
+            if (!wasAiming) {
+                aimHold = stick
+                lastStick = stick
+                firedThisAim = false
+            } else if (pushesToFire && input.aimLen >= FIRE_THRESHOLD && time - pushedAt < PUSH_LOCK_TIME &&
+                abs(angleDiff(stick, aimHold)) < AIM_LOCK) {
+                // Pushing the stick out to fire drags the thumb sideways a little: just after crossing
+                // the fire line, small drift is ignored and the shot goes where you were aiming.
+                lastStick = stick
+            } else if (input.aimLen > 0.3f) {
+                // Fine aim: a small, slow thumb move turns you only part of the way, so you can make tiny
+                // corrections; a quick, deliberate swing turns you at full speed. Slower still while the
+                // aim's on a hostile you can see (sticky aim).
+                val delta = angleDiff(lastStick, stick)
+                val swing = abs(delta) / max(dt, 1e-4f) > SWING_RATE
+                var gain = if (swing) 1f else (FINE_GAIN * aimSensitivity).coerceIn(0.15f, 1f)
+                if (!swing && aimOnHostile(p, aimHold)) gain *= STICKY_GAIN
+                // A big, deliberate swing points you right where the thumb is; small moves are relative.
+                if (swing && abs(angleDiff(stick, aimHold)) > AIM_LOCK) aimHold = stick else aimHold += delta * gain
+                // Never let the aim wander far from where the thumb points.
+                if (abs(angleDiff(stick, aimHold)) > FINE_SPAN) aimHold = stick - FINE_SPAN * kotlin.math.sign(angleDiff(aimHold, stick))
+                lastStick = stick
+            }
             val target = aimHold + aimAssist(p, aimHold)
             p.facing = turnTowards(p.facing, target, 16f * dt)
             // Careful shots (single fire, or watching far down a scope) wait until you're right on.
-            val careful = p.weapon.mode == FireMode.SINGLE || zoomedOut
-            trigger = input.aimLen >= FIRE_THRESHOLD && abs(angleDiff(p.facing, target)) < (if (careful) AIM_PRECISE else 0.3f)
+            val careful = ws.mode == FireMode.SINGLE || zoomedOut
+            val onAim = abs(angleDiff(p.facing, target)) < (if (careful) AIM_PRECISE else 0.3f)
+            val pushed = input.aimLen >= FIRE_THRESHOLD
+            // With release-to-fire, only automatic weapons fire past the ring; single and burst wait for the thumb to lift.
+            trigger = pushed && onAim && pushesToFire
         } else if (mlen > 0.2f) {
             p.facing = turnTowards(p.facing, atan2(my, mx), 9f * dt)
         }
+        wasAiming = aiming
+
+        // Letting go fires where you were aiming (single and burst, and a stab), unless the gun already fired on this hold.
+        if (releaseToFire && input.aimRelease && !firedThisAim && hypot(input.releaseX, input.releaseY) > 0.15f) {
+            val target = aimHold + aimAssist(p, aimHold)
+            p.facing = target
+            fireOnce(p)
+        }
+        // A quick tap: snap onto the nearest hostile in sight and fire.
+        if (input.aimTap) {
+            snapTarget(p)?.let { t ->
+                p.facing = atan2(t.y - p.y, t.x - p.x)
+                aimHold = p.facing
+                fireOnce(p)
+            }
+        }
         // Fire modes: automatic keeps firing while the stick is pushed out; burst fires three;
         // single fires once per push (pull the stick back in for the next shot).
-        val ws = p.weapon
         val pulled = trigger && !triggerWas
         when (ws.mode) {
-            FireMode.AUTO -> if (trigger) tryFire(p)
-            FireMode.SINGLE -> if (pulled) pendingShot = true
-            FireMode.BURST -> if (pulled && ws.burstLeft == 0) ws.burstLeft = 3
+            FireMode.AUTO -> if (trigger) { tryFire(p); firedThisAim = true }
+            FireMode.SINGLE -> if (pulled) { pendingShot = true; firedThisAim = true }
+            FireMode.BURST -> if (pulled && ws.burstLeft == 0) { ws.burstLeft = 3; firedThisAim = true }
         }
         if (pendingShot && (tryFire(p) || ws.mag == 0 && !ws.spec.melee)) pendingShot = false
         if (ws.burstLeft > 0 && p.cooldown <= 0f) {
@@ -995,21 +1071,58 @@ class World(
         if (input.tac2 && tactical2Left > 0 && p.cooldown <= 0f && useTactical(p, tactical2)) tactical2Left--
     }
 
+    /** One shot (or one burst, or a stab) now, whatever the fire mode: a release or a tap. */
+    private fun fireOnce(p: Actor) {
+        val ws = p.weapon
+        when {
+            ws.mode == FireMode.BURST && !ws.spec.melee -> if (ws.burstLeft == 0) ws.burstLeft = 3
+            else -> pendingShot = true
+        }
+        firedThisAim = true
+    }
+
+    /** Hostiles the aim can help onto: alive, seen well, in reach and with a clear line. */
+    private fun assistable(p: Actor, e: Actor): Boolean {
+        if (!e.alive || e.team == p.team || e.surrendered || e.seen < 0.5f) return false
+        if (dist(p.x, p.y, e.x, e.y) > p.weapon.spec.reach) return false
+        return map.lineClear(p.x, p.y, e.x, e.y, Block.BULLET)
+    }
+
+    /** Is the aim [aim] on the body of a hostile in sight? (For sticky aim.) */
+    private fun aimOnHostile(p: Actor, aim: Float): Boolean = actors.any { e ->
+        if (!assistable(p, e)) return@any false
+        val d = max(0.5f, dist(p.x, p.y, e.x, e.y))
+        abs(angleDiff(aim, atan2(e.y - p.y, e.x - p.x))) < atan2(e.radius * 1.3f, d)
+    }
+
+    /** The hostile in sight a tap on the aim stick snaps to: the nearest, preferring the one you face. */
+    fun snapTarget(p: Actor): Actor? = actors.filter { assistable(p, it) }.minByOrNull { e ->
+        dist(p.x, p.y, e.x, e.y) + 4f * abs(angleDiff(p.facing, atan2(e.y - p.y, e.x - p.x)))
+    }
+
+    /**
+     * How much to turn the aim [aim] towards the hostile nearest it. Low pulls part of the way within
+     * a few degrees; high settles right onto him inside about 6 degrees, fading out to 9.
+     */
     private fun aimAssist(p: Actor, aim: Float): Float {
+        if (aimAssistLevel == AimAssist.OFF) return 0f
+        val full = if (aimAssistLevel == AimAssist.HIGH) rad(6f) else rad(4f)
+        val edge = if (aimAssistLevel == AimAssist.HIGH) rad(9f) else rad(7f)
+        val pull = if (aimAssistLevel == AimAssist.HIGH) 1f else 0.6f
         var best = 0f
-        var bestAbs = rad(9f)
+        var bestAbs = edge
         for (e in actors) {
-            if (!e.alive || e.team == p.team || e.seen < 0.5f) continue
-            val d = dist(p.x, p.y, e.x, e.y)
-            if (d > p.weapon.spec.reach) continue
+            if (!assistable(p, e)) continue
             val diff = angleDiff(aim, atan2(e.y - p.y, e.x - p.x))
             if (abs(diff) < bestAbs) {
                 bestAbs = abs(diff)
                 best = diff
             }
         }
-        // Tiny targets far down a scope get a little more help.
-        return best * 0.55f * (1f + 0.6f * zoomK)
+        if (bestAbs >= edge) return 0f
+        val k = if (bestAbs <= full) 1f else 1f - (bestAbs - full) / (edge - full)
+        // Tiny targets far down a scope get the full pull.
+        return best * min(1f, pull * k * (1f + 0.6f * zoomK))
     }
 
     private fun updateActor(a: Actor, dt: Float) {
@@ -1213,6 +1326,23 @@ class World(
         return sightClear(a.x, a.y, t.x, t.y)
     }
 
+    /**
+     * How far either side of where [a] is pointing a shot can go right now (radians): the gun's own
+     * spread, opened up by recoil, moving, a wounded arm or a long shaky view, and closed down by
+     * crouching and by holding still on the aim for a moment ([Actor.steady]). What the aim cone shows.
+     */
+    fun spreadOf(a: Actor): Float {
+        val spec = a.weapon.spec
+        var spread = spec.spread * spec.hipSpread + a.bloom + rad(2.5f) * min(1f, a.speed / 4f)
+        if (a.armWound) spread += rad(3f)
+        // Holding a long view is shaky unless you're down and steady.
+        if (a === player && zoomedOut && !a.crouching) spread += rad(1.5f) * zoomK
+        if (a.crouching) spread *= 0.7f
+        if (a.crouching && spec.bipod) spread *= 0.6f
+        spread *= 1f - STEADY_TIGHTEN * a.steady
+        return spread
+    }
+
     fun tryFire(a: Actor, extraSpread: Float = 0f): Boolean {
         if (!a.alive || a.cooldown > 0f || a.stunTimer > 0f) return false
         val ws = a.weapon
@@ -1229,12 +1359,7 @@ class World(
         }
         ws.mag--
         a.cooldown = spec.interval
-        var spread = spec.spread * spec.hipSpread + a.bloom + extraSpread + rad(2.5f) * min(1f, a.speed / 4f)
-        if (a.armWound) spread += rad(3f)
-        // Holding a long view is shaky unless you're down and steady.
-        if (a === player && zoomedOut && !a.crouching) spread += rad(1.5f) * zoomK
-        if (a.crouching) spread *= 0.7f
-        if (a.crouching && spec.bipod) spread *= 0.6f
+        val spread = spreadOf(a) + extraSpread
         var anyHit = false
         repeat(spec.pellets) {
             val off = if (spec.pellets > 1) (rnd.nextFloat() * 2f - 1f) * spread
@@ -1242,6 +1367,8 @@ class World(
             if (fireRay(a, a.facing + off, spec)) anyHit = true
         }
         a.bloom = min(a.bloom + spec.kick * (if (a.crouching && spec.bipod) 0.4f else 1f), rad(9f))
+        // Each shot shakes you off a steady aim a little.
+        a.steady *= 0.65f
         a.muzzleFlash = if (spec.suppressed) 0.02f else 0.06f
         // Brass ejects to the right of the weapon.
         val ex = cos(a.facing + PI_F / 2f)
@@ -1463,7 +1590,10 @@ class World(
             }
             if (src === player && v.team != playerTeam) {
                 hitMarker = 0.15f
-                sound(SoundId.HITMARK, v.x, v.y, 0.5f)
+                val kind = when { v.hp <= 0f -> HitKind.KILL; zone == HitZone.HEAD -> HitKind.HEAD; else -> HitKind.HIT }
+                hitMarks.add(HitMark(v.x, v.y, kind, time))
+                // Played where you are, so it's always clear (not panned off with the target).
+                sound(if (kind == HitKind.HIT) SoundId.HITMARK else SoundId.HITMARK_KILL, player.x, player.y, if (kind == HitKind.HIT) 0.55f else 0.7f)
             }
             if (src != null && src !== v) v.brain?.onDamaged(this, v, src)
         } else if (v === player && rnd.nextFloat() < 0.05f) sound(SoundId.HURT, v.x, v.y, 0.5f)
@@ -2254,6 +2384,7 @@ class World(
         whiteout = max(0f, whiteout - dt * 0.9f)
         damageDirTimer = max(0f, damageDirTimer - dt)
         hitMarker = max(0f, hitMarker - dt)
+        hitMarks.removeAll { time - it.at > HIT_MARK_LIFE }
         tracers.removeAll { it.life -= dt; it.life <= 0f }
         ripples.removeAll { it.life -= dt; it.life <= 0f }
         toasts.removeAll { it.life -= dt; it.life <= 0f }
@@ -2317,6 +2448,23 @@ class World(
         const val LIGHT_R = 6f
         const val LIGHT_RAYS = 96
         const val FIRE_THRESHOLD = 0.72f
+        /** Holding still on the aim closes the spread by up to this much. */
+        const val STEADY_TIGHTEN = 0.6f
+        /** Seconds of holding still to be fully steady. */
+        const val STEADY_TIME = 0.5f
+        /** Small, slow thumb moves turn you this much of what they would (fine aim). */
+        const val FINE_GAIN = 0.45f
+        /** Fine aim can lag behind the thumb by at most this. */
+        val FINE_SPAN = rad(20f)
+        /** Turning slows this much more while the aim is on a hostile (sticky aim). */
+        const val STICKY_GAIN = 0.45f
+        /** A stick move faster than this per second is a deliberate swing: full speed. */
+        val SWING_RATE = rad(240f)
+        const val HIT_MARK_LIFE = 0.35f
+        /** A touch on the aim stick shorter than this, barely moved, is a tap (snap-fire). */
+        const val TAP_TIME = 0.2f
+        /** For this long after pushing out past the fire ring, small thumb drift doesn't move the aim. */
+        const val PUSH_LOCK_TIME = 0.3f
         /** Thumb drift past the fire line smaller than this is ignored. */
         val AIM_LOCK = rad(10f)
         /** How close to the aim a careful shot waits to be. */

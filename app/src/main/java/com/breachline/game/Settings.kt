@@ -28,6 +28,10 @@ class Settings(context: Context) {
     var sound = prefs.getBoolean("sound", true)
     var voices = prefs.getBoolean("voices", true)
     var vibration = prefs.getBoolean("vibration", true)
+    /** Aiming: fire single and burst shots by lifting the thumb; fine-aim speed; aim assist (0 off, 1 low, 2 high). */
+    var releaseToFire = prefs.getBoolean("releaseFire", true)
+    var aimSensitivity = prefs.getFloat("aimSens", 1f)
+    var aimAssist = prefs.getInt("aimAssist", 2)
 
     // Service record.
     var missionsWon = prefs.getInt("won", 0)
@@ -89,6 +93,7 @@ class Settings(context: Context) {
             .putInt("level", level).putString("completed", completed.joinToString(",")).putString("side", earnedSide.joinToString(","))
             .putString("checkpoint", checkpoint)
             .putBoolean("sound", sound).putBoolean("voices", voices).putBoolean("vibration", vibration)
+            .putBoolean("releaseFire", releaseToFire).putFloat("aimSens", aimSensitivity).putInt("aimAssist", aimAssist)
             .putInt("won", missionsWon).putInt("deaths", deaths).putInt("kills", kills)
             .putInt("takedowns", takedowns).putInt("blastKills", blastKills)
             .putString("best", bestTime.text()).putString("stars", stars.text()).putString("score", bestScore.text())

@@ -16,6 +16,7 @@ import com.breachline.game.core.DecalKind
 import com.breachline.game.core.Door
 import com.breachline.game.core.EnemyBrain
 import com.breachline.game.core.GrenadeKind
+import com.breachline.game.core.HitKind
 import com.breachline.game.core.PKind
 import com.breachline.game.core.Phase
 import com.breachline.game.core.Role
@@ -25,9 +26,11 @@ import com.breachline.game.core.WeaponClass
 import com.breachline.game.core.World
 import com.breachline.game.core.Block
 import com.breachline.game.core.deg
+import com.breachline.game.core.angleDiff
 import com.breachline.game.core.dist
 import com.breachline.game.core.lerp
 import com.breachline.game.core.rad
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
@@ -395,6 +398,7 @@ class Renderer(private val density: Float) {
     private val eraseFlat = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT) }
     private val warm = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = unitLight }
     private val cone = Path()
+    private val conePath = Path()
 
     private fun placeLight(x: Float, y: Float, r: Float) {
         m.reset()
@@ -1699,17 +1703,59 @@ class Renderer(private val density: Float) {
             c.drawCircle(g.x, g.y, 0.1f, p)
         }
 
-        // Aim laser while aiming.
+        // While aiming: the cone your shots can land in (narrowing as you steady), the laser down its
+        // middle, and both lighting up when a hostile you can see is inside it.
         if (aiming && pl.alive) {
+            val spec = pl.weapon.spec
             val dx = cos(pl.facing)
             val dy = sin(pl.facing)
-            val d = w.map.castRay(pl.x, pl.y, dx, dy, pl.weapon.spec.range, Block.BULLET)
-            p.color = 0xFFFF4A3A.toInt()
-            p.strokeWidth = 0.022f
-            p.alpha = 90
+            val d = w.map.castRay(pl.x, pl.y, dx, dy, spec.range, Block.BULLET)
+            val spread = if (spec.melee) 0f else w.spreadOf(pl)
+            val onTarget = !spec.melee && w.actors.any { e ->
+                if (!e.alive || e.team == pl.team || e.surrendered || e.seen < 0.5f) return@any false
+                val ed = dist(pl.x, pl.y, e.x, e.y)
+                ed < d + e.radius && abs(angleDiff(pl.facing, atan2(e.y - pl.y, e.x - pl.x))) < spread + atan2(e.radius, max(0.5f, ed))
+            }
+            if (spread > 0.001f) {
+                val l = w.map.castRay(pl.x, pl.y, cos(pl.facing - spread), sin(pl.facing - spread), spec.range, Block.BULLET)
+                val r = w.map.castRay(pl.x, pl.y, cos(pl.facing + spread), sin(pl.facing + spread), spec.range, Block.BULLET)
+                conePath.reset()
+                conePath.moveTo(pl.x + dx * 0.45f, pl.y + dy * 0.45f)
+                conePath.lineTo(pl.x + cos(pl.facing - spread) * l, pl.y + sin(pl.facing - spread) * l)
+                conePath.lineTo(pl.x + cos(pl.facing + spread) * r, pl.y + sin(pl.facing + spread) * r)
+                conePath.close()
+                p.color = if (onTarget) 0xFFFF6A4A.toInt() else 0xFFFFD0C0.toInt()
+                p.alpha = if (onTarget) 50 else 32
+                c.drawPath(conePath, p)
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 0.015f
+                p.alpha = if (onTarget) 120 else 70
+                c.drawPath(conePath, p)
+                p.style = Paint.Style.FILL
+            }
+            p.color = if (onTarget) 0xFFFF2A1A.toInt() else 0xFFFF4A3A.toInt()
+            p.strokeWidth = if (onTarget) 0.03f else 0.022f
+            p.alpha = if (onTarget) 170 else 90
             c.drawLine(pl.x + dx * 0.6f, pl.y + dy * 0.6f, pl.x + dx * d, pl.y + dy * d, p)
-            p.alpha = 200
-            c.drawCircle(pl.x + dx * d, pl.y + dy * d, 0.05f, p)
+            p.alpha = 220
+            c.drawCircle(pl.x + dx * d, pl.y + dy * d, if (onTarget) 0.08f else 0.05f, p)
+            p.alpha = 255
+        }
+
+        // Where your shots landed: a white tick for a hit, gold for the head, a red cross for a kill.
+        for (m in w.hitMarks) {
+            val age = (w.time - m.at) / World.HIT_MARK_LIFE
+            if (age !in 0f..1f) continue
+            val kill = m.kind == HitKind.KILL
+            val s0 = (if (kill) 0.56f else 0.4f) * (1f + 0.25f * age)
+            val gap = s0 * 0.4f
+            p.style = Paint.Style.STROKE
+            p.strokeCap = Paint.Cap.ROUND
+            p.strokeWidth = if (kill) 0.09f else 0.065f
+            p.color = when (m.kind) { HitKind.KILL -> 0xFFFF3A2A.toInt(); HitKind.HEAD -> 0xFFFFC94A.toInt(); HitKind.HIT -> Color.WHITE }
+            p.alpha = (255 * (1f - age * age)).toInt()
+            for ((sx, sy) in DIAGONALS) c.drawLine(m.x + sx * gap, m.y + sy * gap, m.x + sx * s0, m.y + sy * s0, p)
+            p.style = Paint.Style.FILL
             p.alpha = 255
         }
 
@@ -1979,6 +2025,8 @@ class Renderer(private val density: Float) {
     var topInset = 0f
 
     companion object {
+        /** The four arms of a hit mark. */
+        private val DIAGONALS = listOf(1f to 1f, -1f to 1f, 1f to -1f, -1f to -1f)
         /** How far a roof's shadow falls, down and to the right. */
         const val ROOF_SHADOW = 0.35f
         /** The night over everything, and the tints of lamplight and searchlight. */
@@ -2023,17 +2071,6 @@ class Renderer(private val density: Float) {
             tmpRect.set(sx - rr, sy - rr, sx + rr, sy + rr)
             c.drawArc(tmpRect, deg(w.damageDir) - 22f, 44f, false, p)
             p.style = Paint.Style.FILL
-            p.alpha = 255
-        }
-        if (w.hitMarker > 0f) {
-            val sx = worldToScreenX(pl.x + cos(pl.facing) * 1.6f, view)
-            val sy = worldToScreenY(pl.y + sin(pl.facing) * 1.6f, view)
-            val s = 9f * d
-            p.color = Color.WHITE; p.alpha = (255 * w.hitMarker / 0.15f).toInt(); p.strokeWidth = 2.2f * d
-            c.drawLine(sx - s, sy - s, sx - s * 0.4f, sy - s * 0.4f, p)
-            c.drawLine(sx + s, sy - s, sx + s * 0.4f, sy - s * 0.4f, p)
-            c.drawLine(sx - s, sy + s, sx - s * 0.4f, sy + s * 0.4f, p)
-            c.drawLine(sx + s, sy + s, sx + s * 0.4f, sy + s * 0.4f, p)
             p.alpha = 255
         }
 

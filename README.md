@@ -290,6 +290,24 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
   - **Gunner** (BRUTE LMG): long bursts.
   - The squad is sniper, pointman and medic. Bring a sniper rifle yourself
     and the gunner replaces the sniper.
+- **Aiming:** drag the right stick to aim, and the shot goes when you lift your
+  thumb (single and burst; a knife stabs). Automatic guns fire while the stick is
+  pushed past the dashed ring. A quick tap on the stick snaps onto the nearest
+  hostile you can see and fires.
+  - **Fine aim:** small, slow thumb moves turn you by less than half as much, for
+    small corrections. A quick swing points you straight where your thumb is.
+    Turning slows further while the aim is on a hostile (sticky aim).
+  - **The aim cone** shows where your shots can land. Holding still for half a
+    second tightens it by more than half, and crouching tightens it more. Moving
+    and each shot open it up again. It turns red when a hostile you can see is
+    inside it.
+  - **Aim assist:** with Assist on High (the default), the aim settles onto a
+    hostile you can see within about 6 degrees. Low pulls it part of the way.
+    Off leaves it alone.
+  - **Hit marks:** where your shot lands, a white mark shows a hit, gold a
+    headshot, and a red cross a kill, each with its own tick.
+  - **Options:** FIRE (lift thumb / push out, the old way), AIM SPEED (slow /
+    normal / fast) and AIM ASSIST (off / low / high).
 - **Mark a target:** aim at a hostile and tap **MARK** (bottom left). A red
   reticle marks him, and the squadmate best placed takes him down
   silently:

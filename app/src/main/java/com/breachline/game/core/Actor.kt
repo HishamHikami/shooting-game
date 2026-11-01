@@ -121,6 +121,8 @@ class Actor(
     var reloadTotal = 1f
     val reloading get() = reloadTimer > 0f
     var bloom = 0f
+    /** 0..1: how long you've held still on the aim (tightens the spread). */
+    var steady = 0f
     var timeSinceHit = 99f
     var hitFlash = 0f
     var muzzleFlash = 0f

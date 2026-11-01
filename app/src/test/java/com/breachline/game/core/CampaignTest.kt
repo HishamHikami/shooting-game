@@ -89,6 +89,7 @@ class CampaignTest {
         val lo = Loadout(Build(Arsenal.TALON_7), Build(Arsenal.VIPER_9), Tactical.FRAG, Tactical.FLASH)
         val w = World(TestLevels.GLASS_LEDGER, lo, seed = 1)
         val p = w.player
+        w.releaseToFire = false // pushing the stick out fires
         w.actors.filter { it !== p }.forEach { it.alive = false }
         p.weapon.mode = FireMode.SINGLE
         val fire = Input().apply { aimX = 0f; aimY = -1f; aimLen = 1f }
