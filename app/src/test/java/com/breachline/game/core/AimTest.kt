@@ -152,7 +152,7 @@ class AimTest {
         assertEquals(HitKind.HEAD, w.hitMarks.last().kind)
         w.applyDamage(g, 999f, p, 1f, 0f, zone = HitZone.TORSO)
         assertEquals(HitKind.KILL, w.hitMarks.last().kind)
-        assertTrue(w.sounds.any { it.id == SoundId.HITMARK_KILL })
+        assertTrue(w.sounds.any { it.id == SoundId.KILL_CONFIRM })
         assertFalse(g.alive)
         repeat(30) { step(w) }
         assertTrue(w.hitMarks.isEmpty())

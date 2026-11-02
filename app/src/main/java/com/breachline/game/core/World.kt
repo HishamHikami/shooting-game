@@ -1593,7 +1593,16 @@ class World(
                 val kind = when { v.hp <= 0f -> HitKind.KILL; zone == HitZone.HEAD -> HitKind.HEAD; else -> HitKind.HIT }
                 hitMarks.add(HitMark(v.x, v.y, kind, time))
                 // Played where you are, so it's always clear (not panned off with the target).
-                sound(if (kind == HitKind.HIT) SoundId.HITMARK else SoundId.HITMARK_KILL, player.x, player.y, if (kind == HitKind.HIT) 0.55f else 0.7f)
+                when (kind) {
+                    HitKind.HIT -> sound(SoundId.HITMARK, player.x, player.y, 0.55f)
+                    HitKind.HEAD -> sound(SoundId.HITMARK_KILL, player.x, player.y, 0.7f)
+                    HitKind.KILL -> {
+                        sound(SoundId.KILL_CONFIRM, player.x, player.y, 0.9f)
+                        if (zone == HitZone.HEAD) sound(SoundId.HITMARK_KILL, player.x, player.y, 0.6f)
+                        // A small kick to the camera, so it lands.
+                        shake = min(0.6f, shake + 0.12f)
+                    }
+                }
             }
             if (src != null && src !== v) v.brain?.onDamaged(this, v, src)
         } else if (v === player && rnd.nextFloat() < 0.05f) sound(SoundId.HURT, v.x, v.y, 0.5f)

@@ -50,7 +50,7 @@ class Audio(context: Context) {
         val dir = context.cacheDir
         Thread {
             for (s in SoundId.values()) {
-                val f = File(dir, "sfx_v5_${s.name.lowercase()}.wav")
+                val f = File(dir, "sfx_v6_${s.name.lowercase()}.wav")
                 if (!f.exists()) writeWav(f, Synth.make(s))
                 ids[s.ordinal] = pool.load(f.path, 1)
             }
@@ -145,6 +145,7 @@ internal object Synth {
         SoundId.DOOR_KICK -> shot(0.4f, 0.07f, 0.25f, 65f, 1f, 0.9f)
         SoundId.HIT -> shot(0.12f, 0.025f, 0.3f, 220f, 0.7f, 0.5f)
         SoundId.HITMARK -> mix(0.5f, tone(0.05f, 2100f, 0.012f, 0.35f))
+        SoundId.KILL_CONFIRM -> killConfirm()
         SoundId.HITMARK_KILL -> mix(0.6f, tone(0.05f, 1500f, 0.015f, 0.4f), click(0.012f, 0.5f, 0f), delayed(tone(0.06f, 2600f, 0.02f, 0.35f), 0.055f))
         SoundId.HURT -> shot(0.2f, 0.05f, 0.2f, 90f, 1f, 0.7f)
         SoundId.FLASH_BANG -> flash()
@@ -285,23 +286,80 @@ internal object Synth {
     }
 
     /**
-     * A suppressed shot: the gas let out through the can is a soft, low "pfft" (noise filtered twice,
-     * so no crack), a small thump, and the metallic clack of the action cycling just after.
+     * A suppressed shot: not silent, a sharp, soft "pfft" (the gas out of the can: noise kept between
+     * about 0.7 and 4 kHz, so a phone speaker plays it but there's no crack), a short hollow body,
+     * and the metallic clack of the action cycling just after (bolt back, then home). Everything sits
+     * above ~250 Hz: phone speakers can't play the deep thump a real can has.
      */
     private fun suppressed(heavy: Boolean): ShortArray {
-        val b = buf(if (heavy) 0.24f else 0.18f)
-        var y = 0f
-        var y2 = 0f
-        val decay = if (heavy) 0.03f else 0.02f
-        val hz = if (heavy) 95f else 120f
+        val b = buf(if (heavy) 0.2f else 0.16f)
+        var lo = 0f
+        var hi = 0f
+        val aHi = bandCoef(if (heavy) 3600f else 4200f)
+        val aLo = bandCoef(if (heavy) 600f else 750f)
+        val decay = if (heavy) 0.024f else 0.017f
+        val f0 = if (heavy) 260f else 340f
+        var phase = 0.0
         for (i in b.indices) {
             val t = i.toFloat() / RATE
-            y += 0.14f * (rnd.nextFloat() * 2f - 1f - y)
-            y2 += 0.3f * (y - y2)
-            val thump = sin(2.0 * PI * hz * t).toFloat() * exp(-t / 0.025f) * 0.3f
-            b[i] = (y2 * exp(-t / decay) * 4f + thump) * 0.9f
+            val n = rnd.nextFloat() * 2f - 1f
+            hi += aHi * (n - hi)
+            lo += aLo * (hi - lo)
+            val attack = min(1f, t / 0.0015f)
+            val puff = (hi - lo) * exp(-t / decay) * attack * 3.2f
+            // The body: a short, falling, hollow tone with its overtone.
+            val f = f0 * (1f - 0.35f * min(1f, t / 0.05f))
+            phase += 2.0 * PI * f / RATE
+            val body = (sin(phase).toFloat() + 0.5f * sin(2.0 * phase).toFloat()) * exp(-t / 0.028f) * attack * 0.42f
+            b[i] = puff + body
         }
-        return mix(0.95f, b, click(0.012f, 0.55f, if (heavy) 0.03f else 0.02f), click(0.01f, 0.35f, if (heavy) 0.075f else 0.055f))
+        val back = if (heavy) 0.05f else 0.04f
+        return mix(0.9f, b, clack(back, 0.5f, heavy), clack(back + if (heavy) 0.045f else 0.035f, 0.32f, heavy))
+    }
+
+    /** A one-pole low-pass coefficient for a cut-off of [hz]. */
+    private fun bandCoef(hz: Float) = 1f - exp(-2f * PI.toFloat() * hz / RATE)
+
+    /** Steel on steel: a tick and a few bright, quickly dying partials, [at] seconds in. */
+    private fun clack(at: Float, gain: Float, heavy: Boolean): FloatArray {
+        val b = buf(at + 0.04f)
+        val start = (at * RATE).toInt()
+        val parts = if (heavy) floatArrayOf(1850f, 2900f, 4300f) else floatArrayOf(2300f, 3500f, 5200f)
+        for (i in start until b.size) {
+            val t = (i - start).toFloat() / RATE
+            var v = 0f
+            for ((k, hz) in parts.withIndex()) v += sin(2.0 * PI * hz * t).toFloat() * (1f - k * 0.25f)
+            val tick = if (i - start < 40) rnd.nextFloat() * 2f - 1f else 0f
+            b[i] = (v * 0.4f * exp(-t / 0.007f) + tick * 0.6f) * gain
+        }
+        return b
+    }
+
+    /**
+     * Your shot put a man down: a punch you feel (a falling tone with its overtones, so a phone speaker
+     * carries it), a crunch of impact, and two bright ticks to confirm it.
+     */
+    private fun killConfirm(): ShortArray {
+        val b = buf(0.32f)
+        var phase = 0.0
+        var lo = 0f
+        var hi = 0f
+        val aHi = bandCoef(3000f)
+        val aLo = bandCoef(600f)
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            val f = 210f - 120f * min(1f, t / 0.14f)
+            phase += 2.0 * PI * f / RATE
+            val attack = min(1f, t / 0.002f)
+            val punch = (sin(phase).toFloat() + 0.7f * sin(2.0 * phase).toFloat() + 0.45f * sin(3.0 * phase).toFloat()) *
+                exp(-t / 0.075f) * attack * 0.55f
+            val n = rnd.nextFloat() * 2f - 1f
+            hi += aHi * (n - hi)
+            lo += aLo * (hi - lo)
+            val crunch = (hi - lo) * exp(-t / 0.03f) * attack * 2.6f
+            b[i] = punch + crunch
+        }
+        return mix(0.95f, b, tone(0.05f, 1750f, 0.016f, 0.32f), delayed(tone(0.07f, 2650f, 0.022f, 0.3f), 0.06f))
     }
 
     private fun noise(dur: Float, decay: Float, lp: Float, gain: Float): ShortArray {
