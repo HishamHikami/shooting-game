@@ -47,7 +47,7 @@ abstract class Brain {
         repath -= dt
         if (goal != navGoal || repath <= 0f || path == null) {
             // Making for a lift can be a long walk across a big map: search further.
-            path = w.paths.find(floor(a.x).toInt(), floor(a.y).toInt(), gtx, gty, if (via != null) 40000 else 6000)
+            path = w.paths.find(floor(a.x).toInt(), floor(a.y).toInt(), gtx, gty, if (via != null) 40000 else 6000, ducts = a.team == w.playerTeam)
             pathIdx = 0
             navGoal = goal
             repath = 1.2f

@@ -26,6 +26,8 @@ enum class SoundId {
     RADIO_CALL,
     /** A lift starting off: a clunk and a rising motor hum. */
     LIFT,
+    /** A facility lockdown: a harsh two-tone horn. */
+    KLAXON,
     // Menus and the armoury.
     HELI,
     /** The exfil boat's engine. */

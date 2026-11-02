@@ -263,6 +263,22 @@ class ScreenshotTest {
         at(150.5f, 106.5f, 0f, "53_deep_well_power_plant")
         at(100.5f, 150.5f, 0f, "54_deep_well_hangar")
         at(126.5f, 84.5f, 0f, "55_deep_well_lift")
+        at(152.5f, 88.5f, -1.57f, "56_deep_well_lab")
+        at(205.5f, 86.5f, -1.57f, "57_deep_well_director_office")
+        // A lockdown: the blast door down across the Level 1 corridor.
+        World(Campaign.DEEP_WELL, seed = 3).let { dw ->
+            dw.actors.filter { it.team != dw.playerTeam }.forEach { it.brain = null }
+            dw.raiseAlarm(dw.actors.first { it.team != dw.playerTeam })
+            dw.player.x = 60.5f; dw.player.y = 97.5f; dw.player.facing = 3.14f
+            dw.squadmates().forEachIndexed { i, m -> m.x = 62.5f + i; m.y = 98.3f }
+            run(dw, Input(), 0.6f)
+            shot(dw, "58_deep_well_lockdown", controls, false)
+            // In the duct round it.
+            dw.player.x = 40.5f; dw.player.y = 121.5f; dw.player.facing = 0f
+            dw.squadmates().forEachIndexed { i, m -> m.x = 38.5f - i; m.y = 121.5f }
+            run(dw, Input().apply { crouch = true }, 0.6f)
+            shot(dw, "59_deep_well_duct", controls, false)
+        }
     }
 
     @Test

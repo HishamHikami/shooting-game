@@ -290,7 +290,7 @@ class World(
     private var callChatter = 0f
     /** Changes whenever the map changes shape (crates smashed, doors burnt, glass broken). */
     var mapVersion = 0
-        private set
+        internal set
 
     // Feedback for the renderer / HUD.
     var shake = 0f
@@ -423,8 +423,11 @@ class World(
                 SpawnKind.HANDLER -> Role.HANDLER
                 SpawnKind.RIFLEMAN, SpawnKind.BODYGUARD -> Role.RIFLEMAN
                 SpawnKind.HVT -> Role.HVT
+                SpawnKind.SCIENTIST -> Role.SCIENTIST
             }
+            val lead = role == Role.SCIENTIST && level.leadScientist?.let { (lx, ly) -> dist(s.x, s.y, lx + 0.5f, ly + 0.5f) < 1f } == true
             val e = if (role == Role.HVT) Actor(nextId++, role, enemyTeam, s.x, s.y, level.hvtName.removePrefix("the ").uppercase(), false, Look.SUIT)
+                else if (role == Role.SCIENTIST) Actor(nextId++, role, enemyTeam, s.x, s.y, if (lead) "DR. VOSS" else "SCIENTIST", !lead && rnd.nextFloat() < 0.5f, Look.LAB_COAT)
                 else Actor(nextId++, role, enemyTeam, s.x, s.y, "HOSTILE", role != Role.HEAVY && rnd.nextFloat() < 0.35f, Look.random(rnd))
             val gun = when (role) {
                 Role.SHOTGUNNER -> Arsenal.MAUL_8
@@ -432,7 +435,7 @@ class World(
                 // A scoped rifle, steady from his hide; a little lighter than yours so one hit doesn't always drop you.
                 Role.SNIPER -> Arsenal.HALCYON_338.copy(spread = rad(0.5f), damage = Arsenal.HALCYON_338.damage.copy(base = SNIPER_DAMAGE))
                 // Unarmed: he has people for that.
-                Role.HVT -> Arsenal.FANG
+                Role.HVT, Role.SCIENTIST -> Arsenal.FANG
                 else -> Arsenal.KESTREL_AR
             }
             e.weapons.add(WeaponState(gun).apply { reserve = 9999 })
@@ -450,6 +453,8 @@ class World(
                 }
                 e.facing = toward
                 SniperBrain(toward)
+            } else if (role == Role.SCIENTIST) {
+                ScientistBrain(s.x, s.y)
             } else if (role == Role.HVT) {
                 HvtBrain(s.x, s.y, if (map.escapeX >= 0f) map.escapeX else s.x, if (map.escapeX >= 0f) map.escapeY else s.y, level.hvtRoams)
             } else EnemyBrain(s.x, s.y, patrols = role != Role.HEAVY && routes[i] == null && i % 2 == 0 && s.kind != SpawnKind.BODYGUARD,
@@ -515,6 +520,7 @@ class World(
     val ops = Ops(this)
     val lights = Lights(this)
     val floors = Floors(this)
+    val facility = Facility(this)
     /** The convoy (Whiteout); a level without one has an idle one. */
     val convoy = Convoy(this, convoyCrews, convoyQrf)
 
@@ -645,6 +651,7 @@ class World(
             ops = ops.state,
             searchlights = lights.state,
             convoy = convoy.state,
+            facility = facility.encode(),
         )
     }
 
@@ -704,6 +711,7 @@ class World(
         ops.load(s.ops)
         lights.load(s.searchlights)
         convoy.load(s.convoy)
+        facility.decode(s.facility)
         val st = s.stats
         if (st.size >= 7) {
             stats.shots = st[0]; stats.hits = st[1]; stats.kills = st[2]; stats.squadKills = st[3]
@@ -887,6 +895,7 @@ class World(
         updatePlayer(dt, input)
         input.clearEdges()
         floors.update(dt)
+        facility.update(dt)
         for (i in actors.indices) {
             val a = actors[i]
             if (a.alive && !a.boarded && !a.downed && a !== player) a.brain?.update(this, a, dt)
@@ -953,7 +962,8 @@ class World(
         val mlen = hypot(mx, my)
         if (mlen > 1f) { mx /= mlen; my /= mlen }
         val aiming = input.aimLen > 0.15f
-        p.crouching = input.crouch
+        // In an air duct there's no standing up.
+        p.crouching = input.crouch || facility.inDuct(p)
         // Opening the view out (or back in), as far as this gun allows.
         val maxView = p.weapon.spec.maxView
         if (input.zoomStep) viewWidth = nextViewStep(viewWidth, maxView)
@@ -1234,7 +1244,7 @@ class World(
         val tx = floor(a.x + dx / len * probe).toInt()
         val ty = floor(a.y + dy / len * probe).toInt()
         val door = map.door(tx, ty)
-        if (door != null && door.blocksMove && !door.opening) openDoor(door, a)
+        if (door != null && door.blocksMove && !door.opening && facility.opens(door, a)) openDoor(door, a)
         a.x += dx
         pushOut(a)
         a.y += dy
@@ -1279,8 +1289,10 @@ class World(
         val maxX = floor(a.x + r).toInt()
         val minY = floor(a.y - r).toInt()
         val maxY = floor(a.y + r).toInt()
+        val crawl = facility.mayCrawl(a)
         for (ty in minY..maxY) for (tx in minX..maxX) {
-            if (!map.blocks(tx, ty, Block.MOVE)) continue
+            // An air duct: only our side, and you only crouched, fit in it.
+            if (!map.blocks(tx, ty, Block.MOVE) && (crawl || map.tile(tx, ty) != Tile.VENT)) continue
             val cx = clamp(a.x, tx.toFloat(), tx + 1f)
             val cy = clamp(a.y, ty.toFloat(), ty + 1f)
             val dx = a.x - cx
@@ -1327,6 +1339,8 @@ class World(
 
     fun canSee(a: Actor, t: Actor, halfFov: Float, range: Float): Boolean {
         if (t.boarded || t.downed || t.captive) return false
+        // Nobody sees into the air ducts.
+        if (a.team != t.team && facility.inDuct(t)) return false
         val d = dist(a.x, a.y, t.x, t.y)
         if (d > weatherRange(range)) return false
         if (d > 1.6f && abs(angleDiff(a.facing, atan2(t.y - a.y, t.x - a.x))) > halfFov) return false
@@ -1526,6 +1540,11 @@ class World(
         // The radio set: shoot it and it's dead.
         if (radioUp && a.team == playerTeam && ray(map.radioX, map.radioY, 0.3f) < bestT) {
             cutRadio(a)
+            return false
+        }
+        // An alarm panel: shot dead, nobody can raise the alarm from it.
+        for (pn in facility.panels) if (!pn.broken && a.team == playerTeam && ray(pn.x, pn.y, 0.25f) < bestT) {
+            facility.shootPanel(pn, a)
             return false
         }
         // A fuse box: shot to pieces, the lights go for good.
@@ -1780,6 +1799,10 @@ class World(
                 // He'd given up.
                 award(Merit.PRISONER_KILLED)
                 toast("He'd surrendered")
+            } else if (v.role == Role.SCIENTIST && src?.team == playerTeam) {
+                // He was unarmed.
+                award(Merit.SCIENTIST_KILLED)
+                toast("He was a scientist, unarmed")
             } else if (src === player) {
                 stats.kills++
                 award(Merit.KILL)
@@ -2337,14 +2360,21 @@ class World(
         callTimer -= dt
         if (callTimer > 0f) return
         callTimer = -1f
+        raiseAlarm(c)
+    }
+
+    /** The alarm goes up ([c] called it in, or hit a panel): the guards are told where you were seen. */
+    fun raiseAlarm(c: Actor) {
+        if (alarm) return
         alarm = true
         alarmRing = 0f
         toast("Alarm raised: the guards are searching for you")
-        // The radio sends a few more guards to where you were seen; the rest tighten up at their posts.
+        // A few more guards go to where you were seen; the rest tighten up at their posts.
         val (tx, ty) = (c.brain as? EnemyBrain)?.lastKnown ?: (player.x to player.y)
-        actors.filter { it.alive && it.team == c.team && it !== c && it.brain?.alerted != true }
+        actors.filter { it.alive && it.team == c.team && it !== c && it.brain?.alerted != true && it.brain is EnemyBrain }
             .sortedBy { dist2(it.x, it.y, tx, ty) }
-            .forEachIndexed { k, a -> (a.brain as? EnemyBrain)?.onAlarm(this, a, tx, ty, respond = k < MAX_RESPONDERS) }
+            .forEachIndexed { k, a -> (a.brain as? EnemyBrain)?.onAlarm(this, a, tx, ty, respond = k < MAX_RESPONDERS && floors.same(a.x, a.y, tx, ty)) }
+        facility.onAlarm()
     }
 
     private fun checkObjectives(dt: Float) {

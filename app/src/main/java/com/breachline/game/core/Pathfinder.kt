@@ -19,8 +19,10 @@ class Pathfinder(private val map: GameMap) {
     }
 
     /** Returns tile indices from the start (exclusive) to the goal (inclusive), or null. */
-    fun find(sx: Int, sy: Int, gx: Int, gy: Int, maxNodes: Int = 6000): IntArray? {
-        if (!map.walkable(gx, gy)) return null
+    /** [ducts]: may the route go along air ducts? (Only for our side: see [Facility].) */
+    fun find(sx: Int, sy: Int, gx: Int, gy: Int, maxNodes: Int = 6000, ducts: Boolean = false): IntArray? {
+        fun walkable(x: Int, y: Int) = map.walkable(x, y) && (ducts || map.tile(x, y) != Tile.VENT)
+        if (!walkable(gx, gy)) return null
         val start = sy * map.w + sx
         val goal = gy * map.w + gx
         if (start == goal) return IntArray(0)
@@ -43,8 +45,8 @@ class Pathfinder(private val map: GameMap) {
                 if (dx == 0 && dy == 0) continue
                 val nx = cx + dx
                 val ny = cy + dy
-                if (!map.walkable(nx, ny)) continue
-                if (dx != 0 && dy != 0 && (!map.walkable(cx + dx, cy) || !map.walkable(cx, cy + dy))) continue
+                if (!walkable(nx, ny)) continue
+                if (dx != 0 && dy != 0 && (!walkable(cx + dx, cy) || !walkable(cx, cy + dy))) continue
                 val ni = ny * map.w + nx
                 if (closed[ni] == run) continue
                 // Burning tiles are a last resort, not a wall: you can still run out through them.

@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import com.breachline.game.core.Block
 import com.breachline.game.core.GameMap
 import com.breachline.game.core.Roofs
 import com.breachline.game.core.Theme
@@ -78,6 +79,20 @@ object MapArt {
             drawFloor(c, p, floor, x, y, Random(x * 7919 + y * 104729), m)
         }
 
+        // Where a blast door will come down: a steel track across the floor, hazard-striped at its ends.
+        for (i in m.blastTiles) {
+            val x = i % m.w
+            val y = i / m.w
+            if (x !in ax..bx || y !in ay..by || m.tiles[i] == Tile.BLAST) continue
+            val across = m.blocks(x - 1, y, Block.MOVE) || m.blocks(x + 1, y, Block.MOVE) || m.blastTiles.contains(i - 1) || m.blastTiles.contains(i + 1)
+            p.color = 0xFF2E3338.toInt()
+            if (!across) c.drawRect(x * PX + PX * 0.38f, y * PX.toFloat(), x * PX + PX * 0.62f, (y + 1f) * PX, p)
+            else c.drawRect(x * PX.toFloat(), y * PX + PX * 0.38f, (x + 1f) * PX, y * PX + PX * 0.62f, p)
+            p.color = 0xFFE3B32A.toInt()
+            if (!across) { c.drawRect(x * PX + PX * 0.42f, y * PX + PX * 0.1f, x * PX + PX * 0.58f, y * PX + PX * 0.3f, p) }
+            else c.drawRect(x * PX + PX * 0.1f, y * PX + PX * 0.42f, x * PX + PX * 0.3f, y * PX + PX * 0.58f, p)
+        }
+
         // Soft shadows, light coming from the top-left.
         val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0x78000000
@@ -119,6 +134,7 @@ object MapArt {
             val t = m.tile(x, y)
             if (t == Tile.SHATTERED) { drawShattered(c, p, m, x, y); continue }
             if (t == Tile.THIN_WALL) { drawThinWall(c, p, m, x, y); continue }
+            if (t == Tile.BLAST) { drawBlast(c, p, m, x, y); continue }
             if (t == Tile.RUBBLE) { drawRubble(c, p, m, x, y); continue }
             if (t == Tile.CONTAINER) { drawContainer(c, p, m, x, y); continue }
             if (t == Tile.FENCE) { drawFence(c, p, m, x, y); continue }
@@ -334,6 +350,25 @@ object MapArt {
         }
     }
 
+    /** A blast door, down: a thick steel slab, yellow-and-black hazard stripes along it. */
+    private fun drawBlast(c: Canvas, p: Paint, m: GameMap, x: Int, y: Int) {
+        val l = x * PX.toFloat()
+        val tp = y * PX.toFloat()
+        p.color = 0xFF3D434A.toInt()
+        c.drawRect(l, tp, l + PX, tp + PX, p)
+        c.save()
+        c.clipRect(l + PX * 0.12f, tp + PX * 0.12f, l + PX * 0.88f, tp + PX * 0.88f)
+        p.color = 0xFFE3B32A.toInt()
+        c.drawRect(l, tp, l + PX, tp + PX, p)
+        p.color = 0xFF16181A.toInt()
+        p.strokeWidth = PX * 0.12f
+        var k = -PX.toFloat()
+        while (k < PX * 2) { c.drawLine(l + k, tp + PX, l + k + PX, tp, p); k += PX * 0.34f }
+        c.restore()
+        p.color = 0xFF5A626A.toInt()
+        c.drawRect(l, tp, l + PX, tp + PX * 0.1f, p)
+    }
+
     private fun drawFloor(c: Canvas, p: Paint, t: Tile, x: Int, y: Int, rnd: Random, m: GameMap) {
         val l = x * PX.toFloat()
         val tp = y * PX.toFloat()
@@ -496,6 +531,19 @@ object MapArt {
                 if (m.tile(x, y + 1) != Tile.LIFT) stripes(l, b - e, r, b)
                 p.color = 0x30FFFFFF
                 c.drawCircle((x + 0.5f) * PX, (y + 0.5f) * PX, PX * 0.12f, p)
+            }
+            Tile.VENT -> {
+                // An air duct: galvanised steel, a seam every metre, a louvred grille now and then.
+                p.color = 0xFF6F777E.toInt()
+                c.drawRect(l, tp, r, b, p)
+                p.color = 0xFF8A939A.toInt()
+                c.drawRect(l + PX * 0.08f, tp + PX * 0.08f, r - PX * 0.08f, b - PX * 0.08f, p)
+                p.color = 0xFF545B61.toInt()
+                c.drawRect(l, tp, l + 2f, b, p)
+                if ((x * 3 + y) % 4 == 0) {
+                    p.color = 0xFF3C4247.toInt()
+                    for (k in 0 until 4) c.drawRect(l + PX * 0.2f, tp + PX * (0.22f + k * 0.16f), r - PX * 0.2f, tp + PX * (0.28f + k * 0.16f), p)
+                }
             }
             Tile.BEDROCK -> {
                 // The mountain: dark, rough rock with a few cracks and lighter flecks.

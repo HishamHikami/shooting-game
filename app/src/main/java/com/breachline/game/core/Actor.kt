@@ -10,7 +10,7 @@ enum class Team { BLUE, RED }
  * HANDLER: a rifleman with a DOG. HVT: the man you're sent to bring back alive (a hostile, unarmed,
  * with BODYGUARD riflemen). HOSTAGE: on your side, held captive until you free him.
  */
-enum class Role { PLAYER, TEAMMATE, RIFLEMAN, SHOTGUNNER, HEAVY, SNIPER, HANDLER, DOG, HVT, HOSTAGE }
+enum class Role { PLAYER, TEAMMATE, RIFLEMAN, SHOTGUNNER, HEAVY, SNIPER, HANDLER, DOG, HVT, HOSTAGE, SCIENTIST }
 
 /** How a soldier looks: a random mix of gear. The team shows as an armband and a ring, not the uniform. */
 class Look(
@@ -42,6 +42,8 @@ class Look(
         /** The broker: a dark suit, no gear. */
         val SUIT = Look(0xFF2A2D35.toInt(), 0xFF2A2D35.toInt(), 0xFF1E2026.toInt(), 0xFFC99A76.toInt(), 3, false)
         /** The hostage: a pale shirt, no gear. */
+        /** A scientist: a white lab coat over a pale shirt, no gear. */
+        val LAB_COAT = Look(0xFFE8ECEF.toInt(), 0xFFD5DADF.toInt(), 0xFF3A3530.toInt(), 0xFFE0B18E.toInt(), 3, false)
         val CIVILIAN = Look(0xFF9AA3AE.toInt(), 0xFF8B939C.toInt(), 0xFF3A3530.toInt(), 0xFFE0B18E.toInt(), 3, false)
 
         fun random(rnd: Random) = Look(

@@ -11,7 +11,9 @@ class FuseBox(val x: Float, val y: Float) {
     var broken = false
     /** 0..1: you, pulling the breaker. */
     var progress = 0f
-    val live get() = on && !broken
+    /** No power coming to it (the facility's main breaker is off): dark, whatever its own switch says. */
+    var outage = false
+    val live get() = on && !broken && !outage
 }
 
 /**
@@ -151,6 +153,13 @@ class Power(private val w: World) {
         b.on = true
         refresh()
         w.sound(SoundId.BREAKER, b.x, b.y, 0.8f)
+    }
+
+    /** Cuts (or brings back) the supply to [which] boxes: a blackout, not their own breakers. */
+    fun setOutage(which: List<FuseBox>, out: Boolean) {
+        var changed = false
+        for (b in which) if (b.outage != out) { b.outage = out; changed = true }
+        if (changed) refresh()
     }
 
     /** Puts the state back from a checkpoint. */

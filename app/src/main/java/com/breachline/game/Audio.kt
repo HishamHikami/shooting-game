@@ -152,6 +152,7 @@ internal object Synth {
         SoundId.ALARM -> siren()
         SoundId.RADIO_CALL -> radioCall()
         SoundId.LIFT -> liftHum()
+        SoundId.KLAXON -> klaxon()
         SoundId.HITMARK_KILL -> mix(0.6f, tone(0.05f, 1500f, 0.015f, 0.4f), click(0.012f, 0.5f, 0f), delayed(tone(0.06f, 2600f, 0.02f, 0.35f), 0.055f))
         SoundId.HURT -> shot(0.2f, 0.05f, 0.2f, 90f, 1f, 0.7f)
         SoundId.FLASH_BANG -> flash()
@@ -392,6 +393,23 @@ internal object Synth {
             b[i] = (sin(phase).toFloat() * 0.3f + sin(3.0 * phase).toFloat() * 0.35f + sin(5.0 * phase).toFloat() * 0.18f) * swell * 0.6f
         }
         return mix(0.7f, b, click(0.03f, 0.9f, 0f), clack(0.02f, 0.4f, true))
+    }
+
+    /** A lockdown horn: two harsh, buzzy tones back and forth, twice. */
+    private fun klaxon(): ShortArray {
+        val b = buf(1.3f)
+        var phase = 0.0
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            val f = if ((t / 0.32f).toInt() % 2 == 0) 560f else 420f
+            phase += 2.0 * PI * f / RATE
+            // A buzzy horn: odd harmonics, gated into four blasts.
+            val v = sin(phase).toFloat() + 0.45f * sin(3.0 * phase).toFloat() + 0.25f * sin(5.0 * phase).toFloat()
+            val gate = if ((t % 0.32f) < 0.27f) 1f else 0f
+            val edge = min(1f, min(t, 1.3f - t) / 0.01f)
+            b[i] = v * gate * edge * 0.6f
+        }
+        return mix(0.85f, b)
     }
 
     /** A one-pole low-pass coefficient for a cut-off of [hz]. */

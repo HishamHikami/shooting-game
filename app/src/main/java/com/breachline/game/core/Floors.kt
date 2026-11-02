@@ -129,7 +129,7 @@ class Floors(private val w: World) {
      * The first lift or stair on the way from floor [from] to floor [to], and which end of it to walk
      * to (true: A). Null if there's no open way.
      */
-    fun firstStep(from: Int, to: Int): Pair<Link, Boolean>? {
+    fun firstStep(from: Int, to: Int, who: Actor? = null): Pair<Link, Boolean>? {
         if (from == to || from < 0 || to < 0) return null
         val prev = HashMap<Int, Pair<Link, Int>>()
         val q = ArrayDeque<Int>()
@@ -140,6 +140,8 @@ class Floors(private val w: World) {
             if (r == to) break
             for (l in links) {
                 if (!l.open) continue
+                // A reader wants a card: our side only goes through with it (they carry their own).
+                if ((who == null || who.team == w.playerTeam) && !w.facility.mayRide(l, null)) continue
                 val next = when (r) { l.regionA -> l.regionB; l.regionB -> l.regionA; else -> continue }
                 if (next in prev) continue
                 prev[next] = l to r
@@ -161,7 +163,7 @@ class Floors(private val w: World) {
         val from = regionAt(a.x, a.y)
         val to = regionAt(gx, gy)
         if (from < 0 || to < 0 || from == to) return null
-        val (l, atA) = firstStep(from, to) ?: return null
+        val (l, atA) = firstStep(from, to, a) ?: return null
         val (px, py) = if (atA) l.ax to l.ay else l.bx to l.by
         // Standing on it: ride it.
         if (dist(a.x, a.y, px, py) < 0.7f) { carry(a, l); return null }
@@ -212,12 +214,16 @@ class Floors(private val w: World) {
         if (!multi) return
         val p = w.player
         val l = if (p.alive && !p.downed && !p.boarded) linkUnder(p.x, p.y) else null
-        if (l !== onLink) { progress = 0f; if (l != null && !l.open && l.lockedText.isNotEmpty()) w.toast(l.lockedText) }
+        if (l !== onLink) {
+            progress = 0f
+            if (l != null && !l.open && l.lockedText.isNotEmpty()) w.toast(l.lockedText)
+            else if (l != null) w.facility.whyNot(l)?.let { w.toast(it) }
+        }
         onLink = l
         // Standing still: how far you actually moved this frame (a ride or a respawn doesn't count).
         val moved = dist(p.x, p.y, lastX, lastY) / kotlin.math.max(dt, 1e-4f)
         lastX = p.x; lastY = p.y
-        if (l == null || !l.open || moved > 0.6f) { progress = kotlin.math.max(0f, progress - dt * 2f); return }
+        if (l == null || !l.open || !w.facility.mayRide(l, p) || moved > 0.6f) { progress = kotlin.math.max(0f, progress - dt * 2f); return }
         if (progress == 0f) w.sound(SoundId.LIFT, p.x, p.y, 0.7f)
         progress += dt / RIDE_TIME
         if (progress < 1f) return

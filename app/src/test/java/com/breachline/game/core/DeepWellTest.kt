@@ -10,6 +10,8 @@ import org.junit.Test
 /** Deep Well: a surface and three floors under the mountain, joined by lifts and stairs. */
 class DeepWellTest {
     private fun world() = World(Campaign.DEEP_WELL, seed = 1)
+    /** With every card in your pocket (for tests about the floors, not the security). */
+    private fun allCards(w: World) = w.facility.cards.addAll(Card.values())
 
     private fun run(w: World, seconds: Float, input: Input = Input(), each: () -> Unit = {}) {
         var t = 0f
@@ -51,6 +53,7 @@ class DeepWellTest {
     fun standingStillOnTheLiftTakesYouAndTheSquadDown() {
         val w = world()
         quiet(w)
+        allCards(w)
         standOn(w, '1', "SURFACE")
         val p = w.player
         w.squadmates().forEachIndexed { i, m -> m.x = p.x + 1f + i * 0.6f; m.y = p.y + 2f }
@@ -71,6 +74,7 @@ class DeepWellTest {
     fun aMateLeftBehindFindsHisWayDownByTheLifts() {
         val w = world()
         quiet(w)
+        allCards(w)
         val mate = w.squadmates().first()
         w.squadmates().drop(1).forEach { it.alive = false }
         // You're down in the hangar; he's up in the trees.
@@ -111,6 +115,7 @@ class DeepWellTest {
     fun fromTheTreesToTheHangarAndBackOutByTheLifts() {
         val w = world()
         quiet(w)
+        allCards(w)
         val p = w.player
         // Down: the portal, the freight lift, the hangar lift.
         for ((id, floor) in listOf('1' to "SURFACE", '4' to "LEVEL 1 · SECURITY", '6' to "LEVEL 2 · LABS")) {
@@ -119,5 +124,189 @@ class DeepWellTest {
         }
         assertEquals("LEVEL 3 · HANGAR", w.floors.name(p.x, p.y))
         assertNotNull(w.floors.firstStep(w.floors.regionAt(p.x, p.y), w.floors.regionAt(9f, 46f)))
+    }
+
+    // ------------------------------------------------------------------ stage 2: security
+
+    private fun guardAt(w: World, x: Int, y: Int) = w.actors.filter { it.team != w.playerTeam }.minByOrNull { dist2(it.x, it.y, x + 0.5f, y + 0.5f) }!!
+
+    @Test
+    fun theTunnelLiftWantsTheGreenCardAndTheCheckpointGuardHasIt() {
+        val w = world()
+        quiet(w)
+        standOn(w, '1', "SURFACE")
+        run(w, Floors.RIDE_TIME * 2f)
+        assertEquals("SURFACE", w.floors.name(w.player.x, w.player.y))
+        assertTrue(w.toasts.any { it.text.contains("GREEN") })
+        // Take it off him once he's down.
+        val g = guardAt(w, 115, 19)
+        run(w, 0.1f)
+        assertEquals(Card.GREEN, w.facility.holders[g])
+        w.applyDamage(g, 999f, w.player, 1f, 0f)
+        w.player.x = g.x + 0.5f; w.player.y = g.y
+        run(w, 0.2f)
+        assertTrue(w.facility.has(Card.GREEN))
+        standOn(w, '1', "SURFACE")
+        run(w, Floors.RIDE_TIME + 0.3f)
+        assertEquals("LEVEL 1 · SECURITY", w.floors.name(w.player.x, w.player.y))
+    }
+
+    @Test
+    fun theAmberCardIsTheChiefsAndTheRedIsOnTheDirectorsDesk() {
+        val w = world()
+        quiet(w)
+        run(w, 0.1f)
+        val chief = guardAt(w, 80, 88)
+        assertEquals(Card.AMBER, w.facility.holders[chief])
+        // Tied up counts too.
+        w.surrender(chief, w.player)
+        chief.restrained = true
+        w.player.x = chief.x + 0.6f; w.player.y = chief.y
+        run(w, 0.2f)
+        assertTrue(w.facility.has(Card.AMBER))
+        w.player.x = 205.5f; w.player.y = 83f
+        run(w, 0.2f)
+        assertTrue(w.facility.has(Card.RED))
+        assertEquals(2, w.score.count(Merit.KEYCARD))
+    }
+
+    @Test
+    fun theSecurityRoomDoorWantsTheGreenCard() {
+        val w = world()
+        quiet(w)
+        val p = w.player
+        val door = w.map.door(64, 96)!!
+        p.x = 64.5f; p.y = 97.8f
+        run(w, 1.5f, Input().apply { moveY = -1f })
+        assertTrue(door.blocksMove)
+        assertTrue(p.y > 96.9f)
+        allCards(w)
+        run(w, 1.5f, Input().apply { moveY = -1f })
+        assertTrue(p.y < 96f)
+    }
+
+    @Test
+    fun theAlarmBringsTheBlastDoorsDownAndTheDuctsGetRoundThem() {
+        val w = world()
+        quiet(w)
+        val blast = w.map.blastTiles
+        assertTrue(blast.all { w.map.tiles[it] != Tile.BLAST })
+        w.raiseAlarm(w.actors.first { it.team != w.playerTeam })
+        assertTrue(w.facility.lockdown)
+        assertTrue(blast.all { w.map.tiles[it] == Tile.BLAST })
+        // Level 1 corridor: west of the blast door to the lift lobby east of it, only by the duct.
+        val p = w.player
+        p.x = 20.5f; p.y = 118.5f
+        assertEquals("LEVEL 1 · SECURITY", w.floors.name(p.x, p.y))
+        assertEquals(null, w.paths.find(20, 118, 92, 115, 40000, ducts = false))
+        assertNotNull(w.paths.find(20, 118, 92, 115, 40000, ducts = true))
+        // Standing up, the duct won't have you; crouched, in you go, and nobody sees you there.
+        p.x = 20.5f; p.y = 119.2f
+        run(w, 1f, Input().apply { moveY = 1f })
+        assertTrue(p.y < 120f)
+        run(w, 1.5f, Input().apply { moveY = 1f; crouch = true })
+        assertTrue("in the duct: ${p.y}", p.y > 120.3f)
+        assertTrue(w.facility.inDuct(p))
+        val g = w.actors.first { it.team != w.playerTeam }
+        g.x = p.x; g.y = p.y - 2f; g.facing = PI_F / 2f
+        assertFalse(w.canSee(g, p, PI_F, 20f))
+    }
+
+    @Test
+    fun cuttingTheMainBreakerOpensTheBlastDoorsUntilTheBackupKicksIn() {
+        val w = world()
+        quiet(w)
+        w.raiseAlarm(w.actors.first { it.team != w.playerTeam })
+        val blast = w.map.blastTiles
+        val main = w.power.boxes.minByOrNull { dist2(it.x, it.y, 140.5f, 116.5f) }!!
+        val backup = w.power.boxes.minByOrNull { dist2(it.x, it.y, 121.5f, 117.5f) }!!
+        val lab = w.power.boxes.minByOrNull { dist2(it.x, it.y, 195.5f, 93.5f) }!!
+        val upstairs = w.power.boxes.minByOrNull { dist2(it.x, it.y, 70.5f, 94.5f) }!!
+        w.power.cut(main, w.player, smashed = true)
+        run(w, 0.1f)
+        assertTrue(w.facility.blackout)
+        assertTrue(blast.none { w.map.tiles[it] == Tile.BLAST })
+        assertFalse(lab.live)
+        assertTrue(upstairs.live)
+        run(w, Facility.BACKUP_TIME + 1f)
+        assertFalse(w.facility.blackout)
+        assertTrue(lab.live)
+        assertTrue(blast.all { w.map.tiles[it] == Tile.BLAST })
+        // Wreck both and it stays dark.
+        val w2 = world()
+        quiet(w2)
+        val m2 = w2.power.boxes.minByOrNull { dist2(it.x, it.y, 140.5f, 116.5f) }!!
+        val b2 = w2.power.boxes.minByOrNull { dist2(it.x, it.y, 121.5f, 117.5f) }!!
+        w2.power.cut(m2, w2.player, smashed = true)
+        w2.power.cut(b2, w2.player, smashed = true)
+        run(w2, Facility.BACKUP_TIME + 2f)
+        assertTrue(w2.facility.blackout)
+        assertNotNull(backup)
+    }
+
+    private fun scientist(w: World) = w.actors.filter { it.role == Role.SCIENTIST }.minByOrNull { dist2(it.x, it.y, 152.5f, 82.5f) }!!
+
+    @Test
+    fun aScientistWhoSeesYouRunsForAnAlarmPanel() {
+        val w = world()
+        quiet(w)
+        val s = scientist(w)
+        s.brain = ScientistBrain(s.x, s.y)
+        w.actors.filter { it.role == Role.SCIENTIST && it !== s }.forEach { it.alive = false }
+        assertEquals(5, w.actors.count { it.role == Role.SCIENTIST })
+        assertEquals("DR. VOSS", w.actors.first { it.role == Role.SCIENTIST && dist(it.x, it.y, 190.5f, 86.5f) < 1f }.callsign)
+        // You, across the lab (away from the panel he'll run for), gun down.
+        val p = w.player
+        p.x = s.x - 7f; p.y = s.y; p.facing = PI_F / 2f
+        s.facing = PI_F
+        w.squadmates().forEach { it.alive = false }
+        run(w, 20f) { p.facing = PI_F / 2f }
+        assertTrue("alarm raised", w.alarm)
+        assertTrue(w.facility.lockdown)
+    }
+
+    @Test
+    fun withThePanelsShotOutHeCantRaiseItAndAGunUpCloseMakesHimGiveUp() {
+        val w = world()
+        quiet(w)
+        val s = scientist(w)
+        s.brain = ScientistBrain(s.x, s.y)
+        w.squadmates().forEach { it.alive = false }
+        for (pn in w.facility.panels) w.facility.shootPanel(pn, w.player)
+        val p = w.player
+        p.x = s.x + 8f; p.y = s.y; p.facing = PI_F / 2f
+        s.facing = 0f
+        run(w, 10f) { p.facing = PI_F / 2f }
+        assertFalse(w.alarm)
+        // Walk up with the gun on him.
+        p.x = s.x + 4f; p.y = s.y
+        run(w, 0.5f) { p.facing = kotlin.math.atan2(s.y - p.y, s.x - p.x) }
+        assertTrue(s.surrendered)
+    }
+
+    @Test
+    fun killingAScientistCostsYou() {
+        val w = world()
+        quiet(w)
+        val s = scientist(w)
+        w.applyDamage(s, 999f, w.player, 1f, 0f)
+        assertEquals(1, w.score.count(Merit.SCIENTIST_KILLED))
+        assertEquals(0, w.score.count(Merit.KILL))
+    }
+
+    @Test
+    fun aCheckpointKeepsTheCardsTheLockdownAndTheBlackout() {
+        val w = world()
+        quiet(w)
+        w.facility.cards.add(Card.AMBER)
+        w.raiseAlarm(w.actors.first { it.team != w.playerTeam })
+        w.facility.panels.first().let { w.facility.shootPanel(it, w.player) }
+        val save = Save.decode(w.snapshot("TEST").encode())!!
+        val w2 = World.fromSave(save)
+        assertTrue(w2.facility.has(Card.AMBER))
+        assertFalse(w2.facility.has(Card.GREEN))
+        assertTrue(w2.facility.lockdown)
+        assertTrue(w2.map.blastTiles.all { w2.map.tiles[it] == Tile.BLAST })
+        assertTrue(w2.facility.panels.first().broken)
     }
 }

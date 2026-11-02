@@ -163,8 +163,10 @@ fill(138, 79, 139, 80, '5')
 put(121, 79, 'F')
 room(142, 76, 162, 96, floor='e', doors=[(152, 96)])        # lab A
 for y in (80, 85, 90): fill(145, y, 158, y, 'c')
+put(143, 94, 'F')
 room(162, 76, 182, 96, floor='e', doors=[(172, 96)])        # lab B
 for (x, y) in [(166, 80), (167, 80), (174, 82), (175, 82), (170, 88), (171, 88)]: put(x, y, 'n')
+put(163, 94, 'F')
 room(182, 76, 198, 96, floor=':', doors=[(190, 96)])        # the lead scientist's office
 put(186, 80, 'c'); put(187, 80, 'c'); put(195, 93, 'F')
 room(198, 76, 214, 96, floor='=', doors=[(206, 96)])        # the director's office
@@ -204,6 +206,23 @@ put(186, 137, 'F'); fill(180, 140, 184, 140, 'c')
 room(172, 150, 190, 166, floor='.', doors=[(172, 158)])     # maintenance: the ladder up the silo shaft
 fill(182, 156, 184, 158, '7')
 put(186, 163, 'F')
+
+# =================================================================== security: blast doors, ducts, panels, scientists
+# Blast doors (&) come down across the corridors in a lockdown; the air ducts (t) get round each one,
+# crouched. L1: from the mess hall to the lift lobby. L2: from the power plant to the hangar lift.
+# L3: from the hangar lift lobby into the hangar.
+for (x, y) in [(56, 97), (56, 98), (162, 97), (162, 98), (53, 150)]: put(x, y, '&')
+def duct(path):
+    for (ax, ay), (bx, by) in zip(path, path[1:]):
+        for x in range(min(ax, bx), max(ax, bx) + 1):
+            for y in range(min(ay, by), max(ay, by) + 1): put(x, y, 't')
+duct([(20, 120), (20, 121), (95, 121), (95, 120)])
+duct([(130, 120), (130, 121), (200, 121), (200, 120)])
+duct([(40, 166), (40, 167), (62, 167), (62, 166)])
+# Alarm panels (!) on Level 2's walls, where the scientists work.
+for (x, y) in [(141, 94), (161, 78), (181, 94), (185, 100), (150, 98)]: put(x, y, '!')
+# Scientists (p): two in lab A, one each in labs B and C, and the lead scientist in his office.
+for (x, y) in [(152, 82), (155, 92), (170, 84), (170, 106), (190, 86)]: put(x, y, 'p')
 
 # =================================================================== hostiles
 E = [
@@ -246,7 +265,7 @@ for r in ROUTES:
 rows = [''.join(r) for r in g]
 
 # =================================================================== checks
-SOLID = set('#ochvw%ruWnlQxjBo')
+SOLID = set('#ochvw%ruWnlQxjBo')   # ducts (t) and blast doors (&, open until a lockdown) are walkable
 def walkable(x, y):
     return 0 <= x < W and 0 <= y < H and (rows[y][x] not in SOLID or rows[y][x] == 'D')
 pads = {}
@@ -282,10 +301,10 @@ while q:
 bad = 0
 for y in range(H):
     for x in range(W):
-        if rows[y][x] in 'IXFTEHSNKRCLDQ123456789' and (x, y) not in seen:
+        if rows[y][x] in 'IXFTEHSNKRCLDQ123456789p!' and (x, y) not in seen:
             if rows[y][x] == '7' and y < 60: continue   # the hatch end: up top, reached from below at the end
             # Fuse boxes and lamps sit in corners; doors and searchlights are solid-ish: check a neighbour.
-            if rows[y][x] in 'FLDQ' and any(n in seen for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))): continue
+            if rows[y][x] in 'FLDQ!' and any(n in seen for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))): continue
             print('UNREACHABLE', rows[y][x], x, y); bad += 1
 for r in ROUTES:
     for p in r:
@@ -312,6 +331,15 @@ for name, (s0, need, y0, y1, x0, x1) in floors.items():
     for ch in need:
         cell = first(ch, y0, y1, x0, x1)
         if cell not in c: print('NOT ON FOOT', name, ch, cell); bad += 1
+# In a lockdown the blast doors are walls: the ducts must still join each floor's lifts.
+SOLID.add('&')
+for name, (s0, need, y0, y1, x0, x1) in floors.items():
+    c = comp(s0)
+    for ch in need:
+        if ch in 'XR' or (name == 'surface'): continue
+        cell = first(ch, y0, y1, x0, x1)
+        if cell not in c: print('LOCKDOWN CUTS OFF', name, ch, cell); bad += 1
+SOLID.discard('&')
 if bad: sys.exit(1)
 out = sys.argv[1] if len(sys.argv) > 1 else None
 if out: open(out, 'w').write(''.join('            "%s",\n' % r for r in rows))

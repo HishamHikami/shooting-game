@@ -470,7 +470,28 @@ silo). Lifts and stairwells (yellow-and-black plates) join the floors. Stand sti
 on one for a moment to ride it, and the squadmates near you come along. Anyone
 left behind finds their own way by the lifts. Floors are walled off by rock: you
 don't hear or see what happens on another one. There are three ways in from the
-surface: the main tunnel, the cargo tunnel and the air intake on the ridge.
+surface: the main tunnel, the cargo tunnel and the air intake on the ridge (crouch
+to climb in).
+
+- **Keycards:**
+  - The checkpoint guard carries the green card (the tunnel lift, the security
+    room).
+  - The security chief carries the amber card (the lift and stairs down to Level 2).
+  - The red card (the hangar lift) lies on the director's desk.
+  - A card holder you've spotted shows the card on his belt. Take it off him once
+    he's dead, down or tied up.
+  - The cards you hold are shown under the objectives.
+- **Lockdown:** when the alarm goes up, blast doors slam down across the Level 1
+  and Level 2 corridors and the hangar doorway. Crawl round them through the air
+  ducts. You can only enter a duct crouched, and nobody outside can see you in one.
+- **The power plant:**
+  - Cut or smash the main breaker and Level 2 goes dark and every blast door fails
+    open.
+  - The backup generator brings the power back after 60 s, unless you wreck it too.
+  - Card readers on doors fail open while the power's out.
+- **Scientists (Level 2):** they don't fight. One who sees you runs for the nearest
+  red alarm panel and raises the alarm by holding it. Shoot the panels first, or
+  get close with your gun on him and he gives up. Killing one costs you 400.
 
 ## Google Play bundle
 

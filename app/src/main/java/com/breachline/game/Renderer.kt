@@ -280,6 +280,7 @@ class Renderer(private val density: Float) {
         else drawExtractGlow(c, w)
         if (w.map.radioX >= 0f) drawRadio(c, w)
         drawPower(c, w, l, r, t, b)
+        drawFacility(c, w, l, r, t, b)
         drawCharges(c, w)
         drawConvoy(c, w)
         for (pr in w.chem.props) if (pr.alive && pr.x in l..r && pr.y in t..b) drawProp(c, pr, w.time)
@@ -1144,6 +1145,52 @@ class Renderer(private val density: Float) {
         }
     }
 
+    /** Alarm panels on the walls, and keycards lying about (see [com.breachline.game.core.Facility]). */
+    private fun drawFacility(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {
+        val fc = w.facility
+        if (!fc.active) return
+        val m = w.map
+        for (pn in fc.panels) {
+            if (pn.x + 1 < l || pn.x - 1 > r || pn.y + 1 < t || pn.y - 1 > b) continue
+            val bx = floor(pn.x).toInt()
+            val by = floor(pn.y).toInt()
+            var ox = 0f
+            var oy = 0f
+            for ((dx, dy) in listOf(0 to -1, -1 to 0, 1 to 0, 0 to 1)) if (m.blocks(bx + dx, by + dy, Block.MOVE)) { ox = dx * 0.36f; oy = dy * 0.36f; break }
+            val x = pn.x + ox
+            val y = pn.y + oy
+            p.color = 0x55000000
+            c.drawRect(x - 0.15f + 0.04f, y - 0.15f + 0.05f, x + 0.15f + 0.04f, y + 0.15f + 0.05f, p)
+            p.color = if (pn.broken) 0xFF3A3632.toInt() else 0xFFB8231A.toInt()
+            c.drawRect(x - 0.15f, y - 0.15f, x + 0.15f, y + 0.15f, p)
+            // The big button, lit and blinking while someone holds it.
+            val pressing = pn.press > 0.01f
+            p.color = when {
+                pn.broken -> if (sin(w.time * 17f) > 0.75f) 0xFFFFE6A0.toInt() else 0xFF241E1C.toInt()
+                pressing && sin(w.time * 20f) > 0f -> 0xFFFFF0C0.toInt()
+                else -> 0xFFFF5A48.toInt()
+            }
+            c.drawCircle(x, y, 0.08f, p)
+            if (pressing && !pn.broken) progressRing(c, pn.x, pn.y, pn.press, 0xFFFF4A3A.toInt())
+        }
+        for (d in fc.drops) {
+            if (d.taken || d.x !in l..r || d.y !in t..b) continue
+            drawCard(c, d.x, d.y, d.card, 0.3f + 0.05f * sin(w.time * 3f))
+        }
+    }
+
+    /** A keycard: a small coloured card with a stripe and a chip. */
+    private fun drawCard(c: Canvas, x: Float, y: Float, card: com.breachline.game.core.Card, s: Float) {
+        p.color = 0x66000000
+        c.drawRoundRect(x - s * 0.5f + 0.03f, y - s * 0.32f + 0.04f, x + s * 0.5f + 0.03f, y + s * 0.32f + 0.04f, s * 0.08f, s * 0.08f, p)
+        p.color = card.color
+        c.drawRoundRect(x - s * 0.5f, y - s * 0.32f, x + s * 0.5f, y + s * 0.32f, s * 0.08f, s * 0.08f, p)
+        p.color = 0xCCFFFFFF.toInt()
+        c.drawRect(x - s * 0.5f, y - s * 0.12f, x + s * 0.5f, y - s * 0.02f, p)
+        p.color = 0xFFE8D27A.toInt()
+        c.drawRect(x - s * 0.36f, y + s * 0.05f, x - s * 0.16f, y + s * 0.22f, p)
+    }
+
     /**
      * Rooms with the power cut are dim (not black: you can still see what's there), and guards in them
      * sweep flashlight beams that show where they're looking.
@@ -1771,6 +1818,12 @@ class Renderer(private val density: Float) {
             p.alpha = 255
         }
 
+        // Who carries a keycard (once you've had a look at him): the card on his belt.
+        for ((h, card) in w.facility.holders) {
+            if (!h.alive || h.seen < 0.5f) continue
+            drawCard(c, h.x + 0.32f, h.y + 0.28f, card, 0.22f)
+        }
+
         // Bubbles over heads: what someone just noticed or said, popping in with a ring around them.
         // Once the bubble's gone, a guard on edge keeps a small marker.
         for (a in w.actors) {
@@ -2123,7 +2176,7 @@ class Renderer(private val density: Float) {
             val line = when {
                 !w.radioUp && w.alarm -> "OPTIONAL: RADIO DESTROYED (TOO LATE: ALARM RAISED)"
                 !w.radioUp -> "OPTIONAL: RADIO CUT ✓"
-                w.alarm -> "ALARM RAISED · CUT THE RADIO TO STOP MORE CALLS"
+                w.alarm -> "ALARM UP · CUT THE RADIO"
                 else -> "OPTIONAL: CUT THE RADIO · ${w.level.radioWhere}"
             }
             c.drawText(line, view.left + 14f * d, top + 46f * d, hud)
@@ -2131,6 +2184,35 @@ class Renderer(private val density: Float) {
         if (side != null) {
             hud.color = side.second
             c.drawText(side.first, view.left + 14f * d, top + 46f * d, hud)
+        }
+        // A facility: the keycards you hold, and the lockdown and the power.
+        val fc = w.facility
+        if (fc.active) {
+            var x = view.left + 14f * d
+            val y = top + 62f * d
+            hud.textAlign = Paint.Align.LEFT
+            hud.textSize = 10f * d
+            p.color = 0x8C000000.toInt()
+            c.drawRect(view.left, top + 60f * d - 10f * d + 10f * d, view.left + 260f * d, y + 6f * d, p)
+            hud.color = 0x99FFFFFF.toInt()
+            c.drawText("CARDS", x, y, hud)
+            x += hud.measureText("CARDS ") + 4f * d
+            for (card in com.breachline.game.core.Card.values()) {
+                val have = fc.has(card)
+                p.color = if (have) card.color else 0x33FFFFFF
+                c.drawRoundRect(x, y - 8f * d, x + 16f * d, y + 2f * d, 2f * d, 2f * d, p)
+                x += 20f * d
+            }
+            val status = when {
+                fc.blackout && fc.backupIn > 0f -> "POWER OUT · BACKUP IN ${kotlin.math.ceil(fc.backupIn).toInt()} s" to 0xFFFFD24A.toInt()
+                fc.blackout -> "POWER OUT · DOORS OPEN" to 0xFF8FD18F.toInt()
+                fc.sealed -> "LOCKDOWN · USE THE DUCTS" to 0xFFFF6A5A.toInt()
+                else -> null
+            }
+            status?.let { (text, col) ->
+                hud.color = col
+                c.drawText(text, x + 6f * d, y, hud)
+            }
         }
         // Your squad, top right (no hostile count: you find out what's there by looking).
         hud.textAlign = Paint.Align.RIGHT
