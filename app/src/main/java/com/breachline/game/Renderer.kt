@@ -58,6 +58,11 @@ class Renderer(private val density: Float) {
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bmpPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    /** Small labels drawn in the world (the warhead's panel numbers). */
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+    }
     private val lightPath = Path()
     private val m = Matrix()
     private val mapRect = RectF()
@@ -281,6 +286,7 @@ class Renderer(private val density: Float) {
         if (w.map.radioX >= 0f) drawRadio(c, w)
         drawPower(c, w, l, r, t, b)
         drawFacility(c, w, l, r, t, b)
+        drawSilo(c, w, l, r, t, b)
         drawCharges(c, w)
         drawConvoy(c, w)
         for (pr in w.chem.props) if (pr.alive && pr.x in l..r && pr.y in t..b) drawProp(c, pr, w.time)
@@ -1211,6 +1217,92 @@ class Renderer(private val density: Float) {
         for (d in fc.drops) {
             if (d.taken || d.x !in l..r || d.y !in t..b) continue
             drawCard(c, d.x, d.y, d.card, 0.3f + 0.05f * sin(w.time * 3f))
+        }
+    }
+
+    /**
+     * The silo: the missile down the well, the warhead on its gantry with its four panels (numbered
+     * once you know the order), the code's pages, the trucks you're disabling, and the gas.
+     */
+    private fun drawSilo(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {
+        val s = w.silo
+        if (!s.active) return
+        // The missile, seen from above down the well: a pale nose, fins, the shadow of the shaft.
+        val mx = s.wx + 11f
+        val my = s.wy
+        if (mx + 6 > l && mx - 6 < r && my + 6 > t && my - 6 < b) {
+            p.color = 0x66000000
+            c.drawCircle(mx + 0.3f, my + 0.4f, 2.4f, p)
+            p.color = 0xFF8C949B.toInt()
+            for (k in 0 until 4) {
+                c.save(); c.rotate(45f + k * 90f, mx, my)
+                c.drawRect(mx - 0.25f, my - 3.2f, mx + 0.25f, my - 1.8f, p)
+                c.restore()
+            }
+            p.color = 0xFFDCE1E5.toInt()
+            c.drawCircle(mx, my, 2.0f, p)
+            p.color = 0xFFC2C9CE.toInt()
+            c.drawCircle(mx, my, 1.4f, p)
+            p.color = if (s.state == com.breachline.game.core.SiloState.SAFE) 0xFF5A6066.toInt() else 0xFFE34A3A.toInt()
+            c.drawCircle(mx, my, 0.6f, p)
+        }
+        if (s.wx + 4 > l && s.wx - 4 < r && s.wy + 4 > t && s.wy - 4 < b) {
+            // The gantry and the warhead on it.
+            p.color = 0xFF3C4248.toInt()
+            c.drawRect(s.wx - 0.9f, s.wy - 0.9f, s.wx + 0.9f, s.wy + 0.9f, p)
+            p.color = 0xFFE3B32A.toInt()
+            c.drawRect(s.wx - 0.9f, s.wy - 0.9f, s.wx + 0.9f, s.wy - 0.78f, p)
+            c.drawRect(s.wx - 0.9f, s.wy + 0.78f, s.wx + 0.9f, s.wy + 0.9f, p)
+            p.color = 0xFF9AA2A9.toInt()
+            c.drawCircle(s.wx, s.wy, 0.62f, p)
+            p.color = if (s.state == com.breachline.game.core.SiloState.SAFE) 0xFF4A5056.toInt() else 0xFFB8C0C6.toInt()
+            c.drawCircle(s.wx, s.wy, 0.42f, p)
+            // The arming light.
+            if (s.state == com.breachline.game.core.SiloState.ARMING) {
+                p.color = if (sin(w.time * 9f) > 0f) 0xFFFF3A2A.toInt() else 0xFF601810.toInt()
+                c.drawCircle(s.wx, s.wy, 0.14f, p)
+            }
+            for (i in 0..3) {
+                val (px, py) = s.panels[i]
+                p.color = if (s.opened[i]) 0xFF5CD66A.toInt() else 0xFF2A2E33.toInt()
+                c.drawRect(px - 0.22f, py - 0.22f, px + 0.22f, py + 0.22f, p)
+                p.style = Paint.Style.STROKE; p.strokeWidth = 0.04f; p.color = 0xFFE3B32A.toInt()
+                c.drawRect(px - 0.22f, py - 0.22f, px + 0.22f, py + 0.22f, p)
+                p.style = Paint.Style.FILL
+                if (s.state != com.breachline.game.core.SiloState.SAFE) {
+                    val place = s.knownPlace(i)
+                    labelPaint.textSize = 0.32f
+                    labelPaint.color = if (place != null) 0xFFFFFFFF.toInt() else 0x99FFFFFF.toInt()
+                    c.drawText(place?.toString() ?: "?", px, py + 0.11f, labelPaint)
+                }
+                if (s.progress[i] > 0f) progressRing(c, px, py, s.progress[i], 0xFFE3B32A.toInt())
+            }
+        }
+        for (d in s.docs) {
+            if (d.taken || d.x !in l..r || d.y !in t..b) continue
+            p.color = 0x55000000
+            c.drawRect(d.x - 0.18f + 0.03f, d.y - 0.24f + 0.04f, d.x + 0.18f + 0.03f, d.y + 0.24f + 0.04f, p)
+            p.color = 0xFFF2EEE2.toInt()
+            c.drawRect(d.x - 0.18f, d.y - 0.24f, d.x + 0.18f, d.y + 0.24f, p)
+            p.color = 0xFF6A6A70.toInt()
+            for (k in 0 until 4) c.drawRect(d.x - 0.12f, d.y - 0.15f + k * 0.08f, d.x + 0.12f, d.y - 0.13f + k * 0.08f, p)
+            p.color = 0xFFE34A3A.toInt()
+            c.drawRect(d.x + 0.06f, d.y + 0.12f, d.x + 0.14f, d.y + 0.2f, p)
+        }
+        for (tr in s.trucks) if (tr.progress > 0f && !tr.disabled) progressRing(c, w.player.x, w.player.y, tr.progress, 0xFFE3B32A.toInt())
+        // The gas: a yellow-green haze, shifting, over every tile it's reached.
+        if (s.state == com.breachline.game.core.SiloState.SAFE) {
+            val m = w.map
+            val x0 = max(0, floor(l).toInt()); val x1 = min(m.w - 1, floor(r).toInt())
+            val y0 = max(0, floor(t).toInt()); val y1 = min(m.h - 1, floor(b).toInt())
+            for (y in y0..y1) for (x in x0..x1) {
+                if (!s.gas[y * m.w + x]) continue
+                val f = 0.5f + 0.5f * sin(w.time * 1.3f + x * 0.7f + y * 0.9f)
+                p.color = 0xFFC6E04A.toInt()
+                p.alpha = (125 + 55 * f).toInt()
+                c.drawRect(x.toFloat(), y.toFloat(), x + 1f, y + 1f, p)
+            }
+            p.alpha = 255
         }
     }
 
@@ -2186,7 +2278,10 @@ class Renderer(private val density: Float) {
         val hh = w.heli
         val craft = if (w.level.boatExfil) "BOAT" else "HELICOPTER"
         val opsGoal = w.ops.goal()
+        val siloGoal = w.silo.goal()
         val obj = "◆ " + when {
+            hh == null && siloGoal != null -> siloGoal
+            hh == null && w.silo.active && w.silo.state == com.breachline.game.core.SiloState.IDLE -> "DISARM THE WARHEAD · THE HANGAR, LEVEL 3"
             hh == null && opsGoal != null -> opsGoal
             w.level.intelRequired && !w.intelTaken -> w.level.intelGoal
             hh == null -> w.level.extractGoal

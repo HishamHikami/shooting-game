@@ -291,6 +291,30 @@ class ScreenshotTest {
             run(dw, Input(), 0.6f)
             shot(dw, "60_deep_well_camera_disguise", controls, false)
         }
+        // The hangar: the warhead being armed, half the code known, a panel open; then the gas after.
+        World(Campaign.DEEP_WELL, seed = 3).let { dw ->
+            dw.actors.filter { it.team != dw.playerTeam }.forEach { it.brain = null }
+            dw.facility.cards.addAll(com.breachline.game.core.Card.values())
+            dw.player.x = 78.5f; dw.player.y = 82.5f
+            run(dw, Input(), 0.2f)
+            dw.player.x = dw.silo.wx - 3f; dw.player.y = dw.silo.wy
+            dw.squadmates().forEachIndexed { i, m -> m.x = dw.silo.wx - 4f; m.y = dw.silo.wy - 1f + i }
+            run(dw, Input(), 0.3f)
+            val (px, py) = dw.silo.panels[dw.silo.order[0]]
+            dw.player.x = px; dw.player.y = py
+            run(dw, Input(), com.breachline.game.core.Silo.PANEL_TIME + 0.2f)
+            dw.player.x = dw.silo.panels[dw.silo.order[1]].first; dw.player.y = dw.silo.panels[dw.silo.order[1]].second
+            run(dw, Input(), 1.5f)
+            shot(dw, "61_deep_well_warhead", controls, false)
+            for (i in dw.silo.order.drop(1)) {
+                val (x, y) = dw.silo.panels[i]
+                dw.player.x = x; dw.player.y = y
+                run(dw, Input(), com.breachline.game.core.Silo.PANEL_TIME + 0.2f)
+            }
+            dw.player.x = dw.silo.wx + 20f; dw.player.y = dw.silo.wy + 6f; dw.player.hp = dw.player.maxHp
+            run(dw, Input(), 9f)
+            shot(dw, "62_deep_well_gas", controls, false)
+        }
     }
 
     @Test

@@ -111,6 +111,9 @@ for y in range(24, 36):
     for x in range(14, 34):
         if ((x - 24) / 10.0) ** 2 + ((y - 30) / 6.0) ** 2 < 1: g[y][x] = 'i'
 
+# The reinforcements come up the road from the west.
+put(2, 54, 'U')
+
 # Start: in the trees, south-west.
 fill(4, 40, 16, 50, '*')
 put(9, 46, 'P'); put(7, 45, 'T'); put(11, 45, 'T'); put(8, 48, 'T')
@@ -194,7 +197,7 @@ cx, cy, rr = 116, 150, 9
 for y in range(cy - rr, cy + rr + 1):
     for x in range(cx - rr, cx + rr + 1):
         if (x - cx) ** 2 + (y - cy) ** 2 <= rr * rr: g[y][x] = 'x'
-put(cx - rr - 2, cy, 'I')                                   # the warhead, on its gantry by the silo
+# The warhead stands on its gantry at (105, 150), just west of the silo (Level.warhead: not a map marker).
 for (x, y) in [(70, 140), (70, 160), (90, 140), (90, 160), (140, 140), (140, 160), (160, 140), (160, 160)]:
     put(x, y, 'o')
 for (x, y) in [(60, 138), (61, 138), (60, 162), (62, 162), (150, 145), (151, 145), (150, 155), (151, 155)]: put(x, y, 'c')
@@ -203,6 +206,7 @@ put(57, 137, 'F'); put(168, 137, 'F'); put(57, 163, 'F'); put(168, 163, 'F')
 room(172, 134, 190, 150, floor='.', doors=[(172, 145)])     # launch control, glass onto the hangar
 for y in (138, 139, 140): put(172, y, 'w')
 put(186, 137, 'F'); fill(180, 140, 184, 140, 'c')
+put(182, 144, 'V')                                          # the director, at the launch console
 room(172, 150, 190, 166, floor='.', doors=[(172, 158)])     # maintenance: the ladder up the silo shaft
 fill(182, 156, 184, 158, '7')
 put(186, 163, 'F')
@@ -301,7 +305,7 @@ while q:
 bad = 0
 for y in range(H):
     for x in range(W):
-        if rows[y][x] in 'IXFTEHSNKRCLDQ123456789p!' and (x, y) not in seen:
+        if rows[y][x] in 'IXFTEHSNKRCLDQ123456789p!VU' and (x, y) not in seen:
             if rows[y][x] == '7' and y < 60: continue   # the hatch end: up top, reached from below at the end
             # Fuse boxes and lamps sit in corners; doors and searchlights are solid-ish: check a neighbour.
             if rows[y][x] in 'FLDQ!' and any(n in seen for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))): continue
@@ -324,7 +328,7 @@ floors = {
     'surface': (start, ['1', '2', '3', '7', 'X'], 0, 60, 0, W),
     'L1': (first('1', 70, 125), ['1', '2', '3', '4', '5', 'R'], 70, 125, 0, 110),
     'L2': (first('4', 70, 125, 110), ['4', '5', '6'], 70, 125, 110, W),
-    'L3': (first('6', 130, H), ['6', '7', 'I'], 130, H, 0, W),
+    'L3': (first('6', 130, H), ['6', '7', 'V'], 130, H, 0, W),
 }
 for name, (s0, need, y0, y1, x0, x1) in floors.items():
     c = comp(s0)
@@ -336,7 +340,7 @@ SOLID.add('&')
 for name, (s0, need, y0, y1, x0, x1) in floors.items():
     c = comp(s0)
     for ch in need:
-        if ch in 'XR' or (name == 'surface'): continue
+        if ch in 'XRV' or (name == 'surface'): continue
         cell = first(ch, y0, y1, x0, x1)
         if cell not in c: print('LOCKDOWN CUTS OFF', name, ch, cell); bad += 1
 SOLID.discard('&')

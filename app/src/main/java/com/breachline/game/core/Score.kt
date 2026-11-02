@@ -50,6 +50,10 @@ enum class Merit(val label: String, val points: Int, val group: MeritGroup) {
     // Deep Well.
     KEYCARD("Keycard taken", 80, MeritGroup.TACTICS),
     SECURITY_ROOM("Security room taken", 300, MeritGroup.MISSION),
+    CODE("Disarm code found", 150, MeritGroup.MISSION),
+    WARHEAD_SAFE("Warhead disarmed", 1500, MeritGroup.MISSION),
+    CLEAN_DISARM("No wrong panel", 500, MeritGroup.TACTICS),
+    TRUCKS("Trucks disabled", 250, MeritGroup.TACTICS),
     SCIENTIST_KILLED("Killed an unarmed scientist", -400, MeritGroup.PENALTY),
 }
 

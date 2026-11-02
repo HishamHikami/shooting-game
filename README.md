@@ -507,6 +507,27 @@ to climb in).
   red alarm panel and raises the alarm by holding it. Shoot the panels first, or
   get close with your gun on him and he gives up. Killing one costs you 400.
 
+### The warhead and the way out
+
+- **The countdown:** step into the hangar and the director starts arming the
+  warhead. You have 3:00.
+- **The panels:** four access panels on the warhead must be opened in the right
+  order, 4 s standing at each.
+  - The security chief's papers (Level 1) give panels 1 and 2.
+  - The lead scientist's notes, or Dr. Voss himself tied up, give 3 and 4.
+  - The panels show their numbers once you know them.
+  - A wrong panel costs 30 s. If the clock runs out, the mission is lost.
+- **The core:** disarmed, you carry its core: sidearm only, no running, no
+  swapping weapons.
+- **The purge:** the facility goes on alarm and lockdown, and gas creeps out from
+  the warhead across the hangar and hurts anyone in it. The silo ladder opens:
+  climb it to the hatch on the surface.
+- **On the surface:** reinforcements come up the road unless you disabled three
+  of the five trucks in the motor pool (stand by each a moment).
+- **The helicopter:** with the radar's power out, it can land right at the silo
+  hatch. Otherwise it's the LZ in the east valley.
+- **The director:** he sits in launch control. Taking him alive is optional.
+
 ## Google Play bundle
 
 `./gradlew :app:bundleRelease` builds `app/build/outputs/bundle/release/app-release.aab`

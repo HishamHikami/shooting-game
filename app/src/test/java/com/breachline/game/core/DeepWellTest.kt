@@ -71,6 +71,25 @@ class DeepWellTest {
     }
 
     @Test
+    fun standingOnAfterARideDoesntTakeYouStraightBack() {
+        val w = world()
+        quiet(w)
+        allCards(w)
+        standOn(w, '4', "LEVEL 1 · SECURITY")
+        run(w, Floors.RIDE_TIME + 0.2f)
+        assertEquals("LEVEL 2 · LABS", w.floors.name(w.player.x, w.player.y))
+        run(w, Floors.RIDE_TIME * 3f)
+        assertEquals("LEVEL 2 · LABS", w.floors.name(w.player.x, w.player.y))
+        // Step off and back on: down it goes again.
+        val (x, y) = w.player.x to w.player.y
+        w.player.x += 4f
+        run(w, 0.2f)
+        w.player.x = x; w.player.y = y
+        run(w, Floors.RIDE_TIME + 0.3f)
+        assertEquals("LEVEL 1 · SECURITY", w.floors.name(w.player.x, w.player.y))
+    }
+
+    @Test
     fun aMateLeftBehindFindsHisWayDownByTheLifts() {
         val w = world()
         quiet(w)
@@ -477,5 +496,202 @@ class DeepWellTest {
         assertTrue(w2.facility.cameras[2].broken)
         assertFalse(w2.facility.cameras[0].broken)
         assertEquals(null, w2.facility.uniformCandidate().takeIf { dist(w2.player.x, w2.player.y, g.x, g.y) < 1.5f && it?.id == g.id })
+    }
+
+    // ------------------------------------------------------------------ stage 4: the warhead, the purge, the way out
+
+    /** Walks you to (x, y) along a route, at your own pace (each frame [each] runs too). */
+    private fun walkTo(w: World, x: Float, y: Float, maxSeconds: Float, input: Input.() -> Unit = {}) {
+        val p = w.player
+        var t = 0f
+        var path = w.paths.find(p.x.toInt(), p.y.toInt(), x.toInt(), y.toInt(), 40000, ducts = true)
+        var k = 0
+        while (t < maxSeconds && w.phase == Phase.PLAYING && dist(p.x, p.y, x, y) > 0.4f) {
+            val pts = path ?: break
+            while (k < pts.size && dist(p.x, p.y, pts[k] % w.map.w + 0.5f, pts[k] / w.map.w + 0.5f) < 0.35f) k++
+            val (tx, ty) = if (k < pts.size) (pts[k] % w.map.w + 0.5f) to (pts[k] / w.map.w + 0.5f) else x to y
+            val d = dist(p.x, p.y, tx, ty)
+            w.update(1f / 60f, Input().apply { moveX = (tx - p.x) / d; moveY = (ty - p.y) / d; input() })
+            t += 1f / 60f
+            if (t % 2f < 1f / 60f) { path = w.paths.find(p.x.toInt(), p.y.toInt(), x.toInt(), y.toInt(), 40000, ducts = true); k = 0 }
+        }
+    }
+
+    /** Opens panel [i] of the warhead: stand at it until it's done. */
+    private fun work(w: World, i: Int) {
+        val (x, y) = w.silo.panels[i]
+        w.player.x = x; w.player.y = y
+        run(w, Silo.PANEL_TIME + 0.3f)
+    }
+
+    private fun intoTheHangar(w: World) {
+        quiet(w)
+        allCards(w)
+        w.squadmates().forEach { it.alive = false }
+        w.player.x = w.silo.wx - 3f; w.player.y = w.silo.wy
+        run(w, 0.2f)
+    }
+
+    @Test
+    fun steppingIntoTheHangarStartsTheClockAndRunningOutLosesIt() {
+        val w = world()
+        quiet(w)
+        assertEquals(SiloState.IDLE, w.silo.state)
+        w.player.x = 45f; w.player.y = 148f
+        run(w, 1f)
+        assertEquals(SiloState.IDLE, w.silo.state)
+        intoTheHangar(w)
+        assertEquals(SiloState.ARMING, w.silo.state)
+        assertTrue(w.silo.goal()!!.startsWith("DISARM IT · 2:5"))
+        run(w, Silo.ARM_TIME + 1f)
+        assertEquals(Phase.LOST, w.phase)
+    }
+
+    @Test
+    fun theCodeComesFromTheChiefsPapersAndTheLeadScientist() {
+        val w = world()
+        quiet(w)
+        w.player.x = 78.5f; w.player.y = 83.5f
+        run(w, 0.2f)
+        assertTrue(w.silo.known[0])
+        assertFalse(w.silo.known[1])
+        val first = w.silo.order[0]
+        assertEquals(1, w.silo.knownPlace(first))
+        assertEquals(null, w.silo.knownPlace(w.silo.order[3]))
+        // Dr. Voss, tied up, gives up the rest.
+        val voss = w.actors.first { it.callsign == Silo.LEAD }
+        w.surrender(voss, w.player)
+        voss.restrained = true
+        run(w, 0.2f)
+        assertTrue(w.silo.known[1])
+        assertEquals(4, w.silo.knownPlace(w.silo.order[3]))
+        assertEquals(2, w.score.count(Merit.CODE))
+    }
+
+    @Test
+    fun theWrongPanelCostsThirtySecondsAndTheRightOrderDisarmsIt() {
+        val w = world()
+        intoTheHangar(w)
+        val wrongOne = (0..3).first { it != w.silo.order[0] }
+        val before = w.silo.countdown
+        work(w, wrongOne)
+        assertEquals(1, w.silo.wrong)
+        assertTrue(w.silo.countdown < before - Silo.WRONG_COST)
+        for (i in w.silo.order) work(w, i)
+        assertEquals(SiloState.SAFE, w.silo.state)
+        assertEquals(0, w.score.count(Merit.CLEAN_DISARM))
+        assertEquals(1, w.score.count(Merit.WARHEAD_SAFE))
+        // The core: your sidearm, no running, and no swapping.
+        assertTrue(w.silo.carrying)
+        assertEquals(1, w.player.weaponIndex)
+        run(w, 0.2f, Input().apply { moveX = 1f; switchWeapon = true })
+        assertFalse(w.player.sprinting)
+        assertEquals(1, w.player.weaponIndex)
+        // The ladder's open, and the place is in lockdown.
+        assertTrue(w.floors.links.first { it.id == '7' }.open)
+        assertTrue(w.alarm)
+        assertTrue(w.facility.lockdown)
+    }
+
+    @Test
+    fun theGasSpreadsFromTheWarheadAndHurts() {
+        val w = world()
+        intoTheHangar(w)
+        for (i in w.silo.order) work(w, i)
+        assertTrue(w.silo.gasAt(w.silo.wx, w.silo.wy))
+        val p = w.player
+        val hp = p.hp
+        run(w, 2f)
+        assertTrue(p.hp < hp)
+        // It's crept out across the hangar, and not up to Level 2.
+        run(w, 20f)
+        assertTrue(w.silo.gasAt(w.silo.wx + 0f, w.silo.wy + 12f) || w.silo.gasAt(w.silo.wx - 12f, w.silo.wy))
+        assertFalse(w.silo.gasAt(150.5f, 106.5f))
+    }
+
+    @Test
+    fun withTheCoreYouCanOutrunTheGasToTheLadderAndGetOut() {
+        val w = world()
+        intoTheHangar(w)
+        val (kx, ky) = w.silo.panels[w.silo.order.last()]
+        for (i in w.silo.order) work(w, i)
+        assertEquals(SiloState.SAFE, w.silo.state)
+        val p = w.player
+        p.x = kx; p.y = ky
+        p.hp = p.maxHp
+        val ladder = w.floors.links.first { it.id == '7' }
+        val (lx, ly) = if (w.floors.name(ladder.ax, ladder.ay) == "LEVEL 3 · HANGAR") ladder.ax to ladder.ay else ladder.bx to ladder.by
+        walkTo(w, lx, ly, 120f)
+        assertTrue("at the ladder", dist(p.x, p.y, lx, ly) < 1f)
+        assertTrue("alive: ${p.hp}", p.alive && !p.downed)
+        run(w, Floors.RIDE_TIME + 0.3f)
+        assertEquals("SURFACE", w.floors.name(p.x, p.y))
+        // Trucks running: they come up the road for you.
+        run(w, 0.5f)
+        assertTrue(w.actors.any { it.team != w.playerTeam && !it.boarded && dist(it.x, it.y, 2.5f, 54.5f) < 4f && it.alive })
+    }
+
+    @Test
+    fun trucksOutMeansNoReinforcementsAndRadarDownBringsTheHelicopterToTheHatch() {
+        val w = world()
+        quiet(w)
+        allCards(w)
+        w.squadmates().forEach { it.alive = false }
+        // The trucks: stand by three.
+        for (t in w.silo.trucks.take(Silo.TRUCKS_NEEDED)) {
+            w.player.x = t.x + 2.4f; w.player.y = t.y
+            run(w, Silo.TRUCK_TIME + 0.3f)
+        }
+        assertEquals(Silo.TRUCKS_NEEDED, w.silo.trucksOut)
+        assertEquals(1, w.score.count(Merit.TRUCKS))
+        // The radar's fuse box.
+        val radar = w.power.boxes.minByOrNull { dist2(it.x, it.y, 212.5f, 6.5f) }!!
+        w.power.cut(radar, w.player, smashed = true)
+        assertTrue(w.silo.radarDown)
+        intoTheHangar(w)
+        for (i in w.silo.order) work(w, i)
+        val ladder = w.floors.links.first { it.id == '7' }
+        val surfaceEnd = if (w.floors.name(ladder.ax, ladder.ay) == "SURFACE") ladder.ax to ladder.ay else ladder.bx to ladder.by
+        val hangarEnd = if (surfaceEnd.first == ladder.ax) ladder.bx to ladder.by else ladder.ax to ladder.ay
+        w.player.x = hangarEnd.first; w.player.y = hangarEnd.second
+        run(w, Floors.RIDE_TIME + 0.3f)
+        assertEquals("SURFACE", w.floors.name(w.player.x, w.player.y))
+        run(w, 1f)
+        assertTrue(w.actors.none { it.team != w.playerTeam && !it.boarded && it.alive && dist(it.x, it.y, 2.5f, 54.5f) < 6f })
+        // Right here at the hatch: the helicopter comes in.
+        assertTrue(w.silo.goal()!!.contains("HATCH"))
+        assertTrue(w.ops.readyToExfil())
+        run(w, 1f)
+        assertNotNull(w.heli)
+        run(w, 60f) { }
+        assertEquals(Phase.WON, w.phase)
+    }
+
+    @Test
+    fun noLeavingWithoutTheCore() {
+        val w = world()
+        quiet(w)
+        assertFalse(w.ops.readyToExfil())
+        w.player.x = 205.5f; w.player.y = 46.5f
+        run(w, 2f)
+        assertEquals(null, w.heli)
+    }
+
+    @Test
+    fun aCheckpointKeepsTheWarheadTheCodeAndTheTrucks() {
+        val w = world()
+        intoTheHangar(w)
+        w.silo.trucks[1].disabled = true
+        w.player.x = 78.5f; w.player.y = 83.5f
+        run(w, 0.2f)
+        w.player.x = w.silo.wx - 3f; w.player.y = w.silo.wy
+        work(w, w.silo.order[0])
+        val w2 = World.fromSave(Save.decode(w.snapshot("TEST").encode())!!)
+        assertEquals(SiloState.ARMING, w2.silo.state)
+        assertEquals(w.silo.countdown, w2.silo.countdown, 0.01f)
+        assertTrue(w2.silo.opened[w.silo.order[0]])
+        assertTrue(w2.silo.known[0])
+        assertTrue(w2.silo.trucks[1].disabled)
+        assertEquals(w.silo.order, w2.silo.order)
     }
 }

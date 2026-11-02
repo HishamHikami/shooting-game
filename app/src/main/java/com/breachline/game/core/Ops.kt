@@ -70,6 +70,7 @@ class Ops(private val w: World) {
         if (hostage != null && (hostage.captive || !hostage.alive)) return false
         if (w.level.chargesRequired && charges.isNotEmpty() && !detonated) return false
         if (w.convoy.active && !w.convoy.holdDone) return false
+        if (w.silo.active && !w.silo.carrying) return false
         return true
     }
 

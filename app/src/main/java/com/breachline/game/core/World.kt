@@ -509,6 +509,18 @@ class World(
             convoyQrf = List(12) { rider(if (it % 4 == 3) Role.HEAVY else Role.RIFLEMAN, if (it % 4 == 3) Arsenal.ANVIL_60 else Arsenal.KESTREL_AR, qx, qy)
                 .also { a -> if (a.role == Role.HEAVY) { a.armor = HEAVY_ARMOR; a.maxArmor = HEAVY_ARMOR } } }
         }
+        // At a silo: reinforcements wait down the road, off the map, until you're up with the core.
+        if (level.warhead != null) map.qrfSpawns.firstOrNull()?.let { (qx, qy) ->
+            repeat(Silo.QRF) {
+                val heavy = it == Silo.QRF - 1
+                val a = Actor(nextId++, if (heavy) Role.HEAVY else Role.RIFLEMAN, enemyTeam, qx, qy, "HOSTILE", rnd.nextFloat() < 0.3f, Look.random(rnd))
+                a.weapons.add(WeaponState(if (heavy) Arsenal.ANVIL_60 else Arsenal.KESTREL_AR).apply { reserve = 9999 })
+                if (heavy) { a.armor = HEAVY_ARMOR; a.maxArmor = HEAVY_ARMOR } else a.frags = 1
+                a.brain = EnemyBrain(qx, qy, patrols = false)
+                a.boarded = true
+                actors.add(a)
+            }
+        }
         // The hostage, tied up where they're holding her.
         if (map.hostageX >= 0f) {
             val h = Actor(nextId++, Role.HOSTAGE, playerTeam, map.hostageX, map.hostageY, "HOSTAGE", true, Look.CIVILIAN)
@@ -529,6 +541,7 @@ class World(
     val lights = Lights(this)
     val floors = Floors(this)
     val facility = Facility(this)
+    val silo = Silo(this)
     /** The convoy (Whiteout); a level without one has an idle one. */
     val convoy = Convoy(this, convoyCrews, convoyQrf)
 
@@ -660,6 +673,7 @@ class World(
             searchlights = lights.state,
             convoy = convoy.state,
             facility = facility.encode(),
+            silo = silo.encode(),
         )
     }
 
@@ -720,6 +734,7 @@ class World(
         lights.load(s.searchlights)
         convoy.load(s.convoy)
         facility.decode(s.facility)
+        silo.decode(s.silo)
         val st = s.stats
         if (st.size >= 7) {
             stats.shots = st[0]; stats.hits = st[1]; stats.kills = st[2]; stats.squadKills = st[3]
@@ -904,6 +919,7 @@ class World(
         input.clearEdges()
         floors.update(dt)
         facility.update(dt)
+        silo.update(dt)
         for (i in actors.indices) {
             val a = actors[i]
             if (a.alive && !a.boarded && !a.downed && a !== player) a.brain?.update(this, a, dt)
@@ -984,7 +1000,8 @@ class World(
             runHeld += dt
             if (runHeld > 0.4f) viewWidth = VIEW_WIDTH
         } else runHeld = 0f
-        p.sprinting = mlen > 0.9f && !aiming && !p.crouching && !zoomedOut
+        // With the warhead's core in your arms there's no running.
+        p.sprinting = mlen > 0.9f && !aiming && !p.crouching && !zoomedOut && !silo.carrying
         // A downed mate: stop beside them to patch them up; keep moving and you drag them along
         // (into cover first, if they're out in the open). Sprint to let go.
         p.dragging?.let { d -> if (!d.downed || !d.alive || p.sprinting) { if (d.draggedBy === p) d.draggedBy = null; p.dragging = null } }
@@ -995,6 +1012,7 @@ class World(
         var spd = 3.1f * p.weapon.spec.moveMul
         if (p.crouching) spd *= 0.5f else if (p.sprinting) spd *= 1.45f
         if (aiming && !p.crouching) spd *= 0.85f
+        if (silo.carrying) spd *= 0.85f
         if (p.stunTimer > 0f) spd *= 0.4f
         if (p.dragging != null) spd = min(spd, DRAG_SPEED)
         // Watching far down a scope, you move slowly.
@@ -1092,7 +1110,7 @@ class World(
         if (input.light) setLight(!p.lightOn)
         if (input.hostageOrder) { if (ops.hostageGuard == null) ops.guardHostage() else ops.recallHostage() }
         if (input.reload) startReload(p)
-        if (input.switchWeapon) { switchWeapon(p); pendingShot = false; viewWidth = VIEW_WIDTH }
+        if (input.switchWeapon && !silo.carrying) { switchWeapon(p); pendingShot = false; viewWidth = VIEW_WIDTH }
         if (input.cycleMode && p.weapon.cycleMode()) sound(SoundId.SWITCH, p.x, p.y, 0.4f)
         if (input.tac1 && tactical1Left > 0 && p.cooldown <= 0f && useTactical(p, tactical1)) tactical1Left--
         if (input.tac2 && tactical2Left > 0 && p.cooldown <= 0f && useTactical(p, tactical2)) tactical2Left--
@@ -2422,9 +2440,11 @@ class World(
                 if (b.progress >= 1f) power.cut(b, p, smashed = false)
             } else b.progress = max(0f, b.progress - dt)
         }
-        if (heli == null && ops.readyToExfil() && map.tile(floor(p.x).toInt(), floor(p.y).toInt()) == Tile.EXTRACT) {
-            // Call in the helicopter (or the boat); hold the landing zone until it's in.
-            heli = Helicopter.inbound(map, map.extractX, map.extractY, boat = level.boatExfil)
+        val atHatch = silo.hatchLz(p.x, p.y)
+        if (heli == null && ops.readyToExfil() && (map.tile(floor(p.x).toInt(), floor(p.y).toInt()) == Tile.EXTRACT || atHatch)) {
+            // Call in the helicopter (or the boat); hold the landing zone until it's in. (With the radar down, it'll come to the silo hatch.)
+            val (lx, ly) = if (atHatch) level.hatchLz!!.let { (x, y) -> x + 0.5f to y + 0.5f } else map.extractX to map.extractY
+            heli = Helicopter.inbound(map, lx, ly, boat = level.boatExfil)
             toast(if (level.boatExfil) "Boat inbound: hold the jetty" else "Helicopter inbound: hold the landing zone")
             randomTeammate()?.let { say(it, VoiceLine.MOVING, 1f, 0f) }
         }

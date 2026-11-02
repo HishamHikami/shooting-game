@@ -257,7 +257,8 @@ class BubbleTest {
 class ExfilTest {
     @Test
     fun theHelicopterComesInEveryoneBoardsAndItLeaves() {
-        for (lv in Campaign.levels.filter { !it.boatExfil && it.convoyPath.isEmpty() }) {
+        // (A convoy or a silo has its own way out: see WhiteoutTest and DeepWellTest.)
+        for (lv in Campaign.levels.filter { !it.boatExfil && it.convoyPath.isEmpty() && it.warhead == null }) {
             val w = World(lv, seed = 4)
             val p = w.player
             w.actors.filter { it.team != w.playerTeam }.forEach { it.alive = false }

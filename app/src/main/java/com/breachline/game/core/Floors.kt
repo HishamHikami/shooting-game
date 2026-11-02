@@ -38,6 +38,9 @@ class Floors(private val w: World) {
         private set
     private var lastX = 0f
     private var lastY = 0f
+    /** False from a ride until you've stepped off the pad you came out on. */
+    private var armed = true
+    private var arrival: Link? = null
     /** 1 just after a ride, fading to 0 (the screen goes dark and comes back). */
     var fade = 0f
         private set
@@ -223,7 +226,9 @@ class Floors(private val w: World) {
         // Standing still: how far you actually moved this frame (a ride or a respawn doesn't count).
         val moved = dist(p.x, p.y, lastX, lastY) / kotlin.math.max(dt, 1e-4f)
         lastX = p.x; lastY = p.y
-        if (l == null || !l.open || !w.facility.mayRide(l, p) || moved > 0.6f) { progress = kotlin.math.max(0f, progress - dt * 2f); return }
+        // Off a ride you're standing on the far pad: step off it before it'll take you again.
+        if (l !== arrival) armed = true
+        if (l == null || !armed || !l.open || !w.facility.mayRide(l, p) || moved > 0.6f) { progress = kotlin.math.max(0f, progress - dt * 2f); return }
         if (progress == 0f) w.sound(SoundId.LIFT, p.x, p.y, 0.7f)
         progress += dt / RIDE_TIME
         if (progress < 1f) return
@@ -239,6 +244,8 @@ class Floors(private val w: World) {
         val hostage = w.ops.hostage?.takeIf { it.alive && it.brain is EscortBrain && dist(it.x, it.y, p.x, p.y) < COME_ALONG }
         carry(p, l)
         lastX = p.x; lastY = p.y
+        armed = false
+        arrival = l
         near.forEachIndexed { k, m -> carry(m, l, k + 1) }
         hostage?.let { carry(it, l, near.size + 1) }
         fade = 1f

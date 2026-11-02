@@ -43,6 +43,8 @@ class Save(
     val convoy: List<Float> = emptyList(),
     /** A facility's security (see [Facility.encode]). */
     val facility: String = "",
+    /** A silo's warhead (see [Silo.encode]). */
+    val silo: String = "",
 ) {
     /** [flags]: 1 leg wound, 2 arm wound, 4 surrendered, 8 tied up, 16 held captive, 32 light on, 64 out of sight (in a truck, not here yet). */
     class ActorState(val id: Int, val alive: Boolean, val x: Float, val y: Float, val facing: Float, val hp: Float, val flags: Int = 0)
@@ -76,6 +78,7 @@ class Save(
             "lights=" + searchlights.joinToString(",") { if (it) "1" else "0" },
             "convoy=" + convoy.joinToString(","),
             "facility=$facility",
+            "silo=$silo",
         ).joinToString("\n")
     }
 
@@ -120,6 +123,7 @@ class Save(
                     searchlights = m["lights"].orEmpty().split(',').filter { it.isNotEmpty() }.map { it == "1" },
                     convoy = m["convoy"].orEmpty().split(',').mapNotNull { it.toFloatOrNull() },
                     facility = m["facility"].orEmpty(),
+                    silo = m["silo"].orEmpty(),
                 )
             } catch (_: Exception) {
                 null
