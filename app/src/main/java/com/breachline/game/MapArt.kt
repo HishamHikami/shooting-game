@@ -457,6 +457,54 @@ object MapArt {
                 if (m.tile(x - 1, y).let { it != Tile.WATER }) c.drawRect(l, tp, l + e, b, p)
                 if (m.tile(x + 1, y).let { it != Tile.WATER }) c.drawRect(r - e, tp, r, b, p)
             }
+            Tile.GRATING -> {
+                // Facility floor grating: dark steel bars over the void, a lighter frame every few panels.
+                p.color = 0xFF2A2F33.toInt()
+                c.drawRect(l, tp, r, b, p)
+                p.color = 0xFF4E565C.toInt()
+                val bars = 5
+                for (k in 0 until bars) {
+                    val bx = l + PX * (k + 0.5f) / bars
+                    c.drawRect(bx - 1.6f, tp, bx + 1.6f, b, p)
+                }
+                p.color = 0xFF3C4348.toInt()
+                c.drawRect(l, tp + PX * 0.48f, r, tp + PX * 0.52f, p)
+                p.color = 0xFF5F686F.toInt()
+                if (x % 2 == 0) c.drawRect(l, tp, l + 2f, b, p)
+                if (y % 2 == 0) c.drawRect(l, tp, r, tp + 2f, p)
+            }
+            Tile.LIFT -> {
+                // A lift platform or the foot of the stairs: a steel plate with a hazard-striped edge.
+                p.color = 0xFF3B4146.toInt()
+                c.drawRect(l, tp, r, b, p)
+                specks(c, p, x, y, 0xFF3B4146.toInt(), 18, 8, 2f, rnd)
+                val e = PX * 0.16f
+                fun stripes(x0: Float, y0: Float, x1: Float, y1: Float) {
+                    c.save()
+                    c.clipRect(x0, y0, x1, y1)
+                    p.color = 0xFFE3B32A.toInt()
+                    c.drawRect(x0, y0, x1, y1, p)
+                    p.color = 0xFF1A1A1A.toInt()
+                    p.strokeWidth = PX * 0.07f
+                    var k = -PX.toFloat()
+                    while (k < PX * 2) { c.drawLine(l + k, b, l + k + PX, tp, p); k += PX * 0.22f }
+                    c.restore()
+                }
+                if (m.tile(x - 1, y) != Tile.LIFT) stripes(l, tp, l + e, b)
+                if (m.tile(x + 1, y) != Tile.LIFT) stripes(r - e, tp, r, b)
+                if (m.tile(x, y - 1) != Tile.LIFT) stripes(l, tp, r, tp + e)
+                if (m.tile(x, y + 1) != Tile.LIFT) stripes(l, b - e, r, b)
+                p.color = 0x30FFFFFF
+                c.drawCircle((x + 0.5f) * PX, (y + 0.5f) * PX, PX * 0.12f, p)
+            }
+            Tile.BEDROCK -> {
+                // The mountain: dark, rough rock with a few cracks and lighter flecks.
+                p.color = 0xFF17191C.toInt()
+                c.drawRect(l, tp, r, b, p)
+                specks(c, p, x, y, 0xFF17191C.toInt(), 22, 14, 3f, rnd)
+                p.color = 0x22FFFFFF
+                if (rnd.nextFloat() < 0.25f) c.drawLine(l + rnd.nextFloat() * PX, tp + rnd.nextFloat() * PX, l + rnd.nextFloat() * PX, tp + rnd.nextFloat() * PX, p)
+            }
             Tile.DECK -> {
                 // Steel deck plate: worn paint, weld seams, a raised tread pattern.
                 p.color = 0xFF4C5652.toInt()

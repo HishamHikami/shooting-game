@@ -17,11 +17,21 @@ class CampaignTest {
             val paths = Pathfinder(m)
             assertTrue(lv.operation, m.enemySpawns.size >= 10)
             assertTrue(lv.operation, m.tiles.any { it == Tile.EXTRACT })
-            val sx = cell(m.playerX)
-            val sy = cell(m.playerY)
-            if (m.hasIntel) assertNotNull("${lv.operation} intel", paths.find(sx, sy, cell(m.intelX), cell(m.intelY), 20000))
-            assertNotNull("${lv.operation} extract", paths.find(sx, sy, cell(m.extractX), cell(m.extractY), 20000))
-            if (m.radioX >= 0f) assertNotNull("${lv.operation} radio", paths.find(sx, sy, cell(m.radioX), cell(m.radioY), 20000))
+            // On a level with floors, start from a lift on the target's own floor (the lifts join them: see DeepWellTest).
+            val floors = if (lv.floors.isNotEmpty()) World(lv, seed = 1).floors else null
+            fun from(x: Float, y: Float): Pair<Int, Int> {
+                if (floors == null || floors.same(m.playerX, m.playerY, x, y)) return cell(m.playerX) to cell(m.playerY)
+                val r = floors.regionAt(x, y)
+                val l = floors.links.first { it.regionA == r || it.regionB == r }
+                return if (l.regionA == r) cell(l.ax) to cell(l.ay) else cell(l.bx) to cell(l.by)
+            }
+            fun reach(what: String, x: Float, y: Float) {
+                val (sx, sy) = from(x, y)
+                assertNotNull("${lv.operation} $what", paths.find(sx, sy, cell(x), cell(y), 40000))
+            }
+            if (m.hasIntel) reach("intel", m.intelX, m.intelY)
+            reach("extract", m.extractX, m.extractY)
+            if (m.radioX >= 0f) reach("radio", m.radioX, m.radioY)
             for (r in lv.routes) for ((x, y) in r) assertTrue("${lv.operation} route point $x,$y", m.walkable(x, y))
             // Somewhere to play with: things that burn, blow up and put fire out.
             assertTrue(lv.operation, m.propSpawns.any { it.kind == PropKind.BARREL })

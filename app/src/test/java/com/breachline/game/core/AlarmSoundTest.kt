@@ -18,7 +18,7 @@ class AlarmSoundTest {
     fun everyMissionWithARadioHasItsAlarmHeard() {
         val withRadio = (Campaign.levels + Campaign.sideMissions).filter { World(it, seed = 1).radioUp }
         // Night Tide has no radio (no alarm to raise); every other mission does.
-        assertEquals(listOf(Campaign.DUST_GATE, Campaign.WHITEOUT, Campaign.ASH_TRAIL, Campaign.RIPTIDE).map { it.number },
+        assertEquals(listOf(Campaign.DUST_GATE, Campaign.WHITEOUT, Campaign.DEEP_WELL, Campaign.ASH_TRAIL, Campaign.RIPTIDE).map { it.number },
             withRadio.map { it.number })
         for (lv in withRadio) {
             val w = World(lv, seed = 1)

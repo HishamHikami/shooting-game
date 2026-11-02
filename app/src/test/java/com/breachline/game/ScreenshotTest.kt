@@ -247,6 +247,25 @@ class ScreenshotTest {
     }
 
     @Test
+    fun deepWell() {
+        assumeTrue(System.getenv("SCREENSHOTS") == "1")
+        val controls = Controls(density).apply { layout(w, h, h * 0.665f) }
+        fun at(x: Float, y: Float, facing: Float, name: String) {
+            val dw = World(Campaign.DEEP_WELL, seed = 3)
+            dw.player.x = x; dw.player.y = y; dw.player.facing = facing
+            dw.squadmates().forEachIndexed { i, m -> m.x = x - 1.2f + i * 1.2f; m.y = y + 1.5f; m.facing = facing }
+            run(dw, Input(), 0.6f)
+            shot(dw, name, controls, false)
+        }
+        at(9.5f, 46.5f, -0.6f, "50_deep_well_start")
+        at(122.5f, 24.5f, -1.57f, "51_deep_well_checkpoint")
+        at(21.5f, 90.5f, 0f, "52_deep_well_level1")
+        at(150.5f, 106.5f, 0f, "53_deep_well_power_plant")
+        at(100.5f, 150.5f, 0f, "54_deep_well_hangar")
+        at(126.5f, 84.5f, 0f, "55_deep_well_lift")
+    }
+
+    @Test
     fun aiming() {
         assumeTrue(System.getenv("SCREENSHOTS") == "1")
         val controls = Controls(density).apply { layout(w, h, h * 0.665f) }

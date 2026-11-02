@@ -98,6 +98,18 @@ class Roofs(private val map: GameMap) {
                 break
             }
         }
+        // A building with no way in from outside (a floor deep under a mountain) is never seen from
+        // outside: no roof on it.
+        val reachable = BooleanArray(count)
+        for (o in openings) reachable[o.building] = true
+        for (i in 0 until n) if (building[i] >= 0 && !reachable[building[i]]) building[i] = -2
+        // Renumber what's left.
+        val remap = IntArray(count) { -1 }
+        var next = 0
+        for (b in 0 until count) if (reachable[b]) remap[b] = next++
+        for (i in 0 until n) building[i] = if (building[i] >= 0) remap[building[i]] else -1
+        for (o in openings.indices) openings[o] = Opening(openings[o].x, openings[o].y, openings[o].dx, openings[o].dy, remap[openings[o].building])
+        count = next
         bounds = IntArray(count * 4)
         for (b in 0 until count) { bounds[b * 4] = map.w; bounds[b * 4 + 1] = map.h; bounds[b * 4 + 2] = -1; bounds[b * 4 + 3] = -1 }
         for (i in 0 until n) {
@@ -128,7 +140,7 @@ class Roofs(private val map: GameMap) {
     }
 
     companion object {
-        private val FLOORS = setOf(Tile.WOOD, Tile.CARPET, Tile.MARBLE, Tile.CONCRETE)
+        private val FLOORS = setOf(Tile.WOOD, Tile.CARPET, Tile.MARBLE, Tile.CONCRETE, Tile.GRATING, Tile.LIFT)
         private val WALLS = setOf(Tile.WALL, Tile.WINDOW, Tile.THIN_WALL, Tile.PILLAR, Tile.SHATTERED, Tile.DOOR)
         private val STEPS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
         private val OPENINGS = setOf(Tile.DOOR, Tile.WINDOW, Tile.THIN_WALL, Tile.SHATTERED, Tile.RUBBLE)

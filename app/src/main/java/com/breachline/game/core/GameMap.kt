@@ -62,11 +62,19 @@ enum class Tile(
     /** A sheer drop (a gorge): nobody crosses it but by the bridge. */
     CHASM(true, false, false),
     /** A bank of snow (an avalanche's run-out, a drift): low, stops you and bullets, you see over it. */
-    DRIFT(true, false, true);
+    DRIFT(true, false, true),
+
+    /** Steel floor grating (a facility's walkways and machine halls). */
+    GRATING(false, false, false),
+    /** The mountain itself around the underground floors: solid rock, nothing passes. */
+    BEDROCK(true, true, true),
+    /** A lift platform or the foot of a stairwell: stand on it to go to the floor it leads to (see [Floors]). */
+    LIFT(false, false, false);
 
     val isFloor: Boolean
         get() = this == CONCRETE || this == WOOD || this == CARPET || this == MARBLE ||
-            this == GRASS || this == PATH || this == ASPHALT || this == EXTRACT || this == SAND || this == DIRT || this == PUDDLE || this == DECK || this == SNOW || this == ICE
+            this == GRASS || this == PATH || this == ASPHALT || this == EXTRACT || this == SAND || this == DIRT || this == PUDDLE || this == DECK || this == SNOW || this == ICE ||
+            this == GRATING || this == LIFT
 }
 
 enum class Block { MOVE, SIGHT, BULLET, THROWN }
@@ -128,6 +136,8 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
     val enemySpawns = ArrayList<Spawn>()
     var intelX = 1.5f
     var intelY = 1.5f
+    /** Lift and stair pads by their digit: each digit marks two pads (one per floor) that lead to each other. */
+    val linkPads = HashMap<Char, ArrayList<Int>>()
     /** The radio set, if the level has one (radioX < 0 if not). */
     var radioX = -1f
     var radioY = -1f
@@ -212,6 +222,9 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
                 'i' -> Tile.ICE
                 'x' -> Tile.CHASM
                 'j' -> Tile.DRIFT
+                'e' -> Tile.GRATING
+                'B' -> Tile.BEDROCK
+                in '1'..'9' -> Tile.LIFT
                 else -> Tile.CONCRETE // markers are resolved below
             }
             underlay[i] = tiles[i]
@@ -219,7 +232,7 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
         for (y in 0 until h) for (x in 0 until w) {
             val c = rows[y][x]
             val i = y * w + x
-            val needsFloor = c !in "#o.,:=g_aXwsd~Wm*ix" // markers, doors and cover sit on a floor
+            val needsFloor = c !in "#o.,:=g_aXwsd~Wm*ixeB123456789" // markers, doors and cover sit on a floor
             if (needsFloor) underlay[i] = guessFloor(rows, x, y)
             if (c in "PTESIRbqkfFzHNKLCJVGYMAZU") tiles[i] = underlay[i]
             val cx = x + 0.5f
@@ -251,6 +264,7 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
                 'V' -> enemySpawns.add(Spawn(cx, cy, SpawnKind.HVT))
                 'G' -> enemySpawns.add(Spawn(cx, cy, SpawnKind.BODYGUARD))
                 'Y' -> { escapeX = cx; escapeY = cy }
+                in '1'..'9' -> linkPads.getOrPut(c) { ArrayList() }.add(i)
                 'D' -> {
                     val horizontal = isWallish(rows, x - 1, y) || isWallish(rows, x + 1, y)
                     val d = Door(x, y, horizontal)

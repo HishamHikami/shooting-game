@@ -50,7 +50,7 @@ class Power(private val w: World) {
     }
 
     private fun indoor(t: Tile) = t == Tile.WOOD || t == Tile.CARPET || t == Tile.MARBLE || t == Tile.CONCRETE || t == Tile.PILLAR ||
-        t == Tile.DOOR || t == Tile.CRATE || t == Tile.SHATTERED || t == Tile.RUBBLE
+        t == Tile.DOOR || t == Tile.CRATE || t == Tile.SHATTERED || t == Tile.RUBBLE || t == Tile.GRATING || t == Tile.LIFT
 
     /** Spreads out from all the boxes at once through the rooms: each tile goes to the box that reaches it first. */
     private fun buildCircuits() {

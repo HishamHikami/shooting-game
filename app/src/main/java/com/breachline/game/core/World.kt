@@ -514,6 +514,7 @@ class World(
     /** The mission's other jobs (hostage, HVT, charges) and the lights at night. */
     val ops = Ops(this)
     val lights = Lights(this)
+    val floors = Floors(this)
     /** The convoy (Whiteout); a level without one has an idle one. */
     val convoy = Convoy(this, convoyCrews, convoyQrf)
 
@@ -743,6 +744,8 @@ class World(
     }
 
     fun sound(id: SoundId, x: Float, y: Float, volume: Float = 1f) {
+        // Rock between the floors: you don't hear what happens on another one.
+        if (!floors.same(x, y, player.x, player.y)) return
         sounds.add(SoundEvent(id, x, y, volume))
     }
 
@@ -883,6 +886,7 @@ class World(
         }
         updatePlayer(dt, input)
         input.clearEdges()
+        floors.update(dt)
         for (i in actors.indices) {
             val a = actors[i]
             if (a.alive && !a.boarded && !a.downed && a !== player) a.brain?.update(this, a, dt)
@@ -2198,6 +2202,7 @@ class World(
             if (!a.alive || a === source || a.brain == null) continue
             val d = dist(a.x, a.y, x, y)
             if (d > radius) continue
+            if (!floors.same(a.x, a.y, x, y)) continue
             val eff = if (map.lineClear(x, y, a.x, a.y, Block.SIGHT)) radius else radius * 0.6f
             if (d > eff) continue
             val eb = a.brain as? EnemyBrain

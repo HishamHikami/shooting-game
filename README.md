@@ -461,6 +461,17 @@ SCREENSHOTS=1 ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*'
 # rendered frames: build/screenshots/*.png
 ```
 
+## Mission 4: Deep Well (in progress)
+
+Site 9, a Cold War missile silo under Vorsk Ridge, at night. It's a 220 × 170 m
+map on four floors: the snowy surface, and under the mountain Level 1 (security),
+Level 2 (labs and power) and Level 3 (the hangar, where the warhead sits by the
+silo). Lifts and stairwells (yellow-and-black plates) join the floors. Stand still
+on one for a moment to ride it, and the squadmates near you come along. Anyone
+left behind finds their own way by the lifts. Floors are walled off by rock: you
+don't hear or see what happens on another one. There are three ways in from the
+surface: the main tunnel, the cargo tunnel and the air intake on the ridge.
+
 ## Google Play bundle
 
 `./gradlew :app:bundleRelease` builds `app/build/outputs/bundle/release/app-release.aab`

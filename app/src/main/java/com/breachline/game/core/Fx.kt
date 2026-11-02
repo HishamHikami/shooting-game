@@ -24,6 +24,8 @@ enum class SoundId {
     ALARM,
     /** A guard calling you in: squelch and garbled radio talk. */
     RADIO_CALL,
+    /** A lift starting off: a clunk and a rising motor hum. */
+    LIFT,
     // Menus and the armoury.
     HELI,
     /** The exfil boat's engine. */

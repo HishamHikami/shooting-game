@@ -181,7 +181,9 @@ class Renderer(private val density: Float) {
         val h = w.heli
         val tx = if (pl.boarded && h != null) h.x else pl.x + cos(pl.facing) * ahead
         val ty = if (pl.boarded && h != null) h.y else pl.y + sin(pl.facing) * ahead
-        val k = min(1f, dt * 4.5f)
+        // Off a lift onto another floor: cut straight there rather than sliding across the map.
+        val k = if (w.floors.rides != seenRides) 1f else min(1f, dt * 4.5f)
+        seenRides = w.floors.rides
         camX = lerp(camX, tx, k)
         camY = lerp(camY, ty, k)
         // Keep the view on the map, except during the exfil, when it follows the helicopter off the edge.
@@ -225,8 +227,17 @@ class Renderer(private val density: Float) {
 
         drawVignette(c, view)
         drawHud(c, w, view)
+        // Riding a lift: the screen goes dark and comes back on the new floor.
+        if (w.floors.fade > 0f) {
+            p.color = Color.BLACK
+            p.alpha = (255 * min(1f, w.floors.fade * 1.4f)).toInt()
+            c.drawRect(view, p)
+            p.alpha = 255
+        }
         c.restore()
     }
+
+    private var seenRides = 0
 
     private fun applyCam(c: Canvas, view: RectF) {
         c.translate(view.centerX(), view.top + view.height() * 0.5f)
@@ -321,6 +332,7 @@ class Renderer(private val density: Float) {
             if (a.role == Role.DOG) { drawDog(c, a, w.time); continue }
             drawActor(c, a, 1f)
             if (a.surrendered && !a.restrained && a.restrainProgress > 0f) progressRing(c, a.x, a.y, a.restrainProgress, 0xFFE8C547.toInt())
+            if (a === w.player && w.floors.progress > 0f) progressRing(c, a.x, a.y, w.floors.progress, 0xFFFFD24A.toInt())
             if (a.captive) drawBonds(c, a, w)
         }
         drawLampPosts(c, w, l, r, t, b)
@@ -2099,7 +2111,9 @@ class Renderer(private val density: Float) {
         hud.color = 0xB0FFFFFF.toInt()
         val mins = (w.time / 60).toInt()
         val secs = (w.time % 60).toInt()
-        c.drawText("OP ${w.level.operation} · %d:%02d · SCORE %,d".format(mins, secs, w.score.total), view.left + 14f * d, top + 30f * d, hud)
+        // On a level with floors, which one you're on.
+        val floorName = w.floors.name(pl.x, pl.y)?.let { "$it · " } ?: ""
+        c.drawText("OP ${w.level.operation} · $floorName%d:%02d · SCORE %,d".format(mins, secs, w.score.total), view.left + 14f * d, top + 30f * d, hud)
         if (optional) {
             hud.color = when {
                 !w.radioUp -> 0xFF8FD18F.toInt()
@@ -2110,7 +2124,7 @@ class Renderer(private val density: Float) {
                 !w.radioUp && w.alarm -> "OPTIONAL: RADIO DESTROYED (TOO LATE: ALARM RAISED)"
                 !w.radioUp -> "OPTIONAL: RADIO CUT ✓"
                 w.alarm -> "ALARM RAISED · CUT THE RADIO TO STOP MORE CALLS"
-                else -> "OPTIONAL: CUT THE RADIO · COMMS SHED"
+                else -> "OPTIONAL: CUT THE RADIO · ${w.level.radioWhere}"
             }
             c.drawText(line, view.left + 14f * d, top + 46f * d, hud)
         }

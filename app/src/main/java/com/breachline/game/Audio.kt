@@ -151,6 +151,7 @@ internal object Synth {
         SoundId.KILL_CONFIRM -> killConfirm()
         SoundId.ALARM -> siren()
         SoundId.RADIO_CALL -> radioCall()
+        SoundId.LIFT -> liftHum()
         SoundId.HITMARK_KILL -> mix(0.6f, tone(0.05f, 1500f, 0.015f, 0.4f), click(0.012f, 0.5f, 0f), delayed(tone(0.06f, 2600f, 0.02f, 0.35f), 0.055f))
         SoundId.HURT -> shot(0.2f, 0.05f, 0.2f, 90f, 1f, 0.7f)
         SoundId.FLASH_BANG -> flash()
@@ -377,6 +378,20 @@ internal object Synth {
             b[i] = hiss * squelch * 2.2f + talk + hiss * 0.25f * (if (t in 0.07f..0.66f) 1f else 0f)
         }
         return mix(0.8f, b)
+    }
+
+    /** A lift setting off: the gate's clunk, then a motor humming up (with its overtones, for a phone). */
+    private fun liftHum(): ShortArray {
+        val b = buf(1.2f)
+        var phase = 0.0
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            val f = 110f + 40f * min(1f, t / 0.8f)
+            phase += 2.0 * PI * f / RATE
+            val swell = min(1f, t / 0.25f) * min(1f, (1.2f - t) / 0.2f)
+            b[i] = (sin(phase).toFloat() * 0.3f + sin(3.0 * phase).toFloat() * 0.35f + sin(5.0 * phase).toFloat() * 0.18f) * swell * 0.6f
+        }
+        return mix(0.7f, b, click(0.03f, 0.9f, 0f), clack(0.02f, 0.4f, true))
     }
 
     /** A one-pole low-pass coefficient for a cut-off of [hz]. */

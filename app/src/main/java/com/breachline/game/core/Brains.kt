@@ -33,15 +33,21 @@ abstract class Brain {
      * Walks along an A* route towards (gx, gy). Returns true once there.
      * When [faceMove] is set the actor turns to look where it walks.
      */
-    fun navigate(w: World, a: Actor, gx: Float, gy: Float, speed: Float, dt: Float, faceMove: Boolean = true): Boolean {
-        if (dist(a.x, a.y, gx, gy) < 0.35f) return true
+    fun navigate(w: World, a: Actor, gx0: Float, gy0: Float, speed: Float, dt: Float, faceMove: Boolean = true): Boolean {
+        // On another floor: make for the lift or stairs on the way (and ride it once there).
+        val via = w.floors.waypoint(a, gx0, gy0)
+        val gx = via?.first ?: gx0
+        val gy = via?.second ?: gy0
+        if (via == null && !w.floors.same(a.x, a.y, gx0, gy0)) return true
+        if (dist(a.x, a.y, gx, gy) < 0.35f) return via == null
         val m = w.map
         val gtx = floor(gx).toInt()
         val gty = floor(gy).toInt()
         val goal = gty * m.w + gtx
         repath -= dt
         if (goal != navGoal || repath <= 0f || path == null) {
-            path = w.paths.find(floor(a.x).toInt(), floor(a.y).toInt(), gtx, gty)
+            // Making for a lift can be a long walk across a big map: search further.
+            path = w.paths.find(floor(a.x).toInt(), floor(a.y).toInt(), gtx, gty, if (via != null) 40000 else 6000)
             pathIdx = 0
             navGoal = goal
             repath = 1.2f
