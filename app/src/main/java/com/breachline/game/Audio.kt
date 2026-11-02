@@ -96,7 +96,8 @@ class Audio(context: Context) {
             val l = vol * min(1f, 1f - pan)
             val r = vol * min(1f, 1f + pan)
             // Far-off sounds come out lower and duller.
-            val rate = (if (d > 12f) 0.86f else 1f) * (0.95f + rnd.nextFloat() * 0.1f)
+            // (The alarm keeps one steady pitch, ring after ring.)
+            val rate = if (e.id == SoundId.ALARM) 1f else (if (d > 12f) 0.86f else 1f) * (0.95f + rnd.nextFloat() * 0.1f)
             pool.play(ids[e.id.ordinal], l, r, 1, 0, rate)
         }
     }
@@ -122,6 +123,8 @@ class Audio(context: Context) {
 
 internal object Synth {
     const val RATE = 22050
+    /** Length of one ring of the alarm siren (the world plays it again every this many seconds). */
+    const val ALARM_CLIP = 1.6f
     private val rnd = Random(11)
 
     fun make(id: SoundId): ShortArray = when (id) {
@@ -146,6 +149,8 @@ internal object Synth {
         SoundId.HIT -> shot(0.12f, 0.025f, 0.3f, 220f, 0.7f, 0.5f)
         SoundId.HITMARK -> mix(0.5f, tone(0.05f, 2100f, 0.012f, 0.35f))
         SoundId.KILL_CONFIRM -> killConfirm()
+        SoundId.ALARM -> siren()
+        SoundId.RADIO_CALL -> radioCall()
         SoundId.HITMARK_KILL -> mix(0.6f, tone(0.05f, 1500f, 0.015f, 0.4f), click(0.012f, 0.5f, 0f), delayed(tone(0.06f, 2600f, 0.02f, 0.35f), 0.055f))
         SoundId.HURT -> shot(0.2f, 0.05f, 0.2f, 90f, 1f, 0.7f)
         SoundId.FLASH_BANG -> flash()
@@ -315,6 +320,63 @@ internal object Synth {
         }
         val back = if (heavy) 0.05f else 0.04f
         return mix(0.9f, b, clack(back, 0.5f, heavy), clack(back + if (heavy) 0.045f else 0.035f, 0.32f, heavy))
+    }
+
+    /**
+     * The base alarm: one slow rise and fall of a siren (it loops seamlessly), soft-edged and a little
+     * distant, like a speaker on a far wall. Kept in the 500 Hz to 2 kHz band a phone plays well.
+     */
+    private fun siren(): ShortArray {
+        val dur = ALARM_CLIP
+        val b = buf(dur)
+        var phase = 0.0
+        var lp = 0f
+        val a = bandCoef(2400f)
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            val f = 640f + 360f * (0.5f - 0.5f * kotlin.math.cos(2f * PI.toFloat() * t / dur))
+            phase += 2.0 * PI * f / RATE
+            val v = sin(phase).toFloat() + 0.33f * sin(3.0 * phase).toFloat() + 0.12f * sin(5.0 * phase).toFloat()
+            lp += a * (v - lp)
+            // Fade the very ends, so one ring runs into the next without a click.
+            val edge = min(1f, min(t, dur - t) / 0.015f)
+            b[i] = lp * edge * 0.7f
+        }
+        return mix(0.8f, b)
+    }
+
+    /** A guard on the radio: a squelch, a burst of garbled talk through a narrow band, and the squelch tail. */
+    private fun radioCall(): ShortArray {
+        val b = buf(0.75f)
+        var lo = 0f
+        var hi = 0f
+        val aHi = bandCoef(2800f)
+        val aLo = bandCoef(450f)
+        var phase = 0.0
+        // Syllables: a few bursts of talk, each its own pitch.
+        val syll = FloatArray(6) { 0.1f + it * 0.095f + rnd.nextFloat() * 0.02f }
+        val pitch = FloatArray(6) { 170f + rnd.nextFloat() * 90f }
+        for (i in b.indices) {
+            val t = i.toFloat() / RATE
+            val n = rnd.nextFloat() * 2f - 1f
+            hi += aHi * (n - hi)
+            lo += aLo * (hi - lo)
+            val hiss = hi - lo
+            val squelch = (if (t < 0.07f) 1f else 0f) + (if (t > 0.66f) exp(-(t - 0.66f) / 0.02f) else 0f)
+            var talk = 0f
+            for (k in syll.indices) {
+                val d = t - syll[k]
+                if (d in 0f..0.085f) {
+                    phase += 2.0 * PI * pitch[k] / RATE
+                    val env = sin(PI * d / 0.085f).toFloat()
+                    // A buzzy voice (pulse-like) heard through the radio's narrow band.
+                    talk += (sin(phase).toFloat() + 0.6f * sin(2.0 * phase).toFloat() + 0.5f * sin(3.0 * phase).toFloat() +
+                        0.4f * sin(5.0 * phase).toFloat()) * env * 0.35f
+                }
+            }
+            b[i] = hiss * squelch * 2.2f + talk + hiss * 0.25f * (if (t in 0.07f..0.66f) 1f else 0f)
+        }
+        return mix(0.8f, b)
     }
 
     /** A one-pole low-pass coefficient for a cut-off of [hz]. */

@@ -216,6 +216,11 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
     - taking a part off unclips it, and tacticals jingle.
   - Every menu button blips like an old console: a click, a lower blip for
     back, and a rising chime for deploy and continue.
+- **The alarm:** in every mission with a radio (all but Night Tide), a guard who
+  spots you takes 5 s to call it in, and you hear him on the radio: squelch and
+  garbled talk. Stop him in time and nothing happens. Once the alarm's up, a
+  siren wails softly over the whole area, ring after ring, until you destroy the
+  radio. The guards keep searching either way.
 - **Silent kills:** a suppressed shot carries only 2.5 m. Only a guard who
   sees his mate drop, or later finds the body, reacts; nobody else hears a
   thing. Your squad's rifles are suppressed too.

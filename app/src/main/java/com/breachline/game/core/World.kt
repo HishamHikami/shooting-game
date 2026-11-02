@@ -285,6 +285,9 @@ class World(
         private set
     private var callTimer = -1f
     private var caller: Actor? = null
+    /** Counts down to the next ring of the alarm siren, and the next burst of a guard calling it in. */
+    private var alarmRing = 0f
+    private var callChatter = 0f
     /** Changes whenever the map changes shape (crates smashed, doors burnt, glass broken). */
     var mapVersion = 0
         private set
@@ -2292,6 +2295,7 @@ class World(
         if (alarm || !radioUp || callTimer >= 0f) return
         callTimer = RADIO_CALL
         caller = guard
+        callChatter = 0f
     }
 
     fun cutRadio(by: Actor?) {
@@ -2305,17 +2309,31 @@ class World(
             val a = rnd.nextFloat() * TAU
             particles.add(Particle(map.radioX, map.radioY, cos(a) * 3f, sin(a) * 3f, 0.3f, PKind.SPARK, 0.1f))
         }
-        toast(if (alarm) "Radio destroyed" else "Radio cut: nobody can call the alarm in")
+        toast(if (alarm) "Radio destroyed: the alarm's silenced" else "Radio cut: nobody can call the alarm in")
     }
 
     private fun updateAlarm(dt: Float) {
+        // Once raised, the alarm keeps wailing (softly, heard all over) until the radio's destroyed.
+        if (alarm && radioUp) {
+            alarmRing -= dt
+            if (alarmRing <= 0f) {
+                alarmRing += ALARM_PERIOD
+                sound(SoundId.ALARM, player.x, player.y, ALARM_VOLUME)
+            }
+        }
         if (callTimer < 0f) return
+        // A guard calling you in: you hear him on the radio, so you know to stop him.
+        caller?.let { c ->
+            callChatter -= dt
+            if (callChatter <= 0f && c.alive) { callChatter = 1.4f; sound(SoundId.RADIO_CALL, c.x, c.y, 0.8f) }
+        }
         val c = caller
         if (c == null || !c.alive || c.surrendered || c.stunTimer > 0f) { callTimer = -1f; return }
         callTimer -= dt
         if (callTimer > 0f) return
         callTimer = -1f
         alarm = true
+        alarmRing = 0f
         toast("Alarm raised: the guards are searching for you")
         // The radio sends a few more guards to where you were seen; the rest tighten up at their posts.
         val (tx, ty) = (c.brain as? EnemyBrain)?.lastKnown ?: (player.x to player.y)
@@ -2532,6 +2550,9 @@ class World(
         const val FLANK_MAX_STEPS = 40
         /** Seconds a guard needs on the radio to call the alarm in. */
         const val RADIO_CALL = 5f
+        /** The alarm siren rings again this often (the length of one ring), this loud wherever you are. */
+        const val ALARM_PERIOD = 1.6f
+        const val ALARM_VOLUME = 0.22f
         const val RADIO_CUT_TIME = 2f
         /** How far footsteps carry in the rain, of normal. */
         const val RAIN_MUFFLE = 0.55f

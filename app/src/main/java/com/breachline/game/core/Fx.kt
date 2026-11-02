@@ -20,6 +20,10 @@ enum class SoundId {
     HITMARK_KILL,
     /** Your shot put him down: a punch, a crunch and two ticks. */
     KILL_CONFIRM,
+    /** The base alarm: a slow siren wail, one rise and fall, played over and over while it's up. */
+    ALARM,
+    /** A guard calling you in: squelch and garbled radio talk. */
+    RADIO_CALL,
     // Menus and the armoury.
     HELI,
     /** The exfil boat's engine. */
