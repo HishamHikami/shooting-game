@@ -28,6 +28,8 @@ enum class SoundId {
     LIFT,
     /** A facility lockdown: a harsh two-tone horn. */
     KLAXON,
+    /** A countdown's last seconds: a short, sharp electronic beep. */
+    BEEP,
     // Menus and the armoury.
     HELI,
     /** The exfil boat's engine. */

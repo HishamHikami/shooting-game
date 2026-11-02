@@ -694,4 +694,78 @@ class DeepWellTest {
         assertTrue(w2.silo.trucks[1].disabled)
         assertEquals(w.silo.order, w2.silo.order)
     }
+
+    // ------------------------------------------------------------------ the whole thing
+
+    @Test
+    fun theWholeMissionFromTheTreesToTheHelicopter() {
+        val w = world()
+        quiet(w)
+        w.squadmates().forEach { it.alive = false }
+        val p = w.player
+        run(w, 0.2f)
+        // The motor pool on the way past: three trucks out.
+        for (t in w.silo.trucks.take(Silo.TRUCKS_NEEDED)) {
+            walkTo(w, t.x + 2.4f, t.y, 60f)
+            run(w, Silo.TRUCK_TIME + 0.3f)
+        }
+        // The checkpoint guard and his green card.
+        val gate = guardAt(w, 115, 19)
+        w.applyDamage(gate, 999f, p, 1f, 0f)
+        walkTo(w, gate.x + 0.8f, gate.y, 60f)
+        assertTrue(w.facility.has(Card.GREEN))
+        // Down the tunnel lift.
+        val l1 = w.floors.links.first { it.id == '1' }
+        walkTo(w, l1.ax, l1.ay, 60f)
+        run(w, Floors.RIDE_TIME + 0.3f)
+        assertEquals("LEVEL 1 · SECURITY", w.floors.name(p.x, p.y))
+        // The security chief, his amber card and his papers.
+        val chief = guardAt(w, 80, 88)
+        w.applyDamage(chief, 999f, p, 1f, 0f)
+        walkTo(w, chief.x + 0.8f, chief.y, 60f)
+        assertTrue(w.facility.has(Card.AMBER))
+        walkTo(w, 78.5f, 83.3f, 30f)
+        assertTrue(w.silo.known[0])
+        // The freight lift down to Level 2.
+        val l4 = w.floors.links.first { it.id == '4' }
+        val (l4x, l4y) = if (w.floors.name(l4.ax, l4.ay) == "LEVEL 1 · SECURITY") l4.ax to l4.ay else l4.bx to l4.by
+        walkTo(w, l4x, l4y, 60f)
+        run(w, Floors.RIDE_TIME + 0.3f)
+        assertEquals("LEVEL 2 · LABS", w.floors.name(p.x, p.y))
+        // The lead scientist's notes, the red card on the director's desk.
+        walkTo(w, 186.5f, 82.3f, 60f)
+        assertTrue(w.silo.known[1])
+        walkTo(w, 205.5f, 83f, 60f)
+        assertTrue(w.facility.has(Card.RED))
+        // The hangar lift.
+        val l6 = w.floors.links.first { it.id == '6' }
+        val (l6x, l6y) = if (w.floors.name(l6.ax, l6.ay) == "LEVEL 2 · LABS") l6.ax to l6.ay else l6.bx to l6.by
+        walkTo(w, l6x, l6y, 60f)
+        run(w, Floors.RIDE_TIME + 0.3f)
+        assertEquals("LEVEL 3 · HANGAR", w.floors.name(p.x, p.y))
+        // Into the hangar: the clock starts. The panels, in the order the pages give.
+        walkTo(w, w.silo.wx - 3f, w.silo.wy, 60f)
+        assertEquals(SiloState.ARMING, w.silo.state)
+        for (i in w.silo.order) {
+            assertNotNull(w.silo.knownPlace(i))
+            val (x, y) = w.silo.panels[i]
+            walkTo(w, x, y, 10f)
+            run(w, Silo.PANEL_TIME + 0.3f)
+        }
+        assertEquals(SiloState.SAFE, w.silo.state)
+        assertEquals(1, w.score.count(Merit.CLEAN_DISARM))
+        // Up the ladder ahead of the gas.
+        val l7 = w.floors.links.first { it.id == '7' }
+        val (l7x, l7y) = if (w.floors.name(l7.ax, l7.ay) == "LEVEL 3 · HANGAR") l7.ax to l7.ay else l7.bx to l7.by
+        walkTo(w, l7x, l7y, 120f)
+        run(w, Floors.RIDE_TIME + 0.3f)
+        assertEquals("SURFACE", w.floors.name(p.x, p.y))
+        assertTrue(p.alive && !p.downed)
+        // Out to the LZ: no reinforcements, the helicopter, home.
+        walkTo(w, w.map.extractX, w.map.extractY, 150f)
+        assertTrue(w.actors.none { it.team != w.playerTeam && it.alive && !it.boarded && it.brain is EnemyBrain && (it.brain as EnemyBrain).alerted })
+        run(w, 60f)
+        assertEquals(Phase.WON, w.phase)
+        assertTrue("score ${w.score.total}", w.score.total >= Campaign.DEEP_WELL.silver - 1500)
+    }
 }

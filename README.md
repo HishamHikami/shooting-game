@@ -461,7 +461,7 @@ SCREENSHOTS=1 ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*'
 # rendered frames: build/screenshots/*.png
 ```
 
-## Mission 4: Deep Well (in progress)
+## Mission 4: Deep Well
 
 Site 9, a Cold War missile silo under Vorsk Ridge, at night. It's a 220 × 170 m
 map on four floors: the snowy surface, and under the mountain Level 1 (security),
@@ -507,6 +507,9 @@ to climb in).
   red alarm panel and raises the alarm by holding it. Shoot the panels first, or
   get close with your gun on him and he gives up. Killing one costs you 400.
 
+- **Briefing:** the satellite only sees the surface. A line under the map names
+  the floors below.
+
 ### The warhead and the way out
 
 - **The countdown:** step into the hangar and the director starts arming the
@@ -517,6 +520,7 @@ to climb in).
   - The lead scientist's notes, or Dr. Voss himself tied up, give 3 and 4.
   - The panels show their numbers once you know them.
   - A wrong panel costs 30 s. If the clock runs out, the mission is lost.
+  - The last 30 seconds beep, twice a second for the final ten.
 - **The core:** disarmed, you carry its core: sidearm only, no running, no
   swapping weapons.
 - **The purge:** the facility goes on alarm and lockdown, and gas creeps out from

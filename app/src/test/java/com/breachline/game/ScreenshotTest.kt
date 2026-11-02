@@ -79,6 +79,10 @@ class ScreenshotTest {
         gv.openBriefing(now = true)
         gv.step(0.8f)
         screen(gv, "00_briefing_night_tide")
+        gv.settings.level = 4
+        gv.openBriefing(now = true)
+        gv.step(0.8f)
+        screen(gv, "00_briefing_deep_well")
         gv.settings.level = 1
         gv.settings.level = 2
         gv.startMission() // leaves a checkpoint behind, so CONTINUE lights up

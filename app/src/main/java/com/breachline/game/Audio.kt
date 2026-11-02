@@ -153,6 +153,7 @@ internal object Synth {
         SoundId.RADIO_CALL -> radioCall()
         SoundId.LIFT -> liftHum()
         SoundId.KLAXON -> klaxon()
+        SoundId.BEEP -> mix(0.6f, tone(0.09f, 1850f, 0.05f, 0.5f), tone(0.09f, 3700f, 0.03f, 0.15f))
         SoundId.HITMARK_KILL -> mix(0.6f, tone(0.05f, 1500f, 0.015f, 0.4f), click(0.012f, 0.5f, 0f), delayed(tone(0.06f, 2600f, 0.02f, 0.35f), 0.055f))
         SoundId.HURT -> shot(0.2f, 0.05f, 0.2f, 90f, 1f, 0.7f)
         SoundId.FLASH_BANG -> flash()

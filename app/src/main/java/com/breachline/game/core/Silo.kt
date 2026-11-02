@@ -89,7 +89,11 @@ class Silo(private val w: World) {
         when (state) {
             SiloState.IDLE -> if (p.active && inHangar(p)) startArming()
             SiloState.ARMING -> {
+                // The last half minute, beeping (twice a second in the last ten).
+                val before = countdown
                 countdown -= dt
+                val step = if (countdown < 10f) 0.5f else 1f
+                if (countdown < 30f && floor(before / step) != floor(countdown / step)) w.sound(SoundId.BEEP, wx, wy, 0.7f)
                 if (countdown <= 0f) {
                     countdown = 0f
                     w.toast("It's armed. The warhead's live")

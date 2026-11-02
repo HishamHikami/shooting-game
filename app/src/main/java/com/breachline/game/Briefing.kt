@@ -55,12 +55,15 @@ class Briefing(
         val m = GameMap(lv.rows, lv.theme)
         map = m
         picture = null
-        if (now) picture = satellite(m)
-        else Thread { val pic = satellite(m); if (map === m) picture = pic }.apply { isDaemon = true }.start()
+        if (now) picture = satellite(m, lv.surfaceRows)
+        else Thread { val pic = satellite(m, lv.surfaceRows); if (map === m) picture = pic }.apply { isDaemon = true }.start()
     }
 
-    /** The map from above, roofs on, colour washed out, with a grid every ten metres. */
-    private fun satellite(m: GameMap): Bitmap {
+    /** Rows of the map the satellite shows (a level on floors: just the surface). */
+    private fun shownRows(lv: Level, m: GameMap) = if (lv.surfaceRows > 0) minOf(lv.surfaceRows, m.h) else m.h
+
+    /** The map from above, roofs on, colour washed out, with a grid every ten metres (only the top [rows], if set). */
+    private fun satellite(m: GameMap, rows: Int = 0): Bitmap {
         val px = (PICTURE / maxOf(m.w, m.h)).coerceIn(4f, 16f)
         val ground = MapArt.overview(m, px)
         val c = Canvas(ground)
@@ -94,6 +97,11 @@ class Briefing(
         while (g < m.w) { oc.drawLine(g * px, 0f, g * px, out.height.toFloat(), grid); g += 10 }
         g = 10
         while (g < m.h) { oc.drawLine(0f, g * px, out.width.toFloat(), g * px, grid); g += 10 }
+        if (rows in 1 until m.h) {
+            val top = Bitmap.createBitmap(out, 0, 0, out.width, (rows * px).toInt().coerceIn(1, out.height))
+            out.recycle()
+            return top
+        }
         return out
     }
 
@@ -139,7 +147,7 @@ class Briefing(
         y += 14f * d
 
         // The satellite picture, as big as fits the width (and no taller than about half the screen).
-        val aspect = m.h.toFloat() / m.w
+        val aspect = shownRows(lv, m).toFloat() / m.w
         var mw = w - pad * 2
         var mh = mw * aspect
         val maxH = h * 0.38f
@@ -148,6 +156,15 @@ class Briefing(
         mapBox.set(mx, y, mx + mw, y + mh)
         drawMap(c, lv, m, mapBox)
         y = mapBox.bottom + 18f * d
+        // Under the surface: what's down there, as far as intelligence knows.
+        if (lv.floors.size > 1) {
+            text.typeface = monoPlain
+            text.textSize = 9.5f * d
+            text.letterSpacing = 0.04f
+            text.color = AMBER
+            c.drawFitted("BELOW · " + lv.floors.drop(1).joinToString(" › ") { it.name.substringAfter("· ") } + (if (lv.warhead != null) " (WARHEAD)" else ""), pad, y, w - pad * 2, text)
+            y += 18f * d
+        }
         // The key.
         text.textSize = 9.5f * d
         text.letterSpacing = 0.06f
@@ -247,7 +264,10 @@ class Briefing(
         text.typeface = mono
         text.textSize = 9f * d
         text.letterSpacing = 0.04f
+        val rowsShown = shownRows(lv, m)
         for ((i, hn) in lv.hints.withIndex()) {
+            // Underground: not on the satellite.
+            if (hn.y >= rowsShown) continue
             val col = if (hn.danger) DANGER else AMBER
             val r = hn.r * k * (1f + 0.04f * sin(time * 2f + i))
             p.color = col
