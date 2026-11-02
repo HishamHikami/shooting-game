@@ -20,6 +20,14 @@ class CardDrop(val x: Float, val y: Float, val card: Card) {
     var taken = false
 }
 
+/** A security camera on a wall: it sweeps a narrow cone back and forth. */
+class Camera(val x: Float, val y: Float, val base: Float) {
+    var angle = base
+    var broken = false
+    /** 0..1: how long it's had one of yours (or a body) in view. */
+    var seeing = 0f
+}
+
 /** An alarm button on a wall: whoever holds it down raises the alarm. Shoot it and it's dead. */
 class AlarmPanel(val x: Float, val y: Float) {
     var broken = false
@@ -74,9 +82,25 @@ class Facility(private val w: World) {
 
     private var nagAt = -10f
 
+    val cameras = level.cameras.map { (x, y, deg) -> Camera(x + 0.5f, y + 0.5f, rad(deg)) }
+    private var sweep = 0f
+    /** The security room's yours: the cameras are off, and its feeds show you every hostile on your floor. */
+    var cctv = false
+        private set
+
+    /** You're in a guard's uniform. */
+    val disguised get() = w.player.disguise != null
+    /** Bodies already stripped of their uniform. */
+    private val stripped = HashSet<Actor>()
+    /** 0..1: getting into the uniform off [changingFrom]. */
+    var changing = 0f
+        private set
+    private var changingFrom: Actor? = null
+
     private fun box(x: Int, y: Int) = w.power.boxes.minByOrNull { dist2(it.x, it.y, x + 0.5f, y + 0.5f) }
 
-    val active get() = level.cardHolders.isNotEmpty() || drops.isNotEmpty() || blast.isNotEmpty() || panels.isNotEmpty() || main != null
+    val active get() = level.cardHolders.isNotEmpty() || drops.isNotEmpty() || blast.isNotEmpty() || panels.isNotEmpty() || main != null ||
+        cameras.isNotEmpty()
 
     // ------------------------------------------------------------------ cards
 
@@ -207,6 +231,128 @@ class Facility(private val w: World) {
         w.toast(if (lockdown) "$text: blast doors down" else text)
     }
 
+    // ------------------------------------------------------------------ disguise
+
+    /** A guard lying here whose uniform you could take (dead, down or tied up, and not already stripped). */
+    fun uniformCandidate(): Actor? {
+        if (!active || disguised) return null
+        val p = w.player
+        if (!p.alive || p.downed) return null
+        return w.actors.filter { it.team != w.playerTeam && it !in stripped && it.role in UNIFORMED &&
+            (!it.alive || it.downed || it.restrained) && dist(it.x, it.y, p.x, p.y) < PICK_RANGE }
+            .minByOrNull { dist2(it.x, it.y, p.x, p.y) }
+    }
+
+    fun startUniform() {
+        val g = uniformCandidate() ?: return
+        changingFrom = g
+        changing = 0.001f
+    }
+
+    private var lastX = 0f
+    private var lastY = 0f
+
+    private fun updateChanging(dt: Float) {
+        val p = w.player
+        // How far you actually moved this frame.
+        val moved = dist(p.x, p.y, lastX, lastY) / max(dt, 1e-4f)
+        lastX = p.x; lastY = p.y
+        val g = changingFrom ?: return
+        if (dist(g.x, g.y, p.x, p.y) > PICK_RANGE + 0.3f || (moved > 0.8f && changing > 0.02f) || p.downed) {
+            changing = 0f; changingFrom = null
+            return
+        }
+        changing += dt / CHANGE_TIME
+        if (changing < 1f) return
+        changing = 0f
+        changingFrom = null
+        stripped.add(g)
+        p.disguise = g.look
+        w.sound(SoundId.PICKUP, p.x, p.y, 0.6f)
+        // Your squad in their own kit would give you away: they hold here.
+        if (w.squadmates().any { it.active }) w.command(Order.HOLD)
+        w.toast("In uniform: walk, keep your distance, gun down")
+    }
+
+    /**
+     * How fast guard [g] grows suspicious of [t] (1: as usual). In a uniform, walking calmly with your gun
+     * down, you're nothing to him at a distance (0) and only slowly odd up close; running, crouching,
+     * aiming or firing gives you away as fast as ever.
+     */
+    fun disguiseRate(g: Actor, t: Actor): Float {
+        if (t !== w.player || !disguised) return 1f
+        if (suspicious(t)) return 1f
+        val d = dist(g.x, g.y, t.x, t.y)
+        return if (d < CLOSE_LOOK) CLOSE_RATE else 0f
+    }
+
+    private fun suspicious(t: Actor) = t.sprinting || t.crouching || w.playerAiming || w.time - w.lastPlayerShot < 1.5f ||
+        inDuct(t) || w.squadmates().any { it.active && dist(it.x, it.y, t.x, t.y) < 4f }
+
+    /** A guard's seen through it (or you've started a fight): the uniform's no use now. */
+    fun blowDisguise() {
+        if (!disguised) return
+        w.player.disguise = null
+        w.toast("They've made you: the disguise is blown")
+    }
+
+    // ------------------------------------------------------------------ cameras
+
+    private fun updateCameras(dt: Float) {
+        if (cameras.isEmpty()) return
+        if (!cctv) takeSecurityRoom()
+        sweep += dt
+        for ((k, c) in cameras.withIndex()) {
+            if (c.broken || cctv || blackout) { c.seeing = 0f; continue }
+            c.angle = c.base + sin(sweep * CAMERA_SWEEP_SPEED + k * 1.3f) * CAMERA_SWEEP
+            val seen = w.actors.firstOrNull { a -> cameraSees(c, a) }
+            c.seeing = if (seen != null) min(1f, c.seeing + dt / CAMERA_TIME) else max(0f, c.seeing - dt)
+            if (c.seeing >= 1f && !w.alarm && seen != null) {
+                c.seeing = 0f
+                w.toast("A camera's picked you up")
+                w.raiseAlarmAt(seen.x, seen.y)
+            }
+        }
+    }
+
+    /** Does camera [c] have [a] in view: one of yours (not in a duct, not passing in uniform), or a body? */
+    fun cameraSees(c: Camera, a: Actor): Boolean {
+        val body = !a.alive && a.team != w.playerTeam && a.role != Role.DOG
+        val ours = a.active && a.team == w.playerTeam && !inDuct(a) && !(a === w.player && disguised && !suspicious(a))
+        if (!body && !ours) return false
+        if (!w.floors.same(c.x, c.y, a.x, a.y)) return false
+        val d = dist(c.x, c.y, a.x, a.y)
+        val range = if (w.lights.lit(a.x, a.y)) CAMERA_RANGE else CAMERA_RANGE * 0.35f
+        if (d > range || d < 0.4f) return false
+        if (abs(angleDiff(c.angle, atan2(a.y - c.y, a.x - c.x))) > CAMERA_HALF) return false
+        return w.sightClear(c.x, c.y, a.x, a.y)
+    }
+
+    /** A round hits a camera: dead. */
+    fun shootCamera(c: Camera, by: Actor) {
+        if (c.broken) return
+        c.broken = true
+        c.seeing = 0f
+        w.sound(SoundId.GLASS, c.x, c.y, 0.6f)
+        repeat(8) {
+            val a = w.rnd.nextFloat() * TAU
+            w.particles.add(Particle(c.x, c.y, cos(a) * 2.5f, sin(a) * 2.5f, 0.3f, PKind.SPARK, 0.07f))
+        }
+    }
+
+    /** You in the security room with nobody left standing in it: it's yours. */
+    private fun takeSecurityRoom() {
+        val r = level.securityRoom
+        if (r.size < 4) return
+        fun inside(a: Actor) = a.x >= r[0] && a.x < r[2] + 1 && a.y >= r[1] && a.y < r[3] + 1
+        val p = w.player
+        if (!p.alive || p.downed || !inside(p)) return
+        if (w.actors.any { it.active && it.team != w.playerTeam && inside(it) }) return
+        cctv = true
+        w.award(Merit.SECURITY_ROOM)
+        w.toast("Security room's yours: cameras off, every guard on the feeds")
+    }
+
     // ------------------------------------------------------------------ the frame
 
     fun update(dt: Float) {
@@ -225,6 +371,8 @@ class Facility(private val w: World) {
         for (pn in panels) if (!pn.broken) pn.press = max(0f, pn.press - dt * 0.5f)
         if (w.alarm && !lockdown) onAlarm()
         updatePower(dt)
+        updateChanging(dt)
+        updateCameras(dt)
     }
 
     /** Each card goes to the guard posted nearest the tile the level names. */
@@ -276,7 +424,9 @@ class Facility(private val w: World) {
             drops.joinToString(".") { if (it.taken) "1" else "0" },
             holders.entries.joinToString(".") { "${it.key.id}:${it.value.ordinal}" },
             panels.joinToString(".") { if (it.broken) "1" else "0" },
-            "${if (lockdown) 1 else 0},${if (blackout) 1 else 0},$backupIn,${if (onBackup) 1 else 0}",
+            "${if (lockdown) 1 else 0},${if (blackout) 1 else 0},$backupIn,${if (onBackup) 1 else 0},${if (cctv) 1 else 0},${if (disguised) 1 else 0}",
+            cameras.joinToString(".") { if (it.broken) "1" else "0" },
+            stripped.joinToString(".") { it.id.toString() },
         ).joinToString("|")
     }
 
@@ -299,6 +449,11 @@ class Facility(private val w: World) {
         blackout = st[1] == "1"
         backupIn = st.getOrNull(2)?.toFloatOrNull() ?: 0f
         onBackup = st.getOrNull(3) == "1"
+        cctv = st.getOrNull(4) == "1"
+        if (st.getOrNull(5) == "1") w.player.disguise = w.actors.firstOrNull { it.team != w.playerTeam && it.role in UNIFORMED }?.look
+        f.getOrNull(5)?.let { parts(it).forEachIndexed { k, b -> cameras.getOrNull(k)?.broken = b == "1" } }
+        stripped.clear()
+        f.getOrNull(6)?.let { parts(it).forEach { id -> w.actors.firstOrNull { a -> a.id == id.toInt() }?.let { a -> stripped.add(a) } } }
         w.power.setOutage(fed, blackout)
         sealed = false
         if (lockdown && !blackout) seal(true)
@@ -310,6 +465,19 @@ class Facility(private val w: World) {
         const val PRESS_TIME = 1.2f
         /** Seconds from the main breaker going until the backup generator takes over. */
         const val BACKUP_TIME = 60f
+        /** Seconds to get into a guard's uniform. */
+        const val CHANGE_TIME = 2.5f
+        /** In uniform, a guard closer than this starts to take a good look (at this rate). */
+        const val CLOSE_LOOK = 4f
+        const val CLOSE_RATE = 0.35f
+        /** Who wears a uniform worth taking. */
+        val UNIFORMED = setOf(Role.RIFLEMAN, Role.SHOTGUNNER, Role.HANDLER, Role.SNIPER)
+        const val CAMERA_RANGE = 11f
+        val CAMERA_HALF = rad(22f)
+        val CAMERA_SWEEP = rad(50f)
+        const val CAMERA_SWEEP_SPEED = 0.7f
+        /** Seconds a camera needs on you (or a body) to raise the alarm. */
+        const val CAMERA_TIME = 0.8f
     }
 }
 
@@ -331,6 +499,7 @@ class ScientistBrain(private val postX: Float, private val postY: Float) : Brain
         a.sprinting = fleeing
         a.crouching = false
         val threat = w.actors.filter { it.active && it.team == w.playerTeam && w.floors.same(it.x, it.y, a.x, a.y) &&
+            (w.facility.disguiseRate(a, it) > 0f || dist(it.x, it.y, a.x, a.y) < 3f) &&
             w.canSee(a, it, if (fleeing) PI_F else rad(55f), if (w.lights.lit(it.x, it.y)) 13f else 4f) && !w.facility.inDuct(it) }
             .minByOrNull { dist2(it.x, it.y, a.x, a.y) }
         if (threat != null) {

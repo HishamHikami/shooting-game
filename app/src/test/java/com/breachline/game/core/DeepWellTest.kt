@@ -309,4 +309,173 @@ class DeepWellTest {
         assertTrue(w2.map.blastTiles.all { w2.map.tiles[it] == Tile.BLAST })
         assertTrue(w2.facility.panels.first().broken)
     }
+
+    // ------------------------------------------------------------------ stage 3: disguise, cameras, the security room
+
+    /** A clean Level 1 corridor: you, one guard, the rest out of it. */
+    private fun corridor(): Pair<World, Actor> {
+        val w = world()
+        quiet(w)
+        w.facility.cameras.forEach { it.broken = true }
+        val g = w.actors.first { it.team != w.playerTeam && it.role == Role.RIFLEMAN && w.floors.name(it.x, it.y) == "LEVEL 1 · SECURITY" }
+        w.actors.filter { it.team != w.playerTeam && it !== g }.forEach { it.alive = false }
+        w.squadmates().forEach { it.alive = false }
+        g.x = 40.5f; g.y = 97.5f; g.facing = 0f
+        g.brain = EnemyBrain(g.x, g.y, patrols = false)
+        w.player.x = 50.5f; w.player.y = 97.5f; w.player.facing = PI_F
+        return w to g
+    }
+
+    private fun dress(w: World) {
+        // Changing out of his sight (the guard's switched off while you do).
+        val watchers = w.actors.filter { it.alive && it.team != w.playerTeam && it.brain != null }.associateWith { it.brain }
+        watchers.keys.forEach { it.brain = null }
+        val body = w.actors.first { it.team != w.playerTeam && !it.alive && it.role == Role.RIFLEMAN }
+        val p = w.player
+        val (px, py) = p.x to p.y
+        p.x = body.x + 0.6f; p.y = body.y
+        assertNotNull(w.facility.uniformCandidate())
+        run(w, 0.1f, Input().apply { uniform = true })
+        run(w, Facility.CHANGE_TIME + 0.3f)
+        assertTrue(w.facility.disguised)
+        p.x = px; p.y = py
+        watchers.forEach { (a, b) -> a.brain = b }
+    }
+
+    @Test
+    fun aFallenGuardsUniformAndTheSquadHoldsBack() {
+        val w = world()
+        quiet(w)
+        val g = guardAt(w, 24, 88)
+        w.applyDamage(g, 999f, w.player, 1f, 0f)
+        w.player.x = g.x + 0.6f; w.player.y = g.y
+        run(w, 0.1f, Input().apply { uniform = true })
+        // Moving off stops it.
+        run(w, 0.5f, Input().apply { moveX = 1f })
+        assertFalse(w.facility.disguised)
+        w.player.x = g.x + 0.6f; w.player.y = g.y
+        run(w, 0.1f, Input().apply { uniform = true })
+        run(w, Facility.CHANGE_TIME + 0.3f)
+        assertTrue(w.facility.disguised)
+        assertEquals(g.look, w.player.disguise)
+        assertEquals(Order.HOLD, w.squadMove)
+        // One uniform per body.
+        assertEquals(null, w.facility.uniformCandidate())
+    }
+
+    @Test
+    fun inUniformAGuardDownTheCorridorLetsYouByButNotUpClose() {
+        // Not disguised: he makes you at ten metres.
+        val (w0, g0) = corridor()
+        run(w0, 4f)
+        assertTrue(g0.brain!!.alerted)
+        // In his mate's uniform, standing easy: nothing.
+        val (w, g) = corridor()
+        val mate = w.actors.first { it.team != w.playerTeam && !it.alive && it.role == Role.RIFLEMAN }
+        mate.x = w.player.x + 1f; mate.y = w.player.y + 1.5f
+        dress(w)
+        val p = w.player
+        // He's looking right at you the whole time.
+        val watch = { g.facing = kotlin.math.atan2(p.y - g.y, p.x - g.x) }
+        run(w, 6f, Input(), watch)
+        assertFalse(g.brain!!.alerted)
+        assertTrue(w.facility.disguised)
+        // Gun up and he's onto you, and it's blown.
+        run(w, 4f, Input().apply { aimX = -1f; aimLen = 0.5f }, watch)
+        assertTrue(g.brain!!.alerted)
+        assertFalse(w.facility.disguised)
+    }
+
+    @Test
+    fun tooCloseForTooLongAndHeSeesThroughIt() {
+        val (w, g) = corridor()
+        val mate = w.actors.first { it.team != w.playerTeam && !it.alive && it.role == Role.RIFLEMAN }
+        mate.x = w.player.x + 1f; mate.y = w.player.y + 1.5f
+        dress(w)
+        val p = w.player
+        // Standing near him with your back to him (face a lone guard that close and he gives up).
+        p.x = g.x + 2.5f
+        p.facing = 0f
+        run(w, 8f) { g.facing = kotlin.math.atan2(p.y - g.y, p.x - g.x) }
+        assertTrue(g.brain!!.alerted)
+        assertFalse(w.facility.disguised)
+    }
+
+    @Test
+    fun aCameraThatSeesYouRaisesTheAlarm() {
+        val w = world()
+        quiet(w)
+        w.squadmates().forEach { it.alive = false }
+        val cam = w.facility.cameras.first { dist(it.x, it.y, 10.5f, 97.5f) < 0.1f }
+        w.player.x = 17.5f; w.player.y = 97.5f
+        run(w, 12f) { cam.angle = 0f }
+        assertTrue(w.alarm)
+        // Shot out first: nothing.
+        val w2 = world()
+        quiet(w2)
+        w2.squadmates().forEach { it.alive = false }
+        w2.facility.cameras.forEach { w2.facility.shootCamera(it, w2.player) }
+        w2.player.x = 17.5f; w2.player.y = 97.5f
+        run(w2, 12f)
+        assertFalse(w2.alarm)
+    }
+
+    @Test
+    fun aCameraSeesABodyButNotYouInADuct() {
+        val w = world()
+        quiet(w)
+        w.squadmates().forEach { it.alive = false }
+        val cam = w.facility.cameras.first { dist(it.x, it.y, 10.5f, 97.5f) < 0.1f }
+        val p = w.player
+        p.x = 40.5f; p.y = 121.5f
+        p.crouching = true
+        assertFalse(w.facility.cameraSees(cam, p))
+        val g = w.actors.first { it.team != w.playerTeam && it.role == Role.RIFLEMAN }
+        g.x = 17.5f; g.y = 97.5f
+        w.applyDamage(g, 999f, null, 1f, 0f)
+        run(w, 12f) { cam.angle = 0f }
+        assertTrue(w.alarm)
+    }
+
+    @Test
+    fun takingTheSecurityRoomTurnsTheCamerasOffAndShowsYouTheGuards() {
+        val w = world()
+        quiet(w)
+        val inside = w.actors.filter { it.team != w.playerTeam && it.alive && it.x in 57f..72f && it.y in 77f..96f }
+        assertTrue(inside.isNotEmpty())
+        w.player.x = 64.5f; w.player.y = 90.5f
+        run(w, 0.3f)
+        assertFalse(w.facility.cctv)
+        inside.forEach { w.applyDamage(it, 999f, w.player, 1f, 0f) }
+        run(w, 0.3f)
+        assertTrue(w.facility.cctv)
+        assertEquals(1, w.score.count(Merit.SECURITY_ROOM))
+        // Every hostile on this floor on the markers, scientists aside.
+        val floor1 = w.actors.filter { it.alive && it.team != w.playerTeam && w.floors.name(it.x, it.y) == "LEVEL 1 · SECURITY" }
+        assertTrue(floor1.isNotEmpty())
+        assertTrue(floor1.all { it in w.threats })
+        assertTrue(w.threats.keys.none { w.floors.name(it.x, it.y) != "LEVEL 1 · SECURITY" })
+        // And the cameras see nothing now.
+        val cam = w.facility.cameras.first()
+        w.player.x = cam.x + 4f; w.player.y = cam.y
+        run(w, 5f)
+        assertFalse(w.alarm)
+    }
+
+    @Test
+    fun aCheckpointKeepsTheUniformTheCamerasAndTheSecurityRoom() {
+        val w = world()
+        quiet(w)
+        val g = guardAt(w, 24, 88)
+        w.applyDamage(g, 999f, w.player, 1f, 0f)
+        w.player.x = g.x + 0.6f; w.player.y = g.y
+        run(w, 0.1f, Input().apply { uniform = true })
+        run(w, Facility.CHANGE_TIME + 0.3f)
+        w.facility.shootCamera(w.facility.cameras[2], w.player)
+        val w2 = World.fromSave(Save.decode(w.snapshot("TEST").encode())!!)
+        assertTrue(w2.facility.disguised)
+        assertTrue(w2.facility.cameras[2].broken)
+        assertFalse(w2.facility.cameras[0].broken)
+        assertEquals(null, w2.facility.uniformCandidate().takeIf { dist(w2.player.x, w2.player.y, g.x, g.y) < 1.5f && it?.id == g.id })
+    }
 }

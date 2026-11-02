@@ -109,6 +109,8 @@ class Controls(private val density: Float) {
     private var wantTakedown = false
     /** DETONATE takes TAKEDOWN's place once the charges are set and you're clear of them. */
     private var detonateShown = false
+    private var uniformShown = false
+    private var wantUniform = false
     private var wantDetonate = false
     var squadOpen = false
     private val chips = Order.values().map { it to RectF() }
@@ -220,6 +222,7 @@ class Controls(private val density: Float) {
         if (!squadOpen && markBtn.contains(x, y)) { wantMark = true; return }
         if (takedownShown && takedownBtn.contains(x, y)) { wantTakedown = true; return }
         if (detonateShown && takedownBtn.contains(x, y)) { wantDetonate = true; return }
+        if (uniformShown && takedownBtn.contains(x, y)) { wantUniform = true; return }
         if (squadOpen && hostageShown && hostageChip.contains(x, y)) { wantHostage = true; squadOpen = false; return }
         if (squadOpen) {
             chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) -> wantOrder = o; squadOpen = false; return }
@@ -286,6 +289,8 @@ class Controls(private val density: Float) {
         if (wantTakedown) input.takedown = true
         if (wantDetonate) input.detonate = true
         if (wantHostage) input.hostageOrder = true
+        if (wantUniform) input.uniform = true
+        wantUniform = false
         wantMark = false; wantTakedown = false; wantDetonate = false; wantHostage = false
         input.zoomScale = pinchScale
         pinchScale = 1f
@@ -445,6 +450,7 @@ class Controls(private val density: Float) {
 
         takedownShown = w.takedownTarget() != null
         detonateShown = !takedownShown && w.ops.canDetonate
+        if (detonateShown) uniformShown = false
         if (detonateShown) {
             val pulse = 0.85f + 0.15f * kotlin.math.sin(w.time * 6f)
             fill.color = 0xE0C8321E.toInt()
@@ -454,6 +460,15 @@ class Controls(private val density: Float) {
             text.textSize = 17f * d
             text.color = 0xFFFFF0E0.toInt()
             c.drawText("DETONATE", takedownBtn.centerX(), takedownBtn.centerY() + 6f * d, text)
+            return
+        }
+        uniformShown = !takedownShown && w.facility.uniformCandidate() != null && w.facility.changing <= 0f
+        if (uniformShown) {
+            fill.color = 0xE04A7BB0.toInt()
+            c.drawRoundRect(takedownBtn, 14f * d, 14f * d, fill)
+            text.textSize = 15f * d
+            text.color = 0xFFF0F6FF.toInt()
+            c.drawText("TAKE UNIFORM", takedownBtn.centerX(), takedownBtn.centerY() + 5f * d, text)
             return
         }
         if (!takedownShown) return

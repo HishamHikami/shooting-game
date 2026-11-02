@@ -97,6 +97,10 @@ class Level(
     val backupPower: Pair<Int, Int>? = null,
     /** The lead scientist's post, if there's one to take alive. */
     val leadScientist: Pair<Int, Int>? = null,
+    /** Security cameras: the tile each hangs over, and the way it faces at the middle of its sweep (degrees). */
+    val cameras: List<Triple<Int, Int, Float>> = emptyList(),
+    /** The security room (tile rectangle: left, top, right, bottom): take it and the cameras are yours. */
+    val securityRoom: List<Int> = emptyList(),
 ) {
     val side get() = sideOf > 0
 }
@@ -903,6 +907,8 @@ object Campaign {
             Task("Work down through Level 1 (security) and Level 2 (labs and power)"),
             Task("Keycards: green from the checkpoint guard, amber from the security chief, red in the director's office"),
             Task("If it goes loud the blast doors come down: crawl the air ducts, or cut the main power", optional = true),
+            Task("Take the security room on Level 1: the cameras go off, and you see every guard on the feeds", optional = true),
+            Task("Take a fallen guard's uniform and walk past the rest (your squad holds back)", optional = true),
             Task("Disarm the warhead in the hangar, Level 3"),
             Task("Extract from the LZ in the east valley"),
         ),
@@ -936,6 +942,12 @@ object Campaign {
         mainPower = 140 to 116,
         backupPower = 121 to 117,
         leadScientist = 190 to 86,
+        cameras = listOf(
+            Triple(10, 97, 0f), Triple(102, 98, 180f), Triple(28, 78, 135f), Triple(54, 78, 135f), Triple(102, 101, 135f), Triple(9, 100, 45f),
+            Triple(120, 97, 0f), Triple(212, 98, 180f), Triple(122, 78, 45f), Triple(164, 101, 45f),
+            Triple(54, 135, 45f), Triple(170, 135, 135f), Triple(170, 165, 225f),
+        ),
+        securityRoom = listOf(57, 77, 71, 95),
         silver = 6000,
         gold = 8200,
         unlockScore = 7000,

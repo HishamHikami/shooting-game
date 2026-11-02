@@ -49,6 +49,7 @@ enum class Merit(val label: String, val points: Int, val group: MeritGroup) {
     MINE("Mine laid", 60, MeritGroup.TACTICS),
     // Deep Well.
     KEYCARD("Keycard taken", 80, MeritGroup.TACTICS),
+    SECURITY_ROOM("Security room taken", 300, MeritGroup.MISSION),
     SCIENTIST_KILLED("Killed an unarmed scientist", -400, MeritGroup.PENALTY),
 }
 

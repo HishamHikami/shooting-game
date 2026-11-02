@@ -54,6 +54,8 @@ class Input {
     var hostageOrder = false
     /** Switch your weapon light (and your squad's) on or off. */
     var light = false
+    /** Take the uniform off the guard lying here. */
+    var uniform = false
 
     fun clearEdges() {
         aimRelease = false
@@ -63,6 +65,7 @@ class Input {
         detonate = false
         hostageOrder = false
         light = false
+        uniform = false
         order = null
         zoomStep = false
         zoomScale = 1f
@@ -251,6 +254,8 @@ class World(
                 sees && (b?.alerted == true || a.muzzleFlash > 0f) -> 2
                 sees && (b?.awareness ?: 0f) > 0.15f -> 1
                 squad.any { m -> canSee(m, a, PI_F, 14f) } -> 1
+                // The security room's feeds: every hostile on your floor.
+                facility.cctv && floors.same(a.x, a.y, p.x, p.y) && a.role != Role.SCIENTIST -> 1
                 else -> 0
             }
             if (level > 0) threats[a] = level
@@ -374,6 +379,9 @@ class World(
     /** The stick's direction last frame, for fine aim (small thumb moves turn you less). */
     private var lastStick = 0f
     private var wasAiming = false
+    /** You've a gun up this frame (a disguise doesn't survive that for long). */
+    var playerAiming = false
+        private set
     /** The last moment the stick was inside the fire ring (so we know when it was pushed out). */
     private var pushedAt = 0f
     /** Fired while the stick was held this time (auto past the ring), so letting go doesn't fire again. */
@@ -964,6 +972,8 @@ class World(
         val aiming = input.aimLen > 0.15f
         // In an air duct there's no standing up.
         p.crouching = input.crouch || facility.inDuct(p)
+        playerAiming = input.aimLen > 0.15f
+        if (input.uniform) facility.startUniform()
         // Opening the view out (or back in), as far as this gun allows.
         val maxView = p.weapon.spec.maxView
         if (input.zoomStep) viewWidth = nextViewStep(viewWidth, maxView)
@@ -1540,6 +1550,11 @@ class World(
         // The radio set: shoot it and it's dead.
         if (radioUp && a.team == playerTeam && ray(map.radioX, map.radioY, 0.3f) < bestT) {
             cutRadio(a)
+            return false
+        }
+        // A security camera: shot out.
+        for (cam in facility.cameras) if (!cam.broken && a.team == playerTeam && ray(cam.x, cam.y, 0.22f) < bestT) {
+            facility.shootCamera(cam, a)
             return false
         }
         // An alarm panel: shot dead, nobody can raise the alarm from it.
@@ -2365,13 +2380,18 @@ class World(
 
     /** The alarm goes up ([c] called it in, or hit a panel): the guards are told where you were seen. */
     fun raiseAlarm(c: Actor) {
+        val (tx, ty) = (c.brain as? EnemyBrain)?.lastKnown ?: (player.x to player.y)
+        raiseAlarmAt(tx, ty, c)
+    }
+
+    /** The alarm goes up with you seen at ([tx], [ty]) (a camera, say). */
+    fun raiseAlarmAt(tx: Float, ty: Float, c: Actor? = null) {
         if (alarm) return
         alarm = true
         alarmRing = 0f
         toast("Alarm raised: the guards are searching for you")
         // A few more guards go to where you were seen; the rest tighten up at their posts.
-        val (tx, ty) = (c.brain as? EnemyBrain)?.lastKnown ?: (player.x to player.y)
-        actors.filter { it.alive && it.team == c.team && it !== c && it.brain?.alerted != true && it.brain is EnemyBrain }
+        actors.filter { it.alive && it.team != playerTeam && it !== c && it.brain?.alerted != true && it.brain is EnemyBrain }
             .sortedBy { dist2(it.x, it.y, tx, ty) }
             .forEachIndexed { k, a -> (a.brain as? EnemyBrain)?.onAlarm(this, a, tx, ty, respond = k < MAX_RESPONDERS && floors.same(a.x, a.y, tx, ty)) }
         facility.onAlarm()

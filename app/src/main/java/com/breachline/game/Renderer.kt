@@ -412,6 +412,7 @@ class Renderer(private val density: Float) {
     private val warm = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = unitLight }
     private val cone = Path()
     private val conePath = Path()
+    private val camPath = Path()
 
     private fun placeLight(x: Float, y: Float, r: Float) {
         m.reset()
@@ -1173,6 +1174,40 @@ class Renderer(private val density: Float) {
             c.drawCircle(x, y, 0.08f, p)
             if (pressing && !pn.broken) progressRing(c, pn.x, pn.y, pn.press, 0xFFFF4A3A.toInt())
         }
+        // Cameras: a box on the wall and the faint cone it's watching (redder as it picks someone up).
+        for (cam in fc.cameras) {
+            if (cam.x + 12 < l || cam.x - 12 > r || cam.y + 12 < t || cam.y - 12 > b) continue
+            val live = !cam.broken && !fc.cctv && !fc.blackout
+            if (live) {
+                val reach = com.breachline.game.core.Facility.CAMERA_RANGE
+                val half = com.breachline.game.core.Facility.CAMERA_HALF
+                camPath.reset()
+                camPath.moveTo(cam.x, cam.y)
+                val n = 10
+                for (k in 0..n) {
+                    val ang = cam.angle - half + 2f * half * k / n
+                    val d = m.castRay(cam.x, cam.y, cos(ang), sin(ang), reach, Block.SIGHT)
+                    camPath.lineTo(cam.x + cos(ang) * d, cam.y + sin(ang) * d)
+                }
+                camPath.close()
+                p.color = if (cam.seeing > 0f) 0xFFFF4A3A.toInt() else 0xFFFFE6C0.toInt()
+                p.alpha = (26 + 60 * cam.seeing).toInt()
+                c.drawPath(camPath, p)
+                p.alpha = 255
+            }
+            c.save()
+            c.rotate(deg(cam.angle), cam.x, cam.y)
+            p.color = 0x55000000
+            c.drawRect(cam.x - 0.12f + 0.03f, cam.y - 0.08f + 0.04f, cam.x + 0.2f + 0.03f, cam.y + 0.08f + 0.04f, p)
+            p.color = if (cam.broken) 0xFF2E2B28.toInt() else 0xFFCED3D8.toInt()
+            c.drawRect(cam.x - 0.12f, cam.y - 0.08f, cam.x + 0.2f, cam.y + 0.08f, p)
+            p.color = 0xFF1A1C1F.toInt()
+            c.drawRect(cam.x + 0.16f, cam.y - 0.06f, cam.x + 0.24f, cam.y + 0.06f, p)
+            p.color = if (live) (if (sin(w.time * 6f) > 0f) 0xFFFF3A2A.toInt() else 0xFF5A1A14.toInt()) else 0xFF333333.toInt()
+            c.drawCircle(cam.x - 0.05f, cam.y, 0.03f, p)
+            c.restore()
+        }
+        if (fc.changing > 0f) progressRing(c, w.player.x, w.player.y, fc.changing, 0xFF8CC8FF.toInt())
         for (d in fc.drops) {
             if (d.taken || d.x !in l..r || d.y !in t..b) continue
             drawCard(c, d.x, d.y, d.card, 0.3f + 0.05f * sin(w.time * 3f))
@@ -1288,7 +1323,8 @@ class Renderer(private val density: Float) {
             c.restore()
             return
         }
-        val col = intArrayOf(a.look.uniform, a.look.vest, if (a.look.headgear == 3) a.look.skin else a.look.helmet)
+        val lk0 = a.disguise ?: a.look
+        val col = intArrayOf(lk0.uniform, lk0.vest, if (lk0.headgear == 3) lk0.skin else lk0.helmet)
         c.save()
         c.translate(d.x, d.y)
         c.rotate(deg(d.rot))
@@ -1339,7 +1375,7 @@ class Renderer(private val density: Float) {
     }
 
     private fun drawActor(c: Canvas, a: Actor, alpha: Float) {
-        val lk = a.look
+        val lk = a.disguise ?: a.look
         val team = teamColor(a.team)
         val al = (255 * alpha).toInt()
         c.save()
@@ -2204,9 +2240,11 @@ class Renderer(private val density: Float) {
                 x += 20f * d
             }
             val status = when {
+                fc.disguised -> "IN UNIFORM · WALK, GUN DOWN, KEEP AWAY" to 0xFF8CC8FF.toInt()
                 fc.blackout && fc.backupIn > 0f -> "POWER OUT · BACKUP IN ${kotlin.math.ceil(fc.backupIn).toInt()} s" to 0xFFFFD24A.toInt()
                 fc.blackout -> "POWER OUT · DOORS OPEN" to 0xFF8FD18F.toInt()
                 fc.sealed -> "LOCKDOWN · USE THE DUCTS" to 0xFFFF6A5A.toInt()
+                fc.cctv -> "SECURITY ROOM HELD · CAMERAS OFF" to 0xFF8FD18F.toInt()
                 else -> null
             }
             status?.let { (text, col) ->

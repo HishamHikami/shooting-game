@@ -489,6 +489,20 @@ to climb in).
     open.
   - The backup generator brings the power back after 60 s, unless you wreck it too.
   - Card readers on doors fail open while the power's out.
+- **Disguise:**
+  - Next to a dead, downed or tied-up guard, a TAKE UNIFORM button appears.
+    Hold still 2.5 s and you're in his uniform, and your squad holds where it is.
+  - Guards take no notice of you at a distance. Within 4 m they grow suspicious
+    slowly.
+  - Running, crouching, aiming, firing or having a squadmate near you gives you
+    away as fast as ever.
+  - Once a guard goes alert on you, the disguise is blown.
+- **Cameras:** cameras on Levels 1 to 3 sweep a narrow cone. Under a second of
+  you, a squadmate or a body in view raises the alarm. Shoot them out, or pass in
+  uniform. Nobody sees into the ducts.
+- **The security room (Level 1):** be in it with nobody hostile left standing
+  there. Every camera goes off, and the feeds show you every guard on whatever
+  floor you're on, on the edge-of-screen markers.
 - **Scientists (Level 2):** they don't fight. One who sees you runs for the nearest
   red alarm panel and raises the alarm by holding it. Shoot the panels first, or
   get close with your gun on him and he gives up. Killing one costs you 400.

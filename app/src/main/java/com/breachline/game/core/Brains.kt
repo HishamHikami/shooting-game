@@ -442,6 +442,8 @@ class EnemyBrain(
         for (t in w.actors) {
             if (!t.alive || t.team == a.team) continue
             if (!w.canSee(a, t, rad(65f), w.spotRange(t, 15f))) continue
+            // In a uniform, at a distance, walking: just another guard.
+            if (state != State.COMBAT && w.facility.disguiseRate(a, t) == 0f) continue
             val d = dist(a.x, a.y, t.x, t.y)
             if (t === target) { best = t; bestD = d; break }
             if (d < bestD) { best = t; bestD = d }
@@ -476,6 +478,7 @@ class EnemyBrain(
         if (w.spotRange(best, 15f) < 15f) rate *= 0.5f
         val off = kotlin.math.abs(angleDiff(a.facing, atan2(best.y - a.y, best.x - a.x)))
         if (off > rad(40f)) rate *= 0.6f
+        rate *= w.facility.disguiseRate(a, best)
         awareness += rate * step
         suspectX = best.x
         suspectY = best.y
@@ -496,6 +499,7 @@ class EnemyBrain(
         lastKnownY = t.y
         lostTimer = 0f
         awareness = 1f
+        if (t === w.player) w.facility.blowDisguise()
         if (state == State.COMBAT) return
         state = State.COMBAT
         fixing = null

@@ -279,6 +279,18 @@ class ScreenshotTest {
             run(dw, Input().apply { crouch = true }, 0.6f)
             shot(dw, "59_deep_well_duct", controls, false)
         }
+        // A camera sweeping the Level 1 corridor; you in a guard's uniform, near the body you took it from.
+        World(Campaign.DEEP_WELL, seed = 3).let { dw ->
+            dw.actors.filter { it.team != dw.playerTeam }.forEach { it.brain = null }
+            val g = dw.actors.first { it.team != dw.playerTeam && it.role == com.breachline.game.core.Role.RIFLEMAN && dw.floors.name(it.x, it.y) == "LEVEL 1 · SECURITY" }
+            dw.applyDamage(g, 999f, dw.player, 1f, 0f)
+            g.x = 22.5f; g.y = 98f
+            dw.player.x = 21.5f; dw.player.y = 97.5f; dw.player.facing = 0f
+            dw.player.disguise = g.look
+            dw.squadmates().forEachIndexed { i, m -> m.x = 14.5f + i; m.y = 98f }
+            run(dw, Input(), 0.6f)
+            shot(dw, "60_deep_well_camera_disguise", controls, false)
+        }
     }
 
     @Test

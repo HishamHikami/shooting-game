@@ -123,6 +123,8 @@ class Actor(
     var reloadTotal = 1f
     val reloading get() = reloadTimer > 0f
     var bloom = 0f
+    /** A uniform taken off a guard: what you look like to them (see [Facility]). */
+    var disguise: Look? = null
     /** 0..1: how long you've held still on the aim (tightens the spread). */
     var steady = 0f
     var timeSinceHit = 99f
