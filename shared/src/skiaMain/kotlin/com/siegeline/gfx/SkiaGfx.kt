@@ -50,10 +50,39 @@ object SkiaGfx : GfxBackend {
     }
 
     override fun measureText(paint: Paint, text: String): Float {
-        val f = font(paint)
-        var w = f.measureTextWidth(text)
+        var w = 0f
+        for ((run, f) in runs(text, paint)) w += f.measureTextWidth(run)
         if (paint.letterSpacing != 0f) w += paint.letterSpacing * paint.textSize * text.length
         return w
+    }
+
+    private val fallback = HashMap<Pair<Int, Int>, org.jetbrains.skia.Typeface?>()
+
+    /**
+     * [text] cut into runs, each with a font that has its letters: the paint's own, or (for the odd
+     * symbol it lacks, like ★ or ▶) whichever system font has it, as Android does by itself.
+     */
+    fun runs(text: String, paint: Paint): List<Pair<String, Font>> {
+        val main = font(paint)
+        // The common case: everything's in the main font.
+        if (text.all { it.code < 128 || main.getUTF32Glyph(it.code) != 0.toShort() }) return listOf(text to main)
+        val style = paint.typeface?.style ?: Typeface.NORMAL
+        val out = ArrayList<Pair<String, Font>>()
+        val sb = StringBuilder()
+        var cur = main
+        for (ch in text) {
+            val f = if (ch.code < 128 || main.getUTF32Glyph(ch.code) != 0.toShort()) main else {
+                val tf = fallback.getOrPut(ch.code to style) {
+                    FontMgr.default.matchFamilyStyleCharacter(null, if (style and Typeface.BOLD != 0) FontStyle.BOLD else FontStyle.NORMAL, null, ch.code)
+                }
+                if (tf == null) main else fonts.getOrPut(tf to paint.textSize) { Font(tf, paint.textSize).apply { isSubpixel = true } }
+            }
+            if (f !== cur && sb.isNotEmpty()) { out.add(sb.toString() to cur); sb.clear() }
+            cur = f
+            sb.append(ch)
+        }
+        if (sb.isNotEmpty()) out.add(sb.toString() to cur)
+        return out
     }
 
     override fun decodeImage(bytes: ByteArray): Bitmap? = try {
@@ -224,9 +253,12 @@ object SkiaGfx : GfxBackend {
 
 /** A bitmap in memory, and an image of it for drawing (remade only after it's been drawn on). */
 class SkiaBitmap(override val width: Int, override val height: Int) : Bitmap() {
-    val b = org.jetbrains.skia.Bitmap().apply {
-        allocPixels(ImageInfo.makeN32Premul(max(1, width), max(1, height)))
-        erase(0)
+    // (Not inside apply: there, width and height would be the empty Skia bitmap's own, 0 by 0.)
+    val b = org.jetbrains.skia.Bitmap()
+
+    init {
+        b.allocPixels(ImageInfo.makeN32Premul(max(1, this.width), max(1, this.height)))
+        b.erase(0)
     }
     private var generation = 0
     private var cached: Image? = null
@@ -382,7 +414,6 @@ class SkiaCanvas(
     override fun drawPath(path: Path, paint: Paint) { c.drawPath(g.path(path), g.native(paint)); drew() }
 
     override fun drawText(text: String, x: Float, y: Float, paint: Paint) {
-        val font = g.font(paint)
         val n = g.native(paint)
         val was = n.mode
         n.mode = PaintMode.FILL
@@ -392,14 +423,18 @@ class SkiaCanvas(
             Paint.Align.CENTER -> x - total / 2f
             Paint.Align.RIGHT -> x - total
         }
-        if (paint.letterSpacing == 0f) c.drawString(text, px, y, font, n)
-        else {
-            // Letter spacing (in ems, after each letter, as on Android): one letter at a time.
-            val extra = paint.letterSpacing * paint.textSize
-            for (ch in text) {
-                val s = ch.toString()
-                c.drawString(s, px, y, font, n)
-                px += font.measureTextWidth(s) + extra
+        val extra = paint.letterSpacing * paint.textSize
+        for ((run, f) in g.runs(text, paint)) {
+            if (extra == 0f) {
+                c.drawString(run, px, y, f, n)
+                px += f.measureTextWidth(run)
+            } else {
+                // Letter spacing (in ems, after each letter, as on Android): one letter at a time.
+                for (ch in run) {
+                    val s = ch.toString()
+                    c.drawString(s, px, y, f, n)
+                    px += f.measureTextWidth(s) + extra
+                }
             }
         }
         n.mode = was

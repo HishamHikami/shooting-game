@@ -33,7 +33,7 @@ kotlin {
         getByName("desktopMain").dependsOn(skiaMain)
         iosMain.get().dependsOn(skiaMain)
         getByName("desktopTest").dependencies {
-            implementation(kotlin("test"))
+            implementation(kotlin("test-junit"))
             implementation("org.jetbrains.skiko:skiko-awt-runtime-linux-x64:$skiko")
         }
     }
@@ -47,4 +47,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+// The desktop tests read the app's assets (the weapon pictures) from ../app.
+tasks.withType<Test>().configureEach {
+    environment("SCREENSHOT_DIR", rootProject.file("build/screenshots").absolutePath)
 }
