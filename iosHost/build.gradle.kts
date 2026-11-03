@@ -7,12 +7,12 @@ plugins {
 /**
  * The iPhone app's Kotlin side: a Compose view that runs the shared [com.breachline.game.Game] (frames,
  * touches, a Skia canvas), with the iPhone's sound, storage, files and haptics behind its Platform. It
- * builds the Siegeline framework the Xcode project (iosApp) links; only on a Mac.
+ * builds the SiegelineCore framework the Xcode project (iosApp) links; only on a Mac.
  */
 kotlin {
     listOf(iosArm64(), iosSimulatorArm64()).forEach {
         it.binaries.framework {
-            baseName = "Siegeline"
+            baseName = "SiegelineCore"
             isStatic = true
         }
     }

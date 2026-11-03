@@ -1,5 +1,5 @@
 import SwiftUI
-import Siegeline
+import SiegelineCore
 
 /** Siegeline on the iPhone: one full-screen view running the shared Kotlin game. */
 @main
@@ -9,8 +9,15 @@ struct SiegelineApp: App {
             GameView()
                 .ignoresSafeArea()
                 .statusBarHidden(true)
-                .persistentSystemOverlays(.hidden)
+                .hideHomeIndicator()
         }
+    }
+}
+
+extension View {
+    /** Keeps the home bar out of the way while playing (iOS 16 and later). */
+    @ViewBuilder func hideHomeIndicator() -> some View {
+        if #available(iOS 16.0, *) { self.persistentSystemOverlays(.hidden) } else { self }
     }
 }
 
