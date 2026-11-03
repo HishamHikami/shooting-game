@@ -1,15 +1,15 @@
 package com.breachline.game
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Matrix
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RadialGradient
-import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.Typeface
+import com.siegeline.gfx.Bitmap
+import com.siegeline.gfx.Canvas
+import com.siegeline.gfx.Color
+import com.siegeline.gfx.Matrix
+import com.siegeline.gfx.Paint
+import com.siegeline.gfx.Path
+import com.siegeline.gfx.RadialGradient
+import com.siegeline.gfx.RectF
+import com.siegeline.gfx.Shader
+import com.siegeline.gfx.Typeface
 import com.breachline.game.core.Actor
 import com.breachline.game.core.Decal
 import com.breachline.game.core.DecalKind
@@ -61,12 +61,12 @@ class Renderer(private val density: Float) {
     /** Small labels drawn in the world (the warhead's panel numbers). */
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = android.graphics.Typeface.DEFAULT_BOLD
+        typeface = com.siegeline.gfx.Typeface.DEFAULT_BOLD
     }
     private val lightPath = Path()
     private val m = Matrix()
     private val mapRect = RectF()
-    private val clipBounds = android.graphics.Rect()
+    private val clipBounds = com.siegeline.gfx.Rect()
     private val tmpRect = RectF()
     private val chevron = Path().apply {
         moveTo(0.1f, 0f); lineTo(-0.06f, -0.08f); lineTo(-0.02f, 0f); lineTo(-0.06f, 0.08f); close()
@@ -95,7 +95,7 @@ class Renderer(private val density: Float) {
     private var roofBmps = arrayOfNulls<Bitmap>(0)
     private var roofAlpha = FloatArray(0)
     private val shadowPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
-        colorFilter = android.graphics.PorterDuffColorFilter(Color.BLACK, android.graphics.PorterDuff.Mode.SRC_IN)
+        colorFilter = com.siegeline.gfx.PorterDuffColorFilter(Color.BLACK, com.siegeline.gfx.PorterDuff.Mode.SRC_IN)
     }
 
     private fun bind(w: World) {
@@ -412,9 +412,9 @@ class Renderer(private val density: Float) {
         floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
     private val erase = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         shader = unitLight
-        xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT)
+        xfermode = com.siegeline.gfx.PorterDuffXfermode(com.siegeline.gfx.PorterDuff.Mode.DST_OUT)
     }
-    private val eraseFlat = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT) }
+    private val eraseFlat = Paint().apply { xfermode = com.siegeline.gfx.PorterDuffXfermode(com.siegeline.gfx.PorterDuff.Mode.DST_OUT) }
     private val warm = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = unitLight }
     private val cone = Path()
     private val conePath = Path()
@@ -2224,8 +2224,8 @@ class Renderer(private val density: Float) {
         const val ROOF_SHADOW = 0.35f
         /** The night over everything, and the tints of lamplight and searchlight. */
         const val NIGHT = 0xCC060A12.toInt()
-        val LAMP_TINT = android.graphics.PorterDuffColorFilter(0xFFFFC870.toInt(), android.graphics.PorterDuff.Mode.MULTIPLY)
-        val BEAM_TINT = android.graphics.PorterDuffColorFilter(0xFFF4F8FF.toInt(), android.graphics.PorterDuff.Mode.MULTIPLY)
+        val LAMP_TINT = com.siegeline.gfx.PorterDuffColorFilter(0xFFFFC870.toInt(), com.siegeline.gfx.PorterDuff.Mode.MULTIPLY)
+        val BEAM_TINT = com.siegeline.gfx.PorterDuffColorFilter(0xFFF4F8FF.toInt(), com.siegeline.gfx.PorterDuff.Mode.MULTIPLY)
         /** Seconds a bubble stays over someone's head. */
         const val BUBBLE_LIFE = 2.2f
         private const val PI_HALF = 1.5707964f

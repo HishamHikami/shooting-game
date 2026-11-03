@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.RectF
 import android.view.View
+import com.siegeline.gfx.AndroidBitmap
+import com.siegeline.gfx.AndroidCanvas
 import com.breachline.game.core.Arsenal
 import com.breachline.game.core.Build
 import com.breachline.game.core.Campaign
@@ -42,9 +44,9 @@ class ScreenshotTest {
 
     private fun shot(world: World, name: String, controls: Controls, aiming: Boolean) {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val c = Canvas(bmp)
+        val c = AndroidCanvas(Canvas(bmp))
         val r = Renderer(density)
-        val view = RectF(0f, 0f, w.toFloat(), h * 0.665f)
+        val view = com.siegeline.gfx.RectF(0f, 0f, w.toFloat(), h * 0.665f)
         // Let the camera settle.
         repeat(60) { r.draw(c, world, view, 1f / 60f, aiming) }
         controls.draw(c, world, 1f / 60f)
@@ -158,7 +160,7 @@ class ScreenshotTest {
             val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG)
             for (cy in 0 until (m.h + n - 1) / n) for (cx in 0 until (m.w + n - 1) / n) {
                 val chunk = MapArt.chunk(m, cx, cy, null)
-                c.drawBitmap(chunk, null, RectF(cx * n * px, cy * n * px, (cx + 1) * n * px, (cy + 1) * n * px), paint)
+                c.drawBitmap((chunk as AndroidBitmap).b, null, RectF(cx * n * px, cy * n * px, (cx + 1) * n * px, (cy + 1) * n * px), paint)
                 chunk.recycle()
             }
             fun dot(x: Float, y: Float, color: Int, r: Float = 5f) {
@@ -361,8 +363,8 @@ class ScreenshotTest {
         marks.hitMarks.add(World.HitMark(g.x, g.y, com.breachline.game.core.HitKind.KILL, marks.time))
         val r = Renderer(density)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val c = Canvas(bmp)
-        val view = RectF(0f, 0f, w.toFloat(), h * 0.665f)
+        val c = AndroidCanvas(Canvas(bmp))
+        val view = com.siegeline.gfx.RectF(0f, 0f, w.toFloat(), h * 0.665f)
         repeat(60) { r.draw(c, marks, view, 1f / 60f, false) }
         save(bmp, "42_hit_marks")
     }
@@ -611,9 +613,9 @@ class ScreenshotTest {
         }
         th.player.hp = 100f
         val bmpTh = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
-        val cTh = android.graphics.Canvas(bmpTh)
+        val cTh = AndroidCanvas(android.graphics.Canvas(bmpTh))
         val rTh = Renderer(density)
-        val viewTh = android.graphics.RectF(0f, 0f, w.toFloat(), h * 0.665f)
+        val viewTh = com.siegeline.gfx.RectF(0f, 0f, w.toFloat(), h * 0.665f)
         repeat(90) { shooter.muzzleFlash = 0.06f; th.threats[shooter] = 2; th.threats[watcher] = 1; rTh.draw(cTh, th, viewTh, 1f / 60f, false) }
         controls.draw(cTh, th, 1f / 60f)
         save(bmpTh, "22_threat_markers")

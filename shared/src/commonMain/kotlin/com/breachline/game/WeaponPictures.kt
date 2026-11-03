@@ -1,9 +1,9 @@
 package com.breachline.game
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
+import com.siegeline.gfx.Bitmap
+import com.siegeline.gfx.Canvas
+import com.siegeline.gfx.Paint
+import com.siegeline.gfx.RectF
 import com.breachline.game.core.Attachment
 import com.breachline.game.core.Build
 import com.breachline.game.gfx.GunModels

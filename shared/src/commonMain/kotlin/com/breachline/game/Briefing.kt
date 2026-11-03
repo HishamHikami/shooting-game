@@ -1,16 +1,16 @@
 package com.breachline.game
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.DashPathEffect
-import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
-import android.graphics.RectF
-import android.graphics.Typeface
-import android.view.MotionEvent
+import com.siegeline.gfx.Bitmap
+import com.siegeline.gfx.Canvas
+import com.siegeline.gfx.ColorMatrix
+import com.siegeline.gfx.ColorMatrixColorFilter
+import com.siegeline.gfx.DashPathEffect
+import com.siegeline.gfx.Paint
+import com.siegeline.gfx.PorterDuff
+import com.siegeline.gfx.PorterDuffColorFilter
+import com.siegeline.gfx.RectF
+import com.siegeline.gfx.Typeface
+import com.siegeline.gfx.MotionEvent
 import com.breachline.game.core.GameMap
 import com.breachline.game.core.Level
 import com.breachline.game.core.Roofs

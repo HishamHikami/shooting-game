@@ -1,11 +1,11 @@
 package com.breachline.game
 
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
-import android.view.MotionEvent
+import com.siegeline.gfx.Canvas
+import com.siegeline.gfx.Color
+import com.siegeline.gfx.Paint
+import com.siegeline.gfx.RectF
+import com.siegeline.gfx.Typeface
+import com.siegeline.gfx.MotionEvent
 import com.breachline.game.core.AttachSlot
 import com.breachline.game.core.Attachment
 import com.breachline.game.core.Arsenal

@@ -1,6 +1,5 @@
 package com.breachline.game
 
-import android.content.Context
 import com.breachline.game.core.Campaign
 import com.breachline.game.core.Phase
 import com.breachline.game.core.World
@@ -9,8 +8,7 @@ import com.breachline.game.core.World
  * What the game remembers between sessions: the chosen mission, the loadout, the last checkpoint,
  * your service record, and the options.
  */
-class Settings(context: Context) {
-    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+class Settings(private val prefs: Prefs) {
 
     /** The loadout, encoded (see Loadout.encode). */
     var loadout = prefs.getString("loadout", "") ?: ""

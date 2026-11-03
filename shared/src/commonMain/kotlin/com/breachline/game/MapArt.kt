@@ -1,11 +1,11 @@
 package com.breachline.game
 
-import android.graphics.Bitmap
-import android.graphics.BlurMaskFilter
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
+import com.siegeline.gfx.Bitmap
+import com.siegeline.gfx.BlurMaskFilter
+import com.siegeline.gfx.Canvas
+import com.siegeline.gfx.Paint
+import com.siegeline.gfx.RectF
+import com.siegeline.gfx.Typeface
 import com.breachline.game.core.Block
 import com.breachline.game.core.GameMap
 import com.breachline.game.core.Roofs

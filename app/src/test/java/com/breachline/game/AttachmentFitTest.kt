@@ -28,7 +28,7 @@ class AttachmentFitTest {
     @Test
     fun sheet() {
         assumeTrue(System.getenv("SCREENSHOTS") == "1")
-        val pics = WeaponPictures { path -> File("src/main/assets/$path").takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) } }
+        val pics = WeaponPictures { path -> File("src/main/assets/$path").takeIf { it.exists() }?.let { com.siegeline.gfx.BitmapFactory.decodeByteArray(it.readBytes()) } }
         val guns = (Arsenal.primaries.flatMap { it.second } + Arsenal.secondaries).filter { !it.melee }
         val cw = 700; val ch = 260
         val bmp = Bitmap.createBitmap(cw * 3, ch * ((guns.size + 2) / 3), Bitmap.Config.ARGB_8888)
@@ -40,7 +40,7 @@ class AttachmentFitTest {
             val atts = listOfNotNull(pick(AttachSlot.MUZZLE, Attachment.SUPPRESSOR), pick(AttachSlot.OPTIC, Attachment.RED_DOT),
                 pick(AttachSlot.UNDERBARREL, Attachment.VERTICAL_GRIP, Attachment.LASER))
             val x = (i % 3) * cw.toFloat(); val y = (i / 3) * ch.toFloat()
-            pics.draw(c, Build(g, atts), RectF(x + 20, y + 10, x + cw - 20, y + ch - 40))
+            pics.draw(com.siegeline.gfx.AndroidCanvas(c), Build(g, atts), com.siegeline.gfx.RectF(x + 20, y + 10, x + cw - 20, y + ch - 40))
             c.drawText(g.name + "  " + atts.joinToString(", ") { it.label }, x + 10, y + ch - 12f, t)
         }
         val dir = File(System.getenv("SCREENSHOT_DIR") ?: "build/screenshots").apply { mkdirs() }

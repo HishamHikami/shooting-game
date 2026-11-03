@@ -1,5 +1,8 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+/** Skia for Kotlin: the version Compose Multiplatform 1.8.2 uses (the iPhone app's host). */
+val skiko = "0.9.4.2"
+
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id("com.android.library")
@@ -17,10 +20,21 @@ kotlin {
     jvm("desktop") {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
-    listOf(iosArm64(), iosSimulatorArm64()).forEach {
-        it.binaries.framework {
-            baseName = "Shared"
-            isStatic = true
+    iosArm64()
+    iosSimulatorArm64()
+
+    // Skia draws for the iPhone and the desktop: a source set the two share.
+    applyDefaultHierarchyTemplate()
+    sourceSets {
+        val skiaMain by creating {
+            dependsOn(commonMain.get())
+            dependencies { implementation("org.jetbrains.skiko:skiko:$skiko") }
+        }
+        getByName("desktopMain").dependsOn(skiaMain)
+        iosMain.get().dependsOn(skiaMain)
+        getByName("desktopTest").dependencies {
+            implementation(kotlin("test"))
+            implementation("org.jetbrains.skiko:skiko-awt-runtime-linux-x64:$skiko")
         }
     }
 }

@@ -1,7 +1,7 @@
 package com.breachline.game
 
-import android.graphics.Canvas
-import android.graphics.Paint
+import com.siegeline.gfx.Canvas
+import com.siegeline.gfx.Paint
 import kotlin.math.max
 
 /**

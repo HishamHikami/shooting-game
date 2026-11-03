@@ -1,14 +1,14 @@
 package com.breachline.game
 
-import android.graphics.Bitmap
-import android.graphics.BitmapShader
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RadialGradient
-import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.Typeface
-import android.view.MotionEvent
+import com.siegeline.gfx.Bitmap
+import com.siegeline.gfx.BitmapShader
+import com.siegeline.gfx.Canvas
+import com.siegeline.gfx.Paint
+import com.siegeline.gfx.RadialGradient
+import com.siegeline.gfx.RectF
+import com.siegeline.gfx.Shader
+import com.siegeline.gfx.Typeface
+import com.siegeline.gfx.MotionEvent
 import com.breachline.game.core.Campaign
 import com.breachline.game.core.Loadout
 import com.breachline.game.core.Save

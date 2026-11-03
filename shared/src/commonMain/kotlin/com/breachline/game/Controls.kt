@@ -1,13 +1,13 @@
 package com.breachline.game
 
-import android.graphics.Canvas
-import android.graphics.DashPathEffect
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.Typeface
-import android.view.MotionEvent
+import com.siegeline.gfx.Canvas
+import com.siegeline.gfx.DashPathEffect
+import com.siegeline.gfx.LinearGradient
+import com.siegeline.gfx.Paint
+import com.siegeline.gfx.RectF
+import com.siegeline.gfx.Shader
+import com.siegeline.gfx.Typeface
+import com.siegeline.gfx.MotionEvent
 import com.breachline.game.core.FireMode
 import com.breachline.game.core.Input
 import com.breachline.game.core.Order
@@ -36,7 +36,7 @@ class Controls(private val density: Float) {
 
         fun begin(id: Int, x: Float, y: Float) {
             pointer = id
-            downAt = android.os.SystemClock.uptimeMillis()
+            downAt = com.siegeline.gfx.Gfx.backend.uptimeMillis()
             strayed = 0f
             baseX = x; baseY = y
             knobX = x; knobY = y
@@ -253,7 +253,7 @@ class Controls(private val density: Float) {
     private fun up(id: Int) {
         if (id == move.pointer) move.release()
         if (id == aim.pointer) {
-            val held = (android.os.SystemClock.uptimeMillis() - aim.downAt) / 1000f
+            val held = (com.siegeline.gfx.Gfx.backend.uptimeMillis() - aim.downAt) / 1000f
             if (held < World.TAP_TIME && aim.strayed < 0.3f) wantTap = true
             else { wantRelease = true; releaseX = aim.vx; releaseY = aim.vy }
             aim.release()
