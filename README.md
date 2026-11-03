@@ -1,4 +1,4 @@
-# Breach Line
+# Siegeline
 
 A portrait, top-down 2D tactical shooter for Android: a small sandbox where
 fire, fuel, water, glass and explosions all behave the way you'd expect. See
@@ -427,7 +427,7 @@ fire, fuel, water, glass and explosions all behave the way you'd expect. See
 ## Get the APK
 
 1. Open the repository's **Actions** tab and click the latest **Build APK** run.
-2. Under **Artifacts**, download **BreachLine-apk**. It's a zip file that
+2. Under **Artifacts**, download **Siegeline-apk**. It's a zip file that
    contains the `.apk`.
 3. Copy the APK to your phone and open it. You may need to allow "Install
    unknown apps" for your file manager or browser.

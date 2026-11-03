@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "BreachLine"
+rootProject.name = "Siegeline"
 include(":app")

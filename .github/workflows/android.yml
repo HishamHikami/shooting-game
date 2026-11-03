@@ -28,7 +28,7 @@ jobs:
             let apks = 0;
             for (const a of all) {
               if (a.expired) continue;
-              if (a.name === 'BreachLine-apk' && ++apks <= 3) continue;
+              if (a.name === 'Siegeline-apk' && ++apks <= 3) continue;
               await github.rest.actions.deleteArtifact({ owner: context.repo.owner, repo: context.repo.repo, artifact_id: a.id });
               core.info(`deleted ${a.name} (${a.size_in_bytes} bytes) from ${a.created_at}`);
             }
@@ -49,7 +49,7 @@ jobs:
         run: ./gradlew :app:assembleRelease --console=plain
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/release/app-release.apk "BreachLine-build${GITHUB_RUN_NUMBER}.apk"
+        run: cp app/build/outputs/apk/release/app-release.apk "Siegeline-build${GITHUB_RUN_NUMBER}.apk"
 
       # Releases don't count against the Actions storage quota, so the newest APK is always
       # downloadable from the "Latest build" pre-release, whatever happens to the artifact below.
@@ -59,7 +59,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest-build --cleanup-tag --yes || true
-          gh release create latest-build BreachLine-build*.apk --prerelease --target "$GITHUB_SHA" \
+          gh release create latest-build Siegeline-build*.apk --prerelease --target "$GITHUB_SHA" \
             --title "Latest build (#${GITHUB_RUN_NUMBER}, ${GITHUB_REF_NAME})" \
             --notes "APK built from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}. Replaced on every push."
 
@@ -69,8 +69,8 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: BreachLine-apk
-          path: BreachLine-build*.apk
+          name: Siegeline-apk
+          path: Siegeline-build*.apk
           retention-days: 7
 
       # Screenshots are big (~50 MB): only when the workflow is run by hand.
@@ -95,4 +95,4 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: BreachLine-build*.apk
+          files: Siegeline-build*.apk

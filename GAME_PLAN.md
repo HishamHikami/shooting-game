@@ -1,4 +1,4 @@
-# Game Plan: **BREACH LINE**
+# Game Plan: **SIEGELINE**
 
 A small 2D top-down tactical shooter for Android. It is played in **portrait**
 and built into an APK by GitHub Actions.
