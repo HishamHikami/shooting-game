@@ -66,7 +66,11 @@ jobs:
           sleep 10
           xcrun simctl io "$DEV" screenshot shots/title-later.png
           # Still running? (a crash at launch shows up here)
-          xcrun simctl spawn "$DEV" launchctl list | grep -i siegeline | tee shots/running.txt
+          xcrun simctl spawn "$DEV" launchctl list | grep -i siegeline | tee shots/running.txt || true
+          # Whatever it logged, and any crash report, for the artifact.
+          xcrun simctl spawn "$DEV" log show --last 3m --style compact --predicate 'process == "Siegeline"' > shots/log.txt 2>&1 || true
+          cp ~/Library/Logs/DiagnosticReports/Siegeline* shots/ 2>/dev/null || true
+          ls shots
           test -s shots/running.txt
 
       - name: Keep the simulator screenshots
