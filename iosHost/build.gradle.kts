@@ -17,6 +17,7 @@ kotlin {
         }
     }
     sourceSets {
+        all { languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi") }
         iosMain.dependencies {
             implementation(project(":shared"))
             implementation(compose.runtime)
