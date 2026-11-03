@@ -94,7 +94,7 @@ class Stats {
 class World(
     val level: Level = Campaign.DUST_GATE,
     val loadout: Loadout = Loadout.DEFAULT,
-    val seed: Long = System.nanoTime(),
+    val seed: Long = Random.nextLong(),
 ) {
     val map = GameMap(level.rows, level.theme)
     val rnd = Random(seed)

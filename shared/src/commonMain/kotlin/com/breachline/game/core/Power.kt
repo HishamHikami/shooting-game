@@ -97,7 +97,7 @@ class Power(private val w: World) {
 
     /** Works out which tiles are live: cables on a working circuit, and the water they lie in. */
     private fun refresh() {
-        java.util.Arrays.fill(shocking, false)
+        shocking.fill(false)
         anyShocking = false
         val queue = ArrayDeque<Int>()
         for ((i, b) in wireBox) {

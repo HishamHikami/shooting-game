@@ -426,7 +426,7 @@ class Convoy(private val w: World, crews: List<List<Actor>>, private val qrf: Li
     fun goal(): String? {
         if (!active) return null
         return when {
-            !started -> "SET THE AMBUSH · CONVOY IN %d:%02d".format(startIn.toInt() / 60, startIn.toInt() % 60)
+            !started -> "SET THE AMBUSH · CONVOY IN ${mmss(startIn.toInt())}"
             !stopped -> "STOP THE CONVOY!"
             !cargoSecured -> "CUT INTO THE ARMOURED TRUCK"
             holdLeft > 0f -> "HOLD OUT · HELICOPTER IN ${kotlin.math.ceil(holdLeft).toInt()} s"

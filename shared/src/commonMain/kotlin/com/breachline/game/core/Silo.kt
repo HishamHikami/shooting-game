@@ -269,7 +269,7 @@ class Silo(private val w: World) {
 
     fun goal(): String? {
         if (!active) return null
-        val clock = "%d:%02d".format(countdown.toInt() / 60, countdown.toInt() % 60)
+        val clock = mmss(countdown.toInt())
         return when (state) {
             SiloState.IDLE -> null
             SiloState.ARMING -> "DISARM IT · $clock · PANELS ${done}/4"

@@ -23,6 +23,9 @@ fun turnTowards(current: Float, target: Float, maxStep: Float): Float {
     return if (d > maxStep) current + maxStep else if (d < -maxStep) current - maxStep else target
 }
 
+/** Seconds as m:ss (a countdown on the HUD). */
+fun mmss(seconds: Int): String = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+
 fun clamp(v: Float, lo: Float, hi: Float): Float = if (v < lo) lo else if (v > hi) hi else v
 
 fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t

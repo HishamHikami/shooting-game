@@ -1,6 +1,5 @@
 package com.breachline.game.core
 
-import java.util.PriorityQueue
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -14,8 +13,44 @@ class Pathfinder(private val map: GameMap) {
     private val closed = IntArray(n)
     private var run = 0
 
-    private class Node(val i: Int, val f: Float) : Comparable<Node> {
-        override fun compareTo(other: Node) = f.compareTo(other.f)
+    /** A binary min-heap of (tile, f) pairs: the open list. */
+    private class Heap {
+        private var tiles = IntArray(256)
+        private var fs = FloatArray(256)
+        var size = 0
+            private set
+
+        fun isNotEmpty() = size > 0
+
+        fun add(i: Int, f: Float) {
+            if (size == tiles.size) { tiles = tiles.copyOf(size * 2); fs = fs.copyOf(size * 2) }
+            var k = size++
+            while (k > 0) {
+                val parent = (k - 1) / 2
+                if (fs[parent] <= f) break
+                tiles[k] = tiles[parent]; fs[k] = fs[parent]
+                k = parent
+            }
+            tiles[k] = i; fs[k] = f
+        }
+
+        /** Takes the tile with the lowest f. */
+        fun poll(): Int {
+            val top = tiles[0]
+            val lastI = tiles[--size]
+            val lastF = fs[size]
+            var k = 0
+            while (true) {
+                var c = 2 * k + 1
+                if (c >= size) break
+                if (c + 1 < size && fs[c + 1] < fs[c]) c++
+                if (fs[c] >= lastF) break
+                tiles[k] = tiles[c]; fs[k] = fs[c]
+                k = c
+            }
+            if (size > 0) { tiles[k] = lastI; fs[k] = lastF }
+            return top
+        }
     }
 
     /** Returns tile indices from the start (exclusive) to the goal (inclusive), or null. */
@@ -27,14 +62,14 @@ class Pathfinder(private val map: GameMap) {
         val goal = gy * map.w + gx
         if (start == goal) return IntArray(0)
         run++
-        val open = PriorityQueue<Node>()
+        val open = Heap()
         stamp[start] = run
         g[start] = 0f
         came[start] = -1
-        open.add(Node(start, h(sx, sy, gx, gy)))
+        open.add(start, h(sx, sy, gx, gy))
         var expanded = 0
         while (open.isNotEmpty()) {
-            val cur = open.poll()!!.i
+            val cur = open.poll()
             if (closed[cur] == run) continue
             closed[cur] = run
             if (cur == goal) return build(goal, start)
@@ -55,7 +90,7 @@ class Pathfinder(private val map: GameMap) {
                     stamp[ni] = run
                     g[ni] = cost
                     came[ni] = cur
-                    open.add(Node(ni, cost + h(nx, ny, gx, gy)))
+                    open.add(ni, cost + h(nx, ny, gx, gy))
                 }
             }
         }
