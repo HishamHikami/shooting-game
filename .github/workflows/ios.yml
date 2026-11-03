@@ -60,11 +60,12 @@ jobs:
           xcrun simctl bootstatus "$DEV" -b
           xcrun simctl install "$DEV" "$APP"
           mkdir -p shots
-          xcrun simctl launch --console-pty "$DEV" com.siegeline.game > shots/console.log 2>&1 &
-          sleep 25
-          xcrun simctl io "$DEV" screenshot shots/title.png
-          sleep 10
-          xcrun simctl io "$DEV" screenshot shots/title-later.png
+          # SIEGELINE_DEMO: the app opens the briefing at 6 s and starts the first mission at 14 s.
+          SIMCTL_CHILD_SIEGELINE_DEMO=1 xcrun simctl launch --console-pty "$DEV" com.siegeline.game > shots/console.log 2>&1 &
+          for i in 1 2 3 4 5 6 7 8 9; do
+            sleep 5
+            xcrun simctl io "$DEV" screenshot "shots/at-$((i * 5))s.png"
+          done
           # Still running? (a crash at launch shows up here)
           xcrun simctl spawn "$DEV" launchctl list | grep -i siegeline | tee shots/running.txt || true
           # Whatever it logged, and any crash report, for the artifact.

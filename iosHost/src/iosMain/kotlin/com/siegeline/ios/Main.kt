@@ -35,6 +35,7 @@ import platform.AVFAudio.setActive
 import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.dataWithBytes
 import platform.UIKit.UIImpactFeedbackGenerator
@@ -58,10 +59,19 @@ fun GameScreen() {
     val top = WindowInsets.safeDrawing.getTop(density)
     LaunchedEffect(Unit) {
         var last = 0L
+        // CI's simulator check (SIEGELINE_DEMO set): the briefing, then the first mission, untouched.
+        val demo = NSProcessInfo.processInfo.environment["SIEGELINE_DEMO"] != null
+        var clock = 0f
         while (true) {
             withFrameNanos { now ->
                 val dt = if (last == 0L) 1f / 60f else ((now - last) / 1e9f).coerceIn(0f, 0.05f)
                 last = now
+                if (demo) {
+                    val was = clock
+                    clock += dt
+                    if (was < 6f && clock >= 6f) game.openBriefing()
+                    if (was < 14f && clock >= 14f) game.startMission()
+                }
                 game.frame(dt)
                 tick = now
             }
