@@ -2,7 +2,7 @@
 # Its code is the Kotlin framework built from :iosHost (the shared game); this is just the shell.
 name: Siegeline
 options:
-  bundleIdPrefix: com.siegeline
+  bundleIdPrefix: com.hishamhikami
   deploymentTarget:
     iOS: "15.0"
 settings:
@@ -35,7 +35,7 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.siegeline.game
+        PRODUCT_BUNDLE_IDENTIFIER: com.hishamhikami.siegeline
         PRODUCT_NAME: Siegeline
         # iPhone only, portrait.
         TARGETED_DEVICE_FAMILY: "1"

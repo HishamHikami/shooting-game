@@ -61,7 +61,7 @@ jobs:
           xcrun simctl install "$DEV" "$APP"
           mkdir -p shots
           # SIEGELINE_DEMO: the app opens the briefing at 6 s and starts the first mission at 14 s.
-          SIMCTL_CHILD_SIEGELINE_DEMO=1 xcrun simctl launch --console-pty "$DEV" com.siegeline.game > shots/console.log 2>&1 &
+          SIMCTL_CHILD_SIEGELINE_DEMO=1 xcrun simctl launch --console-pty "$DEV" com.hishamhikami.siegeline > shots/console.log 2>&1 &
           for i in 1 2 3 4 5 6 7 8 9; do
             sleep 5
             xcrun simctl io "$DEV" screenshot "shots/at-$((i * 5))s.png"

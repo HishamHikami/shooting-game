@@ -2,18 +2,18 @@
 
 ## The file
 
-**Siegeline-v73.aab**
+**Siegeline-v74.aab**
 
 | | |
 |---|---|
-| Package | `com.siegeline.game` (permanent once uploaded) |
-| Version code / name | 73 / 0.1.73 |
+| Package | `com.hishamhikami.siegeline` (permanent once uploaded) |
+| Version code / name | 74 / 0.1.74 |
 | Android | 8.0 (API 26) and up, targets Android 16 (API 36) |
 | Signed with | your upload key (`upload.jks`, owner "Breach Line"; SHA-256 starts `F3:C3:A8:CD`) |
 | Permissions | none (no internet, no storage, no location) |
 | Missions | unlock by score, as in the finished game |
 
-`Siegeline-v73-try.apk` is the same build, for trying on your phone first. It installs as a
+`Siegeline-v74-try.apk` is the same build, for trying on your phone first. It installs as a
 new app next to the older "Breach Line" test builds (different package), so uninstall those
 first if you like. Its signature differs from the Play version, so after you install from
 Play later, uninstall this one first.
@@ -98,8 +98,8 @@ opted in for 14 days in a row** before Play unlocks Production.
    → **Create new release**.
 2. **Play App Signing:** when asked, keep **"Let Google manage and protect your app signing
    key"**. Your upload key only proves that uploads come from you.
-3. **App bundles → Upload** → `Siegeline-v73.aab`.
-4. **Release name:** `0.1.73`. **Release notes:**
+3. **App bundles → Upload** → `Siegeline-v74.aab`.
+4. **Release name:** `0.1.74`. **Release notes:**
    ```
    <en-US>
    First test build: four campaign missions and two side missions. Missions unlock as you score.

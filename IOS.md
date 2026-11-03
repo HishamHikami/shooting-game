@@ -5,7 +5,7 @@ and hosted by `iosHost/` (Kotlin, Compose Multiplatform). `iosApp/` is the Xcode
 XcodeGen. It's built, signed and uploaded to TestFlight by GitHub Actions on a Mac
 (`.github/workflows/ios.yml`), so you don't need a Mac yourself.
 
-- **Bundle ID:** `com.siegeline.game`
+- **Bundle ID:** `com.hishamhikami.siegeline`
 - **Device:** iPhone only, portrait
 - **Minimum:** iOS 15
 
@@ -17,7 +17,7 @@ XcodeGen. It's built, signed and uploaded to TestFlight by GitHub Actions on a M
 → **Identifiers** → **+** → **App IDs** → **App**.
 
 - **Description:** Siegeline
-- **Bundle ID:** Explicit, `com.siegeline.game`
+- **Bundle ID:** Explicit, `com.hishamhikami.siegeline`
 - **Capabilities:** leave as they are (none needed), then **Continue → Register**.
 
 ### 2. Create the app in App Store Connect
@@ -27,7 +27,7 @@ XcodeGen. It's built, signed and uploaded to TestFlight by GitHub Actions on a M
 - **Platform:** iOS
 - **Name:** Siegeline (if the name is taken on the App Store, try "Siegeline: Tactical Ops")
 - **Primary language:** yours
-- **Bundle ID:** pick `com.siegeline.game`
+- **Bundle ID:** pick `com.hishamhikami.siegeline`
 - **SKU:** anything unique, e.g. `SIEGELINE001`
 - **User Access:** Full Access
 
