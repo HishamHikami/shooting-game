@@ -1248,7 +1248,7 @@ object Campaign {
      * While missions are still being built, every one is open. Set false for release: then a mission
      * opens once your career points (best scores, added up) reach its [Level.unlockScore].
      */
-    const val ALL_OPEN = true
+    const val ALL_OPEN = false
 
     fun careerScore(best: Map<Int, Int>) = best.values.sumOf { it.coerceAtLeast(0) }
 

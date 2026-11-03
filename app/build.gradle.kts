@@ -10,7 +10,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.breachline.game"
+        applicationId = "com.siegeline.game"
         minSdk = 26
         targetSdk = 36
         // CI run number, so every new build installs over the previous one.
