@@ -45,7 +45,7 @@ import kotlin.random.Random
  */
 class Renderer(private val density: Float) {
     /** Painted chunks of the map, most recently used last; a few dozen at most are kept. */
-    private val chunks = LinkedHashMap<Int, Bitmap>(64, 0.75f, true)
+    private val chunks = LinkedHashMap<Int, Bitmap>()
     private var boundWorld: World? = null
 
     var camX = 0f
@@ -142,7 +142,8 @@ class Renderer(private val density: Float) {
         val cy1 = (clipBounds.bottom / n).coerceAtMost(ch - 1)
         for (cy in cy0..cy1) for (cx in cx0..cx1) {
             val key = cy * cw + cx
-            val bmp = chunks[key] ?: run {
+            // Seen again: moved to the end, so the first is always the one seen longest ago.
+            val bmp = chunks.remove(key)?.also { chunks[key] = it } ?: run {
                 // Out of room: reuse the bitmap of the chunk seen longest ago.
                 val spare = if (chunks.size >= MAX_CHUNKS) chunks.keys.first().let { chunks.remove(it) } else null
                 MapArt.chunk(w.map, cx, cy, spare).also { chunks[key] = it }

@@ -1,5 +1,7 @@
 package com.breachline.game
 
+import com.siegeline.gfx.runInBackground
+import kotlin.concurrent.Volatile
 import com.siegeline.gfx.Bitmap
 import com.siegeline.gfx.Canvas
 import com.siegeline.gfx.ColorMatrix
@@ -56,7 +58,7 @@ class Briefing(
         map = m
         picture = null
         if (now) picture = satellite(m, lv.surfaceRows)
-        else Thread { val pic = satellite(m, lv.surfaceRows); if (map === m) picture = pic }.apply { isDaemon = true }.start()
+        else runInBackground { val pic = satellite(m, lv.surfaceRows); if (map === m) picture = pic }
     }
 
     /** Rows of the map the satellite shows (a level on floors: just the surface). */

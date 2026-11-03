@@ -1,8 +1,9 @@
 # Siegeline
 
-A portrait, top-down 2D tactical shooter for Android: a small sandbox where
+A portrait, top-down 2D tactical shooter for Android and iPhone: a small sandbox where
 fire, fuel, water, glass and explosions all behave the way you'd expect. See
-[GAME_PLAN.md](GAME_PLAN.md) for the full design.
+[GAME_PLAN.md](GAME_PLAN.md) for the full design, and [IOS.md](IOS.md) for building,
+signing and uploading the iPhone app to TestFlight.
 
 ## What's in it
 
