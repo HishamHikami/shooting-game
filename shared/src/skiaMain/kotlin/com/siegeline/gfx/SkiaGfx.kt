@@ -18,6 +18,7 @@ import org.jetbrains.skia.PaintStrokeJoin
 import org.jetbrains.skia.PathEffect as SkPathEffect
 import org.jetbrains.skia.RRect
 import org.jetbrains.skia.SamplingMode
+import org.jetbrains.skia.TextBlob
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
@@ -51,8 +52,31 @@ object SkiaGfx : GfxBackend {
 
     override fun measureText(paint: Paint, text: String): Float {
         var w = 0f
-        for ((run, f) in runs(text, paint)) w += f.measureTextWidth(run)
+        for ((run, f) in runs(text, paint)) w += width(run, f)
         if (paint.letterSpacing != 0f) w += paint.letterSpacing * paint.textSize * text.length
+        return w
+    }
+
+    /**
+     * Text is measured and drawn by glyph IDs, never by handing Skia a Kotlin string: on iOS, Skiko's
+     * string calls (measureTextWidth, drawString) read past the end of the text and crash.
+     */
+    private val glyphCache = HashMap<org.jetbrains.skia.Typeface, ShortArray>()
+
+    fun glyphs(s: String, f: Font): ShortArray {
+        val tf = f.typeface
+        val cache = if (tf == null) null else glyphCache.getOrPut(tf) { ShortArray(65536) { -1 } }
+        return ShortArray(s.length) { i ->
+            val code = s[i].code
+            val known = cache?.get(code) ?: -1
+            if (known >= 0) known else f.getUTF32Glyph(code).also { cache?.set(code, it) }
+        }
+    }
+
+    fun width(s: String, f: Font): Float {
+        if (s.isEmpty()) return 0f
+        var w = 0f
+        for (x in f.getWidths(glyphs(s, f))) w += x
         return w
     }
 
@@ -425,17 +449,15 @@ class SkiaCanvas(
         }
         val extra = paint.letterSpacing * paint.textSize
         for ((run, f) in g.runs(text, paint)) {
-            if (extra == 0f) {
-                c.drawString(run, px, y, f, n)
-                px += f.measureTextWidth(run)
-            } else {
-                // Letter spacing (in ems, after each letter, as on Android): one letter at a time.
-                for (ch in run) {
-                    val s = ch.toString()
-                    c.drawString(s, px, y, f, n)
-                    px += f.measureTextWidth(s) + extra
-                }
-            }
+            // Each glyph placed along the line (letter spacing, in ems after each letter as on Android).
+            val ids = g.glyphs(run, f)
+            if (ids.isEmpty()) continue
+            val widths = f.getWidths(ids)
+            val xs = FloatArray(ids.size)
+            var at = 0f
+            for (i in ids.indices) { xs[i] = at; at += widths[i] + extra }
+            TextBlob.makeFromPosH(ids, xs, 0f, f)?.let { c.drawTextBlob(it, px, y, n) }
+            px += at
         }
         n.mode = was
         drew()
