@@ -26,3 +26,7 @@ kotlin {
         }
     }
 }
+
+// The game ships its own files (the assets folder, bundled by Xcode); there are no Compose resources to copy,
+// and this step fails to read Xcode's settings when it runs from the build script.
+tasks.matching { it.name == "syncComposeResourcesForIos" }.configureEach { enabled = false }
