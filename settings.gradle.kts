@@ -18,3 +18,4 @@ dependencyResolutionManagement {
 rootProject.name = "Siegeline"
 include(":app")
 include(":shared")
+include(":iosHost")

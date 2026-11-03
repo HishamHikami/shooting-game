@@ -1,0 +1,53 @@
+# The iPhone app (XcodeGen generates Siegeline.xcodeproj from this: `xcodegen generate`).
+# Its code is the Kotlin framework built from :iosHost (the shared game); this is just the shell.
+name: Siegeline
+options:
+  bundleIdPrefix: com.siegeline
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Siegeline:
+    type: application
+    platform: iOS
+    sources:
+      - path: Siegeline
+      # The weapon pictures and other assets, shared with Android, copied into the app as "assets".
+      - path: ../app/src/main/assets
+        type: folder
+        buildPhase: resources
+    info:
+      path: Siegeline/Info.plist
+      properties:
+        CFBundleDisplayName: Siegeline
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: ""
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        CADisableMinimumFrameDurationOnPhone: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.siegeline.game
+        PRODUCT_NAME: Siegeline
+        # iPhone only, portrait.
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../iosHost/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS: ["$(inherited)", "-framework", "Siegeline"]
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        CODE_SIGN_STYLE: Automatic
+    preBuildScripts:
+      - name: Build the Kotlin framework
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :iosHost:embedAndSignAppleFrameworkForXcode

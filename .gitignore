@@ -6,3 +6,6 @@ local.properties
 .kotlin/
 keystore/upload*
 *.aab
+iosApp/Siegeline.xcodeproj/
+iosApp/Siegeline/Info.plist
+*.ipa
