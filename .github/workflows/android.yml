@@ -14,6 +14,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # The Play upload key, from the repository's secrets (see GOOGLE-PLAY.md). Without them, no .aab.
+      HAS_UPLOAD_KEY: ${{ secrets.UPLOAD_KEYSTORE_BASE64 != '' && secrets.UPLOAD_STORE_PASSWORD != '' && secrets.UPLOAD_KEY_ALIAS != '' && secrets.UPLOAD_KEY_PASSWORD != '' }}
     steps:
       # Artifacts count against the account's storage quota until they expire: clear out old
       # builds first (keeping the last few APKs) so there's always room for this one.
@@ -25,10 +28,10 @@ jobs:
             const all = await github.paginate(github.rest.actions.listArtifactsForRepo,
               { owner: context.repo.owner, repo: context.repo.repo, per_page: 100 });
             all.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-            let apks = 0;
+            const kept = {};
             for (const a of all) {
               if (a.expired) continue;
-              if (a.name === 'Siegeline-apk' && ++apks <= 3) continue;
+              if ((a.name === 'Siegeline-apk' || a.name === 'Siegeline-aab') && (kept[a.name] = (kept[a.name] || 0) + 1) <= 3) continue;
               await github.rest.actions.deleteArtifact({ owner: context.repo.owner, repo: context.repo.repo, artifact_id: a.id });
               core.info(`deleted ${a.name} (${a.size_in_bytes} bytes) from ${a.created_at}`);
             }
@@ -51,6 +54,34 @@ jobs:
       - name: Name the APK
         run: cp app/build/outputs/apk/release/app-release.apk "Siegeline-build${GITHUB_RUN_NUMBER}.apk"
 
+      # The Play Store bundle, signed with the upload key. The key only exists for this step: it's
+      # written from the secret to the runner's temp folder, used, then deleted. The APK above stays
+      # signed with the dev key, so test builds keep installing over each other.
+      - name: Build the signed .aab for Google Play
+        if: env.HAS_UPLOAD_KEY == 'true' && github.event_name != 'pull_request'
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          export UPLOAD_STORE_FILE="$RUNNER_TEMP/upload.jks"
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$UPLOAD_STORE_FILE"
+          trap 'rm -f "$UPLOAD_STORE_FILE"' EXIT
+          ./gradlew :app:bundleRelease --console=plain
+          cp app/build/outputs/bundle/release/app-release.aab "Siegeline-v${GITHUB_RUN_NUMBER}.aab"
+          # Show who signed it (the upload key's fingerprint starts F3:C3:A8:CD).
+          keytool -printcert -jarfile "Siegeline-v${GITHUB_RUN_NUMBER}.aab" | grep -E "Owner|SHA256"
+
+      - name: Upload the .aab
+        if: env.HAS_UPLOAD_KEY == 'true' && github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: Siegeline-aab
+          path: Siegeline-v*.aab
+          retention-days: 14
+
       # Releases don't count against the Actions storage quota, so the newest APK is always
       # downloadable from the "Latest build" pre-release, whatever happens to the artifact below.
       - name: Publish APK to the Latest build release
@@ -59,9 +90,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest-build --cleanup-tag --yes || true
-          gh release create latest-build Siegeline-build*.apk --prerelease --target "$GITHUB_SHA" \
+          gh release create latest-build Siegeline-build*.apk $(ls Siegeline-v*.aab 2>/dev/null) --prerelease --target "$GITHUB_SHA" \
             --title "Latest build (#${GITHUB_RUN_NUMBER}, ${GITHUB_REF_NAME})" \
-            --notes "APK built from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}. Replaced on every push."
+            --notes "APK (and, once the upload key secrets are set, the Play .aab) built from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}. Replaced on every push."
 
       # The APK as a download on the run's page too. Kept a week, so the storage quota stays
       # free; if it ever fills anyway, the release above still has the APK.

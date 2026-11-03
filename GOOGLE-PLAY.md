@@ -122,8 +122,41 @@ Play's form. Once approved: **Production → Create new release**, promote the t
 
 ## Every later update
 
-- Each upload needs a **higher version code**. Ask for a new .aab and it comes with the next
-  number.
-- Always sign with the same upload key. Keep `upload.jks` and its passwords backed up somewhere
-  safe. If they're lost: Play Console → **Test and release → App integrity → Request upload
-  key reset**.
+- Each upload needs a **higher version code**. GitHub's builds use the run number (86, 87, …),
+  so every new one is higher than the last.
+- Always sign with the same upload key. Keep `breachline-upload.jks` and its passwords backed
+  up somewhere safe. If they're lost: Play Console → **Test and release → App integrity →
+  Request upload key reset**.
+
+## Signed .aab from GitHub on every push
+
+Once the four secrets below are set, every push builds the Play bundle too, signed with your
+upload key. You'll find it in two places:
+
+- **Releases → "Latest build"**, next to the APK, as `Siegeline-v<number>.aab`. It's replaced
+  on every push.
+- The run's **Artifacts** section, as **Siegeline-aab**. It's kept for 14 days.
+
+The APK stays signed with the test key, so it still installs over earlier test builds. Upload
+only the `.aab` to Play.
+
+### The four secrets (one time)
+
+Repository on github.com → **Settings → Secrets and variables → Actions → New repository
+secret**. Add each one with exactly this name:
+
+| Name | Value |
+|---|---|
+| `UPLOAD_KEYSTORE_BASE64` | the whole contents of `UPLOAD-KEYSTORE-BASE64.txt` (your key file as text, one long line) |
+| `UPLOAD_STORE_PASSWORD` | the **Store password** from `UPLOAD-KEY-README.txt` |
+| `UPLOAD_KEY_ALIAS` | `breachline-upload` |
+| `UPLOAD_KEY_PASSWORD` | the **Key password** from `UPLOAD-KEY-README.txt` |
+
+GitHub encrypts secrets. Nobody can read them back, not even you, and they never appear in
+logs or in the repository. The key file is recreated on the build machine only for the
+bundle step, then deleted.
+
+To check it worked: open the newest **Build APK** run and look at the step **Build the signed
+.aab for Google Play**. Its last lines show `Owner: CN=Breach Line` and a SHA256 starting
+`F3:C3:A8:CD`, the same as your key. If the step is greyed out (skipped), one of the four
+secrets is missing or misnamed.
