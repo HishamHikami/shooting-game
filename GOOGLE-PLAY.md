@@ -82,9 +82,9 @@ Lead a four-soldier squad through hand-built operations: a desert compound, a ra
 No ads. No accounts. Plays fully offline.
 ```
 
-- **App icon:** `store/icon-512.png`
-- **Feature graphic:** `store/feature-1024x500.png`
-- **Phone screenshots:** all 8 of `store/phone-*.png` (in that order)
+- **App icon:** `store-listing/icon-512.png`
+- **Feature graphic:** `store-listing/feature-1024x500.png`
+- **Phone screenshots:** all 8 of `store-listing/phone-*.png` (in that order)
 - **Category:** Game → **Action**
 - **Tags:** Action, Shooter, Tactical, Strategy
 - **Contact email:** your email (shown publicly)
