@@ -94,10 +94,14 @@ jobs:
           KEY=~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
           printf '%s\n' "$ASC_KEY_P8" > "$KEY"
           AUTH="-allowProvisioningUpdates -authenticationKeyPath $KEY -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
+          # The archive is built unsigned: Xcode's automatic signing would want a development profile
+          # first, and Apple only makes those for a team with a registered iPhone. The export below
+          # signs it once, for App Store distribution (Apple manages that certificate in the cloud).
           xcodebuild -project iosApp/Siegeline.xcodeproj -scheme Siegeline -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Siegeline.xcarchive" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
-            $AUTH archive | tail -40
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive | tail -40
           test ${PIPESTATUS[0]} -eq 0
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
@@ -111,8 +115,12 @@ jobs:
           </dict></plist>
           PLIST
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Siegeline.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" $AUTH | tail -20
-          test ${PIPESTATUS[0]} -eq 0
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" $AUTH | tail -40
+          if [ ${PIPESTATUS[0]} -ne 0 ]; then
+            # Xcode's own account of what went wrong with signing.
+            find "$TMPDIR" -name 'IDEDistribution*.log' -newer "$KEY" -exec tail -60 {} \; 2>/dev/null
+            exit 1
+          fi
           cp "$RUNNER_TEMP/export/Siegeline.ipa" "Siegeline-ios-build${GITHUB_RUN_NUMBER}.ipa"
 
       - name: Upload to TestFlight
