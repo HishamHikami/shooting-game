@@ -80,7 +80,7 @@ jobs:
           test -s shots/running.txt
           # Sound: every clip made, sounds played (the menu, the mission), none failing.
           grep SIEGELINE_SOUND shots/console.log | tee shots/sound.txt
-          tail -1 shots/sound.txt | grep -Eq 'played=[1-9][0-9]* failed=0$'
+          tail -1 shots/sound.txt | tr -d '\r' | grep -Eq 'played=[1-9][0-9]* failed=0$'
 
       - name: Keep the simulator screenshots
         if: always()
