@@ -76,8 +76,10 @@ fun GameScreen() {
                     clock += dt
                     if (was < 6f && clock >= 6f) game.openBriefing()
                     if (was < 14f && clock >= 14f) game.startMission()
+                    val snd = host.sound as AvSound
+                    // One known clip, played on purpose: the mission's opening can be quiet.
+                    if (was.toInt() / 3 != clock.toInt() / 3 && snd.loaded > 0) snd.play(0, 0.5f, 0.5f, 1, 1f)
                     if (was.toInt() / 5 != clock.toInt() / 5) {
-                        val snd = host.sound as AvSound
                         println("SIEGELINE_SOUND t=${clock.toInt()} loaded=${snd.loaded} played=${snd.played} failed=${snd.failed}")
                     }
                 }
