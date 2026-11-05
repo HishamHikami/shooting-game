@@ -51,7 +51,6 @@ jobs:
           cd iosApp && xcodegen generate
 
       - name: Build for the simulator (checks it compiles)
-        if: env.HAS_SIGNING != 'true'
         run: |
           xcodebuild -project iosApp/Siegeline.xcodeproj -scheme Siegeline -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
@@ -59,7 +58,6 @@ jobs:
           test ${PIPESTATUS[0]} -eq 0
 
       - name: Run it on an iPhone simulator and take screenshots
-        if: env.HAS_SIGNING != 'true'
         run: |
           APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Siegeline.app"
           DEV=$(xcrun simctl list devices available -j | python3 -c "import sys,json;d=json.load(sys.stdin)['devices'];r=sorted(k for k in d if 'iOS' in k)[-1];print(next((x['udid'] for x in d[r] if ' Pro' in x['name'] and 'Max' not in x['name']), next(x['udid'] for x in d[r] if x['name'].startswith('iPhone'))))")
@@ -80,9 +78,12 @@ jobs:
           cp ~/Library/Logs/DiagnosticReports/Siegeline* shots/ 2>/dev/null || true
           ls shots
           test -s shots/running.txt
+          # Sound: every clip made, sounds played (the menu, the mission), none failing.
+          grep SIEGELINE_SOUND shots/console.log | tee shots/sound.txt
+          tail -1 shots/sound.txt | grep -Eq 'played=[1-9][0-9]* failed=0$'
 
       - name: Keep the simulator screenshots
-        if: always() && env.HAS_SIGNING != 'true'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: simulator-screenshots

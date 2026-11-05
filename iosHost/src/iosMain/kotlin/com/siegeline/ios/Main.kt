@@ -30,12 +30,14 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import platform.AVFAudio.AVAudioPlayer
 import platform.AVFAudio.AVAudioSession
-import platform.AVFAudio.AVAudioSessionCategoryAmbient
+import platform.AVFAudio.AVAudioSessionCategoryOptionMixWithOthers
+import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.setActive
 import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSProcessInfo
+import platform.Foundation.NSThread
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.dataWithBytes
 import platform.UIKit.UIImpactFeedbackGenerator
@@ -44,6 +46,8 @@ import platform.UIKit.UIViewController
 import platform.darwin.DISPATCH_QUEUE_PRIORITY_DEFAULT
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_global_queue
+import platform.darwin.dispatch_get_main_queue
+import platform.darwin.dispatch_sync
 import platform.posix.memcpy
 
 /** The app's one screen (called from Swift as MainKt.MainViewController()). */
@@ -53,7 +57,8 @@ fun MainViewController(): UIViewController = ComposeUIViewController { GameScree
 @Composable
 fun GameScreen() {
     val density = LocalDensity.current
-    val game = remember { Game(IosPlatform(), density.density) }
+    val host = remember { IosPlatform() }
+    val game = remember { Game(host, density.density) }
     val touches = remember { Touches() }
     var tick by remember { mutableLongStateOf(0L) }
     val top = WindowInsets.safeDrawing.getTop(density)
@@ -71,6 +76,10 @@ fun GameScreen() {
                     clock += dt
                     if (was < 6f && clock >= 6f) game.openBriefing()
                     if (was < 14f && clock >= 14f) game.startMission()
+                    if (was.toInt() / 5 != clock.toInt() / 5) {
+                        val snd = host.sound as AvSound
+                        println("SIEGELINE_SOUND t=${clock.toInt()} loaded=${snd.loaded} played=${snd.played} failed=${snd.failed}")
+                    }
                 }
                 game.frame(dt)
                 tick = now
@@ -183,30 +192,53 @@ class AvSound : SoundOut {
     private val clips = ArrayList<NSData>()
     private val players = HashMap<Int, ArrayList<AVAudioPlayer>>()
 
+    /** Counts for the simulator check (SIEGELINE_DEMO): clips made, sounds started, and failures. */
+    var loaded = 0; var played = 0; var failed = 0
+
     init {
         val s = AVAudioSession.sharedInstance()
-        s.setCategory(AVAudioSessionCategoryAmbient, null)
+        // Playback, not Ambient: Ambient goes silent whenever the phone's Ring/Silent switch is on
+        // silent, which is how many people keep their iPhone. Mixed with others, so music the player
+        // has on keeps going; the side buttons and the game's own options still set the volume.
+        s.setCategory(AVAudioSessionCategoryPlayback, AVAudioSessionCategoryOptionMixWithOthers, null)
         s.setActive(true, null)
     }
 
     override fun load(name: String, pcm: () -> ShortArray): Int {
         val data = wavBytes(pcm()).toNSData()
-        clips.add(data)
-        return clips.size - 1
+        // Clips are made off the main thread; play() reads them on it.
+        val handle = synchronizedAdd(data)
+        loaded++
+        return handle
+    }
+
+    private fun synchronizedAdd(data: NSData): Int {
+        if (NSThread.isMainThread) { clips.add(data); return clips.size - 1 }
+        var h = 0
+        dispatch_sync(dispatch_get_main_queue()) { clips.add(data); h = clips.size - 1 }
+        return h
+    }
+
+    private fun newPlayer(data: NSData): AVAudioPlayer? {
+        val p: AVAudioPlayer? = AVAudioPlayer(data, null)
+        if (p == null) { failed++; return null }
+        p.enableRate = true
+        p.prepareToPlay()
+        return p
     }
 
     override fun play(handle: Int, left: Float, right: Float, priority: Int, rate: Float) {
         val data = clips.getOrNull(handle) ?: return
         val pool = players.getOrPut(handle) { ArrayList() }
         val p = pool.firstOrNull { !it.playing } ?: if (pool.size < 4) {
-            (AVAudioPlayer(data, null).apply { enableRate = true; prepareToPlay() }).also { pool.add(it) }
+            newPlayer(data)?.also { pool.add(it) } ?: return
         } else pool.first().also { it.stop() }
-        val vol = maxOf(left, right)
+        val vol = maxOf(left, right).coerceIn(0f, 1f)
         p.volume = vol
-        p.pan = if (left + right > 0f) (right - left) / (left + right) else 0f
-        p.rate = rate
+        p.pan = if (left + right > 0f) ((right - left) / (left + right)).coerceIn(-1f, 1f) else 0f
+        p.rate = rate.coerceIn(0.5f, 2f)
         p.currentTime = 0.0
-        p.play()
+        if (p.play()) played++ else failed++
     }
 
     override fun background(work: () -> Unit) {
