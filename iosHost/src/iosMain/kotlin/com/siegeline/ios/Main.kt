@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.window.ComposeUIViewController
 import com.breachline.game.Game
 import com.breachline.game.Platform
@@ -61,7 +62,13 @@ fun GameScreen() {
     val game = remember { Game(host, density.density) }
     val touches = remember { Touches() }
     var tick by remember { mutableLongStateOf(0L) }
-    val top = WindowInsets.safeDrawing.getTop(density)
+    // Held sideways: the notch is at the left or right, the home bar along the bottom.
+    val safeArea = WindowInsets.safeDrawing
+    val layoutDir = LocalLayoutDirection.current
+    val top = safeArea.getTop(density)
+    val left = safeArea.getLeft(density, layoutDir)
+    val right = safeArea.getRight(density, layoutDir)
+    val bottom = safeArea.getBottom(density)
     LaunchedEffect(Unit) {
         var last = 0L
         // CI's simulator check (SIEGELINE_DEMO set): the briefing, then the first mission, untouched.
@@ -102,7 +109,10 @@ fun GameScreen() {
         val w = size.width.toInt()
         val h = size.height.toInt()
         if (game.width != w || game.height != h) game.resize(w, h)
-        if (game.topInset != top.toFloat()) game.topInset = top.toFloat()
+        game.topInset = top.toFloat()
+        game.leftInset = left.toFloat()
+        game.rightInset = right.toFloat()
+        game.bottomInset = bottom.toFloat()
         drawIntoCanvas { c -> game.draw(SkiaCanvas(c.nativeCanvas, w, h)) }
     }
 }

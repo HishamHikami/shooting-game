@@ -186,9 +186,10 @@ class Menu(
     private val dim = 0xFF8A6A3A.toInt()
     private val red = 0xFFE8473B.toInt()
 
-    fun draw(c: Canvas, w: Float, h: Float, topInset: Float, dt: Float) {
+    fun draw(c: Canvas, w: Float, h: Float, safe: RectF, dt: Float) {
         time += dt
-        density = baseDensity * min(1f, min(w / (390f * baseDensity), h / (780f * baseDensity)))
+        // Landscape: about 720 x 360 dp of room; a smaller screen shrinks everything to fit.
+        density = baseDensity * min(1f, min(safe.width() / (720f * baseDensity), safe.height() / (350f * baseDensity)))
         val d = density
         hits.clear()
         full.set(0f, 0f, w, h)
@@ -199,36 +200,84 @@ class Menu(
         c.drawColor(0xE60A0704.toInt())
         prepareShaders(w, h)
 
-        // Title.
-        var y = topInset + 46f * d
+        // Two sides: the box art on the left (the title, or on the mission pages the chosen mission's
+        // briefing), the framed orders on the right.
+        val split = safe.left + safe.width() * 0.37f
+        val lx = (safe.left + split) / 2f
+        val missionPage = page == Page.MISSIONS || page == Page.SIDE
+        val big = page == Page.MAIN
+        var y = safe.top + (if (big) 0.17f else 0.1f) * safe.height()
         text.textAlign = Paint.Align.CENTER
         text.letterSpacing = 0.3f
-        text.textSize = 10.5f * d
+        text.textSize = 9.5f * d
         text.color = dim
-        c.drawText("★ ★ ★   TACTICAL OPERATIONS   ★ ★ ★", w / 2f, y, text)
-        y += 54f * d
+        c.drawFitted("★ ★ ★   TACTICAL OPERATIONS   ★ ★ ★", lx, y, split - safe.left - 24f * d, text)
+        y += (if (big) 52f else 34f) * d
         text.letterSpacing = 0.12f
-        text.textSize = 48f * d
+        text.textSize = (if (big) 48f else 30f) * d
         for (word in listOf("SIEGE", "LINE")) {
             text.color = red
-            c.drawText(word, w / 2f + 3f * d, y + 3f * d, text)
+            c.drawText(word, lx + 3f * d, y + 3f * d, text)
             text.color = amber
-            c.drawText(word, w / 2f, y, text)
-            y += 50f * d
+            c.drawText(word, lx, y, text)
+            y += (if (big) 50f else 32f) * d
         }
-        // A thin rule with the year, like an old box.
-        p.color = dim
-        c.drawRect(w * 0.18f, y - 26f * d, w * 0.38f, y - 25f * d, p)
-        c.drawRect(w * 0.62f, y - 26f * d, w * 0.82f, y - 25f * d, p)
-        text.textSize = 10f * d
-        text.letterSpacing = 0.2f
-        text.color = dim
-        c.drawText("MCMLXXXIX", w / 2f, y - 22f * d, text)
+        // A thin rule with the year, like an old box (the big title only).
+        if (big) {
+            val ruleW = (split - safe.left) * 0.42f
+            p.color = dim
+            c.drawRect(lx - ruleW, y - 26f * d, lx - 40f * d, y - 25f * d, p)
+            c.drawRect(lx + 40f * d, y - 26f * d, lx + ruleW, y - 25f * d, p)
+            text.textSize = 10f * d
+            text.letterSpacing = 0.2f
+            text.color = dim
+            c.drawText("MCMLXXXIX", lx, y - 22f * d, text)
+        } else y -= 10f * d
 
-        // The frame: the menu pages fit their orders, with a news ticker below; the others fill the screen.
-        val fitted = page == Page.MAIN || page == Page.OPTIONS
-        val bottom = if (fitted) min(h - 130f * d, y + 34f * d + rows().size * 64f * d) else h - 64f * d
-        val frame = RectF(16f * d, y, w - 16f * d, bottom)
+        if (missionPage) {
+            // The chosen mission, told on the left while the list is on the right.
+            val ml = Campaign.level(settings.level)
+            text.textAlign = Paint.Align.LEFT
+            text.letterSpacing = 0.12f
+            text.textSize = 13f * d
+            text.color = amber
+            val bx = safe.left + 18f * d
+            val bw = split - bx - 10f * d
+            var by = y + 4f * d
+            c.drawFitted("OP ${ml.operation}", bx, by, bw, text)
+            by += 16f * d
+            text.typeface = monoPlain
+            text.textSize = 9.5f * d
+            text.letterSpacing = 0f
+            text.color = dim
+            c.drawFitted(ml.location.uppercase(), bx, by, bw, text)
+            by += 16f * d
+            text.textSize = 10.5f * d
+            text.color = cream
+            for (l in wrapText(ml.briefing.joinToString(" "), text, bw)) {
+                if (by > safe.bottom - 12f * d) break
+                c.drawText(l, bx, by, text)
+                by += 14.5f * d
+            }
+            text.typeface = mono
+        } else {
+            // Medals, and the attract-screen prompt.
+            val medals = settings.stars.values.sum()
+            text.textAlign = Paint.Align.CENTER
+            text.textSize = 10.5f * d
+            text.letterSpacing = 0.15f
+            text.color = dim
+            c.drawText("MEDALS ★ $medals/${Campaign.levels.size * 3}  ·  v0.3", lx, y + 6f * d, text)
+            if (sin(time * 4f) > -0.2f) {
+                text.color = cream
+                text.textSize = 12f * d
+                c.drawText("TAP AN ORDER, SOLDIER", lx, y + 30f * d, text)
+            }
+            drawTicker(c, RectF(safe.left + 14f * d, safe.bottom - 48f * d, split - 6f * d, safe.bottom - 16f * d))
+        }
+
+        // The frame on the right.
+        val frame = RectF(split + 8f * d, safe.top + 18f * d, safe.right - 14f * d, safe.bottom - 14f * d)
         p.style = Paint.Style.FILL
         p.color = 0xB0000000.toInt()
         c.drawRect(frame, p)
@@ -241,31 +290,30 @@ class Menu(
         c.drawRect(frame.left + 5f * d, frame.top + 5f * d, frame.right - 5f * d, frame.bottom - 5f * d, p)
         p.style = Paint.Style.FILL
         // The page name as a tab on the top rule.
+        text.textAlign = Paint.Align.CENTER
         text.textSize = 12f * d
         text.letterSpacing = 0.2f
         val label = "[ ${page.title} ]"
         val lw = text.measureText(label) + 16f * d
         p.color = 0xFF0A0704.toInt()
-        c.drawRect(w / 2f - lw / 2f, frame.top - 8f * d, w / 2f + lw / 2f, frame.top + 8f * d, p)
+        c.drawRect(frame.centerX() - lw / 2f, frame.top - 8f * d, frame.centerX() + lw / 2f, frame.top + 8f * d, p)
         text.color = amber
-        c.drawText(label, w / 2f, frame.top + 4.5f * d, text)
+        c.drawText(label, frame.centerX(), frame.top + 4.5f * d, text)
 
-        val inner = RectF(frame.left + 14f * d, frame.top + 20f * d, frame.right - 14f * d, frame.bottom - 12f * d)
+        val inner = RectF(frame.left + 12f * d, frame.top + 16f * d, frame.right - 12f * d, frame.bottom - 10f * d)
         when (page) {
             Page.RECORD -> drawRecord(c, inner)
             Page.MANUAL -> drawManual(c, inner)
-            Page.MISSIONS, Page.SIDE -> drawRows(c, inner, briefing = true)
-            else -> drawRows(c, inner, briefing = false)
+            else -> drawRows(c, inner)
         }
 
-        if (fitted) drawTicker(c, RectF(16f * d, frame.bottom + 14f * d, w - 16f * d, frame.bottom + 50f * d))
         // A notice (like "coming soon") over the frame's bottom edge for a couple of seconds.
         if (time - noticeAt < 2.6f && notice.isNotEmpty()) {
             text.textAlign = Paint.Align.CENTER
             text.textSize = 11.5f * d
             text.letterSpacing = 0.06f
-            val nw = min(w - 40f * d, text.measureText(notice) + 28f * d)
-            val nb = RectF(w / 2f - nw / 2f, frame.bottom - 15f * d, w / 2f + nw / 2f, frame.bottom + 15f * d)
+            val nw = min(frame.width() - 20f * d, text.measureText(notice) + 28f * d)
+            val nb = RectF(frame.centerX() - nw / 2f, frame.bottom - 15f * d, frame.centerX() + nw / 2f, frame.bottom + 15f * d)
             p.color = 0xF0140C04.toInt()
             c.drawRect(nb, p)
             p.style = Paint.Style.STROKE
@@ -274,36 +322,27 @@ class Menu(
             c.drawRect(nb, p)
             p.style = Paint.Style.FILL
             text.color = cream
-            c.drawFitted(notice, w / 2f, nb.centerY() + 4f * d, nw - 16f * d, text)
-        }
-
-        // Footer.
-        val medals = settings.stars.values.sum()
-        text.textSize = 10.5f * d
-        text.letterSpacing = 0.15f
-        text.color = dim
-        text.textAlign = Paint.Align.LEFT
-        c.drawText("MEDALS ★ $medals/${Campaign.levels.size * 3}", 20f * d, h - 22f * d, text)
-        text.textAlign = Paint.Align.RIGHT
-        c.drawText("v0.3", w - 20f * d, h - 22f * d, text)
-        text.textAlign = Paint.Align.CENTER
-        if (sin(time * 4f) > -0.2f) {
-            text.color = cream
-            text.textSize = 12f * d
-            c.drawText("TAP AN ORDER, SOLDIER", w / 2f, h - 40f * d, text)
+            c.drawFitted(notice, frame.centerX(), nb.centerY() + 4f * d, nw - 16f * d, text)
         }
 
         c.drawRect(full, vignette!!)
         c.drawRect(full, scan!!)
     }
 
-    private fun drawRows(c: Canvas, box: RectF, briefing: Boolean) {
+    /** The orders, in one column or, when they don't fit, two side by side. */
+    private fun drawRows(c: Canvas, box: RectF) {
         val d = density
         val rows = rows()
-        val rowH = if (briefing) 50f * d else min(64f * d, box.height() / rows.size)
-        var y = box.top
+        val ideal = 50f * d
+        val cols = if (rows.size * ideal > box.height()) 2 else 1
+        val perCol = (rows.size + cols - 1) / cols
+        val rowH = min(ideal * 1.3f, box.height() / perCol)
+        val colW = (box.width() - (cols - 1) * 10f * d) / cols
         for ((i, r) in rows.withIndex()) {
-            val rb = RectF(box.left, y, box.right, y + rowH - 6f * d)
+            val col = i / perCol
+            val x0 = box.left + col * (colW + 10f * d)
+            val y = box.top + (i % perCol) * rowH
+            val rb = RectF(x0, y, x0 + colW, y + rowH - 5f * d)
             val listed = when (page) { Page.MISSIONS -> Campaign.levels; Page.SIDE -> Campaign.sideMissions; else -> null }
             val sel = if (listed != null) i < listed.size && listed[i].number == settings.level else i == cursor
             if (r.soon) {
@@ -320,43 +359,44 @@ class Menu(
             val lit = sel && r.enabled && !r.soon
             val fg = when { lit -> 0xFF140C04.toInt(); r.enabled && !r.soon -> cream; else -> 0x66F4E6C4 }
             val sub = when { lit -> 0xCC140C04.toInt(); r.enabled && !r.soon -> dim; else -> 0x558A6A3A }
+            val hasSub = r.sub != null
+            val labelY = rb.top + (if (hasSub) rb.height() * 0.46f else rb.height() * 0.5f + 6f * d)
             // Number, cursor, label, detail.
             text.textAlign = Paint.Align.LEFT
             text.letterSpacing = 0.08f
-            text.textSize = 11f * d
+            text.textSize = 10.5f * d
             text.color = sub
             val numbered = r.label.first().isLetter()
-            if (numbered) c.drawText("%02d".format(i + 1), rb.left + 8f * d, rb.top + 21f * d, text)
+            if (numbered) c.drawText("%02d".format(i + 1), rb.left + 7f * d, labelY - 1f * d, text)
             if (lit && sin(time * 7f) > -0.3f) {
                 text.color = fg
-                c.drawText("▶", rb.left + 30f * d, rb.top + 21f * d, text)
+                c.drawText("▶", rb.left + 27f * d, labelY - 1f * d, text)
             }
-            text.textSize = 17f * d
+            text.textSize = min(16f * d, rb.height() * 0.36f)
             text.color = fg
-            val lx = rb.left + (if (numbered) 48f else 12f) * d
-            c.drawFitted(r.label, lx, rb.top + 22f * d, rb.right - lx - 8f * d, text)
+            val lx = rb.left + (if (numbered) 44f else 12f) * d
+            c.drawFitted(r.label, lx, labelY, rb.right - lx - 8f * d, text)
             val stampW = if (r.soon) 82f * d else 0f
             r.sub?.let {
                 text.typeface = monoPlain
-                text.textSize = 10.5f * d
+                text.textSize = min(10f * d, rb.height() * 0.24f)
                 text.color = sub
-                c.drawFitted(it, lx, rb.top + 38f * d, rb.right - lx - 8f * d - stampW, text)
+                c.drawFitted(it, lx, labelY + rb.height() * 0.34f, rb.right - lx - 8f * d - stampW, text)
                 text.typeface = mono
             }
             if (r.soon) {
                 // A red rubber stamp, slightly crooked.
                 c.save()
                 c.rotate(-8f, rb.right - 40f * d, rb.centerY())
-                text.textSize = 13f * d
-                val sw = text.measureText(r.stamp!!) + 16f * d
-                val st = RectF(rb.right - 12f * d - sw, rb.centerY() - 12f * d, rb.right - 12f * d, rb.centerY() + 12f * d)
+                text.textSize = 12f * d
+                val sw = text.measureText(r.stamp!!) + 14f * d
+                val st = RectF(rb.right - 10f * d - sw, rb.centerY() - 11f * d, rb.right - 10f * d, rb.centerY() + 11f * d)
                 p.style = Paint.Style.STROKE
                 p.strokeWidth = 2f * d
                 p.color = red
                 c.drawRect(st, p)
                 p.style = Paint.Style.FILL
                 text.textAlign = Paint.Align.CENTER
-                text.textSize = 13f * d
                 text.color = red
                 c.drawText(r.stamp, st.centerX(), st.centerY() + 4.5f * d, text)
                 text.textAlign = Paint.Align.LEFT
@@ -372,22 +412,6 @@ class Menu(
                 })
                 r.action()
             })
-            y += rowH
-            if (briefing && i == Campaign.levels.size - 1) {
-                // The chosen mission's briefing between the list and the orders.
-                y += 4f * d
-                text.typeface = monoPlain
-                text.textSize = 11f * d
-                text.letterSpacing = 0f
-                text.color = cream
-                val lines = wrapText(Campaign.level(settings.level).briefing.joinToString(" "), text, box.width() - 16f * d)
-                for (l in lines) {
-                    c.drawText(l, box.left + 8f * d, y + 12f * d, text)
-                    y += 16f * d
-                }
-                text.typeface = mono
-                y += 18f * d
-            }
         }
     }
 
@@ -429,7 +453,6 @@ class Menu(
             "CONFIRMED KILLS" to "${settings.kills}",
             "SILENT TAKEDOWNS" to "${settings.takedowns}",
             "FIRE AND BLAST KILLS" to "${settings.blastKills}",
-            "" to "",
         )
         for (lv in Campaign.levels) {
             val st = settings.stars[lv.number] ?: 0
@@ -437,25 +460,28 @@ class Menu(
             lines.add("  BEST SCORE" to (settings.bestScore[lv.number]?.let { "%,d".format(it) } ?: "---"))
             lines.add("  BEST TIME" to (settings.bestTime[lv.number]?.let { "%d:%02d".format(it / 60, it % 60) } ?: "--:--"))
         }
-        var y = box.top + 18f * d
-        text.textSize = 13f * d
-        text.letterSpacing = 0.06f
-        for ((k, v) in lines) {
+        // The ledger in two columns: totals first, then each operation.
+        val area = RectF(box.left, box.top, box.right, box.bottom - 50f * d)
+        val perCol = (lines.size + 1) / 2
+        val lh = min(24f * d, area.height() / perCol)
+        val colW = (area.width() - 16f * d) / 2f
+        text.textSize = min(12.5f * d, lh * 0.62f)
+        text.letterSpacing = 0.04f
+        for ((i, kv) in lines.withIndex()) {
+            val (k, v) = kv
+            val x0 = area.left + (i / perCol) * (colW + 16f * d)
+            val y = area.top + 12f * d + (i % perCol) * lh
             text.textAlign = Paint.Align.LEFT
             text.color = dim
-            c.drawText(k, box.left + 8f * d, y, text)
-            // Dotted leader, like an old ledger.
+            c.drawText(k, x0 + 6f * d, y, text)
             text.textAlign = Paint.Align.RIGHT
             text.color = cream
-            c.drawText(v, box.right - 8f * d, y, text)
-            if (k.isNotEmpty()) {
-                p.color = 0x448A6A3A
-                val lx = box.left + 16f * d + text.measureText(k) * 1.0f
-                var dx = lx
-                val end = box.right - 16f * d - text.measureText(v)
-                while (dx < end) { c.drawRect(dx, y - 2f * d, dx + 2f * d, y, p); dx += 6f * d }
-            }
-            y += 26f * d
+            c.drawText(v, x0 + colW - 6f * d, y, text)
+            // Dotted leader, like an old ledger.
+            p.color = 0x448A6A3A
+            var dx = x0 + 12f * d + text.measureText(k)
+            val end = x0 + colW - 12f * d - text.measureText(v)
+            while (dx < end) { c.drawRect(dx, y - 2f * d, dx + 2f * d, y, p); dx += 6f * d }
         }
         drawBack(c, box)
     }
@@ -480,24 +506,35 @@ class Menu(
                 "Glass shatters loudly. Splashing and crunching glass carry far. Only the nearest guards come to look.",
             ),
         )
-        var y = box.top + 6f * d
+        // Two columns: the sections flow from the left one into the right.
+        val colW = (box.width() - 16f * d) / 2f
+        val bottom = box.bottom - 52f * d
+        var col = 0
+        var y = box.top + 4f * d
         for ((head, body) in sections) {
+            text.typeface = monoPlain
+            text.textSize = 10f * d
+            text.letterSpacing = 0f
+            val wrapped = body.flatMap { wrapText(it, text, colW - 14f * d) }
+            val need = 20f * d + wrapped.size * 13.5f * d
+            if (y + need > bottom && col == 0) { col = 1; y = box.top + 4f * d }
+            val x0 = box.left + col * (colW + 16f * d)
             text.typeface = mono
             text.textAlign = Paint.Align.LEFT
-            text.textSize = 13f * d
+            text.textSize = 12f * d
             text.letterSpacing = 0.15f
             text.color = amber
-            c.drawText("■ $head", box.left + 6f * d, y + 14f * d, text)
-            y += 22f * d
+            c.drawText("■ $head", x0 + 4f * d, y + 12f * d, text)
+            y += 19f * d
             text.typeface = monoPlain
-            text.textSize = 11f * d
+            text.textSize = 10f * d
             text.letterSpacing = 0f
             text.color = cream
-            for (para in body) for (l in wrapText(para, text, box.width() - 16f * d)) {
-                c.drawText(l, box.left + 10f * d, y + 11f * d, text)
-                y += 15f * d
+            for (l in wrapped) {
+                c.drawText(l, x0 + 8f * d, y + 10f * d, text)
+                y += 13.5f * d
             }
-            y += 8f * d
+            y += 7f * d
         }
         text.typeface = mono
         drawBack(c, box)

@@ -15,8 +15,9 @@ import kotlin.test.assertTrue
  * loadout and missions, saved as PNGs to compare with the Android screenshots.
  */
 class SkiaFramesTest {
-    private val w = 1080
-    private val h = 2340
+    // A phone held sideways (landscape).
+    private val w = 2340
+    private val h = 1080
     private val dir = File(System.getenv("SCREENSHOT_DIR")?.let { "$it/skia" } ?: "build/screenshots/skia").apply { mkdirs() }
 
     private class TestPlatform : Platform {
@@ -51,7 +52,7 @@ class SkiaFramesTest {
         val g = game()
         g.frame(0.5f)
         assertTrue(shot(g, "00_title"))
-        for (pg in listOf(Menu.Page.MISSIONS, Menu.Page.OPTIONS)) {
+        for (pg in listOf(Menu.Page.MISSIONS, Menu.Page.OPTIONS, Menu.Page.RECORD, Menu.Page.MANUAL)) {
             g.showMenu(pg)
             g.frame(0.3f)
             assertTrue(shot(g, "00_menu_${pg.name.lowercase()}"))
@@ -65,6 +66,9 @@ class SkiaFramesTest {
         g.openLoadout()
         g.frame(0.3f)
         assertTrue(shot(g, "02_loadout"))
+        g.showWeapon(com.breachline.game.core.Arsenal.primaries.first().second.first(), customizing = true)
+        g.frame(0.3f)
+        assertTrue(shot(g, "03_customize"))
     }
 
     @Test

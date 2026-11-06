@@ -136,71 +136,75 @@ class LoadoutPanel(
 
     // ---------------------------------------------------------------- drawing
 
-    fun draw(c: Canvas, w: Float, h: Float, topInset: Float) {
-        // Laid out for a portrait phone about 390 dp wide; smaller screens shrink it to fit.
-        density = baseDensity * min(1f, min(w / (390f * baseDensity), h / (760f * baseDensity)))
+    fun draw(c: Canvas, w: Float, h: Float, safe: RectF) {
+        // Laid out for a phone held sideways, about 720 x 350 dp; smaller screens shrink it to fit.
+        density = baseDensity * min(1f, min(safe.width() / (720f * baseDensity), safe.height() / (350f * baseDensity)))
         hits.clear()
         p.color = 0xF2080A0E.toInt()
         c.drawRect(0f, 0f, w, h, p)
-        if (page == Page.CUSTOMIZE) drawCustomize(c, w, h, topInset) else drawLoadout(c, w, h, topInset)
+        if (page == Page.CUSTOMIZE) drawCustomize(c, safe) else drawLoadout(c, safe)
     }
 
-    private fun footer(c: Canvas, w: Float, h: Float, left: String, leftMain: Boolean, leftDim: Boolean, right: String, rightMain: Boolean): Float {
+    /** The two buttons side by side in [box], with any note just above them. */
+    private fun footer(c: Canvas, box: RectF, left: String, leftMain: Boolean, leftDim: Boolean, right: String, rightMain: Boolean) {
         val d = density
-        val y = h - 58f * d
-        val bw = (w - 3f * 16f * d) / 2f
-        reset.set(16f * d, y, 16f * d + bw, y + 40f * d)
-        done.set(reset.right + 16f * d, y, reset.right + 16f * d + bw, y + 40f * d)
+        val gap = 10f * d
+        val bw = (box.width() - gap) / 2f
+        reset.set(box.left, box.bottom - 40f * d, box.left + bw, box.bottom)
+        done.set(reset.right + gap, reset.top, box.right, box.bottom)
         button(c, reset, left, leftMain, dim = leftDim)
         button(c, done, right, rightMain)
-        note?.let {
-            text.textAlign = Paint.Align.CENTER
-            text.textSize = 11f * d
-            text.color = 0xCCFFFFFF.toInt()
-            c.drawFitted(it, w / 2f, y - 10f * d, w - 32f * d, text)
-        }
-        return y - 26f * d
     }
 
-    private fun drawLoadout(c: Canvas, w: Float, h: Float, topInset: Float) {
+    /** A note about the last thing tapped, along the bottom of [box]. */
+    private fun drawNote(c: Canvas, box: RectF) {
+        val n = note ?: return
+        text.textAlign = Paint.Align.CENTER
+        text.textSize = 10.5f * density
+        text.color = 0xCCFFFFFF.toInt()
+        c.drawFitted(n, box.centerX(), box.bottom, box.width(), text)
+    }
+
+    private fun drawLoadout(c: Canvas, safe: RectF) {
         val d = density
-        val left = 16f * d
-        val top = topInset + 36f * d
+        val pad = 14f * d
+        val left = safe.left + pad
+        val top = safe.top + 30f * d
+        val colA = safe.width() * 0.25f
+        val aRight = left + colA - pad
         text.textAlign = Paint.Align.LEFT
-        text.textSize = 22f * d
+        text.textSize = 20f * d
         text.color = 0xFFE8D9A8.toInt()
         c.drawText("LOADOUT", left, top, text)
-        text.textSize = 11f * d
+        text.textSize = 9.5f * d
         text.color = 0x90FFFFFF.toInt()
-        c.drawFitted("Saved for every mission. Tap a slot, then a weapon.", left, top + 18f * d, w - 2f * left, text)
+        c.drawFitted("Saved for every mission. Tap a slot, then a weapon.", left, top + 15f * d, aRight - left, text)
 
-        // The four slots, two by two.
-        var y = top + 30f * d
-        val cardW = (w - 2f * left - 8f * d) / 2f
-        val cardH = 56f * d
-        for ((k, s) in Slot.values().withIndex()) {
-            val bx = left + (k % 2) * (cardW + 8f * d)
-            val by = y + (k / 2) * (cardH + 8f * d)
-            val box = RectF(bx, by, bx + cardW, by + cardH)
+        // The four slots, one above the other, then DEFAULT and DONE.
+        val footBox = RectF(left, safe.bottom - pad - 40f * d, aRight, safe.bottom - pad)
+        var y = top + 26f * d
+        val cardH = min(50f * d, (footBox.top - 10f * d - y - 3 * 6f * d) / 4f)
+        for (s in Slot.values()) {
+            val box = RectF(left, y, aRight, y + cardH)
             p.color = if (s == slot) 0x40E8C547 else 0x22FFFFFF
             c.drawRoundRect(box, 10f * d, 10f * d, p)
             if (s == slot) stroke(c, box, gold)
             text.textAlign = Paint.Align.LEFT
-            text.textSize = 10f * d
+            text.textSize = 9f * d
             text.color = 0x99FFFFFF.toInt()
-            c.drawText(s.label, box.left + 10f * d, box.top + 15f * d, text)
+            c.drawText(s.label, box.left + 10f * d, box.top + cardH * 0.3f, text)
             val (title, sub2) = when (s) {
                 Slot.PRIMARY -> loadout.primary.weapon.name to attachList(loadout.primary)
                 Slot.SECONDARY -> loadout.secondary.weapon.name to attachList(loadout.secondary)
                 Slot.TACTICAL1 -> loadout.tactical1.label to "×2"
                 Slot.TACTICAL2 -> loadout.tactical2.label to "×2"
             }
-            text.textSize = 15f * d
+            text.textSize = 13.5f * d
             text.color = Color.WHITE
-            c.drawFitted(title, box.left + 10f * d, box.top + 33f * d, box.width() - 20f * d, text)
-            text.textSize = 9.5f * d
+            c.drawFitted(title, box.left + 10f * d, box.top + cardH * 0.62f, box.width() - 20f * d, text)
+            text.textSize = 8.5f * d
             text.color = gold
-            c.drawFitted(sub2, box.left + 10f * d, box.top + 47f * d, box.width() - 20f * d, text)
+            c.drawFitted(sub2, box.left + 10f * d, box.top + cardH * 0.88f, box.width() - 20f * d, text)
             hits.add(Hit(box) {
                 sound(SoundId.UI_CLICK)
                 slot = s; note = null
@@ -209,89 +213,95 @@ class LoadoutPanel(
                     if (s == Slot.PRIMARY) viewClass = viewed.cls
                 }
             })
+            y += cardH + 6f * d
         }
-        y += 2f * (cardH + 8f * d) + 6f * d
+        footer(c, footBox, "DEFAULT", false, false, "DONE", true)
 
-        val bottom = footer(c, w, h, "DEFAULT", false, false, "DONE", true)
+        // The rest of the screen: the armoury (or the tacticals), and the weapon tapped.
+        val rest = RectF(aRight + pad, safe.top + pad, safe.right - pad, safe.bottom - pad)
         when (slot) {
-            Slot.PRIMARY -> drawArmory(c, left, y, w - 2f * left, bottom, primary = true)
-            Slot.SECONDARY -> drawArmory(c, left, y, w - 2f * left, bottom, primary = false)
-            Slot.TACTICAL1, Slot.TACTICAL2 -> drawTacticals(c, left, y, w - 2f * left)
+            Slot.PRIMARY -> drawArmory(c, rest, primary = true)
+            Slot.SECONDARY -> drawArmory(c, rest, primary = false)
+            Slot.TACTICAL1, Slot.TACTICAL2 -> drawTacticals(c, rest)
         }
+        drawNote(c, RectF(rest.left, rest.top, rest.right, rest.bottom))
     }
 
-    /** Weapon pictures to choose from, and the one tapped large with EQUIP and CUSTOMIZE, then its stats. */
-    private fun drawArmory(c: Canvas, x0: Float, y0: Float, w: Float, bottom: Float, primary: Boolean) {
+    /** Weapon pictures to choose from on the left of [box]; the one tapped, large, with EQUIP and CUSTOMIZE and its stats on the right. */
+    private fun drawArmory(c: Canvas, box: RectF, primary: Boolean) {
         val d = density
-        var y = y0
+        val gridW = box.width() * 0.5f - 6f * d
+        val x0 = box.left
+        var y = box.top
         if (primary) {
             // Class tabs, wrapping onto a second row if they don't fit.
             var x = x0
-            text.textSize = 11.5f * d
+            text.textSize = 10.5f * d
             for ((cls, list) in Arsenal.primaries) {
                 val label = cls.label.uppercase()
-                val tw = text.measureText(label) + 24f * d
-                if (x + tw > x0 + w) { x = x0; y += 32f * d }
-                val box = RectF(x, y, x + tw, y + 26f * d)
-                chip(c, box, label, cls == viewClass, cls == loadout.primary.weapon.cls)
-                hits.add(Hit(box) { sound(SoundId.UI_CLICK); viewClass = cls; viewed = list.firstOrNull { isEquipped(it) } ?: list.first(); note = null })
+                val tw = text.measureText(label) + 20f * d
+                if (x + tw > x0 + gridW) { x = x0; y += 30f * d }
+                val tb = RectF(x, y, x + tw, y + 24f * d)
+                chip(c, tb, label, cls == viewClass, cls == loadout.primary.weapon.cls)
+                hits.add(Hit(tb) { sound(SoundId.UI_CLICK); viewClass = cls; viewed = list.firstOrNull { isEquipped(it) } ?: list.first(); note = null })
                 x += tw + 6f * d
             }
-            y += 34f * d
+            y += 32f * d
         }
 
         // The weapons, as pictures, two to a row.
         val weapons = if (primary) Arsenal.primaries.first { it.first == viewClass }.second else Arsenal.secondaries
         if (viewed !in weapons) viewed = weapons.firstOrNull { isEquipped(it) } ?: weapons.first()
-        val cardW = (w - 8f * d) / 2f
-        val cardH = 62f * d
+        val cardW = (gridW - 8f * d) / 2f
+        val rowsN = (weapons.size + 1) / 2
+        val cardH = min(60f * d, (box.bottom - 18f * d - y - (rowsN - 1) * 8f * d) / rowsN)
         for ((k, wpn) in weapons.withIndex()) {
             val bx = x0 + (k % 2) * (cardW + 8f * d)
             val by = y + (k / 2) * (cardH + 8f * d)
-            val box = RectF(bx, by, bx + cardW, by + cardH)
+            val cb = RectF(bx, by, bx + cardW, by + cardH)
             val sel = viewed.id == wpn.id
             p.color = if (sel) 0x40E8C547 else 0x22FFFFFF
-            c.drawRoundRect(box, 8f * d, 8f * d, p)
-            if (sel) stroke(c, box, gold)
-            pictures.draw(c, buildOf(wpn), RectF(box.left + 8f * d, box.top + 6f * d, box.right - 8f * d, box.bottom - 20f * d))
+            c.drawRoundRect(cb, 8f * d, 8f * d, p)
+            if (sel) stroke(c, cb, gold)
+            pictures.draw(c, buildOf(wpn), RectF(cb.left + 8f * d, cb.top + 5f * d, cb.right - 8f * d, cb.bottom - 18f * d))
             text.textAlign = Paint.Align.LEFT
-            text.textSize = 11f * d
+            text.textSize = 10.5f * d
             text.color = Color.WHITE
             val equippedHere = equipped(!primary).weapon.id == wpn.id
-            c.drawFitted(wpn.name, box.left + 8f * d, box.bottom - 7f * d, box.width() - (if (equippedHere) 28f else 16f) * d, text)
+            c.drawFitted(wpn.name, cb.left + 8f * d, cb.bottom - 6f * d, cb.width() - (if (equippedHere) 28f else 16f) * d, text)
             if (equippedHere) {
                 text.textAlign = Paint.Align.RIGHT
                 text.color = gold
-                c.drawText("✓", box.right - 8f * d, box.bottom - 7f * d, text)
+                c.drawText("✓", cb.right - 8f * d, cb.bottom - 6f * d, text)
             }
-            hits.add(Hit(box) { if (viewed.id != wpn.id) sound(SoundId.GUN_HANDLE); viewed = wpn; note = null })
+            hits.add(Hit(cb) { if (viewed.id != wpn.id) sound(SoundId.GUN_HANDLE); viewed = wpn; note = null })
         }
-        y += ((weapons.size + 1) / 2) * (cardH + 8f * d) + 4f * d
 
         // The weapon tapped, large: name, picture, EQUIP and CUSTOMIZE, then its stats.
-        val panel = RectF(x0, y, x0 + w, bottom)
+        val panel = RectF(box.left + gridW + 12f * d, box.top, box.right, box.bottom - 18f * d)
         p.color = 0x16FFFFFF
         c.drawRoundRect(panel, 10f * d, 10f * d, p)
         val build = buildOf(viewed)
+        val pw = panel.width() - 24f * d
         text.textAlign = Paint.Align.LEFT
-        text.textSize = 15f * d
+        text.textSize = 14f * d
         text.color = Color.WHITE
-        c.drawFitted(viewed.name, panel.left + 12f * d, panel.top + 22f * d, w - 24f * d, text)
-        text.textSize = 9.5f * d
+        c.drawFitted(viewed.name, panel.left + 12f * d, panel.top + 20f * d, pw, text)
+        text.textSize = 9f * d
         text.color = 0x99FFFFFF.toInt()
-        c.drawFitted("${viewed.cls.label} · ${blurb(viewed)}", panel.left + 12f * d, panel.top + 36f * d, w - 24f * d, text)
-        val statsH = 7 * 17f * d + 40f * d
-        val btnH = 34f * d
-        val picBottom = max(panel.top + 80f * d, panel.bottom - statsH - btnH - 20f * d)
-        val pic = RectF(panel.left + 20f * d, panel.top + 44f * d, panel.right - 20f * d, picBottom)
+        c.drawFitted("${viewed.cls.label} · ${blurb(viewed)}", panel.left + 12f * d, panel.top + 33f * d, pw, text)
+        val statsH = 7 * 14f * d + 30f * d
+        val btnH = 30f * d
+        val picBottom = max(panel.top + 70f * d, panel.bottom - statsH - btnH - 16f * d)
+        val pic = RectF(panel.left + 16f * d, panel.top + 40f * d, panel.right - 16f * d, picBottom)
         if (!pictures.draw(c, build, pic)) {
             text.textAlign = Paint.Align.CENTER
             text.textSize = 11f * d
             text.color = 0x66FFFFFF
             c.drawText(viewed.name, pic.centerX(), pic.centerY(), text)
         }
-        val by = pic.bottom + 8f * d
-        val bw = (w - 34f * d) / 2f
+        val by = pic.bottom + 6f * d
+        val bw = (pw - 10f * d) / 2f
         val equipBox = RectF(panel.left + 12f * d, by, panel.left + 12f * d + bw, by + btnH)
         val on = equipped(!primary).weapon.id == viewed.id
         button(c, equipBox, if (on) "EQUIPPED ✓" else "EQUIP", !on, dim = on)
@@ -301,78 +311,84 @@ class LoadoutPanel(
             button(c, custBox, "CUSTOMIZE  ›", false)
             hits.add(Hit(custBox) { sound(SoundId.GUN_HANDLE); customize(viewed) })
         }
-        drawStats(c, panel.left + 12f * d, by + btnH + 12f * d, w - 24f * d, build.spec, viewed)
+        drawStats(c, panel.left + 12f * d, by + btnH + 8f * d, pw, build.spec, viewed, 14f * d)
     }
 
-    /** One weapon's own page: its picture with the attachments on, the slots, the choices, and stats. */
-    private fun drawCustomize(c: Canvas, w: Float, h: Float, topInset: Float) {
+    /** One weapon's own page: its picture with the attachments on, then the slots, the choices and stats beside it. */
+    private fun drawCustomize(c: Canvas, safe: RectF) {
         val d = density
-        val left = 16f * d
-        val top = topInset + 36f * d
+        val pad = 14f * d
+        val left = safe.left + pad
+        val top = safe.top + 30f * d
+        val half = safe.left + safe.width() * 0.46f
         val wpn = viewed
         val build = buildOf(wpn)
         text.textAlign = Paint.Align.LEFT
-        text.textSize = 20f * d
+        text.textSize = 18f * d
         text.color = 0xFFE8D9A8.toInt()
-        c.drawFitted("CUSTOMIZE · ${wpn.name}", left, top, w - 2f * left, text)
-        text.textSize = 11f * d
+        c.drawFitted("CUSTOMIZE · ${wpn.name}", left, top, half - left - pad, text)
+        text.textSize = 10f * d
         text.color = 0x90FFFFFF.toInt()
-        c.drawFitted("${wpn.cls.label} · ${blurb(wpn)}", left, top + 18f * d, w - 2f * left, text)
+        c.drawFitted("${wpn.cls.label} · ${blurb(wpn)}", left, top + 16f * d, half - left - pad, text)
 
+        // The gun, with what's fitted, and EQUIP and BACK under it.
         val on = isEquipped(wpn)
-        val bottom = footer(c, w, h, if (on) "EQUIPPED ✓" else "EQUIP", !on, on, "‹  BACK", false)
-
-        // The gun, with what's fitted.
-        val picBox = RectF(left, top + 30f * d, w - left, top + 30f * d + 140f * d)
+        val footBox = RectF(left, safe.bottom - pad - 40f * d, half - pad, safe.bottom - pad)
+        footer(c, footBox, if (on) "EQUIPPED ✓" else "EQUIP", !on, on, "‹  BACK", false)
+        val picBox = RectF(left, top + 28f * d, half - pad, footBox.top - 26f * d)
         p.color = 0x12FFFFFF
         c.drawRoundRect(picBox, 10f * d, 10f * d, p)
-        pictures.draw(c, build, RectF(picBox.left + 18f * d, picBox.top + 12f * d, picBox.right - 18f * d, picBox.bottom - 12f * d))
+        pictures.draw(c, build, RectF(picBox.left + 14f * d, picBox.top + 10f * d, picBox.right - 14f * d, picBox.bottom - 10f * d))
+        drawNote(c, RectF(left, picBox.bottom, half - pad, footBox.top - 9f * d))
 
-        // Attachment slots as tabs.
+        // Attachment slots as tabs, the choices for the one selected, and the stats.
+        val rx = half + 4f * d
+        val rw = safe.right - pad - rx
         val slots = slotsFor(wpn)
-        var y = picBox.bottom + 10f * d
-        val tabW = (w - 2f * left - 6f * d * (slots.size - 1)) / slots.size.coerceAtLeast(1)
+        var y = safe.top + pad
+        val tabW = (rw - 6f * d * (slots.size - 1)) / slots.size.coerceAtLeast(1)
         for ((k, s) in slots.withIndex()) {
-            val box = RectF(left + k * (tabW + 6f * d), y, left + k * (tabW + 6f * d) + tabW, y + 46f * d)
+            val box = RectF(rx + k * (tabW + 6f * d), y, rx + k * (tabW + 6f * d) + tabW, y + 40f * d)
             val sel = s == attachSlot
             p.color = if (sel) 0x40E8C547 else 0x22FFFFFF
             c.drawRoundRect(box, 9f * d, 9f * d, p)
             if (sel) stroke(c, box, gold)
             text.textAlign = Paint.Align.CENTER
-            text.textSize = 9f * d
+            text.textSize = 8.5f * d
             text.color = 0x99FFFFFF.toInt()
-            c.drawFitted(s.label, box.centerX(), box.top + 16f * d, box.width() - 8f * d, text)
+            c.drawFitted(s.label, box.centerX(), box.top + 14f * d, box.width() - 8f * d, text)
             val fitted = build.attachments.firstOrNull { it.slot == s }
-            text.textSize = 11f * d
+            text.textSize = 10.5f * d
             text.color = if (fitted != null) Color.WHITE else 0x66FFFFFF
-            c.drawFitted(fitted?.label ?: "NONE", box.centerX(), box.top + 34f * d, box.width() - 8f * d, text)
+            c.drawFitted(fitted?.label ?: "NONE", box.centerX(), box.top + 30f * d, box.width() - 8f * d, text)
             hits.add(Hit(box) { sound(SoundId.UI_CLICK); attachSlot = s; note = null })
         }
-        y += 56f * d
+        y += 48f * d
 
-        // The choices for the selected slot.
         val options = listOf<Attachment?>(null) + Attachment.values().filter { it.slot == attachSlot && wpn.accepts(it) }
         val current = build.attachments.firstOrNull { it.slot == attachSlot }
         val gap = 8f * d
-        val ow = (w - 2f * left - gap) / 2f
-        val oh = 52f * d
+        val ow = (rw - gap) / 2f
+        val statsH = 7 * 13f * d + 30f * d
+        val rowsN = (options.size + 1) / 2
+        val oh = min(46f * d, (safe.bottom - pad - statsH - y - rowsN * gap * 0.75f) / rowsN).coerceAtLeast(34f * d)
         for ((i, a) in options.withIndex()) {
-            val bx = left + (i % 2) * (ow + gap)
+            val bx = rx + (i % 2) * (ow + gap)
             val by = y + (i / 2) * (oh + gap * 0.75f)
             val box = RectF(bx, by, bx + ow, by + oh)
             val sel = a == current
             p.color = if (sel) gold else 0x22FFFFFF
             c.drawRoundRect(box, 8f * d, 8f * d, p)
             // A picture of the part on the left of its card.
-            val thumb = RectF(box.left + 6f * d, box.top + 5f * d, box.left + 44f * d, box.bottom - 5f * d)
+            val thumb = RectF(box.left + 6f * d, box.top + 4f * d, box.left + 42f * d, box.bottom - 4f * d)
             val tx = if (a != null && pictures.drawAttachment(c, a, thumb)) thumb.right + 6f * d else box.left + 10f * d
             text.textAlign = Paint.Align.LEFT
-            text.textSize = 12.5f * d
+            text.textSize = 11.5f * d
             text.color = if (sel) 0xFF101010.toInt() else Color.WHITE
-            c.drawFitted(a?.label ?: "NONE", tx, box.top + oh * 0.42f, box.right - tx - 8f * d, text)
-            text.textSize = 9f * d
+            c.drawFitted(a?.label ?: "NONE", tx, box.top + oh * 0.44f, box.right - tx - 8f * d, text)
+            text.textSize = 8.5f * d
             text.color = if (sel) 0xCC101010.toInt() else 0x99FFFFFF.toInt()
-            c.drawFitted(a?.note ?: "Nothing fitted", tx, box.top + oh * 0.75f, box.right - tx - 8f * d, text)
+            c.drawFitted(a?.note ?: "Nothing fitted", tx, box.top + oh * 0.76f, box.right - tx - 8f * d, text)
             hits.add(Hit(box) {
                 // Each kind of part makes its own noise going on: optics slide onto the rail and clamp,
                 // muzzle parts screw on, magazines seat, underbarrel parts clamp; taking one off unclips.
@@ -391,13 +407,13 @@ class LoadoutPanel(
                 note = if (a == null) "${attachSlot.label}: nothing fitted" else "${a.label}: ${a.note}"
             })
         }
-        y += ((options.size + 1) / 2) * (oh + gap * 0.75f) + 8f * d
+        y += rowsN * (oh + gap * 0.75f) + 6f * d
 
         // Stats, if there's room.
-        if (bottom - y > 7 * 17f * d) drawStats(c, left, y, w - 2f * left, build.spec, wpn)
+        if (safe.bottom - pad - y >= 7 * 13f * d) drawStats(c, rx, y, rw, build.spec, wpn, 13f * d)
     }
 
-    private fun drawStats(c: Canvas, x: Float, y0: Float, w: Float, spec: WeaponSpec, base: WeaponSpec) {
+    private fun drawStats(c: Canvas, x: Float, y0: Float, w: Float, spec: WeaponSpec, base: WeaponSpec, rowH: Float = 17f * density) {
         val d = density
         val rows = listOf(
             "DAMAGE" to { s: WeaponSpec -> min(1f, s.damage.base * (if (s.pellets > 1) s.pellets * 0.6f else 1f) / 105f) },
@@ -425,46 +441,51 @@ class LoadoutPanel(
             c.drawRect(bx, y + 3f * d, bx + bw * v, y + 9f * d, p)
             p.color = Color.WHITE
             c.drawRect(bx + bw * b - 1f * d, y + 1f * d, bx + bw * b + 1f * d, y + 11f * d, p)
-            y += 17f * d
+            y += rowH
         }
-        text.textSize = 10f * d
+        text.textSize = 9.5f * d
         text.color = 0xCCFFFFFF.toInt()
         if (!spec.melee) {
             val modes = spec.modes.joinToString(" / ") { it.label }
-            c.drawFitted("${spec.magSize} + ${spec.reserve} × ${spec.ammo.label} · $modes", x, y + 10f * d, w, text)
+            c.drawFitted("${spec.magSize} + ${spec.reserve} × ${spec.ammo.label} · $modes", x, y + 9f * d, w, text)
             c.drawFitted("Reload %.1f s · empty %.1f s".format(spec.reloadTime, spec.emptyReloadTime) +
-                if (spec.perShell) " (per shell)" else "", x, y + 24f * d, w, text)
-            if (spec.suppressed) { text.color = 0xFF8FD18F.toInt(); c.drawFitted("Suppressed: heard ${spec.noise.roundToInt()} m away", x, y + 38f * d, w, text) }
+                if (spec.perShell) " (per shell)" else "", x, y + 21f * d, w, text)
+            if (spec.suppressed) { text.color = 0xFF8FD18F.toInt(); c.drawFitted("Suppressed: heard ${spec.noise.roundToInt()} m away", x, y + 33f * d, w, text) }
         } else {
             c.drawFitted("Silent kill from behind, or on anyone", x, y + 10f * d, w, text)
             c.drawFitted("who hasn't seen you. No reload.", x, y + 24f * d, w, text)
         }
     }
 
-    private fun drawTacticals(c: Canvas, x0: Float, y0: Float, w: Float) {
+    private fun drawTacticals(c: Canvas, box: RectF) {
         val d = density
         val current = if (slot == Slot.TACTICAL1) loadout.tactical1 else loadout.tactical2
-        var y = y0
-        for (t in Tactical.values()) {
-            val box = RectF(x0, y, x0 + w, y + 46f * d)
+        // Two columns of choices.
+        val all = Tactical.values()
+        val perCol = (all.size + 1) / 2
+        val colW = (box.width() - 10f * d) / 2f
+        val rh = min(54f * d, (box.height() - 20f * d) / perCol)
+        for ((i, t) in all.withIndex()) {
+            val x0 = box.left + (i / perCol) * (colW + 10f * d)
+            val y = box.top + (i % perCol) * rh
+            val tb = RectF(x0, y, x0 + colW, y + rh - 8f * d)
             val sel = t == current
             p.color = if (sel) 0x40E8C547 else 0x22FFFFFF
-            c.drawRoundRect(box, 8f * d, 8f * d, p)
-            if (sel) stroke(c, box, gold)
+            c.drawRoundRect(tb, 8f * d, 8f * d, p)
+            if (sel) stroke(c, tb, gold)
             text.textAlign = Paint.Align.LEFT
-            text.textSize = 15f * d
+            text.textSize = 14f * d
             text.color = Color.WHITE
-            c.drawFitted(t.label, box.left + 12f * d, box.top + 20f * d, box.width() - 24f * d, text)
-            text.textSize = 10.5f * d
+            c.drawFitted(t.label, tb.left + 12f * d, tb.top + tb.height() * 0.45f, tb.width() - 24f * d, text)
+            text.textSize = 9.5f * d
             text.color = 0xAAFFFFFF.toInt()
-            c.drawFitted(t.note, box.left + 12f * d, box.top + 36f * d, box.width() - 24f * d, text)
-            hits.add(Hit(box) {
+            c.drawFitted(t.note, tb.left + 12f * d, tb.top + tb.height() * 0.8f, tb.width() - 24f * d, text)
+            hits.add(Hit(tb) {
                 sound(SoundId.TAC_PICK)
                 loadout = if (slot == Slot.TACTICAL1) loadout.copy(tactical1 = t) else loadout.copy(tactical2 = t)
                 note = "${t.label}: ${t.note}"
                 save()
             })
-            y += 54f * d
         }
     }
 

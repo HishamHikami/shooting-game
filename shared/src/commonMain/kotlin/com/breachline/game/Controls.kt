@@ -2,10 +2,8 @@ package com.breachline.game
 
 import com.siegeline.gfx.Canvas
 import com.siegeline.gfx.DashPathEffect
-import com.siegeline.gfx.LinearGradient
 import com.siegeline.gfx.Paint
 import com.siegeline.gfx.RectF
-import com.siegeline.gfx.Shader
 import com.siegeline.gfx.Typeface
 import com.siegeline.gfx.MotionEvent
 import com.breachline.game.core.FireMode
@@ -16,7 +14,9 @@ import com.breachline.game.core.maxView
 import kotlin.math.hypot
 import kotlin.math.min
 
-/** Floating thumb sticks and buttons, all inside the bottom panel. */
+private const val PI_180 = 0.017453292f
+
+/** Floating thumb sticks and buttons over the map, laid out for a phone held sideways in both hands. */
 class Controls(private val density: Float) {
     class Stick {
         var homeX = 0f
@@ -121,8 +121,12 @@ class Controls(private val density: Float) {
     private var wantOrder: Order? = null
 
     private var width = 1f
-    private var panelTop = 0f
     private var height = 1f
+    /** Safe edges (notch, rounded corners, home bar): nothing is placed under them. */
+    private var safeL = 0f
+    private var safeR = 0f
+    private var safeT = 0f
+    private var safeB = 0f
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -132,53 +136,69 @@ class Controls(private val density: Float) {
         textAlign = Paint.Align.CENTER
         letterSpacing = 0.08f
     }
-    private val panelPaint = Paint()
     private val tmpRect = RectF()
 
-    fun layout(w: Int, h: Int, top: Float) {
+    /**
+     * Landscape, held in both hands like a console shooter: the move stick under the left thumb, the
+     * aim stick under the right one with the action buttons in an arc above it (reload, crouch and the
+     * two tacticals), the weapon card between the thumbs at the bottom, MARK and SQUAD at the top
+     * corners under the HUD, and TAKEDOWN in the middle where the eye already is. All over the map.
+     */
+    fun layout(w: Int, h: Int, left: Float = 0f, top: Float = 0f, right: Float = 0f, bottom: Float = 0f) {
         width = w.toFloat()
         height = h.toFloat()
-        panelTop = top
-        val ph = height - top
-        val r = min(width * 0.15f, ph * 0.27f)
+        safeL = left; safeT = top; safeR = right; safeB = bottom
+        val d = density
+        val r = min(height * 0.18f, 74f * d)
         move.radius = r
         aim.radius = r
-        move.homeX = width * 0.25f; move.homeY = top + ph * 0.62f
-        aim.homeX = width * 0.75f; aim.homeY = top + ph * 0.62f
+        move.homeX = safeL + 26f * d + r * 1.05f; move.homeY = height - safeB - 20f * d - r
+        aim.homeX = width - safeR - 26f * d - r * 1.05f; aim.homeY = height - safeB - 20f * d - r
         move.release(); aim.release()
-        val br = min(width * 0.065f, ph * 0.11f)
+        val br = min(height * 0.066f, 27f * d)
         fun place(id: Btn, x: Float, y: Float, wide: Float = 0f) = buttons.first { it.id == id }.apply {
             cx = x; cy = y; this.r = br; this.w = wide
         }
-        place(Btn.SWITCH, width * 0.47f, top + ph * 0.13f, width * 0.36f)
-        place(Btn.MODE, width * 0.76f, top + ph * 0.13f, width * 0.11f)
-        place(Btn.VIEW, width * 0.2f, top + ph * 0.13f, width * 0.11f)
-        place(Btn.RELOAD, width * 0.92f, top + ph * 0.24f)
-        place(Btn.CROUCH, width * 0.08f, top + ph * 0.24f)
-        place(Btn.TAC1, width * 0.5f, top + ph * 0.55f)
-        place(Btn.TAC2, width * 0.5f, top + ph * 0.84f)
-        place(Btn.LIGHT, width * 0.5f, top + ph * 0.34f, width * 0.15f)
-        val bw = 84f * density
-        squadBtn.set(width - 10f * density - bw, top - 52f * density, width - 10f * density, top - 10f * density)
-        markBtn.set(10f * density, top - 52f * density, 10f * density + bw, top - 10f * density)
-        takedownBtn.set(width / 2f - 78f * density, top - 64f * density, width / 2f + 78f * density, top - 12f * density)
-        // Two rows of three, to the left of the button: firing orders and movement orders mixed, labels short.
-        val gap = 6f * density
-        val cw = min(96f * density, (squadBtn.left - gap - 10f * density - 2 * gap) / 3f)
-        val ch = 34f * density
+        // An arc above and to the left of the aim stick, where the right thumb reaches without letting go.
+        val ax = aim.homeX
+        val ay = aim.homeY
+        val arc = r + br * 1.45f
+        fun onArc(deg: Float) = (ax + arc * kotlin.math.cos(deg * PI_180)) to (ay - arc * kotlin.math.sin(deg * PI_180))
+        onArc(178f).let { (x, y) -> place(Btn.CROUCH, x, y + br * 0.4f) }
+        onArc(140f).let { (x, y) -> place(Btn.RELOAD, x, y) }
+        onArc(103f).let { (x, y) -> place(Btn.TAC1, x, y) }
+        onArc(66f).let { (x, y) -> place(Btn.TAC2, x, y) }
+        // Between the thumbs, along the bottom: the view, the weapon in hand (tap to switch), its fire
+        // mode; the weapon light just above the card.
+        val mid = (move.homeX + r + aim.homeX - r - br * 3.2f) / 2f
+        val cardW = min(170f * d, (aim.homeX - move.homeX) * 0.36f)
+        val cy = height - safeB - 14f * d - br * 0.8f
+        place(Btn.SWITCH, mid, cy, cardW)
+        place(Btn.VIEW, mid - cardW / 2f - 10f * d - 34f * d, cy, 68f * d)
+        place(Btn.MODE, mid + cardW / 2f + 10f * d + 34f * d, cy, 68f * d)
+        place(Btn.LIGHT, mid, cy - br * 1.75f, 84f * d)
+        val bw = 116f * d
+        val y0 = safeT + 92f * d
+        markBtn.set(safeL + 10f * d, y0, safeL + 10f * d + bw, y0 + 42f * d)
+        squadBtn.set(width - safeR - 10f * d - bw, y0, width - safeR - 10f * d, y0 + 42f * d)
+        takedownBtn.set(width / 2f - 84f * d, cy - br * 3.9f - 26f * d, width / 2f + 84f * d, cy - br * 3.9f + 26f * d)
+        // The order chips open to the left of SQUAD (clear of the buttons over the right thumb): two rows
+        // of three, firing and movement orders mixed, and the hostage order under them when she's with you.
+        val gap = 6f * d
+        val cw = min(96f * d, (squadBtn.left - markBtn.right - 4 * gap) / 3f)
+        val ch = 34f * d
         val order = listOf(Order.SILENT, Order.ON_ME, Order.SPREAD, Order.LOUD, Order.HOLD, Order.PUSH)
         for ((i, o) in order.withIndex()) {
             val col = i % 3
             val row = i / 3
-            val r = chips.first { it.first == o }.second
+            val cr = chips.first { it.first == o }.second
             val right = squadBtn.left - gap - (2 - col) * (cw + gap)
-            val bottom = squadBtn.bottom - (1 - row) * (ch + gap)
-            r.set(right - cw, bottom - ch, right, bottom)
+            val top0 = squadBtn.top + row * (ch + gap)
+            cr.set(right - cw, top0, right, top0 + ch)
         }
-        val top0 = squadBtn.bottom - 2 * ch - gap
-        hostageChip.set(squadBtn.left - gap - 3 * cw - 2 * gap, top0 - gap - ch, squadBtn.left - gap, top0 - gap)
-        panelPaint.shader = LinearGradient(0f, top, 0f, height, 0xFF10141A.toInt(), 0xFF07090C.toInt(), Shader.TileMode.CLAMP)
-        dashed.pathEffect = DashPathEffect(floatArrayOf(6f * density, 6f * density), 0f)
+        val rowsBottom = squadBtn.top + 2 * (ch + gap)
+        hostageChip.set(squadBtn.left - gap - 3 * cw - 2 * gap, rowsBottom, squadBtn.left - gap, rowsBottom + ch)
+        dashed.pathEffect = DashPathEffect(floatArrayOf(6f * d, 6f * d), 0f)
     }
 
     fun onTouch(e: MotionEvent) {
@@ -226,11 +246,8 @@ class Controls(private val density: Float) {
         if (squadOpen && hostageShown && hostageChip.contains(x, y)) { wantHostage = true; squadOpen = false; return }
         if (squadOpen) {
             chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) -> wantOrder = o; squadOpen = false; return }
-            if (y < panelTop) { squadOpen = false; return }
+            squadOpen = false; return
         }
-        // A little grace above the panel so a thumb landing high still counts; above that, the map
-        // (where two fingers pinch the view).
-        if (y < panelTop - 24f * density) { if (pinch.size < 2) pinch[id] = x to y; return }
         for (b in buttons) if (b.hit(x, y)) {
             b.pressed = 1f
             when (b.id) {
@@ -245,9 +262,13 @@ class Controls(private val density: Float) {
             }
             return
         }
-        val clampedY = maxOf(y, panelTop + move.radius * 0.6f)
-        if (x < width / 2f && !move.active) move.begin(id, x, clampedY)
-        else if (x >= width / 2f && !aim.active) aim.begin(id, x, clampedY)
+        // The top middle of the map is for two fingers pinching the view; anywhere else, a thumb on the
+        // left half picks up the move stick where it lands, one on the right half the aim stick.
+        if (y < height * 0.34f && x > width * 0.3f && x < width * 0.7f) { if (pinch.size < 2) pinch[id] = x to y; return }
+        val r = move.radius
+        val sy = y.coerceIn(safeT + r * 1.1f, height - safeB - r * 0.9f)
+        if (x < width / 2f && !move.active) move.begin(id, x.coerceIn(safeL + r * 0.9f, width / 2f - r * 0.5f), sy)
+        else if (x >= width / 2f && !aim.active) aim.begin(id, x.coerceIn(width / 2f + r * 0.5f, width - safeR - r * 0.9f), sy)
     }
 
     private fun up(id: Int) {
@@ -309,10 +330,6 @@ class Controls(private val density: Float) {
     }
 
     fun draw(c: Canvas, w: World, dt: Float) {
-        c.drawRect(0f, panelTop, width, height, panelPaint)
-        fill.color = 0x14FFFFFF
-        c.drawRect(0f, panelTop, width, panelTop + 1.5f * density, fill)
-
         drawSquad(c, w)
         drawMarkAndTakedown(c, w)
         drawStick(c, move, "MOVE", false, 0f)
@@ -334,9 +351,9 @@ class Controls(private val density: Float) {
             when (b.id) {
                 Btn.SWITCH -> {
                     tmpRect.set(b.cx - b.w / 2, b.cy - b.r * 0.8f, b.cx + b.w / 2, b.cy + b.r * 0.8f)
-                    fill.color = if (b.pressed > 0f) 0x33FFFFFF else 0x14FFFFFF
+                    fill.color = if (b.pressed > 0f) 0x66FFFFFF else 0x990A0D12.toInt()
                     c.drawRoundRect(tmpRect, b.r, b.r, fill)
-                    stroke.color = 0x30FFFFFF; stroke.strokeWidth = 1.2f * density
+                    stroke.color = 0x66FFFFFF; stroke.strokeWidth = 1.2f * density
                     c.drawRoundRect(tmpRect, b.r, b.r, stroke)
                     text.textSize = b.r * 0.5f
                     text.color = 0xFFE8D9A8.toInt()
@@ -359,9 +376,9 @@ class Controls(private val density: Float) {
                     // How far the view opens out with this gun: dim if it doesn't.
                     tmpRect.set(b.cx - b.w / 2, b.cy - b.r * 0.62f, b.cx + b.w / 2, b.cy + b.r * 0.62f)
                     val can = ws.spec.maxView > World.VIEW_WIDTH + 0.5f
-                    fill.color = when { b.pressed > 0f -> 0x33FFFFFF; w.zoomedOut -> 0x40E8D9A8; else -> 0x14FFFFFF }
+                    fill.color = when { b.pressed > 0f -> 0x66FFFFFF; w.zoomedOut -> 0x40E8D9A8; else -> 0x990A0D12.toInt() }
                     c.drawRoundRect(tmpRect, b.r, b.r, fill)
-                    stroke.color = if (w.zoomedOut) 0xAAE8D9A8.toInt() else 0x30FFFFFF
+                    stroke.color = if (w.zoomedOut) 0xAAE8D9A8.toInt() else 0x66FFFFFF
                     stroke.strokeWidth = 1.2f * density
                     c.drawRoundRect(tmpRect, b.r, b.r, stroke)
                     text.textSize = b.r * 0.34f
@@ -371,9 +388,9 @@ class Controls(private val density: Float) {
                 Btn.LIGHT -> {
                     // Weapon light: lit up when it's on.
                     tmpRect.set(b.cx - b.w / 2, b.cy - b.r * 0.55f, b.cx + b.w / 2, b.cy + b.r * 0.55f)
-                    fill.color = when { b.pressed > 0f -> 0x33FFFFFF; p.lightOn -> 0x55FFE6A8; else -> 0x14FFFFFF }
+                    fill.color = when { b.pressed > 0f -> 0x66FFFFFF; p.lightOn -> 0x55FFE6A8; else -> 0x990A0D12.toInt() }
                     c.drawRoundRect(tmpRect, b.r, b.r, fill)
-                    stroke.color = if (p.lightOn) 0xCCFFE6A8.toInt() else 0x30FFFFFF
+                    stroke.color = if (p.lightOn) 0xCCFFE6A8.toInt() else 0x66FFFFFF
                     stroke.strokeWidth = 1.2f * density
                     c.drawRoundRect(tmpRect, b.r, b.r, stroke)
                     text.textSize = b.r * 0.32f
@@ -383,9 +400,9 @@ class Controls(private val density: Float) {
                 Btn.MODE -> {
                     tmpRect.set(b.cx - b.w / 2, b.cy - b.r * 0.62f, b.cx + b.w / 2, b.cy + b.r * 0.62f)
                     val modes = ws.spec.modes.size > 1
-                    fill.color = if (b.pressed > 0f) 0x33FFFFFF else 0x14FFFFFF
+                    fill.color = if (b.pressed > 0f) 0x66FFFFFF else 0x990A0D12.toInt()
                     c.drawRoundRect(tmpRect, b.r, b.r, fill)
-                    stroke.color = 0x30FFFFFF; stroke.strokeWidth = 1.2f * density
+                    stroke.color = 0x66FFFFFF; stroke.strokeWidth = 1.2f * density
                     c.drawRoundRect(tmpRect, b.r, b.r, stroke)
                     text.textSize = b.r * 0.34f
                     text.color = if (modes) 0xCCFFFFFF.toInt() else 0x50FFFFFF
@@ -395,12 +412,12 @@ class Controls(private val density: Float) {
                     val on = (b.id == Btn.CROUCH && crouch)
                     val empty = (b.id == Btn.TAC1 && w.tactical1Left == 0) || (b.id == Btn.TAC2 && w.tactical2Left == 0)
                     fill.color = when {
-                        b.pressed > 0f -> 0x40FFFFFF
+                        b.pressed > 0f -> 0x66FFFFFF
                         on -> 0x40E8D9A8
-                        else -> 0x14FFFFFF
+                        else -> 0x990A0D12.toInt()
                     }
                     c.drawCircle(b.cx, b.cy, b.r, fill)
-                    stroke.color = if (on) 0xAAE8D9A8.toInt() else 0x30FFFFFF
+                    stroke.color = if (on) 0xAAE8D9A8.toInt() else 0x66FFFFFF
                     stroke.strokeWidth = 1.2f * density
                     c.drawCircle(b.cx, b.cy, b.r, stroke)
                     if (b.id == Btn.RELOAD && p.reloading) {
@@ -511,7 +528,7 @@ class Controls(private val density: Float) {
         }
         for ((o, r) in chips) {
             val active = if (o.movement) w.squadMove == o else (o == Order.SILENT) == w.squadSilent
-            fill.color = if (active) 0xE06AB8FF.toInt() else 0xCC0E141C.toInt()
+            fill.color = if (active) 0xF26AB8FF.toInt() else 0xF20E141C.toInt()
             c.drawRoundRect(r, 8f * density, 8f * density, fill)
             stroke.color = 0xAA6AB8FF.toInt()
             stroke.strokeWidth = 1.2f * density
@@ -523,10 +540,10 @@ class Controls(private val density: Float) {
     }
 
     private fun drawStick(c: Canvas, s: Stick, label: String, hot: Boolean, ring: Float) {
-        fill.color = if (s.active) 0x30000000 else 0x18000000
+        fill.color = if (s.active) 0x44000000 else 0x2C000000
         c.drawCircle(s.baseX, s.baseY, s.radius, fill)
         stroke.strokeWidth = 1.5f * density
-        stroke.color = if (s.active) 0x40FFFFFF else 0x22FFFFFF
+        stroke.color = if (s.active) 0x66FFFFFF else 0x40FFFFFF
         c.drawCircle(s.baseX, s.baseY, s.radius, stroke)
         if (ring > 0f) {
             dashed.strokeWidth = 1.2f * density
@@ -536,13 +553,13 @@ class Controls(private val density: Float) {
         fill.color = when {
             hot -> 0xCCFF6A5A.toInt()
             s.active -> 0x80FFFFFF.toInt()
-            else -> 0x30FFFFFF
+            else -> 0x55FFFFFF
         }
         c.drawCircle(s.knobX, s.knobY, s.radius * 0.38f, fill)
         if (!s.active) {
             text.textSize = s.radius * 0.17f
-            text.color = 0x50FFFFFF
-            c.drawText(label, s.homeX, s.homeY + s.radius + text.textSize * 1.4f, text)
+            text.color = 0x99FFFFFF.toInt()
+            c.drawText(label, s.homeX, s.homeY + s.radius * 0.66f, text)
         }
     }
 }

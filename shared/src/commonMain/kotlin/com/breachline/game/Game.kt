@@ -72,9 +72,15 @@ class Game(private val platform: Platform, private val density: Float) {
     private var screenTime = 0f
 
     private val viewRect = RectF()
-    /** Room at the top of the screen for a notch or camera cut-out. */
+    /** Room at each edge of the screen for a notch, camera cut-out, rounded corners or home bar. */
     var topInset = 0f
-        set(v) { field = v; renderer.topInset = v }
+        set(v) { if (field != v) { field = v; relayout() } }
+    var leftInset = 0f
+        set(v) { if (field != v) { field = v; relayout() } }
+    var rightInset = 0f
+        set(v) { if (field != v) { field = v; relayout() } }
+    var bottomInset = 0f
+        set(v) { if (field != v) { field = v; relayout() } }
     var width = 0
         private set
     var height = 0
@@ -131,13 +137,17 @@ class Game(private val platform: Platform, private val density: Float) {
         controls.reset()
     }
 
-    /** The screen's size in pixels. The game view takes the top two thirds; the thumbs live in the bottom third. */
+    /** The screen's size in pixels (landscape). The map fills it; the controls sit over it. */
     fun resize(w: Int, h: Int) {
         width = w
         height = h
-        val split = h * 0.665f
-        viewRect.set(0f, 0f, w.toFloat(), split)
-        controls.layout(w, h, split)
+        relayout()
+    }
+
+    private fun relayout() {
+        viewRect.set(0f, 0f, width.toFloat(), height.toFloat())
+        renderer.insets(leftInset, topInset, rightInset)
+        if (width > 0) controls.layout(width, height, leftInset, topInset, rightInset, bottomInset)
     }
 
     /** One frame: [dt] seconds of game, then [draw]. */
@@ -262,9 +272,9 @@ class Game(private val platform: Platform, private val density: Float) {
 
     fun draw(canvas: Canvas) {
         when (screen) {
-            Screen.TITLE -> menu.draw(canvas, width.toFloat(), height.toFloat(), topInset, frameDt)
-            Screen.BRIEFING -> briefing.draw(canvas, width.toFloat(), height.toFloat(), topInset)
-            Screen.LOADOUT -> loadoutPanel.draw(canvas, width.toFloat(), height.toFloat(), topInset)
+            Screen.TITLE -> menu.draw(canvas, width.toFloat(), height.toFloat(), safe(), frameDt)
+            Screen.BRIEFING -> briefing.draw(canvas, width.toFloat(), height.toFloat(), safe())
+            Screen.LOADOUT -> loadoutPanel.draw(canvas, width.toFloat(), height.toFloat(), safe())
             Screen.PLAYING, Screen.END -> {
                 val w = world ?: return
                 renderer.draw(canvas, w, viewRect, frameDt, controls.aim.active)
@@ -273,6 +283,10 @@ class Game(private val platform: Platform, private val density: Float) {
             }
         }
     }
+
+    private val safeRect = RectF()
+    /** The part of the screen clear of notches and the home bar. */
+    private fun safe(): RectF = safeRect.apply { set(leftInset, topInset, width - rightInset, height - bottomInset) }
 
     private fun button(c: Canvas, box: RectF, label: String, main: Boolean) {
         val d = density
@@ -286,33 +300,52 @@ class Game(private val platform: Platform, private val density: Float) {
 
     private fun drawEnd(c: Canvas, w: World) {
         val d = density
-        val cx = width / 2f
+        val sf = safe()
         val a = min(1f, screenTime / 0.5f)
         p.color = Color.argb((215 * a).toInt(), 5, 7, 10)
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
         val won = w.phase == Phase.WON
+        // Landscape: the verdict and the score on the left, how it was made and what's next on the right.
+        val split = sf.left + sf.width() * 0.42f
+        val cx = (sf.left + split) / 2f
         text.letterSpacing = 0.16f
-        text.textSize = 32f * d
+        text.textSize = 28f * d
         text.color = if (won) 0xFFE8C547.toInt() else 0xFFFF6A5A.toInt()
-        val top = height * 0.16f + topInset
-        c.drawText(if (won) "MISSION COMPLETE" else "K.I.A.", cx, top, text)
-        plain.textSize = 13f * d
+        val top = sf.top + sf.height() * 0.2f
+        c.drawFitted(if (won) "MISSION COMPLETE" else "K.I.A.", cx, top, split - sf.left - 24f * d, text)
+        plain.textSize = 12f * d
         plain.color = 0xB0FFFFFF.toInt()
         plain.letterSpacing = 0.1f
-        c.drawText("OPERATION ${w.level.operation}", cx, top + 26f * d, plain)
+        c.drawText("OPERATION ${w.level.operation}", cx, top + 24f * d, plain)
 
         val acc = if (w.stats.shots > 0) w.stats.hits * 100 / w.stats.shots else 0
         val mins = (w.time / 60).toInt()
         val secs = (w.time % 60).toInt()
         val squad = w.actors.count { it.role == Role.TEAMMATE && it.alive }
         val fullSquad = w.actors.count { it.role == Role.TEAMMATE }
-        // The score, big, then how it was made: what you did, grouped, with what each was worth.
         text.textSize = 40f * d
         text.color = Color.WHITE
-        c.drawText("%,d".format(w.score.total), cx, top + 78f * d, text)
-        plain.textSize = 11f * d
+        c.drawText("%,d".format(w.score.total), cx, top + 76f * d, text)
+        plain.textSize = 10.5f * d
         plain.color = 0x99FFFFFF.toInt()
-        c.drawText("TIME %d:%02d · ACCURACY $acc%% · SQUAD $squad / $fullSquad".format(mins, secs), cx, top + 98f * d, plain)
+        c.drawFitted("TIME %d:%02d · ACCURACY $acc%% · SQUAD $squad / $fullSquad".format(mins, secs), cx, top + 96f * d, split - sf.left - 20f * d, plain)
+        var ly = top + 96f * d
+        if (won) {
+            val stars = stars(w)
+            text.textSize = 28f * d
+            text.color = 0xFFE8C547.toInt()
+            c.drawText("★".repeat(stars) + "☆".repeat(3 - stars), cx, ly + 36f * d, text)
+            ly += 36f * d
+        }
+        // A side mission earned by how this one went (seen once side missions are open to you).
+        val earned = Campaign.sideEarnedBy(w)
+        if (earned.isNotEmpty() && Campaign.sideMissionsVisible(settings.completed)) {
+            plain.textSize = 11.5f * d
+            plain.color = 0xFF8FD18F.toInt()
+            c.drawFitted("SIDE MISSION EARNED: OP ${earned.joinToString(", ") { it.operation }}", cx, ly + 26f * d, split - sf.left - 20f * d, plain)
+        }
+
+        // How the score was made: what you did, grouped, with what each was worth.
         val lines = ArrayList<Triple<String, String, Int>>()
         for (grp in MeritGroup.values()) {
             val ms = Merit.values().filter { it.group == grp && w.score.count(it) > 0 }
@@ -324,65 +357,52 @@ class Game(private val platform: Platform, private val density: Float) {
                 lines.add(Triple(if (n > 1) "${m.label} ×$n" else m.label, if (pts >= 0) "+%,d".format(pts) else "%,d".format(pts), if (pts >= 0) 1 else -1))
             }
         }
-        var y = top + 124f * d
-        val bottom = height * 0.72f - 50f * d
-        val lh = min(19f * d, (bottom - y) / lines.size.coerceAtLeast(1))
+        val rx = split + 12f * d
+        val rr = sf.right - 24f * d
+        var y = sf.top + 34f * d
+        val buttonsTop = sf.bottom - 16f * d - 44f * d - 54f * d
+        val lh = min(18f * d, (buttonsTop - 14f * d - y) / lines.size.coerceAtLeast(1))
         plain.letterSpacing = 0.04f
         for ((k, v, sign) in lines) {
-            plain.textSize = min(13.5f * d, lh * 0.75f)
+            plain.textSize = min(12.5f * d, lh * 0.75f)
             plain.textAlign = Paint.Align.LEFT
             if (sign == 0) {
                 plain.color = 0xFFE8C547.toInt()
-                c.drawText(k, cx - 140f * d, y, plain)
+                c.drawText(k, rx, y, plain)
             } else {
                 plain.color = 0xCCFFFFFF.toInt()
-                c.drawText(k, cx - 130f * d, y, plain)
+                c.drawText(k, rx + 10f * d, y, plain)
                 plain.textAlign = Paint.Align.RIGHT
                 plain.color = if (sign > 0) Color.WHITE else 0xFFFF6A5A.toInt()
-                c.drawText(v, cx + 140f * d, y, plain)
+                c.drawText(v, rr, y, plain)
             }
             y += lh
         }
         plain.textAlign = Paint.Align.CENTER
-        if (won) {
-            val stars = stars(w)
-            text.textSize = 30f * d
-            text.color = 0xFFE8C547.toInt()
-            c.drawText("★".repeat(stars) + "☆".repeat(3 - stars), cx, y + 26f * d, text)
-        }
-        // A side mission earned by how this one went (seen once side missions are open to you).
-        val earned = Campaign.sideEarnedBy(w)
-        if (earned.isNotEmpty() && Campaign.sideMissionsVisible(settings.completed)) {
-            plain.textSize = 12.5f * d
-            plain.color = 0xFF8FD18F.toInt()
-            c.drawText("SIDE MISSION EARNED: OP ${earned.joinToString(", ") { it.operation }}", cx, height * 0.72f - 16f * d, plain)
-        }
+
         nextOpBox.setEmpty(); retryBox.setEmpty(); menuBox.setEmpty(); checkpointBox.setEmpty()
         if (screenTime > 1.2f) {
-            val bw = width - 48f * d
-            var by = height * 0.72f
+            val bw = rr - rx
+            var by = buttonsTop
             val next = if (w.level.side) null else Campaign.levels.firstOrNull { it.number == w.level.number + 1 }
+            val save = w.lastSave
             if (won && next != null && Campaign.unlocked(next, settings.career)) {
-                nextOpBox.set(24f * d, by, 24f * d + bw, by + 52f * d)
+                nextOpBox.set(rx, by, rx + bw, by + 46f * d)
                 button(c, nextOpBox, "NEXT: OPERATION ${next.operation}", true)
-                by += 64f * d
             } else if (won && next != null) {
                 // Not enough career points yet: say how far off it is.
-                plain.textSize = 12f * d
+                plain.textSize = 11f * d
                 plain.color = 0xCCE8C547.toInt()
-                c.drawText("OP ${next.operation} OPENS AT %,d CAREER PTS · YOU HAVE %,d".format(next.unlockScore, settings.career),
-                    width / 2f, by + 20f * d, plain)
-                by += 40f * d
-            }
-            val save = w.lastSave
-            if (!won && save != null) {
-                checkpointBox.set(24f * d, by, 24f * d + bw, by + 52f * d)
+                c.drawFitted("OP ${next.operation} OPENS AT %,d CAREER PTS · YOU HAVE %,d".format(next.unlockScore, settings.career),
+                    rx + bw / 2f, by + 26f * d, bw, plain)
+            } else if (!won && save != null) {
+                checkpointBox.set(rx, by, rx + bw, by + 46f * d)
                 button(c, checkpointBox, "RETRY FROM CHECKPOINT: ${save.name}", true)
-                by += 64f * d
             }
+            by += 54f * d
             val half = (bw - 12f * d) / 2f
-            retryBox.set(24f * d, by, 24f * d + half, by + 48f * d)
-            menuBox.set(retryBox.right + 12f * d, by, retryBox.right + 12f * d + half, by + 48f * d)
+            retryBox.set(rx, by, rx + half, by + 44f * d)
+            menuBox.set(retryBox.right + 12f * d, by, retryBox.right + 12f * d + half, by + 44f * d)
             button(c, retryBox, if (won) "PLAY AGAIN" else "RESTART", won && next == null)
             button(c, menuBox, "MENU", false)
         }

@@ -156,7 +156,7 @@ class Renderer(private val density: Float) {
     /** The map of a level, drifting slowly, behind the title screen. */
     fun drawBackdrop(c: Canvas, w: World, view: RectF, t: Float) {
         bind(w)
-        ppm = view.width() / 13f
+        ppm = min(view.width(), view.height()) / 13f
         val (vx, vy) = w.level.titleView
         camX = vx + sin(t * 0.08f) * 4f
         camY = vy + cos(t * 0.06f) * 3f
@@ -181,7 +181,7 @@ class Renderer(private val density: Float) {
         // How much of the map fits across: more than the guards' own sight would leave you blind to,
         // and a bit more again while someone's onto you.
         combatZoom = lerp(combatZoom, if (w.underFire) 1f else 0f, min(1f, dt * 1.5f))
-        ppm = view.width() / (viewSmooth + COMBAT_EXTRA * combatZoom * (1f - min(1f, extraView / COMBAT_EXTRA))) * zoom
+        ppm = min(view.width(), view.height()) / (viewSmooth + COMBAT_EXTRA * combatZoom * (1f - min(1f, extraView / COMBAT_EXTRA))) * zoom
         // Camera looks ahead in the direction you face, so there's more room in front of you.
         // Once you're aboard the helicopter, it follows the helicopter out.
         val h = w.heli
@@ -2217,6 +2217,9 @@ class Renderer(private val density: Float) {
     private fun worldToScreenY(y: Float, view: RectF) = view.top + view.height() * 0.5f + (y - camY - shakeY) * ppm
 
     var topInset = 0f
+    private var leftInset = 0f
+    private var rightInset = 0f
+    fun insets(left: Float, top: Float, right: Float) { leftInset = left; topInset = top; rightInset = right }
 
     companion object {
         /** The four arms of a hit mark. */
@@ -2244,6 +2247,9 @@ class Renderer(private val density: Float) {
         val pl = w.player
         val d = density
         val top = view.top + topInset + 10f * d
+        // Text stays clear of a notch or rounded corner at either side.
+        val hl = view.left + leftInset
+        val hr = view.right - rightInset
 
         // Health as red at the screen edges, not a big bar.
         val hurt = 1f - pl.hp / pl.maxHp
@@ -2291,14 +2297,14 @@ class Renderer(private val density: Float) {
             hh.phase == com.breachline.game.core.HeliPhase.BOARDING -> "BOARD THE $craft"
             else -> if (w.level.boatExfil) "EXFIL · GO, GO" else "EXFIL · WHEELS UP"
         }
-        c.drawText(obj, view.left + 14f * d, top + 14f * d, hud)
+        c.drawText(obj, hl + 14f * d, top + 14f * d, hud)
         hud.textSize = 11f * d
         hud.color = 0xB0FFFFFF.toInt()
         val mins = (w.time / 60).toInt()
         val secs = (w.time % 60).toInt()
         // On a level with floors, which one you're on.
         val floorName = w.floors.name(pl.x, pl.y)?.let { "$it · " } ?: ""
-        c.drawText("OP ${w.level.operation} · $floorName%d:%02d · SCORE %,d".format(mins, secs, w.score.total), view.left + 14f * d, top + 30f * d, hud)
+        c.drawText("OP ${w.level.operation} · $floorName%d:%02d · SCORE %,d".format(mins, secs, w.score.total), hl + 14f * d, top + 30f * d, hud)
         if (optional) {
             hud.color = when {
                 !w.radioUp -> 0xFF8FD18F.toInt()
@@ -2311,21 +2317,21 @@ class Renderer(private val density: Float) {
                 w.alarm -> "ALARM UP · CUT THE RADIO"
                 else -> "OPTIONAL: CUT THE RADIO · ${w.level.radioWhere}"
             }
-            c.drawText(line, view.left + 14f * d, top + 46f * d, hud)
+            c.drawText(line, hl + 14f * d, top + 46f * d, hud)
         }
         if (side != null) {
             hud.color = side.second
-            c.drawText(side.first, view.left + 14f * d, top + 46f * d, hud)
+            c.drawText(side.first, hl + 14f * d, top + 46f * d, hud)
         }
         // A facility: the keycards you hold, and the lockdown and the power.
         val fc = w.facility
         if (fc.active) {
-            var x = view.left + 14f * d
+            var x = hl + 14f * d
             val y = top + 62f * d
             hud.textAlign = Paint.Align.LEFT
             hud.textSize = 10f * d
             p.color = 0x8C000000.toInt()
-            c.drawRect(view.left, top + 60f * d - 10f * d + 10f * d, view.left + 260f * d, y + 6f * d, p)
+            c.drawRect(view.left, top + 60f * d - 10f * d + 10f * d, hl + 260f * d, y + 6f * d, p)
             hud.color = 0x99FFFFFF.toInt()
             c.drawText("CARDS", x, y, hud)
             x += hud.measureText("CARDS ") + 4f * d
@@ -2361,7 +2367,7 @@ class Renderer(private val density: Float) {
                 a.downed -> "${a.callsign}$role DOWN ${a.bleedOut.toInt()}s"
                 else -> "${a.callsign}$role ${(a.hp).toInt()}"
             }
-            c.drawText(label, view.right - 14f * d, top + 14f * d + row * 16f * d, hud)
+            c.drawText(label, hr - 14f * d, top + 14f * d + row * 16f * d, hud)
             row++
         }
 
@@ -2376,7 +2382,7 @@ class Renderer(private val density: Float) {
             hud.color = if (m.points >= 0) 0xFFE8C547.toInt() else 0xFFFF6A5A.toInt()
             hud.alpha = (255 * min(1f, k * 2f)).toInt()
             val pts = if (m.points >= 0) "+${m.points}" else "${m.points}"
-            c.drawText("$pts ${m.label.uppercase()}", view.right - 14f * d, py, hud)
+            c.drawText("$pts ${m.label.uppercase()}", hr - 140f * d, py, hud)
             py += 16f * d
         }
         hud.alpha = 255

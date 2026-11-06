@@ -5,7 +5,7 @@ The iPhone app is the same game as on Android. You set things up once in Apple's
 **TestFlight**, Apple's version of a closed test. You don't need a Mac.
 
 - **Bundle ID:** `com.hishamhikami.siegeline` (the same as Android; copy-paste it, don't type it)
-- **Device:** iPhone only, portrait
+- **Device:** iPhone only, landscape
 - **Minimum:** iOS 15
 - **Privacy policy:** https://hishamhikami.github.io/siegeline-privacy-policy/
 
@@ -118,7 +118,7 @@ ready.
 
 **App Store Connect → your app → App Store** tab → version **1.0**:
 
-- **Screenshots:** 6.9" iPhone at 1320 × 2868 portrait (they can be made from the iPhone
+- **Screenshots:** 6.9" iPhone at 2868 × 1320 landscape (they can be made from the iPhone
   simulator on GitHub).
 - **Description and keywords:** reuse the Android text from [GOOGLE-PLAY.md](GOOGLE-PLAY.md).
 - **Support URL:** for example `https://github.com/HishamHikami/siegeline-privacy-policy`

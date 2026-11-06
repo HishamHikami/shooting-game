@@ -119,58 +119,60 @@ class Briefing(
         }
     }
 
-    fun draw(c: Canvas, w: Float, h: Float, topInset: Float) {
+    fun draw(c: Canvas, w: Float, h: Float, safe: RectF) {
         val lv = level ?: return
         val m = map ?: return
         val d = density
         c.drawColor(BG)
-        val pad = 16f * d
-        var y = topInset + 34f * d
+        val pad = 14f * d
 
+        // Landscape: the satellite picture on the left, as tall as the screen allows (and no wider than
+        // about half of it); the heading, the orders, the intel and the buttons in a column on the right.
+        val aspect = shownRows(lv, m).toFloat() / m.w
+        var mh = safe.height() - pad * 2
+        var mw = mh / aspect
+        val maxW = safe.width() * 0.5f
+        if (mw > maxW) { mw = maxW; mh = mw * aspect }
+        val mx = safe.left + pad
+        val my = safe.top + (safe.height() - mh) / 2f
+        mapBox.set(mx, my, mx + mw, my + mh)
+        drawMap(c, lv, m, mapBox)
+
+        val x = mapBox.right + 18f * d
+        val cw = safe.right - pad - x
+        var y = safe.top + 26f * d
         // The heading.
         text.textAlign = Paint.Align.LEFT
         text.typeface = monoPlain
-        text.textSize = 11f * d
+        text.textSize = 10.5f * d
         text.letterSpacing = 0.2f
         text.color = DIM
-        c.drawText("MISSION BRIEFING · LEVEL ${lv.number}", pad, y, text)
-        y += 30f * d
+        c.drawFitted("MISSION BRIEFING · LEVEL ${lv.number}", x, y, cw, text)
+        y += 26f * d
         text.typeface = mono
-        text.textSize = 26f * d
+        text.textSize = 22f * d
         text.letterSpacing = 0.08f
         text.color = AMBER
-        c.drawFitted("OPERATION ${lv.operation}", pad, y, w - pad * 2, text)
-        y += 20f * d
+        c.drawFitted("OPERATION ${lv.operation}", x, y, cw, text)
+        y += 18f * d
         text.typeface = monoPlain
-        text.textSize = 11.5f * d
+        text.textSize = 10.5f * d
         text.letterSpacing = 0.05f
         text.color = DIM
-        c.drawText(lv.location.uppercase(), pad, y, text)
-        y += 14f * d
-
-        // The satellite picture, as big as fits the width (and no taller than about half the screen).
-        val aspect = shownRows(lv, m).toFloat() / m.w
-        var mw = w - pad * 2
-        var mh = mw * aspect
-        val maxH = h * 0.38f
-        if (mh > maxH) { mh = maxH; mw = mh / aspect }
-        val mx = (w - mw) / 2f
-        mapBox.set(mx, y, mx + mw, y + mh)
-        drawMap(c, lv, m, mapBox)
-        y = mapBox.bottom + 18f * d
+        c.drawFitted(lv.location.uppercase(), x, y, cw, text)
+        y += 16f * d
         // Under the surface: what's down there, as far as intelligence knows.
         if (lv.floors.size > 1) {
-            text.typeface = monoPlain
             text.textSize = 9.5f * d
             text.letterSpacing = 0.04f
             text.color = AMBER
-            c.drawFitted("BELOW · " + lv.floors.drop(1).joinToString(" › ") { it.name.substringAfter("· ") } + (if (lv.warhead != null) " (WARHEAD)" else ""), pad, y, w - pad * 2, text)
-            y += 18f * d
+            c.drawFitted("BELOW · " + lv.floors.drop(1).joinToString(" › ") { it.name.substringAfter("· ") } + (if (lv.warhead != null) " (WARHEAD)" else ""), x, y, cw, text)
+            y += 16f * d
         }
         // The key.
         text.textSize = 9.5f * d
         text.letterSpacing = 0.06f
-        var kx = pad
+        var kx = x
         fun key(col: Int, label: String, ring: Boolean) {
             p.color = col
             if (ring) {
@@ -180,49 +182,52 @@ class Briefing(
             } else c.drawCircle(kx + 5f * d, y - 3.5f * d, 4f * d, p)
             text.color = DIM
             c.drawText(label, kx + 14f * d, y, text)
-            kx += 14f * d + text.measureText(label) + 14f * d
+            kx += 14f * d + text.measureText(label) + 12f * d
         }
         key(INSERT, "INSERTION", false)
         key(LZ, "LZ", false)
         key(AMBER, "OBJECTIVE?", true)
         key(DANGER, "THREAT?", true)
-        y += 26f * d
+        y += 22f * d
 
-        // The orders.
-        y = section(c, "ORDERS", pad, y)
-        var n = 1
-        for (t in lv.tasks) {
-            text.typeface = mono
-            text.textSize = 11.5f * d
-            text.letterSpacing = 0f
-            text.color = if (t.optional) DIM else AMBER
-            val tag = if (t.optional) "OPT" else "%02d".format(n++)
-            c.drawText(tag, pad, y, text)
-            text.typeface = monoPlain
-            text.color = if (t.optional) 0xFFB8A27A.toInt() else TEXT
-            y = wrap(c, t.text, pad + 34f * d, y, w - pad * 2 - 34f * d, 15f * d) + 5f * d
-        }
-        y += 8f * d
-
-        // What intelligence has.
-        y = section(c, "INTEL", pad, y)
-        text.typeface = monoPlain
-        text.textSize = 10.5f * d
-        text.letterSpacing = 0f
-        text.color = DIM
-        val bottom = h - 86f * d
-        y = wrap(c, lv.briefing.joinToString(" "), pad, y, w - pad * 2, 14f * d, bottom)
-
-        // The buttons.
-        val by = h - 70f * d
-        val gap = 10f * d
-        val bw = (w - pad * 2 - gap * 2) / 4f
-        backBox.set(pad, by, pad + bw, by + 52f * d)
-        loadoutBox.set(backBox.right + gap, by, backBox.right + gap + bw * 1.3f, by + 52f * d)
-        deployBox.set(loadoutBox.right + gap, by, w - pad, by + 52f * d)
+        // The buttons, along the bottom of the column.
+        val bh = 44f * d
+        val by = safe.bottom - pad - bh
+        val gap = 8f * d
+        val bw = (cw - gap * 2) / 3.6f
+        backBox.set(x, by, x + bw, by + bh)
+        loadoutBox.set(backBox.right + gap, by, backBox.right + gap + bw * 1.2f, by + bh)
+        deployBox.set(loadoutBox.right + gap, by, x + cw, by + bh)
         button(c, backBox, "BACK", false)
         button(c, loadoutBox, "LOADOUT", false)
         button(c, deployBox, "DEPLOY ▶", true)
+        val bottom = by - 10f * d
+
+        // The orders.
+        y = section(c, "ORDERS", x, y)
+        var n = 1
+        for (t in lv.tasks) {
+            text.typeface = mono
+            text.textSize = 10.5f * d
+            text.letterSpacing = 0f
+            text.color = if (t.optional) DIM else AMBER
+            val tag = if (t.optional) "OPT" else "%02d".format(n++)
+            c.drawText(tag, x, y, text)
+            text.typeface = monoPlain
+            text.color = if (t.optional) 0xFFB8A27A.toInt() else TEXT
+            y = wrap(c, t.text, x + 30f * d, y, cw - 30f * d, 13.5f * d, bottom) + 3f * d
+        }
+        y += 6f * d
+
+        // What intelligence has, as much as there's room for.
+        if (y + 34f * d < bottom) {
+            y = section(c, "INTEL", x, y)
+            text.typeface = monoPlain
+            text.textSize = 9.5f * d
+            text.letterSpacing = 0f
+            text.color = DIM
+            wrap(c, lv.briefing.joinToString(" "), x, y, cw, 12.5f * d, bottom)
+        }
     }
 
     private fun drawMap(c: Canvas, lv: Level, m: GameMap, box: RectF) {
@@ -381,7 +386,7 @@ class Briefing(
         p.color = 0x55E8C547
         val tw = text.measureText(title)
         c.drawRect(x + tw + 8f * d, y - 4f * d, x + tw + 8f * d + 400f * d, y - 3f * d, p)
-        return y + 20f * d
+        return y + 17f * d
     }
 
     /** Draws [s] word-wrapped to [width]; returns the baseline after the last line. Stops at [bottom]. */

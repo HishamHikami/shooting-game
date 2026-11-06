@@ -32,10 +32,11 @@ import java.io.FileOutputStream
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w392dp-h851dp-port-xxhdpi")
+@Config(sdk = [34], qualifiers = "w851dp-h392dp-land-xxhdpi")
 class ScreenshotTest {
-    private val w = 1080
-    private val h = 2340
+    // A phone held sideways.
+    private val w = 2340
+    private val h = 1080
     private val density = 2.75f
     private val dir = File(System.getenv("SCREENSHOT_DIR") ?: "build/screenshots").apply { mkdirs() }
 
@@ -46,7 +47,7 @@ class ScreenshotTest {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = AndroidCanvas(Canvas(bmp))
         val r = Renderer(density)
-        val view = com.siegeline.gfx.RectF(0f, 0f, w.toFloat(), h * 0.665f)
+        val view = com.siegeline.gfx.RectF(0f, 0f, w.toFloat(), h.toFloat())
         // Let the camera settle.
         repeat(60) { r.draw(c, world, view, 1f / 60f, aiming) }
         controls.draw(c, world, 1f / 60f)
@@ -255,7 +256,7 @@ class ScreenshotTest {
     @Test
     fun deepWell() {
         assumeTrue(System.getenv("SCREENSHOTS") == "1")
-        val controls = Controls(density).apply { layout(w, h, h * 0.665f) }
+        val controls = Controls(density).apply { layout(w, h) }
         fun at(x: Float, y: Float, facing: Float, name: String) {
             val dw = World(Campaign.DEEP_WELL, seed = 3)
             dw.player.x = x; dw.player.y = y; dw.player.facing = facing
@@ -326,7 +327,7 @@ class ScreenshotTest {
     @Test
     fun aiming() {
         assumeTrue(System.getenv("SCREENSHOTS") == "1")
-        val controls = Controls(density).apply { layout(w, h, h * 0.665f) }
+        val controls = Controls(density).apply { layout(w, h) }
         val yard = listOf(
             "##############################",
             "#............................#",
@@ -364,7 +365,7 @@ class ScreenshotTest {
         val r = Renderer(density)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = AndroidCanvas(Canvas(bmp))
-        val view = com.siegeline.gfx.RectF(0f, 0f, w.toFloat(), h * 0.665f)
+        val view = com.siegeline.gfx.RectF(0f, 0f, w.toFloat(), h.toFloat())
         repeat(60) { r.draw(c, marks, view, 1f / 60f, false) }
         save(bmp, "42_hit_marks")
     }
@@ -372,7 +373,7 @@ class ScreenshotTest {
     @Test
     fun frames() {
         assumeTrue(System.getenv("SCREENSHOTS") == "1")
-        val controls = Controls(density).apply { layout(w, h, h * 0.665f) }
+        val controls = Controls(density).apply { layout(w, h) }
 
         // Level 1: the desert compound, from the road.
         val start = World(Campaign.DUST_GATE, seed = 3)
@@ -615,7 +616,7 @@ class ScreenshotTest {
         val bmpTh = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
         val cTh = AndroidCanvas(android.graphics.Canvas(bmpTh))
         val rTh = Renderer(density)
-        val viewTh = com.siegeline.gfx.RectF(0f, 0f, w.toFloat(), h * 0.665f)
+        val viewTh = com.siegeline.gfx.RectF(0f, 0f, w.toFloat(), h.toFloat())
         repeat(90) { shooter.muzzleFlash = 0.06f; th.threats[shooter] = 2; th.threats[watcher] = 1; rTh.draw(cTh, th, viewTh, 1f / 60f, false) }
         controls.draw(cTh, th, 1f / 60f)
         save(bmpTh, "22_threat_markers")

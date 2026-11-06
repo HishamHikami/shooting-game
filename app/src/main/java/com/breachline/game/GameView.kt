@@ -60,7 +60,13 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     fun openLoadout(fromBriefing: Boolean = false) = game.openLoadout(fromBriefing)
 
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
-        game.topInset = if (Build.VERSION.SDK_INT >= 28) (insets.displayCutout?.safeInsetTop ?: 0).toFloat() else 0f
+        // Held sideways, the camera cut-out is at the left or right edge: keep the controls and text clear of it.
+        if (Build.VERSION.SDK_INT >= 28) insets.displayCutout?.let { cut ->
+            game.topInset = cut.safeInsetTop.toFloat()
+            game.leftInset = cut.safeInsetLeft.toFloat()
+            game.rightInset = cut.safeInsetRight.toFloat()
+            game.bottomInset = cut.safeInsetBottom.toFloat()
+        }
         return super.onApplyWindowInsets(insets)
     }
 
