@@ -457,7 +457,8 @@ class Controls(private val density: Float) {
     /** MARK, lit when your aim is on a hostile; TAKEDOWN, big and only when it's on offer. */
     private fun drawMarkAndTakedown(c: Canvas, w: World) {
         val d = density
-        val aimed = w.markCandidate() != null
+        val target = if (w.squadmates().isEmpty()) null else w.markPreview()
+        val aimed = target != null
         fill.color = if (aimed) 0xCC3A1414.toInt() else 0x99000000.toInt()
         c.drawRoundRect(markBtn, 10f * d, 10f * d, fill)
         stroke.color = if (aimed) 0xFFFF5A4A.toInt() else 0x60FF5A4A
@@ -469,7 +470,14 @@ class Controls(private val density: Float) {
         text.textSize = 9.5f * d
         text.color = 0xAAFFFFFF.toInt()
         val who = w.markedBy
-        c.drawText(if (who != null) "${who.callsign} ON IT" else "SQUAD TAKEDOWN", markBtn.centerX(), markBtn.top + 33f * d, text)
+        val metres = target?.let { com.breachline.game.core.dist(it.x, it.y, w.player.x, w.player.y).toInt() }
+        val sub = when {
+            who != null && target != null -> "TAP: SWITCH · ${metres}m"
+            who != null -> "${who.callsign} ON IT"
+            target != null -> "TAP TO MARK · ${metres}m"
+            else -> "LOOK AT A HOSTILE"
+        }
+        c.drawText(sub, markBtn.centerX(), markBtn.top + 33f * d, text)
 
         takedownShown = w.takedownTarget() != null
         detonateShown = !takedownShown && w.ops.canDetonate

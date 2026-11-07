@@ -354,6 +354,7 @@ class Renderer(private val density: Float) {
         if (w.level.blizzard) drawSnow(c, w, l, r, t, b)
         drawLasers(c, w)
         drawMark(c, w)
+        drawMarkPreview(c, w)
         w.heli?.let { if (it.boat) drawBoat(c, it, w.time) else drawHeli(c, it) }
         p.strokeCap = Paint.Cap.ROUND
         for (tr in w.tracers) {
@@ -1782,6 +1783,29 @@ class Renderer(private val density: Float) {
         glyph.textSize = 0.36f * bs
         glyph.color = 0xFFFF3A2A.toInt()
         c.drawText("TARGET", t.x, t.y - r * 1.5f, glyph)
+    }
+
+    /**
+     * Who MARK would mark now: thin red corner brackets round him (looking his way is enough), so you
+     * know before you tap. Not on the one already marked: he has his reticle.
+     */
+    private fun drawMarkPreview(c: Canvas, w: World) {
+        if (w.squadmates().isEmpty()) return
+        val t = w.markPreview() ?: return
+        if (t === w.marked) return
+        val bs = bubbleScale.coerceAtMost(1.6f)
+        val r = 0.6f * bs
+        val l = r * 0.45f
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 0.045f * bs
+        p.color = 0xCCFF5A4A.toInt()
+        for ((sx, sy) in DIAGONALS) {
+            val cx = t.x + sx * r
+            val cy = t.y + sy * r
+            c.drawLine(cx, cy, cx - sx * l, cy, p)
+            c.drawLine(cx, cy, cx, cy - sy * l, p)
+        }
+        p.style = Paint.Style.FILL
     }
 
     /** The handler's dog, from above: a long body, head and ears, a wagging tail, a red collar. */

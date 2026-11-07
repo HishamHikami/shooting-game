@@ -143,30 +143,44 @@ class World(
     var markedBy: Actor? = null
         private set
 
-    /** The hostile your aim is on, close enough to the line you're facing to mark. */
-    fun markCandidate(): Actor? {
+    /**
+     * The hostile you'd mark: anyone in sight within [MARK_RANGE] and [MARK_CONE] either side of the way
+     * you face (looking his way is enough; no need to aim at him). Of several, the one nearest your
+     * facing line, then the nearest, and a guard who hasn't noticed you before one who has. [skip] (the
+     * one already marked) is passed over if there's anyone else, so a second tap switches the mark.
+     */
+    fun markCandidate(skip: Actor? = null): Actor? {
         val p = player
         if (!p.active) return null
         var best: Actor? = null
-        var bestOff = MARK_CONE
+        var bestScore = Float.MAX_VALUE
+        var fallback: Actor? = null
         for (t in actors) {
             if (!t.alive || t.surrendered || t.team == playerTeam) continue
             val d = dist(p.x, p.y, t.x, t.y)
-            if (d > max(VIEW_RANGE, viewWidth + 2f) || !sightClear(p.x, p.y, t.x, t.y)) continue
+            // Close enough to take down yourself: not one for the squad.
+            if (d > MARK_RANGE || d < MARK_MIN || !sightClear(p.x, p.y, t.x, t.y)) continue
             val off = abs(angleDiff(p.facing, atan2(t.y - p.y, t.x - p.x)))
-            if (off < bestOff) { bestOff = off; best = t }
+            if (off > MARK_CONE) continue
+            if (t === skip) { fallback = t; continue }
+            val unaware = t.brain?.alerted != true
+            val score = off / MARK_CONE + d / MARK_RANGE * 0.6f - (if (unaware) 0.25f else 0f)
+            if (score < bestScore) { bestScore = score; best = t }
         }
-        return best
+        return best ?: fallback
     }
 
+    /** Who a tap on MARK would mark now: someone else if a mark's already on, else whoever's in front of you. */
+    fun markPreview(): Actor? = markCandidate(skip = marked?.takeIf { it.alive && !it.surrendered })
+
     /**
-     * Marks the hostile you're aiming at, and hands him to the squadmate best placed to sneak up behind
+     * Marks the hostile in front of you ([markPreview]), and hands him to the squadmate best placed to sneak up behind
      * him and take him down by hand (the pointman first, then whoever has the shortest way round to
      * him). Nobody just shoots him from where they stand: they move up on him first. Only a guard who's
      * already fighting is fair game for a shot from wherever there's a clean one.
      */
     fun mark(): Boolean {
-        val t = markCandidate() ?: run { toast("Aim at a hostile to mark him"); return false }
+        val t = markPreview() ?: run { toast("Look towards a hostile (within 25 m) to mark him"); return false }
         markedBy?.let { (it.brain as? TeammateBrain)?.dropTask() }
         marked = t
         markedBy = null
@@ -2583,7 +2597,10 @@ class World(
         const val TAKEDOWN_REACH = 1.4f
         val TAKEDOWN_BEHIND = rad(100f)
         /** How close to your aim a hostile must be to mark him. */
-        val MARK_CONE = rad(8f)
+        /** Marking: anyone within this much either side of where you face, and this close. */
+        val MARK_CONE = rad(40f)
+        const val MARK_RANGE = 25f
+        const val MARK_MIN = 3f
         /** How much quicker the medic patches someone up. */
         const val MEDIC_SPEED = 1.7f
         /** Metres across the normal view. */

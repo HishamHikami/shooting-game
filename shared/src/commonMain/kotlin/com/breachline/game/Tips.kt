@@ -49,7 +49,8 @@ object Tips {
     val TAKEDOWN = Tip("takedown", "TAKEDOWN",
         "You're behind a guard who hasn't seen you. Tap TAKEDOWN for a silent kill: nobody hears it.")
     val MARK = Tip("mark", "MARK FOR THE SQUAD",
-        "Your aim is on a hostile. Tap MARK (top left) and a squadmate takes him down quietly for you.")
+        "A red bracket shows the hostile you're looking towards (within 25 m). Tap MARK (top left) and a squadmate " +
+            "sneaks up and takes him down quietly. Tap MARK again to switch to another one in front of you.")
     val HOSTAGE = Tip("hostage", "THE HOSTAGE",
         "She's free and follows you now: keep her alive and get her to the exfil. To keep her safe while you " +
             "fight, open SQUAD and tap HOSTAGE: GUARD HER SOMEWHERE SAFE. A squadmate stays with her; " +
@@ -92,7 +93,7 @@ object Tips {
         w.actors.firstOrNull { it.role == Role.TEAMMATE && it.alive && it.downed }?.let { if (fresh(SQUAD_DOWN)) return SQUAD_DOWN }
         if (w.ops.hostageFreed && fresh(HOSTAGE)) return HOSTAGE
         if (w.takedownTarget() != null && fresh(TAKEDOWN)) return TAKEDOWN
-        if (w.markCandidate() != null && w.squadmates().isNotEmpty() && fresh(MARK)) return MARK
+        if (w.markPreview() != null && w.squadmates().isNotEmpty() && fresh(MARK)) return MARK
         if (w.facility.uniformCandidate() != null && fresh(UNIFORM)) return UNIFORM
         if (w.score.count(com.breachline.game.core.Merit.KEYCARD) > 0 && fresh(KEYCARD)) return KEYCARD
         if (w.alarm && fresh(ALARM)) return ALARM
