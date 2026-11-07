@@ -119,6 +119,7 @@ class Game(private val platform: Platform, private val density: Float) {
     private fun applyOptions() {
         audio.effects = settings.sound
         audio.voices = settings.voices
+        renderer.viewScale = VIEW_SCALES[settings.viewZoom.coerceIn(0, VIEW_SCALES.size - 1)]
     }
 
     /** The app's gone into the background: let go of any fingers still down. */

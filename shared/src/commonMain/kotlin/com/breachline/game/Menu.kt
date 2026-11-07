@@ -171,13 +171,16 @@ class Menu(
             Row("AIM ASSIST", listOf("OFF", "LOW", "HIGH").mapIndexed { i, n -> if (i == settings.aimAssist) "[$n]" else n.lowercase() }.joinToString("  "), true) {
                 settings.aimAssist = (settings.aimAssist + 1) % 3; settings.save(); onOptionsChanged()
             },
+            Row("VIEW", listOf("CLOSE", "NORMAL", "WIDE").mapIndexed { i, n -> if (i == settings.viewZoom) "[$n]" else n.lowercase() }.joinToString("  "), true) {
+                settings.viewZoom = (settings.viewZoom + 1) % 3; settings.save(); onOptionsChanged()
+            },
             Row("TUTORIAL TIPS", if (settings.tips) "[ON]  off" else " on  [OFF]", true) {
                 // Turning them back on shows every tip again.
                 settings.tips = !settings.tips
                 if (settings.tips) settings.seenTips.clear()
                 settings.save(); onOptionsChanged()
             },
-            Row("SQUAD HINTS", if (settings.hints) "[ON]  off · WHEN YOU'RE STUCK" else " on  [OFF]", true) {
+            Row("SQUAD HINTS", if (settings.hints) "[ON]  off" else " on  [OFF]", true) {
                 settings.hints = !settings.hints; settings.save(); onOptionsChanged()
             },
             Row(if (confirmReset) "TAP AGAIN TO ERASE" else "RESET PROGRESS", "MISSIONS, RECORD AND CHECKPOINT", true) {

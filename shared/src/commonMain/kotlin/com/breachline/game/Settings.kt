@@ -8,6 +8,9 @@ import com.breachline.game.core.World
  * What the game remembers between sessions: the chosen mission, the loadout, the last checkpoint,
  * your service record, and the options.
  */
+/** The camera's closeness for each VIEW option (CLOSE, NORMAL, WIDE): how much closer than the widest. */
+val VIEW_SCALES = floatArrayOf(1.3f, 1.15f, 1f)
+
 class Settings(private val prefs: Prefs) {
 
     /** The loadout, encoded (see Loadout.encode). */
@@ -34,6 +37,8 @@ class Settings(private val prefs: Prefs) {
     var tips = prefs.getBoolean("tips", true)
     val seenTips = HashSet<String>().apply { prefs.getString("seenTips", "")!!.split(',').filter { it.isNotEmpty() }.forEach { add(it) } }
     var hints = prefs.getBoolean("hints", true)
+    /** How close the camera sits in a mission: 0 CLOSE (default), 1 NORMAL, 2 WIDE. */
+    var viewZoom = prefs.getInt("viewZoom", 0)
 
     // Service record.
     var missionsWon = prefs.getInt("won", 0)
@@ -96,7 +101,7 @@ class Settings(private val prefs: Prefs) {
             .putString("checkpoint", checkpoint)
             .putBoolean("sound", sound).putBoolean("voices", voices).putBoolean("vibration", vibration)
             .putBoolean("releaseFire", releaseToFire).putFloat("aimSens", aimSensitivity).putInt("aimAssist", aimAssist)
-            .putBoolean("tips", tips).putString("seenTips", seenTips.joinToString(",")).putBoolean("hints", hints)
+            .putBoolean("tips", tips).putString("seenTips", seenTips.joinToString(",")).putBoolean("hints", hints).putInt("viewZoom", viewZoom)
             .putInt("won", missionsWon).putInt("deaths", deaths).putInt("kills", kills)
             .putInt("takedowns", takedowns).putInt("blastKills", blastKills)
             .putString("best", bestTime.text()).putString("stars", stars.text()).putString("score", bestScore.text())

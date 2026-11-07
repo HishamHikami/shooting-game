@@ -181,7 +181,9 @@ class Renderer(private val density: Float) {
         // How much of the map fits across: more than the guards' own sight would leave you blind to,
         // and a bit more again while someone's onto you.
         combatZoom = lerp(combatZoom, if (w.underFire) 1f else 0f, min(1f, dt * 1.5f))
-        ppm = min(view.width(), view.height()) / (viewSmooth + COMBAT_EXTRA * combatZoom * (1f - min(1f, extraView / COMBAT_EXTRA))) * zoom
+        // The VIEW option's closeness, eased off as a scope or the VIEW button opens the view out, so they
+        // still reach their full range.
+        ppm = min(view.width(), view.height()) / (viewSmooth + COMBAT_EXTRA * combatZoom * (1f - min(1f, extraView / COMBAT_EXTRA))) * zoom * (viewScale - (viewScale - 1f) * min(1f, extraView / 6f))
         // Camera looks ahead in the direction you face, so there's more room in front of you.
         // Once you're aboard the helicopter, it follows the helicopter out.
         val h = w.heli
@@ -2306,6 +2308,8 @@ class Renderer(private val density: Float) {
     private fun worldToScreenY(y: Float, view: RectF) = view.top + view.height() * 0.5f + (y - camY - shakeY) * ppm
 
     var topInset = 0f
+    /** How close the camera sits, from the options: 1.3 (CLOSE, the default), 1.15 (NORMAL), 1 (WIDE). */
+    var viewScale = 1.3f
     private var leftInset = 0f
     /** The minimap at the top middle: the HUD text keeps clear of it. */
     var miniMapBox: RectF? = null
