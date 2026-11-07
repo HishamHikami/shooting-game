@@ -86,6 +86,7 @@ class SquadRolesTest {
         g.facing = -kotlin.math.PI.toFloat() / 2f // and he's looking north, away from us
         val p = w.player
         p.facing = kotlin.math.atan2(g.y - p.y, g.x - p.x)
+        g.seen = 1f // in plain view: you can only mark who you can see
         assertTrue(w.markCandidate() === g)
         w.update(1f / 60f, Input().apply { mark = true })
         assertTrue(w.marked === g)
@@ -119,6 +120,7 @@ class SquadRolesTest {
         (g.brain as EnemyBrain).onDamaged(w, g, p)
         g.brain = object : Brain() { override val alerted get() = true }
         p.facing = kotlin.math.atan2(g.y - p.y, g.x - p.x)
+        g.seen = 1f // in plain view: you can only mark who you can see
         w.update(1f / 60f, Input().apply { mark = true })
         assertEquals(SquadRole.SNIPER, w.markedBy?.squadRole)
     }
@@ -161,6 +163,7 @@ class SquadRolesTest {
         g.facing = -PI_F / 2f
         val p = w.player
         p.facing = kotlin.math.atan2(g.y - p.y, g.x - p.x)
+        g.seen = 1f // in plain view: you can only mark who you can see
         w.update(1f / 60f, Input().apply { mark = true })
         val who = w.markedBy
         assertNotNull(who)
@@ -193,6 +196,7 @@ class SquadRolesTest {
         watchDoor()
         // Sneaking: the squad holds fire.
         w.command(Order.SILENT)
+        target.seen = 1f // in plain view: you can only mark who you can see
         w.update(1f / 60f, Input().apply { mark = true })
         val mate = w.markedBy!!
         var closest = Float.MAX_VALUE

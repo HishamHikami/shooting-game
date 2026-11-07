@@ -155,8 +155,14 @@ class World(
         var best: Actor? = null
         var bestScore = Float.MAX_VALUE
         var fallback: Actor? = null
+        val myRoof = roofs.at(p.x, p.y)
         for (t in actors) {
-            if (!t.alive || t.surrendered || t.team == playerTeam) continue
+            if (!t.alive || t.surrendered || t.team == playerTeam || t.boarded) continue
+            // Only someone you can actually see on screen: not still hidden in the dark or out of view,
+            // and not inside a building (or a ship's cabin) you're outside of, under its roof.
+            if (t.seen < 0.5f) continue
+            val roof = roofs.at(t.x, t.y)
+            if (roof >= 0 && roof != myRoof) continue
             val d = dist(p.x, p.y, t.x, t.y)
             // Close enough to take down yourself: not one for the squad.
             if (d > MARK_RANGE || d < MARK_MIN || !sightClear(p.x, p.y, t.x, t.y)) continue

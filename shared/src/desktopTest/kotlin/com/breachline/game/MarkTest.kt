@@ -25,6 +25,7 @@ class MarkTest {
         val r = Math.toRadians(deg.toDouble()).toFloat()
         a.x = w.player.x + cos(r) * d
         a.y = w.player.y + sin(r) * d
+        a.seen = 1f  // in plain view
     }
 
     private fun hostiles(w: World) = w.actors.filter { it.alive && it.team != w.playerTeam && it.role == Role.RIFLEMAN }
