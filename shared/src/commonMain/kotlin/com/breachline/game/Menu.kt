@@ -493,6 +493,7 @@ class Menu(
                 "Left thumb moves; push all the way to sprint (and kick doors).",
                 "Right thumb aims; push past the ring to fire. Single and burst: pull back between shots.",
                 "Tap the weapon to switch. CROUCH is quiet. Two tactical buttons throw what you packed.",
+                "The minimap (top middle) shows hostiles you spot or hear. Tap it for the whole map.",
             ),
             "OBJECTIVES" to listOf(
                 "Stand at the intel to download it, at the radio to cut it, then reach the extraction zone.",

@@ -2218,6 +2218,8 @@ class Renderer(private val density: Float) {
 
     var topInset = 0f
     private var leftInset = 0f
+    /** The minimap at the top middle: the HUD text keeps clear of it. */
+    var miniMapBox: RectF? = null
     private var rightInset = 0f
     fun insets(left: Float, top: Float, right: Float) { leftInset = left; topInset = top; rightInset = right }
 
@@ -2250,6 +2252,9 @@ class Renderer(private val density: Float) {
         // Text stays clear of a notch or rounded corner at either side.
         val hl = view.left + leftInset
         val hr = view.right - rightInset
+        // The text on the left stops short of the minimap.
+        val mm = miniMapBox
+        val leftW = (mm?.left ?: view.centerX()) - 12f * d - (hl + 14f * d)
 
         // Health as red at the screen edges, not a big bar.
         val hurt = 1f - pl.hp / pl.maxHp
@@ -2297,14 +2302,14 @@ class Renderer(private val density: Float) {
             hh.phase == com.breachline.game.core.HeliPhase.BOARDING -> "BOARD THE $craft"
             else -> if (w.level.boatExfil) "EXFIL · GO, GO" else "EXFIL · WHEELS UP"
         }
-        c.drawText(obj, hl + 14f * d, top + 14f * d, hud)
+        c.drawFitted(obj, hl + 14f * d, top + 14f * d, leftW, hud)
         hud.textSize = 11f * d
         hud.color = 0xB0FFFFFF.toInt()
         val mins = (w.time / 60).toInt()
         val secs = (w.time % 60).toInt()
         // On a level with floors, which one you're on.
         val floorName = w.floors.name(pl.x, pl.y)?.let { "$it · " } ?: ""
-        c.drawText("OP ${w.level.operation} · $floorName%d:%02d · SCORE %,d".format(mins, secs, w.score.total), hl + 14f * d, top + 30f * d, hud)
+        c.drawFitted("OP ${w.level.operation} · $floorName%d:%02d · SCORE %,d".format(mins, secs, w.score.total), hl + 14f * d, top + 30f * d, leftW, hud)
         if (optional) {
             hud.color = when {
                 !w.radioUp -> 0xFF8FD18F.toInt()
@@ -2317,11 +2322,11 @@ class Renderer(private val density: Float) {
                 w.alarm -> "ALARM UP · CUT THE RADIO"
                 else -> "OPTIONAL: CUT THE RADIO · ${w.level.radioWhere}"
             }
-            c.drawText(line, hl + 14f * d, top + 46f * d, hud)
+            c.drawFitted(line, hl + 14f * d, top + 46f * d, leftW, hud)
         }
         if (side != null) {
             hud.color = side.second
-            c.drawText(side.first, hl + 14f * d, top + 46f * d, hud)
+            c.drawFitted(side.first, hl + 14f * d, top + 46f * d, leftW, hud)
         }
         // A facility: the keycards you hold, and the lockdown and the power.
         val fc = w.facility
@@ -2351,7 +2356,7 @@ class Renderer(private val density: Float) {
             }
             status?.let { (text, col) ->
                 hud.color = col
-                c.drawText(text, x + 6f * d, y, hud)
+                c.drawFitted(text, x + 6f * d, y, hl + 14f * d + leftW - x - 6f * d, hud)
             }
         }
         // Your squad, top right (no hostile count: you find out what's there by looking).
@@ -2404,7 +2409,7 @@ class Renderer(private val density: Float) {
         // Callouts and messages.
         hud.textAlign = Paint.Align.CENTER
         hud.textSize = 14f * d
-        var ty = top + 100f * d
+        var ty = max(top + 100f * d, (mm?.bottom ?: 0f) + 26f * d)
         for (t in w.toasts) {
             val a = min(1f, t.life / 0.4f)
             p.color = 0x99000000.toInt(); p.alpha = (153 * a).toInt()
@@ -2422,7 +2427,7 @@ class Renderer(private val density: Float) {
         if (!w.intelTaken && w.intelProgress > 0f) {
             val bw = view.width() * 0.5f
             val bx = view.centerX() - bw / 2f
-            val by = top + 66f * d
+            val by = max(top + 66f * d, (mm?.bottom ?: 0f) + 8f * d)
             p.color = 0x99000000.toInt()
             c.drawRoundRect(bx - 6f * d, by - 4f * d, bx + bw + 6f * d, by + 22f * d, 6f * d, 6f * d, p)
             p.color = 0x40FFFFFF

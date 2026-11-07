@@ -80,6 +80,18 @@ class SkiaFramesTest {
             repeat(40) { g.frame(1f / 60f) }
             assertTrue(shot(g, name))
         }
+        // The minimap and, tapped, the whole map (with a contact you heard).
+        run {
+            val g = game()
+            g.settings.level = Campaign.NIGHT_TIDE.number
+            g.startMission()
+            Thread.sleep(1500)  // the map picture paints in the background
+            repeat(30) { g.frame(1f / 60f) }
+            assertTrue(shot(g, "15_minimap"))
+            g.showFullMap(true)
+            g.frame(1f / 60f)
+            assertTrue(shot(g, "16_full_map"))
+        }
         // Deep in Site 9: the hangar and the warhead.
         val g = game()
         g.settings.level = Campaign.DEEP_WELL.number

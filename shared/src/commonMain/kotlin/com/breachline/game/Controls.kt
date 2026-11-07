@@ -113,6 +113,9 @@ class Controls(private val density: Float) {
     private var wantUniform = false
     private var wantDetonate = false
     var squadOpen = false
+    /** The minimap (tap: the whole map) and whether the whole map is open (any tap closes it). */
+    var miniBox: RectF? = null
+    var mapOpen = false
     private val chips = Order.values().map { it to RectF() }
     /** With a freed hostage: one more chip above the orders, to hand her to a squadmate or get her back. */
     private val hostageChip = RectF()
@@ -238,6 +241,8 @@ class Controls(private val density: Float) {
     }
 
     private fun down(id: Int, x: Float, y: Float) {
+        if (mapOpen) { mapOpen = false; return }
+        if (miniBox?.contains(x, y) == true) { mapOpen = true; squadOpen = false; move.release(); aim.release(); return }
         if (squadBtn.contains(x, y)) { squadOpen = !squadOpen; return }
         if (!squadOpen && markBtn.contains(x, y)) { wantMark = true; return }
         if (takedownShown && takedownBtn.contains(x, y)) { wantTakedown = true; return }
@@ -326,6 +331,7 @@ class Controls(private val density: Float) {
         wantRelease = false; wantTap = false
         crouch = false
         squadOpen = false
+        mapOpen = false
         pinch.clear(); pinchScale = 1f
     }
 

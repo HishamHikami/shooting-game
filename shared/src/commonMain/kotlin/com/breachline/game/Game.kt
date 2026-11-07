@@ -47,6 +47,7 @@ class Game(private val platform: Platform, private val density: Float) {
     private val input = Input()
     private val controls = Controls(density)
     private val renderer = Renderer(density)
+    private val miniMap = MiniMap(density)
     private val audio = Audio(platform.sound)
     val settings = Settings(platform.prefs)
     private val pictures = WeaponPictures { path -> platform.asset(path)?.let { BitmapFactory.decodeByteArray(it) } }
@@ -147,6 +148,9 @@ class Game(private val platform: Platform, private val density: Float) {
     private fun relayout() {
         viewRect.set(0f, 0f, width.toFloat(), height.toFloat())
         renderer.insets(leftInset, topInset, rightInset)
+        miniMap.layout(width.toFloat(), topInset)
+        renderer.miniMapBox = miniMap.box
+        controls.miniBox = miniMap.box
         if (width > 0) controls.layout(width, height, leftInset, topInset, rightInset, bottomInset)
     }
 
@@ -169,6 +173,7 @@ class Game(private val platform: Platform, private val density: Float) {
         val n = ceil(dt / (1f / 90f)).toInt().coerceAtLeast(1)
         val sub = dt / n
         repeat(n) { w.update(sub, input) }
+        miniMap.update(w)
         var buzz = false
         for (s in w.sounds) if (s.id == SoundId.HURT || s.id == SoundId.FLASH_BANG || s.id == SoundId.EXPLOSION) buzz = true
         if (buzz && settings.vibration) platform.haptic()
@@ -210,6 +215,9 @@ class Game(private val platform: Platform, private val density: Float) {
         openLoadout()
         loadoutPanel.show(w, customizing)
     }
+
+    /** Opens or closes the whole map over a mission (for screenshots). */
+    fun showFullMap(open: Boolean) { controls.mapOpen = open }
 
     /** Opens a page of the home screen. */
     fun showMenu(page: Menu.Page) {
@@ -279,7 +287,11 @@ class Game(private val platform: Platform, private val density: Float) {
                 val w = world ?: return
                 renderer.draw(canvas, w, viewRect, frameDt, controls.aim.active)
                 // The end screen has its own buttons: no sticks under the results.
-                if (screen == Screen.PLAYING) controls.draw(canvas, w, frameDt) else drawEnd(canvas, w)
+                if (screen == Screen.PLAYING) {
+                    miniMap.draw(canvas, w)
+                    controls.draw(canvas, w, frameDt)
+                    if (controls.mapOpen) miniMap.drawFull(canvas, w, width.toFloat(), height.toFloat(), safe())
+                } else drawEnd(canvas, w)
             }
         }
     }
