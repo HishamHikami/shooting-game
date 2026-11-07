@@ -28,7 +28,7 @@ enum class Merit(val label: String, val points: Int, val group: MeritGroup) {
     HEADSHOT("Headshot", 30, MeritGroup.TACTICS),
     KILL("Hostile killed", 40, MeritGroup.TACTICS),
     // What it cost.
-    PRISONER_KILLED("Killed a prisoner", -800, MeritGroup.PENALTY),
+    PRISONER_KILLED("Killed a prisoner", -500, MeritGroup.PENALTY),
     SQUAD_KIA("Squadmate killed", -500, MeritGroup.PENALTY),
     SQUAD_DOWN("Squadmate down", -60, MeritGroup.PENALTY),
     YOU_DOWN("You went down", -150, MeritGroup.PENALTY),

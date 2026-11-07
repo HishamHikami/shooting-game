@@ -44,7 +44,7 @@ object Tips {
     )
 
     val SURRENDER = Tip("surrender", "HE'S GIVEN UP",
-        "Hands up means he's surrendering. DON'T SHOOT HIM: killing a prisoner costs 800 points. " +
+        "Hands up means he's surrendering. DON'T SHOOT HIM: killing a prisoner costs 500 points. " +
             "Walk up to him to tie him up: capturing him is worth 300.")
     val TAKEDOWN = Tip("takedown", "TAKEDOWN",
         "You're behind a guard who hasn't seen you. Tap TAKEDOWN for a silent kill: nobody hears it.")
