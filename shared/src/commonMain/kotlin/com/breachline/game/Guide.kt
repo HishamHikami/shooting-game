@@ -156,7 +156,7 @@ class Guide(private val density: Float) {
         }
         val bw = min(width - 40f * d, 460f * d)
         val box = RectF(width / 2f - bw / 2f, top, width / 2f + bw / 2f, top + 52f * d)
-        p.color = 0xE60A0C08.toInt(); p.alpha = (230 * a).toInt()
+        p.color = Renderer.PANEL; p.alpha = (Renderer.PANEL_ALPHA * a).toInt()
         c.drawRoundRect(box, 10f * d, 10f * d, p)
         p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d
         p.color = 0xFFE8C547.toInt(); p.alpha = (255 * a).toInt()
@@ -164,9 +164,9 @@ class Guide(private val density: Float) {
         p.style = Paint.Style.FILL; p.alpha = 255
         text.textSize = 13f * d
         text.color = 0xFF8FD18F.toInt(); text.alpha = (255 * a).toInt()
-        c.drawFitted("✓ DONE: $doneText", box.centerX(), box.top + 21f * d, bw - 24f * d, text)
+        c.drawFitted("✓ DONE: $doneText", box.centerX(), box.top + 21f * d, bw - 24f * d, text, 1.3f * d)
         text.color = 0xFFE8C547.toInt(); text.alpha = (255 * a).toInt()
-        c.drawFitted("NEXT: $nextText", box.centerX(), box.top + 41f * d, bw - 24f * d, text)
+        c.drawFitted("NEXT: $nextText", box.centerX(), box.top + 41f * d, bw - 24f * d, text, 1.3f * d)
         text.alpha = 255
     }
 

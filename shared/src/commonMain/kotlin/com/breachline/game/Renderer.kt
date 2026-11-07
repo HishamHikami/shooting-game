@@ -198,8 +198,14 @@ class Renderer(private val density: Float) {
         val hw = view.width() / ppm / 2f
         val hh = view.height() / ppm / 2f
         if (w.heli == null) {
-            camX = if (w.map.w > hw * 2f) camX.coerceIn(hw, w.map.w - hw) else w.map.w / 2f
-            camY = if (w.map.h > hh * 2f) camY.coerceIn(hh - 1.2f, w.map.h - hh) else w.map.h / 2f
+            // It stops at the map's edge, but not before you're clear of the HUD and the minimap at the top,
+            // the controls along the bottom and the buttons at the sides: at the edge of the map you're
+            // never under them.
+            val overTop = (topInset + 130f * density) / ppm
+            val overBottom = 110f * density / ppm
+            val overSide = (max(leftInset, rightInset) + 70f * density) / ppm
+            camX = if (w.map.w > hw * 2f) camX.coerceIn(hw - overSide, w.map.w - hw + overSide) else w.map.w / 2f
+            camY = if (w.map.h > hh * 2f) camY.coerceIn(hh - 1.2f - overTop, w.map.h - hh + overBottom) else w.map.h / 2f
         }
         val s = w.shake * 0.22f
         shakeX = (shakeRnd.nextFloat() - 0.5f) * s
@@ -234,7 +240,7 @@ class Renderer(private val density: Float) {
         c.restore()
 
         drawVignette(c, view)
-        drawHud(c, w, view)
+        if (!hudHidden) drawHud(c, w, view)
         // Riding a lift: the screen goes dark and comes back on the new floor.
         if (w.floors.fade > 0f) {
             p.color = Color.BLACK
@@ -2313,6 +2319,8 @@ class Renderer(private val density: Float) {
     private var leftInset = 0f
     /** The minimap at the top middle: the HUD text keeps clear of it. */
     var miniMapBox: RectF? = null
+    /** The whole map is open over the game: no HUD under it, just the world showing through. */
+    var hudHidden = false
     /** Extra room above the messages while the step banner is up. */
     var toastOffset = 0f
     private var rightInset = 0f
@@ -2336,6 +2344,9 @@ class Renderer(private val density: Float) {
         const val SCORE_POPUP = 2.8f
         /** Map chunks kept painted (each about 1 MB): enough for the widest view. */
         const val MAX_CHUNKS = 48
+        /** The backing of messages and panels over the game: dark, and about 70% see-through. */
+        const val PANEL = 0xFF06080B.toInt()
+        const val PANEL_ALPHA = 77
         /** The dimming over a room with its power cut: dark blue, see-through. */
         const val DARK = 0xB8040812.toInt()
     }
@@ -2377,20 +2388,22 @@ class Renderer(private val density: Float) {
         // Top strip.
         val side = w.ops.sideLine()
         val optional = w.map.radioX >= 0f && side == null
-        p.color = 0x8C000000.toInt()
+        // See-through, like the other panels: what's under it still shows. The text has a dark edge.
+        p.color = PANEL; p.alpha = PANEL_ALPHA
         c.drawRect(view.left, view.top, view.right, top + 60f * d, p)
+        p.alpha = 255
         hud.textAlign = Paint.Align.LEFT
         hud.textSize = 13f * d
         hud.color = 0xFFE8C547.toInt()
         val obj = "◆ " + currentGoal(w)
-        c.drawFitted(obj, hl + 14f * d, top + 14f * d, leftW, hud)
+        c.drawFitted(obj, hl + 14f * d, top + 14f * d, leftW, hud, 1.2f * d)
         hud.textSize = 11f * d
         hud.color = 0xB0FFFFFF.toInt()
         val mins = (w.time / 60).toInt()
         val secs = (w.time % 60).toInt()
         // On a level with floors, which one you're on.
         val floorName = w.floors.name(pl.x, pl.y)?.let { "$it · " } ?: ""
-        c.drawFitted("OP ${w.level.operation} · $floorName%d:%02d · SCORE %,d".format(mins, secs, w.score.total), hl + 14f * d, top + 30f * d, leftW, hud)
+        c.drawFitted("OP ${w.level.operation} · $floorName%d:%02d · SCORE %,d".format(mins, secs, w.score.total), hl + 14f * d, top + 30f * d, leftW, hud, 1.2f * d)
         if (optional) {
             hud.color = when {
                 !w.radioUp -> 0xFF8FD18F.toInt()
@@ -2402,11 +2415,11 @@ class Renderer(private val density: Float) {
                 w.radioUp && w.alarm -> "ALARM UP · CUT THE RADIO · ${w.level.radioWhere}"
                 else -> null
             }
-            line?.let { c.drawFitted(it, hl + 14f * d, top + 46f * d, leftW, hud) }
+            line?.let { c.drawFitted(it, hl + 14f * d, top + 46f * d, leftW, hud, 1.2f * d) }
         }
         if (side != null) {
             hud.color = side.second
-            c.drawFitted(side.first, hl + 14f * d, top + 46f * d, leftW, hud)
+            c.drawFitted(side.first, hl + 14f * d, top + 46f * d, leftW, hud, 1.2f * d)
         }
         // A facility: the keycards you hold, and the lockdown and the power.
         val fc = w.facility
@@ -2436,7 +2449,7 @@ class Renderer(private val density: Float) {
             }
             status?.let { (text, col) ->
                 hud.color = col
-                c.drawFitted(text, x + 6f * d, y, hl + 14f * d + leftW - x - 6f * d, hud)
+                c.drawFitted(text, x + 6f * d, y, hl + 14f * d + leftW - x - 6f * d, hud, 1.2f * d)
             }
         }
         // Your squad, top right (no hostile count: you find out what's there by looking).
@@ -2452,7 +2465,7 @@ class Renderer(private val density: Float) {
                 a.downed -> "${a.callsign}$role DOWN ${a.bleedOut.toInt()}s"
                 else -> "${a.callsign}$role ${(a.hp).toInt()}"
             }
-            c.drawText(label, hr - 14f * d, top + 14f * d + row * 16f * d, hud)
+            c.drawOutlined(label, hr - 14f * d, top + 14f * d + row * 16f * d, hud, 1.2f * d)
             row++
         }
 
@@ -2467,7 +2480,7 @@ class Renderer(private val density: Float) {
             hud.color = if (m.points >= 0) 0xFFE8C547.toInt() else 0xFFFF6A5A.toInt()
             hud.alpha = (255 * min(1f, k * 2f)).toInt()
             val pts = if (m.points >= 0) "+${m.points}" else "${m.points}"
-            c.drawText("$pts ${m.label.uppercase()}", hr - 140f * d, py, hud)
+            c.drawOutlined("$pts ${m.label.uppercase()}", hr - 140f * d, py, hud, 1.2f * d)
             py += 16f * d
         }
         hud.alpha = 255
@@ -2493,12 +2506,13 @@ class Renderer(private val density: Float) {
         var ty = max(top + 100f * d, (mm?.bottom ?: 0f) + 26f * d) + toastOffset
         for (t in w.toasts) {
             val a = min(1f, t.life / 0.4f)
-            p.color = 0x99000000.toInt(); p.alpha = (153 * a).toInt()
+            // See-through, so the game shows underneath; the text has a dark edge to read over anything.
+            p.color = PANEL; p.alpha = (PANEL_ALPHA * a).toInt()
             val tw = hud.measureText(t.text)
             tmpRect.set(view.centerX() - tw / 2 - 10f * d, ty - 16f * d, view.centerX() + tw / 2 + 10f * d, ty + 7f * d)
             c.drawRoundRect(tmpRect, 6f * d, 6f * d, p)
             hud.color = Color.WHITE; hud.alpha = (255 * a).toInt()
-            c.drawText(t.text, view.centerX(), ty, hud)
+            c.drawOutlined(t.text, view.centerX(), ty, hud, 1.3f * d)
             ty += 28f * d
         }
         hud.alpha = 255
@@ -2508,9 +2522,10 @@ class Renderer(private val density: Float) {
         if (!w.intelTaken && w.intelProgress > 0f) {
             val bw = view.width() * 0.5f
             val bx = view.centerX() - bw / 2f
-            val by = max(top + 66f * d, (mm?.bottom ?: 0f) + 8f * d)
-            p.color = 0x99000000.toInt()
+            val by = view.bottom - 160f * d
+            p.color = PANEL; p.alpha = PANEL_ALPHA
             c.drawRoundRect(bx - 6f * d, by - 4f * d, bx + bw + 6f * d, by + 22f * d, 6f * d, 6f * d, p)
+            p.alpha = 255
             p.color = 0x40FFFFFF
             c.drawRect(bx, by + 12f * d, bx + bw, by + 17f * d, p)
             p.color = 0xFFE8C547.toInt()
@@ -2518,7 +2533,7 @@ class Renderer(private val density: Float) {
             hud.textAlign = Paint.Align.CENTER
             hud.textSize = 10f * d
             hud.color = 0xFFE8C547.toInt()
-            c.drawText("DOWNLOADING ${(w.intelProgress * 100).toInt()}%", view.centerX(), by + 8f * d, hud)
+            c.drawOutlined("DOWNLOADING ${(w.intelProgress * 100).toInt()}%", view.centerX(), by + 8f * d, hud, 1.2f * d)
         }
         if (pl.burning > 0f && pl.alive) {
             hud.textAlign = Paint.Align.CENTER

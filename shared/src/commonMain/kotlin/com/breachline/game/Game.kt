@@ -318,13 +318,17 @@ class Game(private val platform: Platform, private val density: Float) {
             Screen.LOADOUT -> loadoutPanel.draw(canvas, width.toFloat(), height.toFloat(), safe())
             Screen.PLAYING, Screen.END -> {
                 val w = world ?: return
+                renderer.hudHidden = screen == Screen.PLAYING && controls.mapOpen
                 renderer.draw(canvas, w, viewRect, frameDt, controls.aim.active)
                 // The end screen has its own buttons: no sticks under the results.
-                if (screen == Screen.PLAYING) {
+                if (screen == Screen.PLAYING && controls.mapOpen) {
+                    // The whole map: only the world shows through it, not the HUD and the buttons.
+                    miniMap.drawFull(canvas, w, width.toFloat(), height.toFloat(), safe())
+                    tip?.let { drawTip(canvas, it) }
+                } else if (screen == Screen.PLAYING) {
                     miniMap.draw(canvas, w)
                     controls.draw(canvas, w, frameDt)
                     guide.draw(canvas, w, width.toFloat(), miniMap.box.bottom + 10f * density)
-                    if (controls.mapOpen) miniMap.drawFull(canvas, w, width.toFloat(), height.toFloat(), safe())
                     tip?.let { drawTip(canvas, it) }
                 } else drawEnd(canvas, w)
             }

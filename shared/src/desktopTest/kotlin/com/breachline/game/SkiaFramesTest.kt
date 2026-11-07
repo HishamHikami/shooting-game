@@ -102,6 +102,22 @@ class SkiaFramesTest {
             assertTrue(g.tip != null)
             assertTrue(shot(g, "17_tip_mission"))
         }
+        // At the map's top edge (the manifest on the ship's bridge), downloading: you stay clear of the HUD.
+        run {
+            val g = game()
+            g.settings.level = Campaign.NIGHT_TIDE.number
+            g.startMission()
+            val w = g.world!!
+            w.player.x = w.map.intelX; w.player.y = w.map.intelY
+            Thread.sleep(1500)
+            repeat(90) { g.frame(1f / 60f) }
+            w.toast("Downloading… stay close")
+            g.frame(1f / 60f)
+            assertTrue(shot(g, "18_top_edge_download"))
+            g.showFullMap(true)
+            g.frame(1f / 60f)
+            assertTrue(shot(g, "19_full_map_see_through"))
+        }
         // Deep in Site 9: the hangar and the warhead.
         val g = game()
         g.settings.level = Campaign.DEEP_WELL.number

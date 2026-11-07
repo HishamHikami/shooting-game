@@ -101,8 +101,9 @@ class MiniMap(private val density: Float) {
         val d = density
         val m = w.map
         val pl = w.player
-        p.color = 0xCC06080B.toInt()
+        p.color = Renderer.PANEL; p.alpha = Renderer.PANEL_ALPHA
         c.drawRoundRect(box, 10f * d, 10f * d, p)
+        p.alpha = 255
         c.save()
         c.clipRect(box.left + 2f * d, box.top + 2f * d, box.right - 2f * d, box.bottom - 2f * d)
         val k = box.width() / (RADIUS * 2f)   // screen pixels per metre
@@ -120,18 +121,20 @@ class MiniMap(private val density: Float) {
         p.style = Paint.Style.FILL
         text.textSize = 8f * d
         text.color = 0xCCE8D9A8.toInt()
-        c.drawText("N", box.centerX(), box.top + 10f * d, text)
+        c.drawOutlined("N", box.centerX(), box.top + 10f * d, text, 1.2f * d)
         text.textSize = 7.5f * d
         text.color = 0x99FFFFFF.toInt()
-        c.drawText("TAP: MAP & TASKS", box.centerX(), box.bottom - 4f * d, text)
+        c.drawOutlined("TAP: MAP & TASKS", box.centerX(), box.bottom - 4f * d, text, 1.2f * d)
     }
 
     /** The whole map over the game, as large as fits [safe]; tap anywhere to close it. */
     fun drawFull(c: Canvas, w: World, width: Float, height: Float, safe: RectF) {
         val d = density
         val m = w.map
-        p.color = 0xE6040608.toInt()
+        // The game carries on underneath and shows through.
+        p.color = Renderer.PANEL; p.alpha = Renderer.PANEL_ALPHA
         c.drawRect(0f, 0f, width, height, p)
+        p.alpha = 255
         val pad = 14f * d
         // The checklist down the right; the map takes the rest.
         val panelW = min(300f * d, safe.width() * 0.38f)
@@ -144,8 +147,6 @@ class MiniMap(private val density: Float) {
         val left = area.centerX() - mw / 2f
         val top = area.centerY() - mh / 2f
         dst.set(left, top, left + mw, top + mh)
-        p.color = 0xFF0C100C.toInt()
-        c.drawRect(dst, p)
         c.save()
         c.clipRect(dst)
         drawPicture(c, m, left, top, k)
@@ -160,11 +161,11 @@ class MiniMap(private val density: Float) {
         text.textAlign = Paint.Align.LEFT
         text.textSize = 13f * d
         text.color = 0xFFE8C547.toInt()
-        c.drawText("MAP · OP ${w.level.operation}", safe.left + pad, safe.top + 22f * d, text)
+        c.drawOutlined("MAP · OP ${w.level.operation}", safe.left + pad, safe.top + 22f * d, text, 1.2f * d)
         text.textAlign = Paint.Align.RIGHT
         text.textSize = 10f * d
         text.color = 0xAAFFFFFF.toInt()
-        c.drawText("TAP ANYWHERE TO CLOSE", safe.right - pad, safe.top + 22f * d, text)
+        c.drawOutlined("TAP ANYWHERE TO CLOSE", safe.right - pad, safe.top + 22f * d, text, 1.2f * d)
         // The key, each mark in its own colour.
         val key = listOf(
             "▲" to 0xFFFFFFFF.toInt() to "YOU",
@@ -181,10 +182,10 @@ class MiniMap(private val density: Float) {
         val ky = safe.bottom - 8f * d
         for ((mark, label) in key) {
             text.color = mark.second
-            c.drawText(mark.first + " ", kx, ky, text)
+            c.drawOutlined(mark.first + " ", kx, ky, text, 1.2f * d)
             kx += text.measureText(mark.first + " ")
             text.color = 0xAAFFFFFF.toInt()
-            c.drawText(label, kx, ky, text)
+            c.drawOutlined(label, kx, ky, text, 1.2f * d)
             kx += text.measureText(label) + gap
         }
         text.textAlign = Paint.Align.CENTER
@@ -193,8 +194,9 @@ class MiniMap(private val density: Float) {
     /** The mission's orders: what to do now, then every step (ticked when done), then the bonus jobs and their points. */
     private fun drawChecklist(c: Canvas, w: World, box: RectF) {
         val d = density
-        p.color = 0xCC0B0E12.toInt()
+        p.color = Renderer.PANEL; p.alpha = Renderer.PANEL_ALPHA
         c.drawRoundRect(box, 10f * d, 10f * d, p)
+        p.alpha = 255
         val x = box.left + 12f * d
         val tw = box.width() - 24f * d
         var y = box.top + 20f * d
@@ -203,7 +205,7 @@ class MiniMap(private val density: Float) {
             text.textSize = 10f * d
             text.letterSpacing = 0.15f
             text.color = col
-            c.drawText(s, x, y, text)
+            c.drawOutlined(s, x, y, text, 1.2f * d)
             text.letterSpacing = 0f
             y += 15f * d
         }
@@ -211,16 +213,16 @@ class MiniMap(private val density: Float) {
             text.textAlign = Paint.Align.LEFT
             text.textSize = size
             text.color = markCol
-            c.drawText(mark, x, y, text)
+            c.drawOutlined(mark, x, y, text, 1.2f * d)
             val ex = extra?.let { text.measureText(it) + 6f * d } ?: 0f
             text.color = col
             val lines = wrapText(s, text, tw - 18f * d - ex)
             for ((i, l) in lines.withIndex()) {
-                c.drawText(l, x + 18f * d, y, text)
+                c.drawOutlined(l, x + 18f * d, y, text, 1.2f * d)
                 if (i == 0 && extra != null) {
                     text.textAlign = Paint.Align.RIGHT
                     text.color = 0xFFE8C547.toInt()
-                    c.drawText(extra, box.right - 12f * d, y, text)
+                    c.drawOutlined(extra, box.right - 12f * d, y, text, 1.2f * d)
                     text.textAlign = Paint.Align.LEFT
                     text.color = col
                 }
@@ -255,18 +257,13 @@ class MiniMap(private val density: Float) {
     /** The painted map with its top-left corner at ([x0], [y0]) and [k] screen pixels per metre. */
     private fun drawPicture(c: Canvas, m: GameMap, x0: Float, y0: Float, k: Float) {
         val pic = picture
-        if (pic == null) {
-            p.color = 0xFF10140F.toInt()
-            dst.set(x0, y0, x0 + m.w * k, y0 + m.h * k)
-            c.drawRect(dst, p)
-            return
-        }
+        if (pic == null) return
         src.set(0, 0, pic.width, pic.height)
         dst.set(x0, y0, x0 + pic.width / px * k, y0 + pic.height / px * k)
+        // See-through: the game underneath still shows.
+        bmpPaint.alpha = PICTURE_ALPHA
         c.drawBitmap(pic, src, dst, bmpPaint)
-        // Washed a little darker so the markers stand out.
-        p.color = 0x55000000
-        c.drawRect(dst, p)
+        bmpPaint.alpha = 255
     }
 
     private fun drawMarkers(c: Canvas, w: World, k: Float, sx: (Float) -> Float, sy: (Float) -> Float, small: Boolean) {
@@ -335,5 +332,7 @@ class MiniMap(private val density: Float) {
         const val HEAR_MOVING = 16f
         /** Seconds a contact stays on the map after you lose him. */
         const val FADE = 5f
+        /** How solid the map picture is (out of 255): the game shows through the rest. */
+        const val PICTURE_ALPHA = 150
     }
 }
