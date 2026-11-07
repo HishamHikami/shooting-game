@@ -48,6 +48,13 @@ class Game(private val platform: Platform, private val density: Float) {
     private val controls = Controls(density)
     private val renderer = Renderer(density)
     private val miniMap = MiniMap(density)
+    private val guide = Guide(density)
+    /** A tutorial tip on screen (the mission waits), and how long it's been up. */
+    var tip: Tip? = null
+        private set
+    private var tipTime = 0f
+    /** The mission-start tip has had its chance in this mission. */
+    private var tipsStarted = false
     private val audio = Audio(platform.sound)
     val settings = Settings(platform.prefs)
     private val pictures = WeaponPictures { path -> platform.asset(path)?.let { BitmapFactory.decodeByteArray(it) } }
@@ -165,6 +172,8 @@ class Game(private val platform: Platform, private val density: Float) {
         if (screen == Screen.BRIEFING) briefing.update(dt)
         if (screen != Screen.PLAYING && screen != Screen.END) return
         val w = world ?: return
+        // A tutorial tip is up: the mission waits until it's read.
+        if (screen == Screen.PLAYING && tip != null) { tipTime += dt; return }
         controls.fill(input)
         controls.releaseToFire = settings.releaseToFire
         w.releaseToFire = settings.releaseToFire
@@ -174,6 +183,17 @@ class Game(private val platform: Platform, private val density: Float) {
         val sub = dt / n
         repeat(n) { w.update(sub, input) }
         miniMap.update(w)
+        guide.update(w, settings.hints)
+        if (guide.stepDone) audio.ui(SoundId.UI_CONFIRM)
+        renderer.toastOffset = if (guide.bannerUp(w)) 64f * density else 0f
+        if (screen == Screen.PLAYING && settings.tips && w.phase == Phase.PLAYING) {
+            Tips.check(w, settings.seenTips, tipsStarted)?.let { t ->
+                tip = t; tipTime = 0f
+                controls.reset()
+                audio.ui(SoundId.UI_CLICK)
+            }
+            tipsStarted = true
+        }
         var buzz = false
         for (s in w.sounds) if (s.id == SoundId.HURT || s.id == SoundId.FLASH_BANG || s.id == SoundId.EXPLOSION) buzz = true
         if (buzz && settings.vibration) platform.haptic()
@@ -203,6 +223,8 @@ class Game(private val platform: Platform, private val density: Float) {
 
     private fun begin(w: World) {
         world = w
+        tip = null
+        tipsStarted = false
         savedVersion = w.saveVersion
         w.lastSave?.let { settings.checkpoint = it.encode(); settings.save() }
         controls.reset()
@@ -273,7 +295,17 @@ class Game(private val platform: Platform, private val density: Float) {
                 retryBox.contains(x, y) -> { audio.ui(SoundId.UI_CONFIRM); startMission() }
                 menuBox.contains(x, y) -> { audio.ui(SoundId.UI_BACK); goTitle() }
             }
-            Screen.PLAYING -> controls.onTouch(event)
+            Screen.PLAYING -> {
+                val t = tip
+                if (t == null) controls.onTouch(event)
+                else if (up && tipTime > 0.7f) {
+                    // Read: it won't show again (until tips are turned back on).
+                    settings.seenTips.add(t.id)
+                    settings.save()
+                    tip = null
+                    controls.reset()
+                }
+            }
         }
         return true
     }
@@ -290,9 +322,49 @@ class Game(private val platform: Platform, private val density: Float) {
                 if (screen == Screen.PLAYING) {
                     miniMap.draw(canvas, w)
                     controls.draw(canvas, w, frameDt)
+                    guide.draw(canvas, w, width.toFloat(), miniMap.box.bottom + 10f * density)
                     if (controls.mapOpen) miniMap.drawFull(canvas, w, width.toFloat(), height.toFloat(), safe())
+                    tip?.let { drawTip(canvas, it) }
                 } else drawEnd(canvas, w)
             }
+        }
+    }
+
+    /** A tutorial tip over the paused mission: a card in the middle, then TAP TO CONTINUE. */
+    private fun drawTip(c: Canvas, t: Tip) {
+        val d = density
+        val sf = safe()
+        p.color = 0xB3000000.toInt()
+        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
+        val cw = min(sf.width() - 40f * d, 470f * d)
+        plain.textSize = 13f * d
+        plain.letterSpacing = 0f
+        val lines = wrapText(t.body, plain, cw - 40f * d)
+        val ch = 74f * d + lines.size * 18f * d + 34f * d
+        val box = RectF(sf.centerX() - cw / 2f, sf.centerY() - ch / 2f, sf.centerX() + cw / 2f, sf.centerY() + ch / 2f)
+        p.color = 0xF2101418.toInt()
+        c.drawRoundRect(box, 14f * d, 14f * d, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 2f * d; p.color = 0xFFE8C547.toInt()
+        c.drawRoundRect(box, 14f * d, 14f * d, p)
+        p.style = Paint.Style.FILL
+        text.textSize = 10f * d
+        text.letterSpacing = 0.25f
+        text.color = 0xAAE8C547.toInt()
+        c.drawText("FIELD TIP · GAME PAUSED", box.centerX(), box.top + 24f * d, text)
+        text.textSize = 21f * d
+        text.letterSpacing = 0.1f
+        text.color = 0xFFE8C547.toInt()
+        c.drawFitted(t.title, box.centerX(), box.top + 52f * d, cw - 30f * d, text)
+        plain.textAlign = Paint.Align.LEFT
+        plain.color = 0xEEFFFFFF.toInt()
+        var y = box.top + 80f * d
+        for (l in lines) { c.drawText(l, box.left + 20f * d, y, plain); y += 18f * d }
+        plain.textAlign = Paint.Align.CENTER
+        if (tipTime > 0.7f) {
+            plain.textSize = 11f * d
+            plain.letterSpacing = 0.12f
+            plain.color = 0xCCFFFFFF.toInt()
+            c.drawText("TAP TO CONTINUE · TIPS CAN BE TURNED OFF IN OPTIONS", box.centerX(), box.bottom - 14f * d, plain)
         }
     }
 

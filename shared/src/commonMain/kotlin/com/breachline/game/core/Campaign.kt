@@ -118,8 +118,14 @@ class Level(
 /** What to call the floor that tile ([x], [y]) is on ("LEVEL 1 · SECURITY"). */
 class FloorName(val x: Int, val y: Int, val name: String)
 
-/** One line of the mission's orders; [optional] ones aren't needed to win, but they help. */
-class Task(val text: String, val optional: Boolean = false)
+/**
+ * One line of the mission's orders; [optional] ones (BONUS) aren't needed to win, but they score [bonus].
+ * [done] says when it's been done; a step without one counts as done once a later step is.
+ */
+class Task(val text: String, val optional: Boolean = false, val bonus: Int = 0, val done: ((World) -> Boolean)? = null)
+
+private fun merit(m: Merit): (World) -> Boolean = { it.score.count(m) > 0 }
+private val exfil = merit(Merit.EXFIL)
 
 /** A rough area on the briefing map (tile coordinates, radius in metres) and what might be there. */
 class Hint(val x: Float, val y: Float, val r: Float, val label: String, val danger: Boolean = false)
@@ -294,10 +300,10 @@ object Campaign {
         ),
         tasks = listOf(
             Task("Get inside the compound walls"),
-            Task("Download the ledger from the commander's laptop in the HQ"),
-            Task("Cut the radio, so they can't call for help", optional = true),
-            Task("Pull the pump house breaker before you use the storm drain", optional = true),
-            Task("Exfil: board the helicopter at the LZ, north of the walls"),
+            Task("Download the ledger from the commander's laptop in the HQ", done = { it.intelTaken }),
+            Task("Cut the radio, so they can't call for help", optional = true, bonus = Merit.RADIO.points, done = merit(Merit.RADIO)),
+            Task("Pull the pump house breaker before you use the storm drain", optional = true, bonus = Merit.LIGHTS.points, done = merit(Merit.LIGHTS)),
+            Task("Exfil: board the helicopter at the LZ, north of the walls", done = exfil),
         ),
         hints = listOf(
             Hint(75f, 31f, 10f, "LEDGER · somewhere in the HQ"),
@@ -471,12 +477,12 @@ object Campaign {
         ),
         tasks = listOf(
             Task("Cut through the fence and get into the port"),
-            Task("Free the hostage in the warehouse office, and keep her alive"),
-            Task("Find the arms broker and take him alive: he moves between the harbour office and the ship"),
-            Task("Set charges on the three weapons containers, get clear and DETONATE"),
-            Task("Kill the searchlights: shoot them out, or cut their power", optional = true),
-            Task("Download the ship's manifest from the bridge", optional = true),
-            Task("Exfil: everyone onto the boat at the east jetty"),
+            Task("Free the hostage in the warehouse office, and keep her alive", done = { it.ops.hostageFreed }),
+            Task("Find the arms broker and take him alive: he moves between the harbour office and the ship", done = { it.ops.hvtState == HvtState.CAPTURED || it.ops.hvtState == HvtState.KILLED }),
+            Task("Set charges on the three weapons containers, get clear and DETONATE", done = { it.ops.detonated }),
+            Task("Kill the searchlights: shoot them out, or cut their power", optional = true, bonus = Merit.SEARCHLIGHT.points, done = merit(Merit.SEARCHLIGHT)),
+            Task("Download the ship's manifest from the bridge", optional = true, bonus = Merit.MANIFEST.points, done = merit(Merit.MANIFEST)),
+            Task("Exfil: everyone onto the boat at the east jetty", done = exfil),
         ),
         hints = listOf(
             Hint(46f, 91f, 8f, "HOSTAGE · warehouse?"),
@@ -664,12 +670,12 @@ object Campaign {
         ),
         tasks = listOf(
             Task("Get down from the trees to the pass before the convoy (about 4 minutes)"),
-            Task("Stop the convoy: a mine on the road, the bridge blown, the avalanche, or the lead truck shot up"),
-            Task("Cut into the armoured truck and take the trigger. Don't destroy that truck"),
-            Task("Hold out until the helicopter's at the frozen lake (90 s)"),
-            Task("Cut the relay radio first: fewer reinforcements, later", optional = true),
-            Task("Take the convoy commander alive", optional = true),
-            Task("Extract from the frozen lake"),
+            Task("Stop the convoy: a mine on the road, the bridge blown, the avalanche, or the lead truck shot up", done = merit(Merit.CONVOY_STOPPED)),
+            Task("Cut into the armoured truck and take the trigger. Don't destroy that truck", done = merit(Merit.TRIGGER)),
+            Task("Hold out until the helicopter's at the frozen lake (90 s)", done = merit(Merit.HELD)),
+            Task("Cut the relay radio first: fewer reinforcements, later", optional = true, bonus = Merit.RADIO.points, done = merit(Merit.RADIO)),
+            Task("Take the convoy commander alive", optional = true, bonus = Merit.HVT_CAPTURED.points, done = { it.ops.hvtState == HvtState.CAPTURED }),
+            Task("Extract from the frozen lake", done = exfil),
         ),
         hints = listOf(
             Hint(24f, 26f, 7f, "RELAY · radio"),
@@ -914,12 +920,12 @@ object Campaign {
         ),
         tasks = listOf(
             Task("Get in: the tunnel (green card), the cargo ramp, or the air intake (crouch)"),
-            Task("Cards: green on the checkpoint guard, amber on the security chief, red on the director's desk"),
-            Task("Find the code: the chief's papers (panels 1-2), the lead scientist or his notes (3-4)"),
-            Task("Disarm the warhead, hangar, Level 3: four panels in order, inside 3:00"),
-            Task("Carry the core up the silo ladder ahead of the gas, and extract"),
-            Task("Security room (cameras off), a guard's uniform, the ducts if it goes loud", optional = true),
-            Task("Radar power out: pick-up at the hatch. Three trucks out: no reinforcements", optional = true),
+            Task("Cards: green on the checkpoint guard, amber on the security chief, red on the director's desk", done = { w -> Card.values().all { w.facility.has(it) } }),
+            Task("Find the code: the chief's papers (panels 1-2), the lead scientist or his notes (3-4)", done = merit(Merit.CODE)),
+            Task("Disarm the warhead, hangar, Level 3: four panels in order, inside 3:00", done = merit(Merit.WARHEAD_SAFE)),
+            Task("Carry the core up the silo ladder ahead of the gas, and extract", done = exfil),
+            Task("Security room (cameras off), a guard's uniform, the ducts if it goes loud", optional = true, bonus = Merit.SECURITY_ROOM.points, done = merit(Merit.SECURITY_ROOM)),
+            Task("Radar power out: pick-up at the hatch. Three trucks out: no reinforcements", optional = true, bonus = Merit.TRUCKS.points, done = merit(Merit.TRUCKS)),
         ),
         hints = listOf(
             Hint(122f, 5f, 4f, "TUNNEL"),
@@ -1092,10 +1098,10 @@ object Campaign {
         ),
         tasks = listOf(
             Task("Get into the villa grounds"),
-            Task("Open the safe in the study and take the drive, before they burn it (75 s from the alarm)"),
-            Task("Cut the radio in the guard house, so nobody raises the alarm", optional = true),
-            Task("Take the lieutenant alive", optional = true),
-            Task("Extract by helicopter from the pad on the ridge"),
+            Task("Open the safe in the study and take the drive, before they burn it (75 s from the alarm)", done = { it.intelTaken }),
+            Task("Cut the radio in the guard house, so nobody raises the alarm", optional = true, bonus = Merit.RADIO.points, done = merit(Merit.RADIO)),
+            Task("Take the lieutenant alive", optional = true, bonus = Merit.HVT_CAPTURED.points, done = { it.ops.hvtState == HvtState.CAPTURED }),
+            Task("Extract by helicopter from the pad on the ridge", done = exfil),
         ),
         hints = listOf(
             Hint(35f, 27f, 7f, "SAFE · west wing?"),
@@ -1203,10 +1209,10 @@ object Campaign {
         ),
         tasks = listOf(
             Task("Board her from the stern"),
-            Task("Take the broker in the owner's suite, alive if you can. Don't let him reach the lifeboat"),
-            Task("Cut the ship's radio", optional = true),
-            Task("Download the cargo manifest in the forecastle", optional = true),
-            Task("Exfil: the boat comes alongside the port bow"),
+            Task("Take the broker in the owner's suite, alive if you can. Don't let him reach the lifeboat", done = { it.ops.hvtState == HvtState.CAPTURED || it.ops.hvtState == HvtState.KILLED }),
+            Task("Cut the ship's radio", optional = true, bonus = Merit.RADIO.points, done = merit(Merit.RADIO)),
+            Task("Download the cargo manifest in the forecastle", optional = true, bonus = Merit.MANIFEST.points, done = merit(Merit.MANIFEST)),
+            Task("Exfil: the boat comes alongside the port bow", done = exfil),
         ),
         hints = listOf(
             Hint(33f, 28f, 6f, "BROKER · owner's suite?"),

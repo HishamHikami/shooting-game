@@ -30,6 +30,10 @@ class Settings(private val prefs: Prefs) {
     var releaseToFire = prefs.getBoolean("releaseFire", true)
     var aimSensitivity = prefs.getFloat("aimSens", 1f)
     var aimAssist = prefs.getInt("aimAssist", 2)
+    /** Tutorial tips (on until turned off) and which have been shown; squad hints when you're stuck. */
+    var tips = prefs.getBoolean("tips", true)
+    val seenTips = HashSet<String>().apply { prefs.getString("seenTips", "")!!.split(',').filter { it.isNotEmpty() }.forEach { add(it) } }
+    var hints = prefs.getBoolean("hints", true)
 
     // Service record.
     var missionsWon = prefs.getInt("won", 0)
@@ -92,6 +96,7 @@ class Settings(private val prefs: Prefs) {
             .putString("checkpoint", checkpoint)
             .putBoolean("sound", sound).putBoolean("voices", voices).putBoolean("vibration", vibration)
             .putBoolean("releaseFire", releaseToFire).putFloat("aimSens", aimSensitivity).putInt("aimAssist", aimAssist)
+            .putBoolean("tips", tips).putString("seenTips", seenTips.joinToString(",")).putBoolean("hints", hints)
             .putInt("won", missionsWon).putInt("deaths", deaths).putInt("kills", kills)
             .putInt("takedowns", takedowns).putInt("blastKills", blastKills)
             .putString("best", bestTime.text()).putString("stars", stars.text()).putString("score", bestScore.text())

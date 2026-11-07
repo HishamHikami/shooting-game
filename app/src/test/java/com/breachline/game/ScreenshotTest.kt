@@ -71,6 +71,7 @@ class ScreenshotTest {
         val ctx = RuntimeEnvironment.getApplication()
         ctx.getSharedPreferences("settings", 0).edit().clear().commit()
         val gv = GameView(ctx)
+        gv.settings.tips = false
         gv.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
         gv.layout(0, 0, w, h)
         gv.step(0.5f)

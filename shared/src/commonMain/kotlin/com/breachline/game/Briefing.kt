@@ -203,19 +203,34 @@ class Briefing(
         button(c, deployBox, "DEPLOY ▶", true)
         val bottom = by - 10f * d
 
-        // The orders.
-        y = section(c, "ORDERS", x, y)
+        // The orders: what it takes to win, in order, then the bonus jobs and what they're worth.
+        y = section(c, "TO WIN", x, y)
         var n = 1
-        for (t in lv.tasks) {
+        for (t in lv.tasks.filter { !it.optional }) {
             text.typeface = mono
             text.textSize = 10.5f * d
             text.letterSpacing = 0f
-            text.color = if (t.optional) DIM else AMBER
-            val tag = if (t.optional) "OPT" else "%02d".format(n++)
-            c.drawText(tag, x, y, text)
+            text.color = AMBER
+            c.drawText("%02d".format(n++), x, y, text)
             text.typeface = monoPlain
-            text.color = if (t.optional) 0xFFB8A27A.toInt() else TEXT
+            text.color = TEXT
             y = wrap(c, t.text, x + 30f * d, y, cw - 30f * d, 13.5f * d, bottom) + 3f * d
+        }
+        val bonus = lv.tasks.filter { it.optional }
+        if (bonus.isNotEmpty() && y + 30f * d < bottom) {
+            y += 4f * d
+            y = section(c, "BONUS · NOT NEEDED TO WIN", x, y, BONUS)
+            for (t in bonus) {
+                text.typeface = mono
+                text.textSize = 10.5f * d
+                text.letterSpacing = 0f
+                text.color = BONUS
+                val pts = if (t.bonus > 0) "+${t.bonus}" else "+"
+                c.drawText(pts, x, y, text)
+                text.typeface = monoPlain
+                text.color = 0xFFB8A27A.toInt()
+                y = wrap(c, t.text, x + 40f * d, y, cw - 40f * d, 13.5f * d, bottom) + 3f * d
+            }
         }
         y += 6f * d
 
@@ -376,12 +391,12 @@ class Briefing(
         c.drawText(s, t.left + 3f * d, t.bottom - 3f * d, text)
     }
 
-    private fun section(c: Canvas, title: String, x: Float, y: Float): Float {
+    private fun section(c: Canvas, title: String, x: Float, y: Float, col: Int = AMBER): Float {
         val d = density
         text.typeface = mono
         text.textSize = 11f * d
         text.letterSpacing = 0.25f
-        text.color = AMBER
+        text.color = col
         c.drawText(title, x, y, text)
         p.color = 0x55E8C547
         val tw = text.measureText(title)
@@ -432,6 +447,7 @@ class Briefing(
         private const val DIM = 0xFF8C7A52.toInt()
         private const val TEXT = 0xFFE6DCC4.toInt()
         private const val DANGER = 0xFFFF6A5A.toInt()
+        private const val BONUS = 0xFFFFB347.toInt()
         private const val INSERT = 0xFF6AB8FF.toInt()
         private const val LZ = 0xFF7CE08A.toInt()
     }

@@ -121,7 +121,7 @@ class Menu(
                 Row("LOADOUT", "${lo.primary.weapon.name} · ${lo.secondary.weapon.name}", true) { onLoadout() },
                 Row("SERVICE RECORD", "${settings.missionsWon} WON · ${settings.kills} KILLS", true) { go(Page.RECORD) },
                 Row("FIELD MANUAL", "CONTROLS · FIRE · WATER · BLASTS", true) { go(Page.MANUAL) },
-                Row("OPTIONS", "SOUND · VOICES · VIBRATION", true) { go(Page.OPTIONS) },
+                Row("OPTIONS", "SOUND · AIM · TIPS AND HINTS", true) { go(Page.OPTIONS) },
             )
         }
         Page.MISSIONS -> Campaign.levels.map { lv ->
@@ -170,6 +170,15 @@ class Menu(
             },
             Row("AIM ASSIST", listOf("OFF", "LOW", "HIGH").mapIndexed { i, n -> if (i == settings.aimAssist) "[$n]" else n.lowercase() }.joinToString("  "), true) {
                 settings.aimAssist = (settings.aimAssist + 1) % 3; settings.save(); onOptionsChanged()
+            },
+            Row("TUTORIAL TIPS", if (settings.tips) "[ON]  off" else " on  [OFF]", true) {
+                // Turning them back on shows every tip again.
+                settings.tips = !settings.tips
+                if (settings.tips) settings.seenTips.clear()
+                settings.save(); onOptionsChanged()
+            },
+            Row("SQUAD HINTS", if (settings.hints) "[ON]  off · WHEN YOU'RE STUCK" else " on  [OFF]", true) {
+                settings.hints = !settings.hints; settings.save(); onOptionsChanged()
             },
             Row(if (confirmReset) "TAP AGAIN TO ERASE" else "RESET PROGRESS", "MISSIONS, RECORD AND CHECKPOINT", true) {
                 if (confirmReset) { settings.resetProgress(); confirmReset = false } else confirmReset = true

@@ -1697,6 +1697,71 @@ class Renderer(private val density: Float) {
 
     private val threatArrow = Path()
 
+    /**
+     * The way to the current step, in gold: over the spot when it's on screen, at the screen's edge
+     * pointing to it when it isn't, with how far it is.
+     */
+    private fun drawWaypoint(c: Canvas, w: World, view: RectF) {
+        val (gx, gy) = goalPoint(w) ?: return
+        if (!w.player.alive || w.phase != Phase.PLAYING) return
+        val d = density
+        val cx = view.centerX()
+        val cy = view.top + view.height() * 0.5f
+        val sx = cx + (gx - camX - shakeX) * ppm
+        val sy = cy + (gy - camY - shakeY) * ppm
+        val metres = dist(gx, gy, w.player.x, w.player.y).toInt()
+        val gold = 0xFFE8C547.toInt()
+        val pulse = 1f + 0.12f * sin(w.time * 4f)
+        hud.textAlign = Paint.Align.CENTER
+        hud.textSize = 10.5f * d
+        val inset = 46f * d
+        val onScreen = sx in view.left + inset..view.right - inset && sy in view.top + inset..view.bottom - inset
+        if (onScreen) {
+            if (metres < 3) return
+            // A diamond hanging over the spot, and the distance under it.
+            val r = 9f * d * pulse
+            val y = sy - 26f * d
+            threatArrow.rewind()
+            threatArrow.moveTo(sx, y - r); threatArrow.lineTo(sx + r * 0.75f, y); threatArrow.lineTo(sx, y + r); threatArrow.lineTo(sx - r * 0.75f, y); threatArrow.close()
+            p.color = 0xAA000000.toInt()
+            c.drawCircle(sx, y, r * 1.25f, p)
+            p.color = gold
+            c.drawPath(threatArrow, p)
+            hud.color = gold
+            c.drawText("${metres}m", sx, y + r + 13f * d, hud)
+            return
+        }
+        // Off screen: along the line from the middle towards it, stopped short of the edge (and of the
+        // corners where the buttons are).
+        val left = view.left + leftInset + inset
+        val right = view.right - rightInset - inset
+        // Below the minimap and the messages under it.
+        val top = view.top + topInset + 178f * d
+        val bottom = view.bottom - 120f * d
+        val dx = sx - cx
+        val dy = sy - cy
+        var k = 1f
+        if (dx > 0f) k = min(k, (right - cx) / dx) else if (dx < 0f) k = min(k, (left - cx) / dx)
+        if (dy > 0f) k = min(k, (bottom - cy) / dy) else if (dy < 0f) k = min(k, (top - cy) / dy)
+        val mx = cx + dx * k
+        val my = cy + dy * k
+        val ang = atan2(dy, dx)
+        val r = 15f * d * pulse
+        c.save()
+        c.translate(mx, my)
+        c.rotate(deg(ang))
+        p.color = 0xAA000000.toInt()
+        c.drawCircle(-r * 0.2f, 0f, r * 1.1f, p)
+        p.color = gold
+        threatArrow.rewind()
+        threatArrow.moveTo(r, 0f); threatArrow.lineTo(-r * 0.6f, -r * 0.8f); threatArrow.lineTo(-r * 0.25f, 0f); threatArrow.lineTo(-r * 0.6f, r * 0.8f)
+        threatArrow.close()
+        c.drawPath(threatArrow, p)
+        c.restore()
+        hud.color = gold
+        c.drawText("${metres}m", mx - kotlin.math.cos(ang) * 30f * d, my - kotlin.math.sin(ang) * 30f * d + 4f * d, hud)
+    }
+
     /** The hostile you've marked for the squad: a pulsing red reticle round him and TARGET over his head. */
     private fun drawMark(c: Canvas, w: World) {
         val t = w.marked ?: return
@@ -2220,6 +2285,8 @@ class Renderer(private val density: Float) {
     private var leftInset = 0f
     /** The minimap at the top middle: the HUD text keeps clear of it. */
     var miniMapBox: RectF? = null
+    /** Extra room above the messages while the step banner is up. */
+    var toastOffset = 0f
     private var rightInset = 0f
     fun insets(left: Float, top: Float, right: Float) { leftInset = left; topInset = top; rightInset = right }
 
@@ -2287,21 +2354,7 @@ class Renderer(private val density: Float) {
         hud.textAlign = Paint.Align.LEFT
         hud.textSize = 13f * d
         hud.color = 0xFFE8C547.toInt()
-        val hh = w.heli
-        val craft = if (w.level.boatExfil) "BOAT" else "HELICOPTER"
-        val opsGoal = w.ops.goal()
-        val siloGoal = w.silo.goal()
-        val obj = "◆ " + when {
-            hh == null && siloGoal != null -> siloGoal
-            hh == null && w.silo.active && w.silo.state == com.breachline.game.core.SiloState.IDLE -> "DISARM THE WARHEAD · THE HANGAR, LEVEL 3"
-            hh == null && opsGoal != null -> opsGoal
-            w.level.intelRequired && !w.intelTaken -> w.level.intelGoal
-            hh == null -> w.level.extractGoal
-            hh.phase == com.breachline.game.core.HeliPhase.INBOUND || hh.phase == com.breachline.game.core.HeliPhase.LANDING ->
-                "HOLD THE ${if (w.level.boatExfil) "JETTY" else "LZ"} · $craft IN %d s".format(kotlin.math.ceil(hh.eta).toInt())
-            hh.phase == com.breachline.game.core.HeliPhase.BOARDING -> "BOARD THE $craft"
-            else -> if (w.level.boatExfil) "EXFIL · GO, GO" else "EXFIL · WHEELS UP"
-        }
+        val obj = "◆ " + currentGoal(w)
         c.drawFitted(obj, hl + 14f * d, top + 14f * d, leftW, hud)
         hud.textSize = 11f * d
         hud.color = 0xB0FFFFFF.toInt()
@@ -2316,13 +2369,12 @@ class Renderer(private val density: Float) {
                 w.alarm -> 0xFFFF6A5A.toInt()
                 else -> 0x99FFFFFF.toInt()
             }
+            // Bonus jobs are on the checklist (the full map); here, only the alarm, while it matters.
             val line = when {
-                !w.radioUp && w.alarm -> "OPTIONAL: RADIO DESTROYED (TOO LATE: ALARM RAISED)"
-                !w.radioUp -> "OPTIONAL: RADIO CUT ✓"
-                w.alarm -> "ALARM UP · CUT THE RADIO"
-                else -> "OPTIONAL: CUT THE RADIO · ${w.level.radioWhere}"
+                w.radioUp && w.alarm -> "ALARM UP · CUT THE RADIO · ${w.level.radioWhere}"
+                else -> null
             }
-            c.drawFitted(line, hl + 14f * d, top + 46f * d, leftW, hud)
+            line?.let { c.drawFitted(it, hl + 14f * d, top + 46f * d, leftW, hud) }
         }
         if (side != null) {
             hud.color = side.second
@@ -2393,6 +2445,7 @@ class Renderer(private val density: Float) {
         hud.alpha = 255
 
         drawThreatMarkers(c, w, view)
+        drawWaypoint(c, w, view)
 
         // You're down: how long you've got, and whether help is on the way.
         if (pl.downed) {
@@ -2409,7 +2462,7 @@ class Renderer(private val density: Float) {
         // Callouts and messages.
         hud.textAlign = Paint.Align.CENTER
         hud.textSize = 14f * d
-        var ty = max(top + 100f * d, (mm?.bottom ?: 0f) + 26f * d)
+        var ty = max(top + 100f * d, (mm?.bottom ?: 0f) + 26f * d) + toastOffset
         for (t in w.toasts) {
             val a = min(1f, t.life / 0.4f)
             p.color = 0x99000000.toInt(); p.alpha = (153 * a).toInt()

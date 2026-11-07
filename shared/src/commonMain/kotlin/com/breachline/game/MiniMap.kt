@@ -123,7 +123,7 @@ class MiniMap(private val density: Float) {
         c.drawText("N", box.centerX(), box.top + 10f * d, text)
         text.textSize = 7.5f * d
         text.color = 0x99FFFFFF.toInt()
-        c.drawText("TAP FOR MAP", box.centerX(), box.bottom - 4f * d, text)
+        c.drawText("TAP: MAP & TASKS", box.centerX(), box.bottom - 4f * d, text)
     }
 
     /** The whole map over the game, as large as fits [safe]; tap anywhere to close it. */
@@ -133,7 +133,11 @@ class MiniMap(private val density: Float) {
         p.color = 0xE6040608.toInt()
         c.drawRect(0f, 0f, width, height, p)
         val pad = 14f * d
-        val area = RectF(safe.left + pad, safe.top + 34f * d, safe.right - pad, safe.bottom - 26f * d)
+        // The checklist down the right; the map takes the rest.
+        val panelW = min(300f * d, safe.width() * 0.38f)
+        val panel = RectF(safe.right - pad - panelW, safe.top + 34f * d, safe.right - pad, safe.bottom - 26f * d)
+        drawChecklist(c, w, panel)
+        val area = RectF(safe.left + pad, safe.top + 34f * d, panel.left - 14f * d, safe.bottom - 26f * d)
         val k = min(area.width() / m.w, area.height() / m.h)
         val mw = m.w * k
         val mh = m.h * k
@@ -173,7 +177,7 @@ class MiniMap(private val density: Float) {
         text.textSize = 9.5f * d
         val gap = 14f * d
         val total = key.sumOf { (mark, label) -> (text.measureText(mark.first + " " + label) + gap).toDouble() }.toFloat() - gap
-        var kx = width / 2f - total / 2f
+        var kx = area.centerX() - total / 2f
         val ky = safe.bottom - 8f * d
         for ((mark, label) in key) {
             text.color = mark.second
@@ -184,6 +188,68 @@ class MiniMap(private val density: Float) {
             kx += text.measureText(label) + gap
         }
         text.textAlign = Paint.Align.CENTER
+    }
+
+    /** The mission's orders: what to do now, then every step (ticked when done), then the bonus jobs and their points. */
+    private fun drawChecklist(c: Canvas, w: World, box: RectF) {
+        val d = density
+        p.color = 0xCC0B0E12.toInt()
+        c.drawRoundRect(box, 10f * d, 10f * d, p)
+        val x = box.left + 12f * d
+        val tw = box.width() - 24f * d
+        var y = box.top + 20f * d
+        fun head(s: String, col: Int) {
+            text.textAlign = Paint.Align.LEFT
+            text.textSize = 10f * d
+            text.letterSpacing = 0.15f
+            text.color = col
+            c.drawText(s, x, y, text)
+            text.letterSpacing = 0f
+            y += 15f * d
+        }
+        fun line(mark: String, markCol: Int, s: String, col: Int, size: Float, extra: String? = null) {
+            text.textAlign = Paint.Align.LEFT
+            text.textSize = size
+            text.color = markCol
+            c.drawText(mark, x, y, text)
+            val ex = extra?.let { text.measureText(it) + 6f * d } ?: 0f
+            text.color = col
+            val lines = wrapText(s, text, tw - 18f * d - ex)
+            for ((i, l) in lines.withIndex()) {
+                c.drawText(l, x + 18f * d, y, text)
+                if (i == 0 && extra != null) {
+                    text.textAlign = Paint.Align.RIGHT
+                    text.color = 0xFFE8C547.toInt()
+                    c.drawText(extra, box.right - 12f * d, y, text)
+                    text.textAlign = Paint.Align.LEFT
+                    text.color = col
+                }
+                y += size * 1.3f
+            }
+            y += 4f * d
+        }
+        head("NOW", 0xFFE8C547.toInt())
+        line("▶", 0xFFE8C547.toInt(), currentGoal(w), 0xFFFFFFFF.toInt(), 12f * d)
+        y += 4f * d
+        val steps = checklist(w)
+        head("MISSION · TO WIN", 0xFF8CC8FF.toInt())
+        for (st in steps.filter { !it.task.optional }) {
+            when {
+                st.done -> line("✓", 0xFF8FD18F.toInt(), st.task.text, 0x80FFFFFF.toInt(), 10.5f * d)
+                st.current -> line("▶", 0xFFE8C547.toInt(), st.task.text, 0xFFFFFFFF.toInt(), 10.5f * d)
+                else -> line("○", 0x80FFFFFF.toInt(), st.task.text, 0xB0FFFFFF.toInt(), 10.5f * d)
+            }
+        }
+        val bonus = steps.filter { it.task.optional }
+        if (bonus.isNotEmpty()) {
+            y += 4f * d
+            head("BONUS · NOT NEEDED TO WIN", 0xFFFFB347.toInt())
+            for (st in bonus) {
+                val pts = if (st.task.bonus > 0) "+${st.task.bonus}" else null
+                if (st.done) line("✓", 0xFF8FD18F.toInt(), st.task.text, 0x80FFFFFF.toInt(), 10.5f * d, pts)
+                else line("○", 0xFFFFB347.toInt(), st.task.text, 0xB0FFFFFF.toInt(), 10.5f * d, pts)
+            }
+        }
     }
 
     /** The painted map with its top-left corner at ([x0], [y0]) and [k] screen pixels per metre. */
@@ -259,16 +325,7 @@ class MiniMap(private val density: Float) {
         c.restore()
     }
 
-    /** The place the mission wants you next: the intel, then the extraction point. */
-    private fun objective(w: World): Pair<Float, Float>? {
-        val m = w.map
-        if (m.hasIntel && w.level.intelRequired && !w.intelTaken) return m.intelX to m.intelY
-        if (w.heli != null) return m.extractX to m.extractY
-        w.ops.goalPoint()?.let { return it }
-        // Missions with their own goals (the hostage, the convoy, the warhead) say where in words.
-        if (w.ops.goal() != null || w.silo.goal() != null || w.silo.active) return null
-        return m.extractX to m.extractY
-    }
+    private fun objective(w: World): Pair<Float, Float>? = goalPoint(w)
 
     companion object {
         /** Metres from you to the edge of the minimap. */
