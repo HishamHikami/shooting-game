@@ -1042,7 +1042,8 @@ class TeammateBrain(private val slot: Int) : Brain() {
         if (patient == null) {
             if (a.dragging != null) { a.dragging = null; dragToX = -1f }
             patient = w.actors.filter { d ->
-                d.alive && d.downed && (d.draggedBy == null || d.draggedBy === a) && dist(d.x, d.y, a.x, a.y) < 25f &&
+                // You, they come for from anywhere, whatever the order (holding a spot too); anyone else, if close.
+                d.alive && d.downed && (d.draggedBy == null || d.draggedBy === a) && (d === w.player || dist(d.x, d.y, a.x, a.y) < 25f) &&
                     // Ours to get: we're the nearest of the squad who's up (the medic counts as nearer). Her
                     // guard only ever goes for the hostage, and always does.
                     if (onlyHostage) d.role == Role.HOSTAGE

@@ -3,6 +3,7 @@ package com.breachline.game.core
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 
 /**
@@ -28,6 +29,36 @@ class SniperBrain(private val baseAngle: Float) : Brain() {
 
     override val alerted get() = target != null
 
+    /** Where he's moving to for a clear shot, and until when he tries it. */
+    private var shiftTo: Pair<Float, Float>? = null
+    private var shiftUntil = 0f
+
+    /** Would a bullet from him reach [t]? */
+    private fun shotClear(w: World, a: Actor, t: Actor) = w.map.lineClear(a.x, a.y, t.x, t.y, Block.BULLET)
+
+    /** A spot within a few metres he can stand on with a clear shot at [t], nearest first (null: none). */
+    private fun clearSpot(w: World, a: Actor, t: Actor): Pair<Float, Float>? {
+        var best: Pair<Float, Float>? = null
+        var bestD = Float.MAX_VALUE
+        val cx = kotlin.math.floor(a.x).toInt()
+        val cy = kotlin.math.floor(a.y).toInt()
+        for (dy in -SHIFT..SHIFT) for (dx in -SHIFT..SHIFT) {
+            val x = cx + dx
+            val y = cy + dy
+            if (x < 0 || y < 0 || x >= w.map.w || y >= w.map.h || w.map.tile(x, y).blocksMove) continue
+            val px = x + 0.5f
+            val py = y + 0.5f
+            // Clear from anywhere near the middle of the tile, so stopping a little short still leaves the shot.
+            val margin = 0.35f
+            if (!w.map.lineClear(px - margin, py, t.x, t.y, Block.BULLET) || !w.map.lineClear(px + margin, py, t.x, t.y, Block.BULLET) ||
+                !w.map.lineClear(px, py - margin, t.x, t.y, Block.BULLET) || !w.map.lineClear(px, py + margin, t.x, t.y, Block.BULLET) ||
+                !w.map.lineClear(a.x, a.y, px, py, Block.MOVE)) continue
+            val d = dist2(px, py, a.x, a.y)
+            if (d < bestD) { bestD = d; best = px to py }
+        }
+        return best
+    }
+
     override fun update(w: World, a: Actor, dt: Float) {
         a.sprinting = false
         a.crouching = true
@@ -43,7 +74,10 @@ class SniperBrain(private val baseAngle: Float) : Brain() {
         if (perceiveTimer <= 0f) {
             perceiveTimer = 0.1f
             val seen = w.actors.filter { it.active && it.team != a.team && w.canSee(a, it, SCOPE_FOV, w.spotRange(it, SIGHT)) }
-            val t = target?.takeIf { it in seen } ?: seen.minByOrNull { dist2(it.x, it.y, a.x, a.y) }
+            // Of those he can see, one he can actually hit first (crates and sandbags let the eye over, not a bullet).
+            val t = target?.takeIf { it in seen }
+                ?: seen.filter { shotClear(w, a, it) }.minByOrNull { dist2(it.x, it.y, a.x, a.y) }
+                ?: seen.minByOrNull { dist2(it.x, it.y, a.x, a.y) }
             if (t != null) {
                 if (target == null) {
                     a.emote(Emote.ALERT, w.time)
@@ -61,10 +95,18 @@ class SniperBrain(private val baseAngle: Float) : Brain() {
         }
         val t = target
         if (t != null && lostTimer == 0f) {
+            val clear = shotClear(w, a, t)
+            if (!clear) {
+                // Something low (crates, a rail) is in the way of the bullet: shift along the perch to a spot
+                // with a clear line, laser still on him; never waste a shot into the cover.
+                if (shiftTo == null || w.time > shiftUntil) { shiftTo = clearSpot(w, a, t); shiftUntil = w.time + 3f }
+                shiftTo?.let { (sx, sy) -> navigate(w, a, sx, sy, 1.6f, dt, faceMove = false) }
+            } else shiftTo = null
             val want = atan2(t.y - a.y, t.x - a.x)
             // Slow and deliberate: the laser creeps onto you.
             a.facing = turnTowards(a.facing, want, 1.4f * dt)
             lock = if (abs(angleDiff(a.facing, want)) < 0.04f) lock + dt / AIM_TIME else max(0f, lock - dt)
+            if (!clear) lock = min(lock, 0.9f)
             if (lock >= 1f && cooldown <= 0f && w.tryFire(a)) {
                 cooldown = 2.4f
                 lock = 0.35f
@@ -99,6 +141,8 @@ class SniperBrain(private val baseAngle: Float) : Brain() {
     }
 
     companion object {
+        /** How far (tiles) the sniper shifts along his perch for a clear shot. */
+        const val SHIFT = 3
         /** How far he sees through the scope, and how narrow a slice. */
         const val SIGHT = 28f
         val SCOPE_FOV = rad(20f)
