@@ -245,6 +245,19 @@ signing and uploading the iPhone app to TestFlight.
   - **HOLD:** stay where you are and defend from cover (duck behind
     something, lean out to shoot). **PUSH:** take point ahead of you and close
     in on the enemy.
+  - **COVER ME:** stop where you are and shoot anything that shows itself,
+    while you move up. **GO THERE:** go to the spot you're looking at (up to
+    25 m, short of the first wall) and hold it. **REGROUP:** drop everything and
+    run back to you, then stay close.
+  - **FLANK DOOR:** near a building with two ways in, a squadmate (the pointman
+    if he's up) goes round to the other one and waits there; when you go in,
+    open fire, or they spot you inside, he goes in from his side.
+  - **BREACH:** at a closed door, the squad stacks up either side of it; one
+    kicks it open and throws a flashbang in (the squad carries two), then they
+    go in. Out of flashbangs, they go in straight after the kick.
+
+  FLANK DOOR and BREACH are greyed out, with what they need, when there's no
+  door for them.
 
   The SQUAD button always shows the standing orders, for example
   "SPREAD · SILENT".

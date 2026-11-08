@@ -185,12 +185,13 @@ class Controls(private val density: Float) {
         markBtn.set(safeL + 10f * d, y0, safeL + 10f * d + bw, y0 + 42f * d)
         squadBtn.set(width - safeR - 10f * d - bw, y0, width - safeR - 10f * d, y0 + 42f * d)
         takedownBtn.set(width / 2f - 84f * d, cy - br * 3.9f - 26f * d, width / 2f + 84f * d, cy - br * 3.9f + 26f * d)
-        // The order chips open to the left of SQUAD (clear of the buttons over the right thumb): two rows
-        // of three, firing and movement orders mixed, and the hostage order under them when she's with you.
+        // The order chips open to the left of SQUAD (clear of the buttons over the right thumb): rows of
+        // three (firing and regroup, moving, holding, the door jobs), and the hostage order under them when she's with you.
         val gap = 6f * d
         val cw = min(96f * d, (squadBtn.left - markBtn.right - 4 * gap) / 3f)
         val ch = 34f * d
-        val order = listOf(Order.SILENT, Order.ON_ME, Order.SPREAD, Order.LOUD, Order.HOLD, Order.PUSH)
+        val order = listOf(Order.SILENT, Order.LOUD, Order.REGROUP, Order.ON_ME, Order.SPREAD, Order.HOLD,
+            Order.PUSH, Order.COVER, Order.GO_THERE, Order.FLANK, Order.BREACH)
         for ((i, o) in order.withIndex()) {
             val col = i % 3
             val row = i / 3
@@ -199,7 +200,7 @@ class Controls(private val density: Float) {
             val top0 = squadBtn.top + row * (ch + gap)
             cr.set(right - cw, top0, right, top0 + ch)
         }
-        val rowsBottom = squadBtn.top + 2 * (ch + gap)
+        val rowsBottom = squadBtn.top + ((order.size + 2) / 3) * (ch + gap)
         hostageChip.set(squadBtn.left - gap - 3 * cw - 2 * gap, rowsBottom, squadBtn.left - gap, rowsBottom + ch)
         dashed.pathEffect = DashPathEffect(floatArrayOf(6f * d, 6f * d), 0f)
     }
@@ -541,15 +542,37 @@ class Controls(private val density: Float) {
                 hostageChip.centerX(), hostageChip.centerY() + 4.5f * density, text)
         }
         for ((o, r) in chips) {
-            val active = if (o.movement) w.squadMove == o else (o == Order.SILENT) == w.squadSilent
+            val active = when (o) {
+                Order.FLANK -> w.flank != null
+                Order.BREACH -> w.breach != null
+                Order.REGROUP -> false
+                Order.SILENT, Order.LOUD -> (o == Order.SILENT) == w.squadSilent
+                else -> w.squadMove == o
+            }
+            // The door jobs need a door: greyed out, with what they need, when there isn't one.
+            val need = when (o) {
+                Order.FLANK -> if (!active && w.flankPlan() == null) "2 WAYS IN" else null
+                Order.BREACH -> if (!active && w.breachDoor() == null) "AT A DOOR" else null
+                else -> null
+            }
             fill.color = if (active) 0xF26AB8FF.toInt() else 0xF20E141C.toInt()
             c.drawRoundRect(r, 8f * density, 8f * density, fill)
-            stroke.color = 0xAA6AB8FF.toInt()
+            stroke.color = if (need != null) 0x556AB8FF else 0xAA6AB8FF.toInt()
             stroke.strokeWidth = 1.2f * density
             c.drawRoundRect(r, 8f * density, 8f * density, stroke)
             text.textSize = 12.5f * density
-            text.color = if (active) 0xFF0A1420.toInt() else 0xFFE6F0FF.toInt()
-            c.drawText(o.label, r.centerX(), r.centerY() + 4.5f * density, text)
+            text.color = when {
+                active -> 0xFF0A1420.toInt()
+                need != null -> 0x80E6F0FF.toInt()
+                else -> 0xFFE6F0FF.toInt()
+            }
+            if (need == null) c.drawText(o.label, r.centerX(), r.centerY() + 4.5f * density, text)
+            else {
+                c.drawText(o.label, r.centerX(), r.centerY() - 1f * density, text)
+                text.textSize = 8.5f * density
+                text.color = 0x80FFD27A.toInt()
+                c.drawText(need, r.centerX(), r.centerY() + 11f * density, text)
+            }
         }
     }
 

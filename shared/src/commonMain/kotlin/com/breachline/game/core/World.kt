@@ -372,13 +372,155 @@ class World(
 
     /** You give an order: it shows over your head, and each teammate answers and does it. */
     fun command(o: Order) {
-        award(Merit.ORDER)
-        if (o.movement) squadMove = o else squadSilent = o == Order.SILENT
+        when (o) {
+            Order.FLANK -> if (!startFlank()) return
+            Order.BREACH -> if (!startBreach()) return
+            Order.REGROUP -> { squadMove = Order.ON_ME; flank = null; breach = null }
+            Order.GO_THERE -> {
+                // The spot you're looking at: up to 25 m ahead, short of the first wall.
+                val d = max(1.5f, map.castRay(player.x, player.y, cos(player.facing), sin(player.facing), GO_RANGE, Block.MOVE) - 1f)
+                goX = player.x + cos(player.facing) * d
+                goY = player.y + sin(player.facing) * d
+                squadMove = o
+            }
+            Order.COVER -> { squadMove = o; squadSilent = false }
+            else -> if (o.movement) squadMove = o else squadSilent = o == Order.SILENT
+        }
         if (o == Order.PUSH) squadSilent = false
+        award(Merit.ORDER)
         player.emote(Emote.ORDER, time)
         player.emoteText = o.label
         voices.add(VoiceEvent(player, VoiceLine.ORDER))
         for (m in squadmates()) (m.brain as? TeammateBrain)?.onOrder(this, m, o)
+    }
+
+    // ------------------------------------------------------------------ squad jobs
+
+    /** GO THERE: the spot the squad's sent to. */
+    var goX = 0f
+        private set
+    var goY = 0f
+        private set
+
+    /**
+     * FLANK DOOR: [mate] goes round to another way into [building] and waits outside it at (waitX, waitY);
+     * once you go in, open fire, or they're onto you in there, he goes in to (inX, inY).
+     */
+    class Flank(val mate: Actor, val building: Int, val waitX: Float, val waitY: Float, val inX: Float, val inY: Float) {
+        var going = false
+        var since = 0f
+    }
+    var flank: Flank? = null
+        private set
+
+    /**
+     * BREACH: the squad ([mates]) stacks up either side of [door] on your side ([stack]), the first opens it
+     * and throws a flashbang in, then they go in to [inside]. Stage 0 stacking, 1 opened, 2 flash out, 3 in.
+     */
+    class Breach(val door: Door, val mates: List<Actor>, val stack: List<Pair<Float, Float>>, val inside: List<Pair<Float, Float>>, val into: Float) {
+        var stage = 0
+        var at = 0f
+    }
+    var breach: Breach? = null
+        private set
+    /** The squad's own flashbangs, for breaching. */
+    var squadFlashes = SQUAD_FLASHES
+        private set
+
+    fun walkable(x: Float, y: Float): Boolean {
+        val tx = floor(x).toInt()
+        val ty = floor(y).toInt()
+        return map.inBounds(tx, ty) && !map.tile(tx, ty).blocksMove
+    }
+
+    /**
+     * The building you're at (in, or near one of its ways in) and, on its far side, another way in for a
+     * flank: (building, the way in by you, the other one). Null if there's no such second way in.
+     */
+    fun flankPlan(): Triple<Int, Roofs.Opening, Roofs.Opening>? {
+        val p = player
+        val inside = roofs.at(p.x, p.y)
+        val ways = roofs.openings.filter { o -> val t = map.tile(o.x, o.y); t == Tile.DOOR || !t.blocksMove }
+        val near = ways.filter { inside < 0 || it.building == inside }
+            .minByOrNull { dist2(it.x + 0.5f, it.y + 0.5f, p.x, p.y) } ?: return null
+        if (inside < 0 && dist(near.x + 0.5f, near.y + 0.5f, p.x, p.y) > FLANK_NEAR) return null
+        val other = ways.filter { it.building == near.building && dist(it.x.toFloat(), it.y.toFloat(), near.x.toFloat(), near.y.toFloat()) > 4f }
+            .maxByOrNull { dist2(it.x.toFloat(), it.y.toFloat(), near.x.toFloat(), near.y.toFloat()) } ?: return null
+        return Triple(near.building, near, other)
+    }
+
+    private fun startFlank(): Boolean {
+        val (b, _, other) = flankPlan() ?: run { toast("No other way in here: get near a building with two doors"); return false }
+        val ox = other.x + 0.5f
+        val oy = other.y + 0.5f
+        val wait = listOf(1.6f, 1.1f, 2.2f).map { k -> ox + other.dx * k to oy + other.dy * k }.firstOrNull { (x, y) -> walkable(x, y) }
+            ?: run { toast("Nobody can get round to the other door"); return false }
+        val inn = listOf(2.5f, 1.6f, 1f).map { k -> ox - other.dx * k to oy - other.dy * k }.firstOrNull { (x, y) -> walkable(x, y) } ?: (ox to oy)
+        val free = squadmates().filter { it.active && it !== ops.hostageGuard && it.dragging == null && it !== breach?.mates?.firstOrNull() }
+        val mate = free.firstOrNull { it.squadRole == SquadRole.POINTMAN }
+            ?: free.minByOrNull { dist2(it.x, it.y, wait.first, wait.second) }
+            ?: run { toast("Nobody free to flank"); return false }
+        (mate.brain as? TeammateBrain)?.dropTask()
+        flank = Flank(mate, b, wait.first, wait.second, inn.first, inn.second)
+        return true
+    }
+
+    /** The closed door you're at (within reach), for a breach. */
+    fun breachDoor(): Door? = map.doors.filter { !it.destroyed && it.open < 0.35f && dist(it.x + 0.5f, it.y + 0.5f, player.x, player.y) < BREACH_NEAR }
+        .minByOrNull { dist2(it.x + 0.5f, it.y + 0.5f, player.x, player.y) }
+
+    private fun startBreach(): Boolean {
+        val d = breachDoor() ?: run { toast("Get close to a closed door to breach it"); return false }
+        val cx = d.x + 0.5f
+        val cy = d.y + 0.5f
+        // Into the room: away from your side of the door. Along the wall: sideways.
+        val (ix, iy) = if (d.horizontal) 0f to (if (cy > player.y) 1f else -1f) else (if (cx > player.x) 1f else -1f) to 0f
+        val sx = iy
+        val sy = ix
+        fun spot(k: Float, side: Float, fallback: Pair<Float, Float>) = (cx + ix * k + sx * side to cy + iy * k + sy * side).takeIf { walkable(it.first, it.second) } ?: fallback
+        val behind = cx - ix * 1.6f to cy - iy * 1.6f
+        val stack = listOf(spot(-1f, 1.1f, behind), spot(-1f, -1.1f, behind), spot(-2.1f, 1.1f, behind))
+        val room = cx + ix * 1.5f to cy + iy * 1.5f
+        val inside = listOf(spot(2f, 1.2f, room), spot(2.6f, -1.2f, room), spot(3.2f, 0f, room))
+        val mates = squadmates().filter { it.active && it !== ops.hostageGuard && it.dragging == null && it !== flank?.mate }.take(3)
+        if (mates.isEmpty()) { toast("Nobody free to breach"); return false }
+        for (m in mates) (m.brain as? TeammateBrain)?.dropTask()
+        breach = Breach(d, mates, stack, inside, atan2(iy, ix)).also { it.at = time }
+        return true
+    }
+
+    /** Moves the flank and the breach along. */
+    private fun updateSquadJobs(dt: Float) {
+        flank?.let { f ->
+            if (!f.mate.active) { flank = null; return@let }
+            f.since += dt
+            if (!f.going) {
+                val insideNow = roofs.at(player.x, player.y) == f.building
+                val shooting = time - lastPlayerShot < 0.6f
+                val onto = actors.any { it.alive && it.team != playerTeam && roofs.at(it.x, it.y) == f.building && it.brain?.alerted == true }
+                if (insideNow || shooting || onto) { f.going = true; f.since = 0f; say(f.mate, VoiceLine.ROGER, 1f, 0f) }
+            } else if (f.since > 10f) flank = null
+        }
+        val b = breach ?: return
+        val mates = b.mates.filter { it.active }
+        if (mates.isEmpty()) { breach = null; return }
+        val t = time - b.at
+        when (b.stage) {
+            0 -> if (t > 7f || b.mates.withIndex().all { (i, m) -> !m.active || dist(m.x, m.y, b.stack[i].first, b.stack[i].second) < 0.8f }) {
+                val first = mates.first()
+                if (!b.door.destroyed && b.door.open < 0.7f) { first.sprinting = true; openDoor(b.door, first) }
+                b.stage = 1; b.at = time
+            }
+            1 -> if (t > 0.45f) {
+                if (squadFlashes > 0) {
+                    squadFlashes--
+                    throwGrenade(mates.first(), GrenadeKind.FLASH, 3f, b.into)
+                }
+                b.stage = 2; b.at = time
+            }
+            2 -> if (t > 1.7f) { b.stage = 3; b.at = time; say(mates.first(), VoiceLine.ROGER, 1f, 0f) }
+            else -> if (t > 8f) breach = null
+        }
     }
 
     val tactical1 = loadout.tactical1
@@ -948,6 +1090,7 @@ class World(
         for (a in actors) updateActor(a, dt)
         updateDowned(dt)
         updateThreats(dt)
+        updateSquadJobs(dt)
         separate()
         for (d in map.doors) if (d.opening) {
             d.open = min(1f, d.open + d.speed * dt)
@@ -2242,6 +2385,8 @@ class World(
                     val facingIt = abs(angleDiff(a.facing, atan2(g.y - a.y, g.x - a.x))) < rad(75f)
                     whiteout = max(whiteout, k * 2.4f * (if (facingIt) 1f else 0.35f))
                 }
+                // The breach team knows it's coming and looks away.
+                breach?.mates?.contains(a) == true -> Unit
                 else -> a.stunTimer = max(a.stunTimer, 0.6f * k)
             }
         }
@@ -2624,6 +2769,11 @@ class World(
         const val OVERKILL = 60f
         /** Seconds a downed soldier lasts. */
         const val BLEED_OUT = 30f
+        /** Squad jobs: how far GO THERE sends them, how near a building's way in for a flank, how near a door to breach, flashbangs. */
+        const val GO_RANGE = 25f
+        const val FLANK_NEAR = 12f
+        const val BREACH_NEAR = 3.5f
+        const val SQUAD_FLASHES = 2
         /** Seconds to patch someone up, and the health they get back. */
         const val REVIVE_TIME = 2.5f
         const val REVIVE_HP = 35f

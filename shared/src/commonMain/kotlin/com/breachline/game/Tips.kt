@@ -55,6 +55,10 @@ object Tips {
         "She's free and follows you now: keep her alive and get her to the exfil. To keep her safe while you " +
             "fight, open SQUAD and tap HOSTAGE: GUARD HER SOMEWHERE SAFE. A squadmate stays with her; " +
             "tap it again to have her brought back to you.")
+    val DOORS = Tip("doors", "DOORS: FLANK OR BREACH",
+        "A building with doors ahead. Open SQUAD: FLANK DOOR sends a squadmate round to another way in, to come in " +
+            "from his side when you go in. At a closed door, BREACH: the squad stacks up, kicks it, throws a flashbang " +
+            "in and goes in first.")
     val SQUAD_DOWN = Tip("squad_down", "SQUADMATE DOWN",
         "He's bleeding out: the timer shows how long he has. Get to him and stay close to revive him. " +
             "The others will try to drag him to cover.")
@@ -94,6 +98,7 @@ object Tips {
         if (w.ops.hostageFreed && fresh(HOSTAGE)) return HOSTAGE
         if (w.takedownTarget() != null && fresh(TAKEDOWN)) return TAKEDOWN
         if (w.markPreview() != null && w.squadmates().isNotEmpty() && fresh(MARK)) return MARK
+        if (w.squadmates().any { it.active } && (w.breachDoor() != null || w.flankPlan() != null) && fresh(DOORS)) return DOORS
         if (w.facility.uniformCandidate() != null && fresh(UNIFORM)) return UNIFORM
         if (w.score.count(com.breachline.game.core.Merit.KEYCARD) > 0 && fresh(KEYCARD)) return KEYCARD
         if (w.alarm && fresh(ALARM)) return ALARM

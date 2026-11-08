@@ -53,6 +53,17 @@ class Menu(
         val soon get() = stamp != null
     }
 
+    /** How a side mission is earned, in a few words: what has to become of the HVT, in which mission. */
+    private fun sideHow(lv: com.breachline.game.core.Level): String {
+        val op = if (lv.sideOf > 0) Campaign.level(lv.sideOf).operation else "A MISSION"
+        return when (lv.trigger) {
+            com.breachline.game.core.HvtState.KILLED -> "KILL THE BROKER IN OP $op"
+            com.breachline.game.core.HvtState.ESCAPED -> "LET THE BROKER GET AWAY IN OP $op"
+            com.breachline.game.core.HvtState.CAPTURED -> "TAKE THE BROKER ALIVE IN OP $op"
+            else -> "END OP $op A CERTAIN WAY"
+        }
+    }
+
     /** A short notice under the frame (e.g. "coming soon"), and when it was shown. */
     private var notice = ""
     private var noticeAt = -99f
@@ -115,9 +126,15 @@ class Menu(
                     noticeAt = time
                 },
                 Row("SELECT MISSION", "${settings.completed.count { n -> Campaign.levels.any { it.number == n } }} OF ${Campaign.levels.size} COMPLETE", true) { go(Page.MISSIONS) },
-            ) + (if (Campaign.sideMissionsVisible(settings.completed)) listOf(
-                Row("SIDE MISSIONS", "${Campaign.sideMissions.count { Campaign.sideOpen(it, settings.earnedSide) }} OPEN · EARNED BY HOW THINGS WENT", true) { go(Page.SIDE) },
-            ) else emptyList()) + listOf(
+            ) + listOf(
+                // Always on the list, so you know they're there: locked, and how they open, until then.
+                if (Campaign.sideMissionsVisible(settings.completed))
+                    Row("SIDE MISSIONS", "${Campaign.sideMissions.count { Campaign.sideOpen(it, settings.earnedSide) }} OPEN · EARNED BY HOW THINGS WENT", true) { go(Page.SIDE) }
+                else Row("SIDE MISSIONS", "AFTER OP ${Campaign.level(Campaign.SIDE_AFTER).operation} · EARNED BY HOW OP ${Campaign.level(Campaign.sideMissions.first().sideOf).operation} ENDS", true, stamp = "LOCKED") {
+                    notice = "SIDE MISSIONS OPEN ONCE YOU'VE WON OP ${Campaign.level(Campaign.SIDE_AFTER).operation}. WHICH ONES DEPENDS ON THE BROKER."
+                    noticeAt = time
+                },
+            ) + listOf(
                 Row("LOADOUT", "${lo.primary.weapon.name} · ${lo.secondary.weapon.name}", true) { onLoadout() },
                 Row("SERVICE RECORD", "${settings.missionsWon} WON · ${settings.kills} KILLS", true) { go(Page.RECORD) },
                 Row("FIELD MANUAL", "CONTROLS · FIRE · WATER · BLASTS", true) { go(Page.MANUAL) },
@@ -144,8 +161,8 @@ class Menu(
             val done = lv.number in settings.completed
             val st = settings.stars[lv.number] ?: 0
             if (!Campaign.sideOpen(lv, settings.earnedSide)) {
-                Row("OP ??????", "EARNED BY HOW A MISSION ENDS", true, stamp = "CLASSIFIED") {
-                    notice = "THIS ONE OPENS DEPENDING ON HOW A MISSION ENDS."
+                Row("OP ??????", sideHow(lv), true, stamp = "CLASSIFIED") {
+                    notice = "THIS ONE OPENS IF YOU ${sideHow(lv)}, AND WIN."
                     noticeAt = time
                 }
             } else Row("OP ${lv.operation}" + if (done) " ✓" else "",

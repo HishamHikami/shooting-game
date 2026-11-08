@@ -33,7 +33,7 @@ abstract class Brain {
      * Walks along an A* route towards (gx, gy). Returns true once there.
      * When [faceMove] is set the actor turns to look where it walks.
      */
-    fun navigate(w: World, a: Actor, gx0: Float, gy0: Float, speed: Float, dt: Float, faceMove: Boolean = true): Boolean {
+    fun navigate(w: World, a: Actor, gx0: Float, gy0: Float, speed: Float, dt: Float, faceMove: Boolean = true, around: Int = -1): Boolean {
         // On another floor: make for the lift or stairs on the way (and ride it once there).
         val via = w.floors.waypoint(a, gx0, gy0)
         val gx = via?.first ?: gx0
@@ -47,7 +47,8 @@ abstract class Brain {
         repath -= dt
         if (goal != navGoal || repath <= 0f || path == null) {
             // Making for a lift can be a long walk across a big map: search further.
-            path = w.paths.find(floor(a.x).toInt(), floor(a.y).toInt(), gtx, gty, if (via != null) 40000 else 6000, ducts = a.team == w.playerTeam)
+            path = w.paths.find(floor(a.x).toInt(), floor(a.y).toInt(), gtx, gty, if (via != null || around >= 0) 40000 else 6000, ducts = a.team == w.playerTeam,
+                around = if (around >= 0) w.roofs.building else null, aroundId = around)
             pathIdx = 0
             navGoal = goal
             repath = 1.2f
@@ -929,8 +930,25 @@ class TeammateBrain(private val slot: Int) : Brain() {
         return true
     }
 
+    /** REGROUP: until when we drop everything and run back to you. */
+    private var regroupUntil = -1f
+
     fun onOrder(w: World, a: Actor, o: Order) {
-        if (o == Order.HOLD) { holdX = a.x; holdY = a.y }
+        when (o) {
+            Order.HOLD, Order.COVER -> { holdX = a.x; holdY = a.y }
+            Order.GO_THERE -> {
+                // Side by side across the spot you sent us to.
+                val side = (slot % 3 - 1) * 1.3f
+                val px = w.goX + cos(w.player.facing + PI_F / 2f) * side
+                val py = w.goY + sin(w.player.facing + PI_F / 2f) * side
+                val ok = w.walkable(px, py) && w.map.lineClear(w.goX, w.goY, px, py, Block.MOVE)
+                holdX = if (ok) px else w.goX
+                holdY = if (ok) py else w.goY
+            }
+            Order.REGROUP -> { regroupUntil = w.time + REGROUP_TIME; task = null; target = null }
+            else -> Unit
+        }
+        resetNav()
         dropCover()
         replyIn = 0.35f + slot * 0.25f + w.rnd.nextFloat() * 0.3f
     }
@@ -963,6 +981,17 @@ class TeammateBrain(private val slot: Int) : Brain() {
         if (a.downed) return
         val guarding = w.ops.hostageGuard === a
         if (rescue(w, a, dt, onlyHostage = guarding)) return
+        if (!guarding && w.time < regroupUntil) {
+            // Back to you, now: no stopping to fight on the way.
+            val p = w.player
+            if (dist(a.x, a.y, p.x, p.y) > 2f) {
+                a.crouching = false
+                a.sprinting = true
+                navigate(w, a, p.x, p.y, 4.2f, dt)
+                return
+            }
+            regroupUntil = -1f
+        }
         if (!guarding && doTask(w, a, dt)) return
         val sniper = a.squadRole == SquadRole.SNIPER
         perceiveTimer -= dt
@@ -1016,8 +1045,30 @@ class TeammateBrain(private val slot: Int) : Brain() {
             else if (idle) a.facing = turnTowards(a.facing, w.player.facing + PI_F, 2f * dt)
             return
         }
+        // A job of our own: the flank, or the breach.
+        w.flank?.takeIf { it.mate === a }?.let { f ->
+            val (x, y) = if (f.going) f.inX to f.inY else f.waitX to f.waitY
+            a.crouching = !f.going
+            if (dist(a.x, a.y, x, y) > 0.5f) navigate(w, a, x, y, if (f.going) 3.6f else 3f, dt, faceMove = idle, around = if (f.going) -1 else f.building)
+            else if (idle) a.facing = turnTowards(a.facing, atan2(f.inY - a.y, f.inX - a.x), 4f * dt)
+            return
+        }
+        w.breach?.let { b ->
+            val i = b.mates.indexOf(a)
+            if (i < 0) return@let
+            val (x, y) = if (b.stage < 3) b.stack[i] else b.inside[i]
+            if (b.stage < 3) a.crouching = true
+            val far = dist(a.x, a.y, x, y) > 0.4f
+            if (far) navigate(w, a, x, y, if (b.stage < 3) 3f else 3.8f, dt, faceMove = idle && b.stage < 3)
+            if (idle && (!far || b.stage >= 3)) {
+                val dx = b.door.x + 0.5f - a.x
+                val dy = b.door.y + 0.5f - a.y
+                a.facing = turnTowards(a.facing, if (b.stage < 3) atan2(dy, dx) else b.into, 5f * dt)
+            }
+            return
+        }
         when (w.squadMove) {
-            Order.HOLD -> if (t != null && takeCover(w, a, t, holdX, holdY, dt)) Unit
+            Order.HOLD, Order.COVER, Order.GO_THERE -> if (t != null && takeCover(w, a, t, holdX, holdY, dt)) Unit
                 else if (dist(a.x, a.y, holdX, holdY) > 0.5f) navigate(w, a, holdX, holdY, 3f, dt, faceMove = idle)
             Order.SPREAD -> if (t == null || !takeCover(w, a, t, a.x, a.y, dt)) follow(w, a, dt, idle, spread = true)
             Order.PUSH -> push(w, a, dt, idle)
@@ -1176,6 +1227,8 @@ class TeammateBrain(private val slot: Int) : Brain() {
     companion object {
         /** Seconds to get a marked target before giving up on him. */
         const val TASK_TIME = 45f
+        /** How long a REGROUP sends us running back to you, at most. */
+        const val REGROUP_TIME = 8f
         /** Creeping up behind someone. */
         const val SNEAK_SPEED = 1.9f
         /** How far the squad's sniper sees. */

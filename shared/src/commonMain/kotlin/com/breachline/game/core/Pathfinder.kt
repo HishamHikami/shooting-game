@@ -55,7 +55,7 @@ class Pathfinder(private val map: GameMap) {
 
     /** Returns tile indices from the start (exclusive) to the goal (inclusive), or null. */
     /** [ducts]: may the route go along air ducts? (Only for our side: see [Facility].) */
-    fun find(sx: Int, sy: Int, gx: Int, gy: Int, maxNodes: Int = 6000, ducts: Boolean = false): IntArray? {
+    fun find(sx: Int, sy: Int, gx: Int, gy: Int, maxNodes: Int = 6000, ducts: Boolean = false, around: IntArray? = null, aroundId: Int = -1): IntArray? {
         fun walkable(x: Int, y: Int) = map.walkable(x, y) && (ducts || map.tile(x, y) != Tile.VENT)
         if (!walkable(gx, gy)) return null
         val start = sy * map.w + sx
@@ -85,7 +85,9 @@ class Pathfinder(private val map: GameMap) {
                 val ni = ny * map.w + nx
                 if (closed[ni] == run) continue
                 // Burning tiles are a last resort, not a wall: you can still run out through them.
-                val cost = g[cur] + (if (dx != 0 && dy != 0) 1.4142f else 1f) + (if (map.hazard[ni]) HAZARD_COST else 0f)
+                val cost = g[cur] + (if (dx != 0 && dy != 0) 1.4142f else 1f) + (if (map.hazard[ni]) HAZARD_COST else 0f) +
+                    // Going round a building (a flank), not through it.
+                    (if (around != null && around[ni] == aroundId) AROUND_COST else 0f)
                 if (stamp[ni] != run || cost < g[ni]) {
                     stamp[ni] = run
                     g[ni] = cost
@@ -116,6 +118,7 @@ class Pathfinder(private val map: GameMap) {
 
     companion object {
         /** Extra steps a burning or live tile counts as: worth a long way round to stay out of it. */
+        const val AROUND_COST = 25f
         const val HAZARD_COST = 40f
     }
 }
