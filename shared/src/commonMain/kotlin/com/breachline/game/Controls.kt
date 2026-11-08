@@ -110,6 +110,9 @@ class Controls(private val density: Float) {
     /** DETONATE takes TAKEDOWN's place once the charges are set and you're clear of them. */
     private var detonateShown = false
     private var uniformShown = false
+    /** TAKE GUN, in the same place, standing over a body with a gun you don't carry. */
+    private var gunShown = false
+    private var wantGun = false
     private var wantUniform = false
     private var wantDetonate = false
     var squadOpen = false
@@ -249,6 +252,7 @@ class Controls(private val density: Float) {
         if (takedownShown && takedownBtn.contains(x, y)) { wantTakedown = true; return }
         if (detonateShown && takedownBtn.contains(x, y)) { wantDetonate = true; return }
         if (uniformShown && takedownBtn.contains(x, y)) { wantUniform = true; return }
+        if (gunShown && takedownBtn.contains(x, y)) { wantGun = true; return }
         if (squadOpen && hostageShown && hostageChip.contains(x, y)) { wantHostage = true; squadOpen = false; return }
         if (squadOpen) {
             chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) -> wantOrder = o; squadOpen = false; return }
@@ -318,6 +322,8 @@ class Controls(private val density: Float) {
         if (wantHostage) input.hostageOrder = true
         if (wantUniform) input.uniform = true
         wantUniform = false
+        if (wantGun) input.takeGun = true
+        wantGun = false
         wantMark = false; wantTakedown = false; wantDetonate = false; wantHostage = false
         input.zoomScale = pinchScale
         pinchScale = 1f
@@ -482,7 +488,7 @@ class Controls(private val density: Float) {
 
         takedownShown = w.takedownTarget() != null
         detonateShown = !takedownShown && w.ops.canDetonate
-        if (detonateShown) uniformShown = false
+        if (detonateShown) { uniformShown = false; gunShown = false }
         if (detonateShown) {
             val pulse = 0.85f + 0.15f * kotlin.math.sin(w.time * 6f)
             fill.color = 0xE0C8321E.toInt()
@@ -501,6 +507,21 @@ class Controls(private val density: Float) {
             text.textSize = 15f * d
             text.color = 0xFFF0F6FF.toInt()
             c.drawText("TAKE UNIFORM", takedownBtn.centerX(), takedownBtn.centerY() + 5f * d, text)
+            gunShown = false
+            return
+        }
+        val body = if (takedownShown) null else w.gunCandidate()
+        gunShown = body != null
+        if (body != null) {
+            fill.color = 0xE05A6B3A.toInt()
+            c.drawRoundRect(takedownBtn, 14f * d, 14f * d, fill)
+            text.textSize = 15f * d
+            text.color = 0xFFF4F8E8.toInt()
+            c.drawText("TAKE GUN", takedownBtn.centerX(), takedownBtn.centerY() - 1f * d, text)
+            text.textSize = 10f * d
+            text.color = 0xD0F4F8E8.toInt()
+            c.drawFitted("${body.weapons[0].spec.name} · FOR YOUR ${w.player.weapon.spec.name}", takedownBtn.centerX(),
+                takedownBtn.centerY() + 14f * d, takedownBtn.width() - 12f * d, text)
             return
         }
         if (!takedownShown) return

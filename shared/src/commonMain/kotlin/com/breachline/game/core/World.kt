@@ -56,6 +56,8 @@ class Input {
     var light = false
     /** Take the uniform off the guard lying here. */
     var uniform = false
+    /** Take the gun off the body lying here, in place of the one in your hands. */
+    var takeGun = false
 
     fun clearEdges() {
         aimRelease = false
@@ -66,6 +68,7 @@ class Input {
         hostageOrder = false
         light = false
         uniform = false
+        takeGun = false
         order = null
         zoomStep = false
         zoomScale = 1f
@@ -122,6 +125,72 @@ class World(
             t.alive && !t.surrendered && t.team != playerTeam && dist(t.x, t.y, p.x, p.y) < TAKEDOWN_REACH &&
                 (t.stunTimer > 0f || (t.brain?.alerted != true && abs(angleDiff(t.facing, atan2(p.y - t.y, p.x - t.x))) > TAKEDOWN_BEHIND))
         }.minByOrNull { dist2(it.x, it.y, p.x, p.y) }
+    }
+
+    // ------------------------------------------------------------------ guns and rounds off the dead
+
+    /** A gun worth having: it fires rounds (not a dog's teeth or a blade). */
+    private fun usable(ws: WeaponState?) = ws != null && ws.spec.ammo != AmmoType.NONE && ws.spec.magSize > 0
+
+    /** The body lying here whose gun you could take: dead, on their side, not a gun you already carry. */
+    fun gunCandidate(): Actor? {
+        val p = player
+        if (!p.active || silo.carrying) return null
+        return actors.filter { b ->
+            !b.alive && b.team != playerTeam && b !== p && dist(b.x, b.y, p.x, p.y) < LOOT_REACH &&
+                usable(b.weapons.firstOrNull()) && p.weapons.none { it.spec.id == b.weapons[0].spec.id }
+        }.minByOrNull { dist2(it.x, it.y, p.x, p.y) }
+    }
+
+    /** Swap the gun in your hands for the one on the body here; yours stays on the body (you can swap back). */
+    fun takeGun() {
+        val b = gunCandidate() ?: return
+        val p = player
+        val his = b.weapons[0]
+        val spec = his.spec
+        val got = if (b.scavenged) his else WeaponState(spec).apply {
+            // What was left in his magazine, and his spare rounds.
+            mag = his.mag.coerceIn(0, spec.magSize)
+            reserve = spec.magSize * LOOT_MAGS
+        }
+        b.weapons[0] = p.weapon
+        b.scavenged = true
+        p.weapons[p.weaponIndex] = got
+        p.reloadTimer = 0f
+        p.cooldown = 0.4f
+        p.bloom = 0f
+        viewWidth = VIEW_WIDTH
+        sound(SoundId.PICKUP, p.x, p.y, 0.8f)
+        toast("Took his ${spec.name} · ${got.mag + got.reserve} rounds")
+    }
+
+    /**
+     * Walking over a body, you take its spare rounds, if they fit a gun you carry (a shotgunner's shells
+     * only if you've a shotgun). Taken once per body.
+     */
+    private fun scavengeAmmo() {
+        val p = player
+        if (!p.active) return
+        for (b in actors) {
+            if (b.alive || b.scavenged || b.team == playerTeam || dist(b.x, b.y, p.x, p.y) > SCAVENGE_REACH) continue
+            val his = b.weapons.firstOrNull()
+            if (!usable(his)) continue
+            val type = his!!.spec.ammo
+            var took = 0
+            for (ws in p.weapons) {
+                if (ws.spec.ammo != type) continue
+                val room = ws.spec.reserve - ws.reserve
+                if (room <= 0) continue
+                val n = min(room, his.spec.magSize * SCAVENGE_MAGS)
+                ws.reserve += n
+                took += n
+            }
+            if (took > 0) {
+                b.scavenged = true
+                sound(SoundId.PICKUP, p.x, p.y, 0.6f)
+                toast("+$took ${type.label} rounds")
+            }
+        }
     }
 
     /** [a] takes [t] down at close quarters: quick, quiet (only someone right there hears it). */
@@ -836,6 +905,7 @@ class World(
             convoy = convoy.state,
             facility = facility.encode(),
             silo = silo.encode(),
+            guns = player.weapons.map { it.spec.id },
         )
     }
 
@@ -848,6 +918,10 @@ class World(
         p.legWound = s.player.flags and 1 != 0
         setLight(s.player.flags and 32 != 0, quiet = true)
         p.armWound = s.player.flags and 2 != 0
+        // A gun picked up off a body in place of one of yours.
+        s.guns.forEachIndexed { i, id ->
+            if (i < p.weapons.size && p.weapons[i].spec.id != id) Arsenal.byId(id)?.let { p.weapons[i] = WeaponState(it) }
+        }
         s.weapons.forEachIndexed { i, (mag, reserve, mode) ->
             p.weapons.getOrNull(i)?.let { ws ->
                 ws.mag = mag; ws.reserve = reserve
@@ -1153,6 +1227,8 @@ class World(
         p.crouching = input.crouch || facility.inDuct(p)
         playerAiming = input.aimLen > 0.15f
         if (input.uniform) facility.startUniform()
+        if (input.takeGun) takeGun()
+        scavengeAmmo()
         // Opening the view out (or back in), as far as this gun allows.
         val maxView = p.weapon.spec.maxView
         if (input.zoomStep) viewWidth = nextViewStep(viewWidth, maxView)
@@ -2771,6 +2847,11 @@ class World(
         const val BLEED_OUT = 30f
         /** Squad jobs: how far GO THERE sends them, how near a building's way in for a flank, how near a door to breach, flashbangs. */
         const val GO_RANGE = 25f
+        /** Reach to take a body's gun, to pick up its rounds by walking over it; magazines in a body's spares. */
+        const val LOOT_REACH = 1.6f
+        const val SCAVENGE_REACH = 1.1f
+        const val LOOT_MAGS = 2
+        const val SCAVENGE_MAGS = 1
         const val FLANK_NEAR = 12f
         const val BREACH_NEAR = 3.5f
         const val SQUAD_FLASHES = 2

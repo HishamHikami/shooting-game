@@ -361,7 +361,7 @@ class Convoy(private val w: World, crews: List<List<Actor>>, private val qrf: Li
         w.pathsChanged()
         for (a in w.actors) if (a.alive && !a.boarded && m.tile(floor(a.x).toInt(), floor(a.y).toInt()) == Tile.CHASM) w.applyDamage(a, 999f, null, 0f, 1f)
         for (t in trucks) if (onMap(t) && m.tile(floor(t.x).toInt(), floor(t.y).toInt()) == Tile.CHASM) hit(t, 99999f)
-        w.toast("The bridge is down")
+        w.toast("The bridge is down. To cross the gorge on foot, use a footbridge, far north or far south")
     }
 
     // ------------------------------------------------------------------ the cargo and the hold

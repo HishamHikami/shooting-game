@@ -183,6 +183,8 @@ signing and uploading the iPhone app to TestFlight.
      - Anything under the avalanche or on the falling bridge is wrecked. If
        the armoured truck is destroyed before you have the trigger, the
        mission is lost.
+     - With the bridge down you can still cross the gorge on foot: two narrow
+       footbridges span it, one far north and one far south.
      - **Once it stops**, every crew climbs out and comes for you, including
        the commander. Capturing him alive is optional, and he runs for the
        far end of the road.
@@ -261,6 +263,11 @@ signing and uploading the iPhone app to TestFlight.
 
   The SQUAD button always shows the standing orders, for example
   "SPREAD · SILENT".
+- **Ammo and guns off the dead:** walk over a body and you take its spare
+  rounds, but only if they fit a gun you carry (a shotgunner's shells only if
+  you have a shotgun). Standing over a body with a gun you don't have, tap
+  **TAKE GUN** to swap it for the gun in your hands; yours stays on the body,
+  so you can swap back.
 - **No footstep sounds.** Guards still hear your steps (louder in water and on
   broken glass), but you don't.
 - **Chemistry and physics:**

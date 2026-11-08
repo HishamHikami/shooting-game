@@ -116,6 +116,8 @@ class Actor(
     val weapons = ArrayList<WeaponState>()
     var weaponIndex = 0
     val weapon: WeaponState get() = weapons[weaponIndex]
+    /** A body: its spare rounds already taken (or its gun's the one you left on it). */
+    var scavenged = false
 
     var cooldown = 0f
     var reloadTimer = 0f
