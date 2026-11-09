@@ -239,6 +239,23 @@ signing and uploading the iPhone app to TestFlight.
   There are no recorded voices any more. Everyone babbles in made-up
   Sims-style speech, synthesised in the game: chatty, alarmed, questioning,
   hurt or cheerful, each soldier at their own pitch.
+- **Your squad (the roster):** ten soldiers, each with a name, a country, a role
+  and a look: KNOX, SABLE and ECHO (pointmen), VEGA and HAWK (snipers), NOVA and
+  WREN (medics), ROOK and BISHOP (gunners) and DRAKE (breacher). Pick **3** on
+  the **SQUAD** screen (from the menu or the briefing) to go in with you.
+  - Roles matter: medics revive twice as fast, snipers see furthest, the
+    pointman takes flanks, the gunner holds corridors, and the breacher leads
+    every BREACH and brings two extra flashbangs.
+  - **A squadmate who dies is gone for good.** It's saved the moment it
+    happens: retrying, a checkpoint or quitting doesn't bring them back. With
+    fewer than three left you go in with who you have, and alone with none.
+  - The fallen stay on the squad screen stamped KIA, and are listed in the
+    Service Record. **OPTIONS → RESET CAMPAIGN** wipes everything and brings
+    them all back.
+  - Bringing everyone home is worth +500 ("No one left behind"); each one lost
+    costs 500. The debrief shows who came home.
+  - Everyone is drawn short, chunky and a little blocky, with idle breathing
+    and blinking on the squad screens.
 - **Squad orders:** you lead. Tap **SQUAD** (bottom right of the view) and pick
   an order. It shows in a bubble over your head and the squad answers with a ✓:
   - **SILENT:** hold fire unless the enemy already knows you're there or you

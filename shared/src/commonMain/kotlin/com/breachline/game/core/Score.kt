@@ -55,6 +55,8 @@ enum class Merit(val label: String, val points: Int, val group: MeritGroup) {
     CLEAN_DISARM("No wrong panel", 500, MeritGroup.TACTICS),
     TRUCKS("Trucks disabled", 250, MeritGroup.TACTICS),
     SCIENTIST_KILLED("Killed an unarmed scientist", -400, MeritGroup.PENALTY),
+    // The squad (kept last: checkpoints store merits by position).
+    NO_ONE_LEFT("No one left behind", 500, MeritGroup.LEADERSHIP),
 }
 
 enum class MeritGroup(val label: String) { MISSION("MISSION"), LEADERSHIP("LEADERSHIP"), TACTICS("TACTICS"), PENALTY("PENALTIES") }

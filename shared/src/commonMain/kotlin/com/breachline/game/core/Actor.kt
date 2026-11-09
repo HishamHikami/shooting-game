@@ -21,6 +21,11 @@ class Look(
     /** 0 helmet, 1 cap, 2 beanie, 3 bare head. */
     val headgear: Int,
     val backpack: Boolean,
+    /** Hair colour, and its style: 0 short, 1 buzz, 2 ponytail, 3 bun, 4 curly. */
+    val hair: Int = 0xFF2A211B.toInt(),
+    val hairStyle: Int = 0,
+    /** 0 clean-shaven, 1 stubble, 2 beard, 3 moustache. */
+    val beard: Int = 0,
 ) {
     companion object {
         private val UNIFORMS = intArrayOf(
@@ -39,6 +44,9 @@ class Look(
             0xFFE0B18E.toInt(), 0xFFC99A76.toInt(), 0xFFA87856.toInt(), 0xFF7A5238.toInt(), 0xFF5C3B27.toInt(),
         )
 
+        /** You, the commander: the same every mission (a balaclava on the squad screens). */
+        val COMMANDER = Look(0xFF4F5B47.toInt(), 0xFF3F4A35.toInt(), 0xFF3C4429.toInt(), 0xFFC99A76.toInt(), 0, true,
+            0xFF2A211B.toInt(), 1, 0)
         /** The broker: a dark suit, no gear. */
         val SUIT = Look(0xFF2A2D35.toInt(), 0xFF2A2D35.toInt(), 0xFF1E2026.toInt(), 0xFFC99A76.toInt(), 3, false)
         /** The hostage: a pale shirt, no gear. */
@@ -67,6 +75,8 @@ class Actor(
     val female: Boolean,
     val look: Look,
 ) {
+    /** On your side: which soldier of the roster this is (see [Roster]), or -1. */
+    var rosterId = -1
     val radius = if (role == Role.DOG) 0.22f else 0.3f
     val maxHp = if (role == Role.DOG) 45f else 100f
     var hp = maxHp

@@ -25,10 +25,12 @@ enum class Order(val label: String) {
 /**
  * What each of your squad is for. SNIPER hangs back and sees far, with precise single shots; POINTMAN
  * moves fast and does the knife work; MEDIC patches people up faster and goes to them first; GUNNER
- * lays down fire with a machine gun. You bring a sniper rifle and the gunner takes the sniper's place.
+ * lays down fire with a machine gun; BREACHER leads the way through doors with a shotgun and extra flashbangs.
+ * In the campaign you pick your squad from the [Roster]; otherwise you bring a sniper rifle and the gunner
+ * takes the sniper's place.
  */
 enum class SquadRole(val label: String) {
-    SNIPER("SNIPER"), POINTMAN("POINT"), MEDIC("MEDIC"), GUNNER("GUNNER");
+    SNIPER("SNIPER"), POINTMAN("POINT"), MEDIC("MEDIC"), GUNNER("GUNNER"), BREACHER("BREACHER");
 
     /** The suppressed gun each role carries. */
     val gun: WeaponSpec get() = when (this) {
@@ -36,6 +38,16 @@ enum class SquadRole(val label: String) {
         POINTMAN -> Arsenal.SPECTER_V.with(listOf(Attachment.SUPPRESSOR))
         MEDIC -> Arsenal.KESTREL_AR.with(listOf(Attachment.SUPPRESSOR))
         GUNNER -> Arsenal.BRUTE_249.with(listOf(Attachment.SUPPRESSOR))
+        BREACHER -> Arsenal.MAUL_8.with(listOf(Attachment.SUPPRESSOR))
+    }
+
+    /** What the role is for, in a few words (the squad screen). */
+    val job: String get() = when (this) {
+        SNIPER -> "Sees furthest; precise single shots from cover"
+        POINTMAN -> "Fast and quiet; first in, first on a flank"
+        MEDIC -> "Revives the downed twice as fast, goes to them first"
+        GUNNER -> "Machine gun: pins them down, holds a corridor"
+        BREACHER -> "Leads every breach; brings two extra flashbangs"
     }
 
     companion object {

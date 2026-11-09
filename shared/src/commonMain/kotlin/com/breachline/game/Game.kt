@@ -38,7 +38,7 @@ interface Platform {
  * asset files and a buzz ([Platform]).
  */
 class Game(private val platform: Platform, private val density: Float) {
-    enum class Screen { TITLE, BRIEFING, LOADOUT, PLAYING, END }
+    enum class Screen { TITLE, BRIEFING, LOADOUT, SQUAD, PLAYING, END }
 
     var screen = Screen.TITLE
         private set
@@ -59,17 +59,21 @@ class Game(private val platform: Platform, private val density: Float) {
     val settings = Settings(platform.prefs)
     private val pictures = WeaponPictures { path -> platform.asset(path)?.let { BitmapFactory.decodeByteArray(it) } }
     private val loadoutPanel = LoadoutPanel(settings, density, pictures) { audio.ui(it) }
+    private val squadPanel = SquadPanel(settings, density) { audio.ui(it) }
     private val menu = Menu(density, settings, renderer,
         onContinue = { continueMission() },
         onPlay = { openBriefing() },
         onLoadout = { openLoadout() },
+        onSquad = { openSquad() },
         onOptionsChanged = { applyOptions() },
         onClick = { audio.ui(it) },
     )
     private val briefing = Briefing(density,
         onDeploy = { audio.ui(SoundId.UI_CONFIRM); startMission() },
         onLoadout = { audio.ui(SoundId.UI_CONFIRM); openLoadout(fromBriefing = true) },
+        onSquad = { audio.ui(SoundId.UI_CONFIRM); openSquad(fromBriefing = true) },
         onBack = { audio.ui(SoundId.UI_BACK); goTitle() },
+        squad = { settings.squad() },
     )
     /** Where the loadout goes back to when you're done with it. */
     private var loadoutReturn = Screen.TITLE
@@ -133,6 +137,7 @@ class Game(private val platform: Platform, private val density: Float) {
     fun onBack(): Boolean {
         when (screen) {
             Screen.LOADOUT -> if (!loadoutPanel.back()) leaveLoadout()
+            Screen.SQUAD -> leaveSquad()
             Screen.BRIEFING -> goTitle()
             Screen.PLAYING, Screen.END -> goTitle()
             Screen.TITLE -> return menu.back().also { if (it) audio.ui(SoundId.UI_BACK) }
@@ -171,6 +176,7 @@ class Game(private val platform: Platform, private val density: Float) {
     fun step(dt: Float) {
         screenTime += dt
         if (screen == Screen.BRIEFING) briefing.update(dt)
+        if (screen == Screen.SQUAD) squadPanel.update(dt)
         if (screen != Screen.PLAYING && screen != Screen.END) return
         val w = world ?: return
         // A tutorial tip is up: the mission waits until it's read.
@@ -183,6 +189,8 @@ class Game(private val platform: Platform, private val density: Float) {
         val n = ceil(dt / (1f / 90f)).toInt().coerceAtLeast(1)
         val sub = dt / n
         repeat(n) { w.update(sub, input) }
+        // A squadmate killed is gone for good, saved this moment: quitting or a checkpoint won't undo it.
+        for (id in w.fallen) settings.markFallen(id, w.level.number)
         miniMap.update(w)
         guide.update(w, settings.hints)
         if (guide.stepDone) audio.ui(SoundId.UI_CONFIRM)
@@ -249,13 +257,13 @@ class Game(private val platform: Platform, private val density: Float) {
     }
 
     /** The selected mission, from the start. */
-    fun startMission() = begin(World(level, Loadout.decode(settings.loadout)))
+    fun startMission() = begin(World(level, Loadout.decode(settings.loadout), squad = settings.squad()))
 
     /** Back to the last checkpoint (from the menu, or after dying). */
     fun continueMission() {
         val s = Save.decode(settings.checkpoint) ?: return startMission()
         settings.level = s.level
-        begin(World.fromSave(s))
+        begin(World.fromSave(s, settings.fallen.keys))
     }
 
     /** The briefing for the selected mission: orders, intel and the satellite map, then DEPLOY. */
@@ -273,6 +281,20 @@ class Game(private val platform: Platform, private val density: Float) {
         screenTime = 0f
     }
 
+    /** The squad screen: pick who comes on the next operation. */
+    fun openSquad(fromBriefing: Boolean = false) {
+        squadPanel.open()
+        squadReturn = if (fromBriefing) Screen.BRIEFING else Screen.TITLE
+        screen = Screen.SQUAD
+        screenTime = 0f
+    }
+
+    private var squadReturn = Screen.TITLE
+
+    private fun leaveSquad() {
+        if (squadReturn == Screen.BRIEFING) openBriefing() else goTitle()
+    }
+
     private fun leaveLoadout() {
         if (loadoutReturn == Screen.BRIEFING) openBriefing() else goTitle()
     }
@@ -285,6 +307,7 @@ class Game(private val platform: Platform, private val density: Float) {
             Screen.TITLE -> if (screenTime > 0.3f) menu.onTouch(event)
             Screen.BRIEFING -> briefing.onTouch(event)
             Screen.LOADOUT -> if (loadoutPanel.onTouch(event)) leaveLoadout()
+            Screen.SQUAD -> if (screenTime > 0.2f && squadPanel.onTouch(event)) leaveSquad()
             Screen.END -> if (up && screenTime > 1.2f) when {
                 nextOpBox.contains(x, y) -> {
                     audio.ui(SoundId.UI_CONFIRM)
@@ -316,6 +339,7 @@ class Game(private val platform: Platform, private val density: Float) {
             Screen.TITLE -> menu.draw(canvas, width.toFloat(), height.toFloat(), safe(), frameDt)
             Screen.BRIEFING -> briefing.draw(canvas, width.toFloat(), height.toFloat(), safe())
             Screen.LOADOUT -> loadoutPanel.draw(canvas, width.toFloat(), height.toFloat(), safe())
+            Screen.SQUAD -> squadPanel.draw(canvas, width.toFloat(), height.toFloat(), safe())
             Screen.PLAYING, Screen.END -> {
                 val w = world ?: return
                 renderer.hudHidden = screen == Screen.PLAYING && controls.mapOpen
@@ -432,6 +456,31 @@ class Game(private val platform: Platform, private val density: Float) {
             plain.textSize = 11.5f * d
             plain.color = 0xFF8FD18F.toInt()
             c.drawFitted("SIDE MISSION EARNED: OP ${earned.joinToString(", ") { it.operation }}", cx, ly + 26f * d, split - sf.left - 20f * d, plain)
+        }
+
+        // The squad: who came home, who didn't.
+        val team = w.actors.filter { it.role == Role.TEAMMATE }
+        if (team.isNotEmpty()) {
+            val slot = min(92f * d, (split - sf.left - 40f * d) / team.size)
+            val sh = 84f * d
+            val sy = sf.bottom - 18f * d - sh
+            val sx = cx - slot * team.size / 2f
+            team.forEachIndexed { i, m ->
+                val box = RectF(sx + i * slot + slot * 0.18f, sy, sx + (i + 1) * slot - slot * 0.18f, sy + sh - 24f * d)
+                Soldiers.draw(c, m.look, m.squadRole, box, screenTime, m.id, kia = !m.alive)
+                plain.textSize = 10.5f * d
+                plain.letterSpacing = 0.08f
+                plain.color = if (m.alive) Color.WHITE else 0xFF8C7A52.toInt()
+                c.drawFitted(m.callsign, sx + i * slot + slot / 2f, sy + sh - 11f * d, slot - 6f * d, plain)
+                plain.textSize = 9f * d
+                plain.color = if (m.alive) 0xFF8FD18F.toInt() else 0xFFFF6A5A.toInt()
+                c.drawFitted(if (m.alive) "CAME HOME" else "KIA", sx + i * slot + slot / 2f, sy + sh + 1f * d, slot - 6f * d, plain)
+            }
+            if (team.any { !it.alive && it.rosterId >= 0 }) {
+                plain.textSize = 9.5f * d
+                plain.color = 0xAAFF6A5A.toInt()
+                c.drawFitted("THE FALLEN ARE GONE FOR GOOD · RESET CAMPAIGN BRINGS THEM BACK", cx, sy - 8f * d, split - sf.left - 20f * d, plain)
+            }
         }
 
         // How the score was made: what you did, grouped, with what each was worth.

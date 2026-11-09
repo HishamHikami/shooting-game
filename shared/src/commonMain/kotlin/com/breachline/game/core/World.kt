@@ -98,6 +98,8 @@ class World(
     val level: Level = Campaign.DUST_GATE,
     val loadout: Loadout = Loadout.DEFAULT,
     val seed: Long = Random.nextLong(),
+    /** The soldiers you picked from the [Roster] (the campaign), or null for a squad made up on the spot. */
+    val squad: List<Recruit>? = null,
 ) {
     val map = GameMap(level.rows, level.theme)
     val rnd = Random(seed)
@@ -495,6 +497,8 @@ class World(
     /** The squad's own flashbangs, for breaching. */
     var squadFlashes = SQUAD_FLASHES
         private set
+    /** Soldiers of the roster killed in this mission, in order (the campaign marks them as fallen). */
+    val fallen = ArrayList<Int>()
 
     fun walkable(x: Float, y: Float): Boolean {
         val tx = floor(x).toInt()
@@ -551,7 +555,9 @@ class World(
         val stack = listOf(spot(-1f, 1.1f, behind), spot(-1f, -1.1f, behind), spot(-2.1f, 1.1f, behind))
         val room = cx + ix * 1.5f to cy + iy * 1.5f
         val inside = listOf(spot(2f, 1.2f, room), spot(2.6f, -1.2f, room), spot(3.2f, 0f, room))
-        val mates = squadmates().filter { it.active && it !== ops.hostageGuard && it.dragging == null && it !== flank?.mate }.take(3)
+        // The breacher, if you brought one, leads (kicks the door, throws the flash).
+        val mates = squadmates().filter { it.active && it !== ops.hostageGuard && it.dragging == null && it !== flank?.mate }
+            .sortedBy { if (it.squadRole == SquadRole.BREACHER) 0 else 1 }.take(3)
         if (mates.isEmpty()) { toast("Nobody free to breach"); return false }
         for (m in mates) (m.brain as? TeammateBrain)?.dropTask()
         breach = Breach(d, mates, stack, inside, atan2(iy, ix)).also { it.at = time }
@@ -630,16 +636,21 @@ class World(
     init {
         val femaleNames = mutableListOf("VEGA", "NOVA", "SABLE", "WREN", "ECHO").apply { shuffle(rnd) }
         val maleNames = mutableListOf("ROOK", "BISHOP", "KNOX", "DRAKE", "HAWK").apply { shuffle(rnd) }
-        player = Actor(nextId++, Role.PLAYER, playerTeam, map.playerX, map.playerY, "GHOST", rnd.nextBoolean(), Look.random(rnd))
+        player = Actor(nextId++, Role.PLAYER, playerTeam, map.playerX, map.playerY, "GHOST", rnd.nextBoolean(),
+            if (squad != null) Look.COMMANDER else Look.random(rnd))
         player.weapons.add(WeaponState(loadout.primary.spec))
         player.weapons.add(WeaponState(loadout.secondary.spec))
         actors.add(player)
         val roles = SquadRole.squadFor(loadout.primary.weapon)
         map.teammateSpawns.forEachIndexed { i, (x, y) ->
-            val female = rnd.nextBoolean()
-            val name = if (female) femaleNames.removeAt(0) else maleNames.removeAt(0)
-            val t = Actor(nextId++, Role.TEAMMATE, playerTeam, x, y, name, female, Look.random(rnd))
-            t.squadRole = roles[i % roles.size]
+            // Your picks from the roster, as many as you have left; otherwise a squad made up for this mission.
+            val r = squad?.let { it.getOrNull(i) ?: return@forEachIndexed }
+            val female = r?.female ?: rnd.nextBoolean()
+            val name = r?.callsign ?: if (female) femaleNames.removeAt(0) else maleNames.removeAt(0)
+            val t = Actor(nextId++, Role.TEAMMATE, playerTeam, x, y, name, female, r?.look ?: Look.random(rnd))
+            t.squadRole = r?.role ?: roles[i % roles.size]
+            if (r != null) t.rosterId = r.id
+            if (t.squadRole == SquadRole.BREACHER) squadFlashes += BREACHER_FLASHES
             // Each carries the gun for the job, suppressed so they don't give you away.
             t.weapons.add(WeaponState(t.squadRole!!.gun).apply { reserve = 9999 })
             t.brain = TeammateBrain(actors.size - 1)
@@ -906,6 +917,7 @@ class World(
             facility = facility.encode(),
             silo = silo.encode(),
             guns = player.weapons.map { it.spec.id },
+            squad = squad?.map { it.id } ?: emptyList(),
         )
     }
 
@@ -1188,6 +1200,8 @@ class World(
                 phase = Phase.WON
                 award(Merit.EXFIL)
                 for (m in actors) if (m.role == Role.TEAMMATE && m.alive && m.boarded) award(Merit.SQUAD_HOME)
+                val team = actors.filter { it.role == Role.TEAMMATE }
+                if (team.isNotEmpty() && team.all { it.alive }) award(Merit.NO_ONE_LEFT)
                 if (ops.hostage?.let { it.alive && it.boarded } == true) award(Merit.HOSTAGE)
                 if (ops.hvt?.let { it.alive && it.boarded && ops.hvtState == HvtState.CAPTURED } == true) award(Merit.HVT_CAPTURED)
                 if (stats.alerts == 0) award(Merit.GHOST)
@@ -2106,6 +2120,8 @@ class World(
             if (v.role == Role.TEAMMATE) {
                 toast("${v.callsign} is KIA")
                 award(Merit.SQUAD_KIA)
+                // Gone for good: the game keeps this the moment it happens.
+                if (v.rosterId >= 0) fallen.add(v.rosterId)
             }
         }
         if (v === player) {
@@ -2774,9 +2790,15 @@ class World(
 
     companion object {
         /** A mission put back at a saved checkpoint. */
-        fun fromSave(s: Save): World {
-            val w = World(Campaign.level(s.level), Loadout.decode(s.loadout), s.seed)
+        /**
+         * The mission back at checkpoint [s]. Soldiers in [fallen] (killed since, in this mission or
+         * another) don't come back with it.
+         */
+        fun fromSave(s: Save, fallen: Set<Int> = emptySet()): World {
+            val squad = if (s.squad.isEmpty()) null else s.squad.mapNotNull { Roster.byId(it) }
+            val w = World(Campaign.level(s.level), Loadout.decode(s.loadout), s.seed, squad)
             w.restore(s)
+            w.actors.removeAll { it.rosterId >= 0 && it.rosterId in fallen }
             return w
         }
 
@@ -2855,6 +2877,7 @@ class World(
         const val FLANK_NEAR = 12f
         const val BREACH_NEAR = 3.5f
         const val SQUAD_FLASHES = 2
+        const val BREACHER_FLASHES = 2
         /** Seconds to patch someone up, and the health they get back. */
         const val REVIVE_TIME = 2.5f
         const val REVIVE_HP = 35f

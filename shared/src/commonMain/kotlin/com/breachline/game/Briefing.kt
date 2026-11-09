@@ -29,7 +29,10 @@ class Briefing(
     private val density: Float,
     private val onDeploy: () -> Unit,
     private val onLoadout: () -> Unit,
+    private val onSquad: () -> Unit,
     private val onBack: () -> Unit,
+    /** Who's coming: the squad picked from the roster. */
+    private val squad: () -> List<com.breachline.game.core.Recruit>,
 ) {
     private var level: Level? = null
     private var map: GameMap? = null
@@ -47,6 +50,7 @@ class Briefing(
     private val mapBox = RectF()
     private val backBox = RectF()
     private val loadoutBox = RectF()
+    private val squadBox = RectF()
     private val deployBox = RectF()
 
     /** Gets the briefing ready for [lv]; the picture paints in the background unless [now]. */
@@ -115,6 +119,7 @@ class Briefing(
         when {
             deployBox.contains(e.x, e.y) -> onDeploy()
             loadoutBox.contains(e.x, e.y) -> onLoadout()
+            squadBox.contains(e.x, e.y) -> onSquad()
             backBox.contains(e.x, e.y) -> onBack()
         }
     }
@@ -194,14 +199,42 @@ class Briefing(
         val bh = 44f * d
         val by = safe.bottom - pad - bh
         val gap = 8f * d
-        val bw = (cw - gap * 2) / 3.6f
-        backBox.set(x, by, x + bw, by + bh)
-        loadoutBox.set(backBox.right + gap, by, backBox.right + gap + bw * 1.2f, by + bh)
+        val bw = (cw - gap * 3) / 4.7f
+        backBox.set(x, by, x + bw * 0.85f, by + bh)
+        squadBox.set(backBox.right + gap, by, backBox.right + gap + bw, by + bh)
+        loadoutBox.set(squadBox.right + gap, by, squadBox.right + gap + bw * 1.25f, by + bh)
         deployBox.set(loadoutBox.right + gap, by, x + cw, by + bh)
         button(c, backBox, "BACK", false)
+        button(c, squadBox, "SQUAD", false)
         button(c, loadoutBox, "LOADOUT", false)
         button(c, deployBox, "DEPLOY ▶", true)
-        val bottom = by - 10f * d
+
+        // Who's going in: you, and the squad you picked.
+        val stripH = 62f * d
+        val strip = RectF(x, by - 8f * d - stripH, x + cw, by - 8f * d)
+        p.color = 0xFF16140F.toInt()
+        c.drawRoundRect(strip, 8f * d, 8f * d, p)
+        val team = squad()
+        val slotW = min(70f * d, (cw - 90f * d) / 4f)
+        text.textAlign = Paint.Align.LEFT
+        text.typeface = monoPlain; text.textSize = 9f * d; text.letterSpacing = 0.18f; text.color = DIM
+        c.drawText("GOING IN", strip.left + 10f * d, strip.top + 16f * d, text)
+        text.typeface = mono; text.textSize = 9.5f * d; text.letterSpacing = 0.06f
+        text.color = if (team.size >= com.breachline.game.core.Roster.SQUAD_SIZE) 0xFF8FD18F.toInt() else DANGER
+        c.drawText(if (team.isEmpty()) "ALONE" else "${team.size + 1} OF YOU", strip.left + 10f * d, strip.top + 32f * d, text)
+        val sx0 = strip.left + 86f * d
+        fun member(i: Int, look: com.breachline.game.core.Look, role: com.breachline.game.core.SquadRole?, name: String, cmd: Boolean) {
+            val fx = sx0 + i * slotW
+            Soldiers.draw(c, look, role, RectF(fx, strip.top + 3f * d, fx + slotW * 0.55f, strip.bottom - 4f * d), time, i * 7 + 3, commander = cmd)
+            text.textAlign = Paint.Align.LEFT
+            text.typeface = mono; text.textSize = 8.5f * d; text.letterSpacing = 0.04f; text.color = TEXT
+            c.drawFitted(name, fx + slotW * 0.55f, strip.centerY() - 1f * d, slotW * 0.45f, text)
+            text.typeface = monoPlain; text.textSize = 7.5f * d; text.color = DIM
+            c.drawFitted(role?.label ?: "LEAD", fx + slotW * 0.55f, strip.centerY() + 10f * d, slotW * 0.45f, text)
+        }
+        member(0, com.breachline.game.core.Look.COMMANDER, null, "YOU", true)
+        team.forEachIndexed { i, r -> member(i + 1, r.look, r.role, r.callsign, false) }
+        val bottom = strip.top - 10f * d
 
         // The orders: what it takes to win, in order, then the bonus jobs and what they're worth.
         y = section(c, "TO WIN", x, y)

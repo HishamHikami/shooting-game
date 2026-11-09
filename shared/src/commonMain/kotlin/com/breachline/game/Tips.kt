@@ -64,7 +64,7 @@ object Tips {
             "Out of ammo, or want his gun? Tap TAKE GUN: it replaces the gun in your hands, and yours stays on the body.")
     val SQUAD_DOWN = Tip("squad_down", "SQUADMATE DOWN",
         "He's bleeding out: the timer shows how long he has. Get to him and stay close to revive him. " +
-            "The others will try to drag him to cover.")
+            "The others will try to drag him to cover. If he dies, he's gone for good: no retry brings him back.")
     val YOU_DOWN = Tip("you_down", "YOU'RE DOWN",
         "Hold on: a squadmate is coming to drag you out and patch you up. Keep your head down until they reach you.")
     val INTEL = Tip("intel", "THE INTEL",

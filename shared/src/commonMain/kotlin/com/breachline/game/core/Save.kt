@@ -47,6 +47,8 @@ class Save(
     val silo: String = "",
     /** The gun in each of your slots, by id (one you picked up off a body may not be your loadout's). */
     val guns: List<String> = emptyList(),
+    /** The roster soldiers you brought (see [Roster]), by id; empty for a squad made up on the spot. */
+    val squad: List<Int> = emptyList(),
 ) {
     /** [flags]: 1 leg wound, 2 arm wound, 4 surrendered, 8 tied up, 16 held captive, 32 light on, 64 out of sight (in a truck, not here yet). */
     class ActorState(val id: Int, val alive: Boolean, val x: Float, val y: Float, val facing: Float, val hp: Float, val flags: Int = 0)
@@ -82,6 +84,7 @@ class Save(
             "facility=$facility",
             "silo=$silo",
             "guns=" + guns.joinToString(";"),
+            "squad=" + squad.joinToString(","),
         ).joinToString("\n")
     }
 
@@ -128,6 +131,7 @@ class Save(
                     facility = m["facility"].orEmpty(),
                     silo = m["silo"].orEmpty(),
                     guns = m["guns"].orEmpty().split(';').filter { it.isNotEmpty() },
+                    squad = m["squad"].orEmpty().split(',').mapNotNull { it.toIntOrNull() },
                 )
             } catch (_: Exception) {
                 null

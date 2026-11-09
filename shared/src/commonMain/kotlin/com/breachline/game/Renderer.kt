@@ -1568,10 +1568,13 @@ class Renderer(private val density: Float) {
             p.color = if (hit) Color.WHITE else shade(lk.vest, -12); p.alpha = al
             c.drawRoundRect(-0.3f, -0.17f, -0.1f, 0.17f, 0.06f, 0.06f, p)
         }
+        // Chunky and a little blocky: square-ish shoulders, a big square-ish head.
         p.color = if (hit) Color.WHITE else lk.uniform; p.alpha = al
-        c.drawRoundRect(-0.17f * crouch, -sw * crouch, 0.13f * crouch, sw * crouch, 0.12f, 0.12f, p)
+        c.drawRoundRect(-0.16f * crouch, -sw * crouch, 0.12f * crouch, sw * crouch, 0.06f, 0.06f, p)
+        p.color = if (hit) Color.WHITE else shade(lk.uniform, -14); p.alpha = al
+        c.drawRect(-0.16f * crouch, -sw * crouch, -0.1f * crouch, sw * crouch, p)
         p.color = if (hit) Color.WHITE else lk.vest; p.alpha = al
-        c.drawRoundRect(-0.12f, -0.17f, 0.1f, 0.17f, 0.06f, 0.06f, p)
+        c.drawRoundRect(-0.12f, -0.17f, 0.1f, 0.17f, 0.035f, 0.035f, p)
         if (heavy) {
             // Armour plates over the chest and shoulders (gone once they're shot off).
             if (a.armor > 0f) {
@@ -1597,34 +1600,50 @@ class Renderer(private val density: Float) {
         if (a.legWound) c.drawCircle(-0.15f, -0.12f, 0.045f, p)
         c.restore()
 
-        // Head and headgear.
+        // Head and headgear: rounded squares, a touch bigger than life, bobbing as they walk.
+        val bob = 1f + 0.035f * kotlin.math.abs(sin(a.walkPhase)) * min(1f, a.speed / 3f)
+        c.save()
+        c.scale(bob, bob)
+        val hs = 0.175f
+        // Hair that shows from above: a ponytail or a bun behind, curls round the edge.
+        p.color = if (hit) Color.WHITE else lk.hair; p.alpha = al
+        when (lk.hairStyle) {
+            2 -> c.drawRoundRect(-hs - 0.12f, -0.045f, -hs + 0.02f, 0.045f, 0.03f, 0.03f, p)
+            3 -> c.drawRoundRect(-hs - 0.06f, -0.06f, -hs + 0.05f, 0.06f, 0.05f, 0.05f, p)
+        }
         when (lk.headgear) {
             0 -> { // helmet
                 p.color = if (hit) Color.WHITE else lk.helmet; p.alpha = al
-                c.drawCircle(0f, 0f, 0.16f, p)
+                c.drawRoundRect(-hs, -hs, hs, hs, 0.07f, 0.07f, p)
                 p.color = shade(lk.helmet, -18); p.alpha = al
-                c.drawRect(-0.02f, -0.15f, 0.02f, 0.15f, p)
+                c.drawRect(-0.02f, -hs + 0.01f, 0.02f, hs - 0.01f, p)
+                p.color = shade(lk.helmet, 14); p.alpha = al
+                c.drawRect(hs - 0.05f, -hs + 0.03f, hs - 0.02f, hs - 0.03f, p)
             }
             1 -> { // cap with a brim facing forward
-                p.color = lk.skin; p.alpha = al
-                c.drawCircle(0f, 0f, 0.14f, p)
+                p.color = lk.hair; p.alpha = al
+                c.drawRoundRect(-hs + 0.01f, -hs + 0.01f, hs - 0.01f, hs - 0.01f, 0.06f, 0.06f, p)
                 p.color = if (hit) Color.WHITE else lk.helmet; p.alpha = al
-                c.drawCircle(-0.01f, 0f, 0.13f, p)
-                c.drawRoundRect(0.06f, -0.09f, 0.21f, 0.09f, 0.05f, 0.05f, p)
+                c.drawRoundRect(-hs + 0.02f, -hs + 0.02f, hs - 0.03f, hs - 0.02f, 0.06f, 0.06f, p)
+                c.drawRoundRect(0.07f, -0.1f, 0.24f, 0.1f, 0.03f, 0.03f, p)
             }
             2 -> { // beanie
                 p.color = if (hit) Color.WHITE else shade(lk.uniform, -25); p.alpha = al
-                c.drawCircle(0f, 0f, 0.145f, p)
+                c.drawRoundRect(-hs + 0.01f, -hs + 0.01f, hs - 0.01f, hs - 0.01f, 0.07f, 0.07f, p)
                 p.color = shade(lk.uniform, -10); p.alpha = al
-                c.drawCircle(-0.02f, 0f, 0.05f, p)
+                c.drawRect(-0.06f, -0.04f, 0.0f, 0.04f, p)
             }
-            else -> { // bare head, short dark hair
+            else -> { // bare head: hair on top, a strip of face at the front
                 p.color = lk.skin; p.alpha = al
-                c.drawCircle(0f, 0f, 0.14f, p)
-                p.color = 0xFF2A211B.toInt(); p.alpha = al
-                c.drawCircle(-0.03f, 0f, 0.115f, p)
+                c.drawRoundRect(-hs + 0.01f, -hs + 0.01f, hs - 0.01f, hs - 0.01f, 0.06f, 0.06f, p)
+                p.color = if (hit) Color.WHITE else lk.hair; p.alpha = al
+                if (lk.hairStyle == 4) {
+                    c.drawRoundRect(-hs, -hs, hs - 0.06f, hs, 0.06f, 0.06f, p)
+                    for (i in -1..1) c.drawCircle(-0.04f + i * 0.0f, i * 0.12f, 0.06f, p)
+                } else c.drawRoundRect(-hs + 0.01f, -hs + 0.02f, hs - 0.07f, hs - 0.02f, 0.05f, 0.05f, p)
             }
         }
+        c.restore()
         if (heavy) {
             // A full helmet with a dark visor.
             p.color = if (hit) Color.WHITE else 0xFF2E3339.toInt(); p.alpha = al

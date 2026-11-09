@@ -30,6 +30,7 @@ class Menu(
     private val onContinue: () -> Unit,
     private val onPlay: () -> Unit,
     private val onLoadout: () -> Unit,
+    private val onSquad: () -> Unit,
     private val onOptionsChanged: () -> Unit,
     private val onClick: (SoundId) -> Unit,
 ) {
@@ -135,6 +136,10 @@ class Menu(
                     noticeAt = time
                 },
             ) + listOf(
+                Row("SQUAD", settings.squad().let { sq ->
+                    val standing = com.breachline.game.core.Roster.ALL.count { it.id !in settings.fallen }
+                    (if (sq.isEmpty()) "NO ONE" else sq.joinToString(" · ") { it.callsign }) + " · $standing STANDING"
+                }, true) { onSquad() },
                 Row("LOADOUT", "${lo.primary.weapon.name} · ${lo.secondary.weapon.name}", true) { onLoadout() },
                 Row("SERVICE RECORD", "${settings.missionsWon} WON · ${settings.kills} KILLS", true) { go(Page.RECORD) },
                 Row("FIELD MANUAL", "CONTROLS · FIRE · WATER · BLASTS", true) { go(Page.MANUAL) },
@@ -200,7 +205,7 @@ class Menu(
             Row("SQUAD HINTS", if (settings.hints) "[ON]  off" else " on  [OFF]", true) {
                 settings.hints = !settings.hints; settings.save(); onOptionsChanged()
             },
-            Row(if (confirmReset) "TAP AGAIN TO ERASE" else "RESET PROGRESS", "MISSIONS, RECORD AND CHECKPOINT", true) {
+            Row(if (confirmReset) "TAP AGAIN TO ERASE ALL" else "RESET CAMPAIGN", if (confirmReset) "EVERY MISSION, THE RECORD · THE FALLEN RETURN" else "START OVER · BRINGS BACK THE FALLEN", true) {
                 if (confirmReset) { settings.resetProgress(); confirmReset = false } else confirmReset = true
             },
             Row("◀ BACK", null, true) { back() },
@@ -482,7 +487,13 @@ class Menu(
             "CONFIRMED KILLS" to "${settings.kills}",
             "SILENT TAKEDOWNS" to "${settings.takedowns}",
             "FIRE AND BLAST KILLS" to "${settings.blastKills}",
+            "SQUADMATES LOST" to "${settings.fallen.size} OF ${com.breachline.game.core.Roster.ALL.size}",
         )
+        // The fallen: every soldier of the roster lost, and where.
+        for ((id, mission) in settings.fallen.entries.sortedBy { it.value }) {
+            val r = com.breachline.game.core.Roster.byId(id) ?: continue
+            lines.add("† ${r.callsign} · ${r.role.label}" to "OP ${Campaign.level(mission).operation}")
+        }
         for (lv in Campaign.levels) {
             val st = settings.stars[lv.number] ?: 0
             lines.add("OP ${lv.operation}" to if (lv.number in settings.completed) "★".repeat(st) + "☆".repeat(3 - st) else "---")
@@ -524,6 +535,10 @@ class Menu(
                 "Tap the weapon to switch. CROUCH is quiet. Two tactical buttons throw what you packed.",
                 "The minimap (top middle) shows hostiles you spot or hear. Tap it for the whole map.",
                 "MARK: look towards a hostile (red bracket, within 25 m) and tap MARK; tap again to switch.",
+            ),
+            "YOUR SQUAD" to listOf(
+                "Pick 3 of the 10 on the roster (SQUAD, or from the briefing). Each role helps: medics revive faster, the breacher leads breaches.",
+                "A squadmate who dies is gone for good, even if you retry. Only RESET CAMPAIGN (OPTIONS) brings the fallen back.",
             ),
             "OBJECTIVES" to listOf(
                 "Stand at the intel to download it, at the radio to cut it, then reach the extraction zone.",

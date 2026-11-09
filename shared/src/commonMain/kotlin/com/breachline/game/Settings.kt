@@ -2,6 +2,8 @@ package com.breachline.game
 
 import com.breachline.game.core.Campaign
 import com.breachline.game.core.Phase
+import com.breachline.game.core.Recruit
+import com.breachline.game.core.Roster
 import com.breachline.game.core.World
 
 /**
@@ -22,6 +24,14 @@ class Settings(private val prefs: Prefs) {
     val completed = ints("completed")
     /** Side missions earned (by how a main mission went: see [Campaign.sideEarnedBy]). */
     val earnedSide = ints("side")
+    /** The soldiers picked from the roster for the next operation, by id (see [Roster]). */
+    val squadPick = ArrayList<Int>().apply {
+        val saved = prefs.getString("squad", null)
+        if (saved == null) addAll(Roster.DEFAULT_PICK)
+        else saved.split(',').mapNotNull { it.toIntOrNull() }.forEach { add(it) }
+    }
+    /** Soldiers killed for good: id to the mission number they fell in. Only a campaign reset brings them back. */
+    val fallen = pairs("fallen")
     /** The last checkpoint of the mission in progress (see Save.encode), or empty. */
     var checkpoint = prefs.getString("checkpoint", "") ?: ""
 
@@ -54,6 +64,17 @@ class Settings(private val prefs: Prefs) {
     /** Career points: your best score on every mission, added up. Missions open as it grows. */
     val career get() = Campaign.careerScore(bestScore)
 
+    /** The picked soldiers still alive, in order: who goes in on the next operation. */
+    fun squad(): List<Recruit> = squadPick.filter { it !in fallen }.mapNotNull { Roster.byId(it) }.take(Roster.SQUAD_SIZE)
+
+    /** Marks [id] as killed in mission [mission], for good, and takes them off the picked squad. */
+    fun markFallen(id: Int, mission: Int) {
+        if (id in fallen) return
+        fallen[id] = mission
+        squadPick.remove(id)
+        save()
+    }
+
     private fun ints(key: String) = HashSet<Int>().apply {
         prefs.getString(key, "")!!.split(',').mapNotNull { it.toIntOrNull() }.forEach { add(it) }
     }
@@ -85,9 +106,13 @@ class Settings(private val prefs: Prefs) {
         save()
     }
 
-    /** Wipes the campaign progress and service record (not the loadout or options). */
+    /**
+     * Wipes the campaign: missions, side missions, the record, the checkpoint, and the fallen (the whole
+     * roster is back). The loadout and the options stay.
+     */
     fun resetProgress() {
         completed.clear(); earnedSide.clear(); bestTime.clear(); stars.clear(); bestScore.clear()
+        fallen.clear(); squadPick.clear(); squadPick.addAll(Roster.DEFAULT_PICK)
         missionsWon = 0; deaths = 0; kills = 0; takedowns = 0; blastKills = 0
         checkpoint = ""
         level = 1
@@ -99,6 +124,7 @@ class Settings(private val prefs: Prefs) {
             .putString("loadout", loadout).putString("builds", builds)
             .putInt("level", level).putString("completed", completed.joinToString(",")).putString("side", earnedSide.joinToString(","))
             .putString("checkpoint", checkpoint)
+            .putString("squad", squadPick.joinToString(",")).putString("fallen", fallen.text())
             .putBoolean("sound", sound).putBoolean("voices", voices).putBoolean("vibration", vibration)
             .putBoolean("releaseFire", releaseToFire).putFloat("aimSens", aimSensitivity).putInt("aimAssist", aimAssist)
             .putBoolean("tips", tips).putString("seenTips", seenTips.joinToString(",")).putBoolean("hints", hints).putInt("viewZoom", viewZoom)
