@@ -133,10 +133,61 @@ def feature_graphic():
 
 
 def app_store_header():
-    """App Store header and search-results image: 5244 x 2950 (16:9)."""
-    banner(5244, 2950, "lineup_big.png", 0.93, 0.18, None) \
-        .save(os.path.join(HERE, "appstore", "header-5244x2950.png"), optimize=True)
-    print("made App Store header")
+    """App Store header and search-results image: 5244 x 2950 (16:9).
+
+    On an iPhone held upright the App Store shows only the middle of it (about the centre 40% of the
+    width, the top half), so the logo and the faces of the middle soldiers sit in that column; the
+    rest of the squad stands either side for the wider screens (iPad, Mac)."""
+    W, H = 5244, 2950
+    MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+    bg = Image.open(os.path.join(RAW, "4_night.png")).convert("RGB")
+    k = max(W / bg.width, H / bg.height)
+    bg = bg.resize((int(bg.width * k), int(bg.height * k)), Image.LANCZOS)
+    bg = bg.crop(((bg.width - W) // 2, (bg.height - H) // 2, (bg.width - W) // 2 + W, (bg.height - H) // 2 + H))
+    can = Image.blend(bg.filter(ImageFilter.GaussianBlur(H // 25)), Image.new("RGB", (W, H), BG), 0.78)
+    glow = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(glow).ellipse([W * 0.2, H * 0.12, W * 0.8, H * 0.8], fill=140)
+    can = Image.composite(Image.new("RGB", (W, H), (70, 52, 18)), can, glow.filter(ImageFilter.GaussianBlur(H // 7)))
+    # Below the squad (seen only on wide screens): the mission ground fading in.
+    # The briefing's satellite map (no buttons on it), stretched across.
+    raw = Image.open(os.path.join(RAW, "2_briefing.png")).convert("RGB")
+    rw, rh = raw.size
+    scene = raw.crop((int(rw * 0.04), int(rh * 0.1), int(rw * 0.43), int(rh * 0.6)))
+    scene = scene.resize((W, int(scene.height * W / scene.width)), Image.LANCZOS).filter(ImageFilter.GaussianBlur(18))
+    scene = scene.crop((0, 0, W, H)) if scene.height >= H else scene.resize((W, H))
+    fade = Image.linear_gradient("L").resize((W, H))
+    fade = fade.point(lambda v: 0 if v < 150 else int((v - 150) / 105 * 95))
+    can = Image.composite(scene, can, fade)
+    d = ImageDraw.Draw(can)
+    # The logo, inside the centre column (about 36% of the width).
+    size = 0
+    for s_ in range(100, 900, 4):
+        if ImageFont.truetype(MONO, s_).getlength("SIEGELINE") > W * 0.36:
+            break
+        size = s_
+    lf = ImageFont.truetype(MONO, size)
+    ly = H * 0.115
+    off = max(3, size // 19)
+    for dx, col in ((off, (208, 64, 48)), (0, (242, 163, 58))):
+        d.text((W / 2 + dx, ly + dx), "SIEGELINE", font=lf, fill=col, anchor="mm")
+    tag = "T A C T I C A L   S Q U A D   O P S"
+    tsize = 0
+    for s_ in range(20, 300, 2):
+        if ImageFont.truetype(MONO, s_).getlength(tag) > W * 0.34:
+            break
+        tsize = s_
+    ty = ly + size * 0.62
+    d.text((W / 2, ty), tag, font=ImageFont.truetype(MONO, tsize), fill=CREAM, anchor="mm")
+    d.line([W * 0.36, ty + tsize * 1.1, W * 0.64, ty + tsize * 1.1], fill=(140, 122, 82), width=6)
+    # The squad: a row of seven across, just under the logo, faces in the top half.
+    lineup = Image.open(os.path.join(RAW, "lineup_wide_big.png")).convert("RGBA")
+    lineup = lineup.crop(lineup.getbbox())
+    lk = W * 0.9 / lineup.width
+    lineup = lineup.resize((int(lineup.width * lk), int(lineup.height * lk)), Image.LANCZOS)
+    top = int(ty + tsize * 1.1 + H * 0.045)
+    can.paste(lineup, ((W - lineup.width) // 2, top), lineup)
+    can.save(os.path.join(HERE, "appstore", "header-5244x2950.png"), optimize=True)
+    print("made App Store header", "logo", size, "squad", top, top + lineup.height)
 
 
 if __name__ == "__main__":

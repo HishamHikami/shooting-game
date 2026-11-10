@@ -126,6 +126,7 @@ class StoreShots {
         if (System.getenv("STORE_SHOTS") != "1") return
         lineupAt(2400, 760, "lineup")
         lineupAt(4400, 1900, "lineup_big", wide = false)
+        lineupAt(5600, 1700, "lineup_wide_big")
     }
 
     private fun lineupAt(lw: Int, lh: Int, name: String, wide: Boolean = true) {
