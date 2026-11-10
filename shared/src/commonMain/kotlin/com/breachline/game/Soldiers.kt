@@ -255,10 +255,6 @@ object Soldiers {
         c.restore()
     }
 
-    private fun Canvas.rotate(deg: Float, px: Float, py: Float) {
-        translate(px, py); rotate(deg); translate(-px, -py)
-    }
-
     fun shade(c: Int, d: Int): Int {
         fun ch(v: Int) = (v + d).coerceIn(0, 255)
         return Color.argb(Color.alpha(c), ch(Color.red(c)), ch(Color.green(c)), ch(Color.blue(c)))

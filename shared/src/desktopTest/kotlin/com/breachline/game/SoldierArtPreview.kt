@@ -11,6 +11,9 @@ import java.io.File
 import kotlin.test.Test
 
 class SoldierArtPreview {
+    private val dir = File(System.getenv("SCREENSHOT_DIR")?.let { "$it/skia" } ?: "build/screenshots/skia")
+    private fun out(name: String) = File(dir.apply { mkdirs() }, name)
+
     @Test
     fun drawTheRoster() {
         val w = 1760; val h = 820
@@ -31,8 +34,7 @@ class SoldierArtPreview {
         box.inset(20f, 20f)
         Soldiers.draw(c, Soldiers.COMMANDER, null, box, 1f, 0, commander = true)
         val png = Image.makeFromBitmap(bmp.b).encodeToData(EncodedImageFormat.PNG)!!.bytes
-        File("build/screenshots/skia").mkdirs()
-        File("build/screenshots/skia/20_roster_art.png").writeBytes(png)
+        out("20_roster_art.png").writeBytes(png)
     }
 
     @Test
@@ -57,7 +59,7 @@ class SoldierArtPreview {
         val bmp = SkiaBitmap(w, h)
         g.draw(SkiaCanvas(org.jetbrains.skia.Canvas(bmp.b), w, h, bmp))
         val img = Image.makeFromBitmap(bmp.b)
-        File("build/screenshots/skia/21_mission_figures.png").writeBytes(img.encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        out("21_mission_figures.png").writeBytes(img.encodeToData(EncodedImageFormat.PNG)!!.bytes)
     }
 
     @Test
@@ -77,7 +79,7 @@ class SoldierArtPreview {
         fun shot(g: Game, name: String) {
             val bmp = SkiaBitmap(w, h)
             g.draw(SkiaCanvas(org.jetbrains.skia.Canvas(bmp.b), w, h, bmp))
-            File("build/screenshots/skia/$name.png").writeBytes(Image.makeFromBitmap(bmp.b).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            out("$name.png").writeBytes(Image.makeFromBitmap(bmp.b).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         }
         val g = Game(plat, 2.75f).apply { resize(w, h); settings.tips = false }
         g.settings.markFallen(9, 2)
