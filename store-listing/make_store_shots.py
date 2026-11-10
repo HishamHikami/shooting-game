@@ -26,7 +26,7 @@ SHOTS = [
     ("5_orders", "orders", "COMMAND YOUR TEAM", "Flank the back door, breach, cover, regroup."),
     ("4_night", "night", "NIGHT, RAIN AND SEARCHLIGHTS", "Free the hostage and take the arms broker alive."),
     ("2_briefing", "briefing", "PLAN EVERY OPERATION", "Read the intel, pick your way in, choose who goes."),
-    ("6_deepwell", "episodes", "A NEW EPISODE EVERY MONTH", "Season One: 9 episodes on the trail of Ash Meridian."),
+    ("6_deepwell", "operations", "FROM THE DESERT TO THE ICE", "4 operations and 2 side missions. How you finish one decides what opens next."),
     ("7_map", "map", "ALWAYS KNOW YOUR NEXT MOVE", "Full map, mission checklist and waypoints."),
     ("8_loadout", "loadout", "BUILD YOUR LOADOUT", "Rifles, SMGs, LMGs, snipers and shotguns, with attachments."),
 ]
