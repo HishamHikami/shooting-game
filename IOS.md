@@ -118,7 +118,7 @@ ready.
 
 **App Store Connect → your app → App Store** tab → version **1.0**:
 
-- **Screenshots:** 6.9" iPhone, 2868 × 1320 landscape: all 8 of `store-listing/appstore/iphone-*.png`,
+- **Screenshots:** iPhone with Dynamic Island (medium display), 2622 × 1206 landscape: all 8 of `store-listing/appstore/iphone-*.png`,
   in that order. (Made by `store-listing/make_store_shots.py` from frames the `StoreShots` test renders.)
 - **Description and keywords:** reuse the Android text from [GOOGLE-PLAY.md](GOOGLE-PLAY.md).
 - **Support URL:** for example `https://github.com/HishamHikami/siegeline-privacy-policy`

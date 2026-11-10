@@ -26,9 +26,10 @@ Apple's; every text below fits.
 
 ## Version 1.0 (left menu → iOS App → 1.0 Prepare for Submission)
 
-**Screenshots → iPhone 6.9" Display:** drag in the 8 files from `store-listing/appstore/`,
-in order: `iphone-1-squad.png` … `iphone-8-loadout.png` (2868 × 1320). Apple scales them for
-the smaller iPhones. No iPad screenshots are needed (the app is iPhone only).
+**Screenshots → iPhone with Dynamic Island (medium display):** drag in the 8 files from
+`store-listing/appstore/`, in order: `iphone-1-squad.png` … `iphone-8-loadout.png` (2622 × 1206,
+landscape). If Apple also shows a large-display slot that asks for 2868 × 1320, the same 8 are in
+`store-listing/appstore/large/`. No iPad, iPhone Duo or Watch screenshots are needed (iPhone only).
 
 **Header and search-results image (5244 × 2950):** `store-listing/appstore/header-5244x2950.png`
 (the same image for both).

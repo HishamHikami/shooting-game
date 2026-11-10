@@ -5,7 +5,9 @@ Store screenshots: frames rendered from the game (StoreShots test, 2868 x 1320) 
   STORE_SHOTS=1 ./gradlew :shared:desktopTest --tests '*StoreShots*'
   python3 store-listing/make_store_shots.py
 
-Writes store-listing/appstore/iphone-N-*.png (2868 x 1320, iPhone 6.9" landscape) and
+Writes store-listing/appstore/iphone-N-*.png (2622 x 1206: App Store Connect's "iPhone with Dynamic
+Island (medium display)", landscape), store-listing/appstore/large/iphone-N-*.png (2868 x 1320, for a
+large-display slot if Apple asks for one), and
 store-listing/phone-N-*.png (1920 x 1080, Google Play).
 """
 import os
@@ -68,16 +70,21 @@ def compose(frame, W, H, head, sub):
 
 def main():
     app = os.path.join(HERE, "appstore")
-    os.makedirs(app, exist_ok=True)
+    large = os.path.join(app, "large")
+    os.makedirs(large, exist_ok=True)
+    for f in os.listdir(large):
+        if f.endswith(".png"):
+            os.remove(os.path.join(large, f))
     for f in os.listdir(HERE):
         if f.startswith("phone-") and f.endswith(".png"):
             os.remove(os.path.join(HERE, f))
     for f in os.listdir(app):
-        if f.endswith(".png"):
+        if f.startswith("iphone-") and f.endswith(".png"):
             os.remove(os.path.join(app, f))
     for i, (raw, name, head, sub) in enumerate(SHOTS, 1):
         frame = Image.open(os.path.join(RAW, raw + ".png"))
-        compose(frame, 2868, 1320, head, sub).save(os.path.join(app, f"iphone-{i}-{name}.png"), optimize=True)
+        compose(frame, 2622, 1206, head, sub).save(os.path.join(app, f"iphone-{i}-{name}.png"), optimize=True)
+        compose(frame, 2868, 1320, head, sub).save(os.path.join(large, f"iphone-{i}-{name}.png"), optimize=True)
         compose(frame, 1920, 1080, head, sub).save(os.path.join(HERE, f"phone-{i}-{name}.png"), optimize=True)
         print("made", i, name)
 
