@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""
+Store screenshots: frames rendered from the game (StoreShots test, 2868 x 1320) with a headline on top.
+
+  STORE_SHOTS=1 ./gradlew :shared:desktopTest --tests '*StoreShots*'
+  python3 store-listing/make_store_shots.py
+
+Writes store-listing/appstore/iphone-N-*.png (2868 x 1320, iPhone 6.9" landscape) and
+store-listing/phone-N-*.png (1920 x 1080, Google Play).
+"""
+import os
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RAW = os.path.join(HERE, "..", "shared", "build", "store-raw")
+BOLD = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
+SEMI = "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf"
+BG = (10, 12, 10)
+AMBER = (232, 197, 71)
+CREAM = (230, 220, 196)
+
+# (raw frame, file name, headline, line under it), in store order.
+SHOTS = [
+    ("1_squad", "squad", "PICK YOUR SQUAD", "10 soldiers, 3 go in. Lose one and they're gone for good."),
+    ("3_takedown", "takedown", "STRIKE FROM THE SHADOWS", "Silent takedowns. Mark targets and your squad takes them out."),
+    ("5_orders", "orders", "COMMAND YOUR TEAM", "Flank the back door, breach, cover, regroup."),
+    ("4_night", "night", "NIGHT, RAIN AND SEARCHLIGHTS", "Free the hostage and take the arms broker alive."),
+    ("2_briefing", "briefing", "PLAN EVERY OPERATION", "Read the intel, pick your way in, choose who goes."),
+    ("6_deepwell", "episodes", "A NEW EPISODE EVERY MONTH", "Season One: 9 episodes on the trail of Ash Meridian."),
+    ("7_map", "map", "ALWAYS KNOW YOUR NEXT MOVE", "Full map, mission checklist and waypoints."),
+    ("8_loadout", "loadout", "BUILD YOUR LOADOUT", "Rifles, SMGs, LMGs, snipers and shotguns, with attachments."),
+]
+
+
+def rounded(img, r):
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, img.size[0] - 1, img.size[1] - 1], r, fill=255)
+    out = Image.new("RGBA", img.size)
+    out.paste(img, (0, 0), mask)
+    return out
+
+
+def compose(frame, W, H, head, sub):
+    can = Image.new("RGB", (W, H), BG)
+    # A soft amber glow behind the screen.
+    glow = Image.new("RGB", (W, H), BG)
+    ImageDraw.Draw(glow).ellipse([W * 0.15, H * 0.25, W * 0.85, H * 1.1], fill=(46, 38, 16))
+    can = Image.blend(can, glow.filter(ImageFilter.GaussianBlur(H // 6)), 1.0)
+    d = ImageDraw.Draw(can)
+    band = int(H * 0.18)
+    hf = ImageFont.truetype(BOLD, int(H * 0.068))
+    sf = ImageFont.truetype(SEMI, int(H * 0.034))
+    d.text((W / 2, band * 0.40), head, font=hf, fill=AMBER, anchor="mm")
+    d.text((W / 2, band * 0.80), sub, font=sf, fill=CREAM, anchor="mm")
+    m = int(H * 0.035)
+    aw, ah = W - 2 * m, H - band - m
+    k = min(aw / frame.width, ah / frame.height)
+    fw, fh = int(frame.width * k), int(frame.height * k)
+    shot = rounded(frame.convert("RGB").resize((fw, fh), Image.LANCZOS), int(H * 0.025))
+    x, y = (W - fw) // 2, band + (ah - fh) // 2 + m // 2
+    shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle([x, y + 8, x + fw, y + fh + 8], int(H * 0.025), fill=(0, 0, 0, 170))
+    can.paste(shadow.filter(ImageFilter.GaussianBlur(14)), (0, 0), shadow.filter(ImageFilter.GaussianBlur(14)))
+    can.paste(shot, (x, y), shot)
+    ImageDraw.Draw(can).rounded_rectangle([x, y, x + fw, y + fh], int(H * 0.025), outline=(232, 197, 71), width=max(2, H // 400))
+    return can
+
+
+def main():
+    app = os.path.join(HERE, "appstore")
+    os.makedirs(app, exist_ok=True)
+    for f in os.listdir(HERE):
+        if f.startswith("phone-") and f.endswith(".png"):
+            os.remove(os.path.join(HERE, f))
+    for f in os.listdir(app):
+        if f.endswith(".png"):
+            os.remove(os.path.join(app, f))
+    for i, (raw, name, head, sub) in enumerate(SHOTS, 1):
+        frame = Image.open(os.path.join(RAW, raw + ".png"))
+        compose(frame, 2868, 1320, head, sub).save(os.path.join(app, f"iphone-{i}-{name}.png"), optimize=True)
+        compose(frame, 1920, 1080, head, sub).save(os.path.join(HERE, f"phone-{i}-{name}.png"), optimize=True)
+        print("made", i, name)
+
+
+if __name__ == "__main__":
+    main()

@@ -84,7 +84,7 @@ No ads. No accounts. Plays fully offline.
 
 - **App icon:** `store-listing/icon-512.png`
 - **Feature graphic:** `store-listing/feature-1024x500.png`
-- **Phone screenshots:** all 8 of `store-listing/phone-*.png` (in that order)
+- **Phone screenshots:** all 8 of `store-listing/phone-*.png` (1920 × 1080, in that order; made by `store-listing/make_store_shots.py`)
 - **Category:** Game → **Action**
 - **Tags:** Action, Shooter, Tactical, Strategy
 - **Contact email:** your email (shown publicly)
