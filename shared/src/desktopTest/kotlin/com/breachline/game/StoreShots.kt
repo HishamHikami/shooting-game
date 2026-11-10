@@ -124,14 +124,19 @@ class StoreShots {
     @Test
     fun lineup() {
         if (System.getenv("STORE_SHOTS") != "1") return
-        val lw = 2400; val lh = 760
+        lineupAt(2400, 760, "lineup")
+        lineupAt(4400, 1900, "lineup_big", wide = false)
+    }
+
+    private fun lineupAt(lw: Int, lh: Int, name: String, wide: Boolean = true) {
         val bmp = SkiaBitmap(lw, lh)
         val c = SkiaCanvas(org.jetbrains.skia.Canvas(bmp.b), lw, lh, bmp)
         val r = com.breachline.game.core.Roster
         // Left to right: a pointman, the sniper, the commander in the middle, the breacher, the medic,
         // the gunners at the ends (the middle ones a little bigger, nearer).
-        val order = listOf(r.byId(3)!!, r.byId(1)!!, r.byId(2)!!, null, r.byId(7)!!, r.byId(4)!!, r.byId(9)!!)
-        val scale = listOf(0.78f, 0.86f, 0.94f, 1f, 0.94f, 0.86f, 0.78f)
+        val order = if (wide) listOf(r.byId(3)!!, r.byId(1)!!, r.byId(2)!!, null, r.byId(7)!!, r.byId(4)!!, r.byId(9)!!)
+            else listOf(r.byId(1)!!, r.byId(2)!!, null, r.byId(7)!!, r.byId(4)!!)
+        val scale = List(order.size) { 1f }
         val slot = lw / order.size.toFloat()
         order.forEachIndexed { i, rec ->
             val bh = lh * scale[i]
@@ -140,6 +145,6 @@ class StoreShots {
             if (rec == null) Soldiers.draw(c, com.breachline.game.core.Look.COMMANDER, null, box, 0.3f, 99, commander = true)
             else Soldiers.draw(c, rec.look, rec.role, box, 0.3f, rec.id)
         }
-        File(dir, "lineup.png").writeBytes(Image.makeFromBitmap(bmp.b).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        File(dir, "$name.png").writeBytes(Image.makeFromBitmap(bmp.b).encodeToData(EncodedImageFormat.PNG)!!.bytes)
     }
 }
