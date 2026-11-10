@@ -82,5 +82,38 @@ def main():
         print("made", i, name)
 
 
+
+
+def feature_graphic():
+    """Google Play feature graphic (the header, and the card in search results): 1024 x 500."""
+    W, H = 2048, 1000
+    MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+    bg = Image.open(os.path.join(RAW, "3_takedown.png")).convert("RGB")
+    k = max(W / bg.width, H / bg.height)
+    bg = bg.resize((int(bg.width * k), int(bg.height * k)), Image.LANCZOS)
+    bg = bg.crop(((bg.width - W) // 2, (bg.height - H) // 2, (bg.width - W) // 2 + W, (bg.height - H) // 2 + H))
+    bg = bg.filter(ImageFilter.GaussianBlur(40))
+    can = Image.blend(bg, Image.new("RGB", (W, H), BG), 0.8)
+    # A warm glow behind the squad.
+    glow = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(glow).ellipse([W * 0.12, H * 0.42, W * 0.88, H * 1.25], fill=150)
+    can = Image.composite(Image.new("RGB", (W, H), (70, 52, 18)), can, glow.filter(ImageFilter.GaussianBlur(120)))
+    d = ImageDraw.Draw(can)
+    # The logo: amber letters with a red offset, like the title screen.
+    lf = ImageFont.truetype(MONO, 190)
+    for dx, col in ((10, (208, 64, 48)), (0, (242, 163, 58))):
+        d.text((W / 2 + dx, 170 + dx), "SIEGELINE", font=lf, fill=col, anchor="mm")
+    tf = ImageFont.truetype(MONO, 46)
+    d.text((W / 2, 300), "T A C T I C A L   S Q U A D   O P S", font=tf, fill=CREAM, anchor="mm")
+    d.line([W * 0.3, 345, W * 0.7, 345], fill=(140, 122, 82), width=3)
+    lineup = Image.open(os.path.join(RAW, "lineup.png")).convert("RGBA")
+    lk = (H - 380) / lineup.height
+    lineup = lineup.resize((int(lineup.width * lk), int(lineup.height * lk)), Image.LANCZOS)
+    can.paste(lineup, ((W - lineup.width) // 2, H - lineup.height - 12), lineup)
+    can.resize((1024, 500), Image.LANCZOS).save(os.path.join(HERE, "feature-1024x500.png"), optimize=True)
+    print("made feature graphic")
+
+
 if __name__ == "__main__":
     main()
+    feature_graphic()
