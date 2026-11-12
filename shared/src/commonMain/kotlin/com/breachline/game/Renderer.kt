@@ -2359,8 +2359,8 @@ class Renderer(private val density: Float) {
     var hudHidden = false
     /** Extra room above the messages while the step banner is up. */
     var toastOffset = 0f
-    /** While the squad orders are open on the left: messages move over to the right of them. */
-    var toastLeft = 0f
+    /** The squad orders are open across the top: messages wait under them until they close. */
+    var toastsHidden = false
     private var rightInset = 0f
     fun insets(left: Float, top: Float, right: Float) { leftInset = left; topInset = top; rightInset = right }
 
@@ -2541,21 +2541,17 @@ class Renderer(private val density: Float) {
         // Callouts and messages.
         hud.textAlign = Paint.Align.CENTER
         hud.textSize = 14f * d
-        val tx = if (toastLeft > view.left) (toastLeft + view.right) / 2f else view.centerX()
-        val tMax = view.right - max(toastLeft, view.left) - 24f * d
         var ty = max(top + 100f * d, (mm?.bottom ?: 0f) + 26f * d) + toastOffset
         for (t in w.toasts) {
+            if (toastsHidden) break
             val a = min(1f, t.life / 0.4f)
             // See-through, so the game shows underneath; the text has a dark edge to read over anything.
             p.color = PANEL; p.alpha = (PANEL_ALPHA * a).toInt()
-            // Squeezed beside the squad orders: smaller type before anything is cut.
-            hud.textSize = 14f * d
-            hud.textSize = 14f * d * max(0.72f, min(1f, tMax / hud.measureText(t.text).coerceAtLeast(1f)))
-            val tw = min(hud.measureText(t.text), tMax)
-            tmpRect.set(tx - tw / 2 - 10f * d, ty - 16f * d, tx + tw / 2 + 10f * d, ty + 7f * d)
+            val tw = hud.measureText(t.text)
+            tmpRect.set(view.centerX() - tw / 2 - 10f * d, ty - 16f * d, view.centerX() + tw / 2 + 10f * d, ty + 7f * d)
             c.drawRoundRect(tmpRect, 6f * d, 6f * d, p)
             hud.color = Color.WHITE; hud.alpha = (255 * a).toInt()
-            c.drawFitted(t.text, tx, ty, tMax, hud, 1.3f * d)
+            c.drawOutlined(t.text, view.centerX(), ty, hud, 1.3f * d)
             ty += 28f * d
         }
         hud.alpha = 255

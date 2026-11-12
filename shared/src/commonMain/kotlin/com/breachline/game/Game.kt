@@ -343,7 +343,7 @@ class Game(private val platform: Platform, private val density: Float) {
             Screen.PLAYING, Screen.END -> {
                 val w = world ?: return
                 renderer.hudHidden = screen == Screen.PLAYING && controls.mapOpen
-                renderer.toastLeft = if (screen == Screen.PLAYING && controls.squadOpen) controls.ordersRight else 0f
+                renderer.toastsHidden = screen == Screen.PLAYING && controls.squadOpen
                 renderer.draw(canvas, w, viewRect, frameDt, controls.aim.active)
                 // The end screen has its own buttons: no sticks under the results.
                 if (screen == Screen.PLAYING && controls.mapOpen) {

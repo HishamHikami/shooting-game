@@ -56,7 +56,7 @@ object Tips {
             "sneaks up and takes him down quietly. Tap MARK again to switch to another one in front of you.")
     val HOSTAGE = Tip("hostage", "THE HOSTAGE",
         "She's free and follows you now: keep her alive and get her to the exfil. To keep her safe while you " +
-            "fight, open SQUAD and tap HOSTAGE: GUARD HER. A squadmate stays with her; " +
+            "fight, open SQUAD and tap GUARD HER (HOSTAGE). A squadmate stays with her; " +
             "tap it again to have her brought back to you.")
     val DOORS = Tip("doors", "DOORS: FLANK OR BREACH",
         "A building with doors ahead. Open SQUAD: FLANK DOOR sends a squadmate round to another way in, to come in " +
