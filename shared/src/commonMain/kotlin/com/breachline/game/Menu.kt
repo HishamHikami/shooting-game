@@ -96,6 +96,14 @@ class Menu(
         return false
     }
 
+    /**
+     * The operation to go on to when there's no mission in progress: the first main mission not yet
+     * won, then any side mission earned and not yet won.
+     */
+    private fun nextOp(): com.breachline.game.core.Level? =
+        Campaign.levels.firstOrNull { it.number !in settings.completed }
+            ?: Campaign.sideMissions.firstOrNull { it.number !in settings.completed && Campaign.sideOpen(it, settings.earnedSide) }
+
     /** Back out of a page; false if already on the main menu. */
     fun back(): Boolean {
         if (page == Page.MAIN) return false
@@ -119,7 +127,19 @@ class Menu(
             val lv = Campaign.level(settings.level)
             val lo = Loadout.decode(settings.loadout)
             listOf(
-                Row("CONTINUE", save?.let { "OP ${Campaign.level(it.level).operation} · ${it.name}" } ?: "NO MISSION IN PROGRESS", save != null) { onContinue() },
+                // CONTINUE: back to the checkpoint of a mission in progress; with none, on to the next
+                // operation not yet done.
+                nextOp().let { next ->
+                    when {
+                        save != null -> Row("CONTINUE", "OP ${Campaign.level(save.level).operation} · ${save.name}", true) { onContinue() }
+                        next != null -> Row("CONTINUE", "NEXT: OP ${next.operation}" + if (next.side) " · SIDE MISSION" else " · LEVEL ${next.number}", true) {
+                            settings.level = next.number
+                            settings.save()
+                            if (open(next)) onPlay()
+                        }
+                        else -> Row("CONTINUE", "EVERY OPERATION COMPLETE", false) {}
+                    }
+                },
                 Row("NEW MISSION", "OP ${lv.operation} · LEVEL ${lv.number}", true) { if (open(lv)) onPlay() },
                 // Online 1 vs 1 isn't built yet: the order is on the list so players know it's coming.
                 Row("PLAY ONLINE", "1 VS 1 · SQUAD AGAINST SQUAD", true, stamp = "SOON") {
@@ -157,10 +177,7 @@ class Menu(
                 settings.level = lv.number
                 settings.save()
             }
-        } + listOf(
-            Row("DEPLOY ▶", "START OP ${Campaign.level(settings.level).operation}", true) { if (open(Campaign.level(settings.level))) onPlay() },
-            Row("◀ BACK", null, true) { back() },
-        )
+        }
         // Side missions: only the ones earned show what they are; the rest stay classified.
         Page.SIDE -> Campaign.sideMissions.map { lv ->
             val done = lv.number in settings.completed
@@ -175,10 +192,7 @@ class Menu(
                 settings.level = lv.number
                 settings.save()
             }
-        } + listOf(
-            Row("DEPLOY ▶", "START OP ${Campaign.level(settings.level).operation}", true) { if (open(Campaign.level(settings.level))) onPlay() },
-            Row("◀ BACK", null, true) { back() },
-        )
+        }
         Page.OPTIONS -> listOf(
             Row("SOUND EFFECTS", if (settings.sound) "[ON]  off" else " on  [OFF]", true) { settings.sound = !settings.sound; settings.save(); onOptionsChanged() },
             Row("VOICES", if (settings.voices) "[ON]  off" else " on  [OFF]", true) { settings.voices = !settings.voices; settings.save(); onOptionsChanged() },
@@ -338,6 +352,12 @@ class Menu(
         when (page) {
             Page.RECORD -> drawRecord(c, inner)
             Page.MANUAL -> drawManual(c, inner)
+            Page.MISSIONS, Page.SIDE -> {
+                // The list, with BACK and DEPLOY side by side under it.
+                val barH = 46f * d
+                drawRows(c, RectF(inner.left, inner.top, inner.right, inner.bottom - barH - 10f * d))
+                drawMissionBar(c, RectF(inner.left, inner.bottom - barH, inner.right, inner.bottom))
+            }
             else -> drawRows(c, inner)
         }
 
@@ -584,6 +604,35 @@ class Menu(
         }
         text.typeface = mono
         drawBack(c, box)
+    }
+
+    /** BACK (left) and DEPLOY with the chosen operation (right), under the mission lists. */
+    private fun drawMissionBar(c: Canvas, box: RectF) {
+        val d = density
+        val gap = 10f * d
+        val backW = box.width() * 0.3f
+        val back = RectF(box.left, box.top, box.left + backW, box.bottom)
+        val deploy = RectF(back.right + gap, box.top, box.right, box.bottom)
+        p.color = 0x1AFFB347
+        c.drawRect(back, p)
+        text.typeface = mono
+        text.textAlign = Paint.Align.CENTER
+        text.textSize = 15f * d
+        text.letterSpacing = 0.08f
+        text.color = cream
+        c.drawText("◀ BACK", back.centerX(), back.centerY() + 5.5f * d, text)
+        hits.add(Hit(back) { onClick(SoundId.UI_BACK); back() })
+        val lv = Campaign.level(settings.level)
+        // The chosen one must be on this page's list to deploy from here.
+        val listed = if (page == Page.SIDE) Campaign.sideMissions else Campaign.levels
+        val ok = listed.any { it.number == lv.number }
+        p.color = if (ok) amber else 0x1AFFB347
+        c.drawRect(deploy, p)
+        text.color = if (ok) 0xFF140C04.toInt() else 0x66F4E6C4
+        c.drawFitted(if (ok) "DEPLOY ▶  OP ${lv.operation}" else "PICK AN OPERATION", deploy.centerX(), deploy.centerY() + 5.5f * d,
+            deploy.width() - 16f * d, text)
+        text.textAlign = Paint.Align.LEFT
+        if (ok) hits.add(Hit(deploy) { onClick(SoundId.UI_CONFIRM); if (open(lv)) onPlay() })
     }
 
     private fun drawBack(c: Canvas, box: RectF) {
