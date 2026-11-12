@@ -680,6 +680,23 @@ class Renderer(private val density: Float) {
 
     /** Footprints in the snow: little dark ovals, left-right, fading as the snow fills them in. */
     private fun drawPrints(c: Canvas, w: World, l: Float, r: Float, t: Float, b: Float) {
+        // The HVT's trail: bigger, darker boot prints, lasting longer.
+        if (w.trail.isNotEmpty()) {
+            p.color = 0xFF3E4C5C.toInt()
+            for (pr in w.trail) {
+                if (pr.x !in l..r || pr.y !in t..b) continue
+                val k = 1f - ((w.time - pr.time) / World.TRAIL_LIFE).coerceIn(0f, 1f)
+                if (k <= 0f) continue
+                p.alpha = (170 * k).toInt()
+                c.save()
+                c.translate(pr.x, pr.y)
+                c.rotate(deg(pr.rot))
+                val side = if (pr.left) -0.12f else 0.12f
+                c.drawOval(-0.13f, side - 0.065f, 0.13f, side + 0.065f, p)
+                c.restore()
+            }
+            p.alpha = 255
+        }
         if (w.prints.isEmpty()) return
         p.color = 0xFF6F8296.toInt()
         for (pr in w.prints) {

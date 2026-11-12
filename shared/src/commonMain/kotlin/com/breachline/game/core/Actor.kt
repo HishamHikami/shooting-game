@@ -47,6 +47,9 @@ class Look(
         /** You, the commander: the same every mission (a balaclava on the squad screens). */
         val COMMANDER = Look(0xFF4F5B47.toInt(), 0xFF3F4A35.toInt(), 0xFF3C4429.toInt(), 0xFFC99A76.toInt(), 0, true,
             0xFF2A211B.toInt(), 1, 0)
+        /** An officer on the run in the snow (the Kerem Pass commander): a dark winter coat and a fur hat. */
+        val OFFICER = Look(0xFF3B4148.toInt(), 0xFF2A2E33.toInt(), 0xFF5A4A3A.toInt(), 0xFFC99A76.toInt(), 2, true,
+            0xFF2A211B.toInt(), 0, 3)
         /** The broker: a dark suit, no gear. */
         val SUIT = Look(0xFF2A2D35.toInt(), 0xFF2A2D35.toInt(), 0xFF1E2026.toInt(), 0xFFC99A76.toInt(), 3, false)
         /** The hostage: a pale shirt, no gear. */

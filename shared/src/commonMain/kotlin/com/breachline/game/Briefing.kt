@@ -152,7 +152,7 @@ class Briefing(
         text.textSize = 10.5f * d
         text.letterSpacing = 0.2f
         text.color = DIM
-        c.drawFitted("MISSION BRIEFING · LEVEL ${lv.number}", x, y, cw, text)
+        c.drawFitted(if (lv.side) "MISSION BRIEFING · SIDE MISSION" else "MISSION BRIEFING · LEVEL ${lv.number}", x, y, cw, text)
         y += 26f * d
         text.typeface = mono
         text.textSize = 22f * d

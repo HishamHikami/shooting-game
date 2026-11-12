@@ -323,6 +323,12 @@ class Ops(private val w: World) {
             h != null && h.captive -> "FREE THE HOSTAGE · WAREHOUSE"
             w.level.chargesRequired && charges.isNotEmpty() && !allPlanted -> "SET THE CHARGES · CRANE YARD ($chargesPlanted/${charges.size})"
             w.level.chargesRequired && charges.isNotEmpty() && !detonated -> if (canDetonate) "DETONATE THE CHARGES" else "GET CLEAR OF THE CHARGES (${SAFE_DISTANCE.toInt()} m), THEN DETONATE"
+            w.level.trekRoute.isNotEmpty() && hvt != null && hvtState == HvtState.AT_LARGE -> {
+                val b = hvt?.brain as? HvtBrain
+                val e = b?.engine ?: -1f
+                if (e >= 0f) "STOP HIM · THE SNOWMOBILE'S STARTING · ${kotlin.math.ceil(e).toInt()} s"
+                else "CATCH THE $NAME · ${b?.remaining(hvt!!)?.toInt() ?: 0} m FROM THE BORDER"
+            }
             w.level.hvtRequired && hvt != null && hvtState == HvtState.AT_LARGE -> "TAKE THE $NAME · ${w.level.hvtWhere}"
             else -> null
         }
@@ -352,7 +358,9 @@ class Ops(private val w: World) {
 
     /** freed, HVT state, identified, charges set (bits), blown. */
     val state get() = listOf(if (hostageFreed) 1 else 0, hvtState.ordinal, if (hvtIdentified) 1 else 0,
-        charges.foldIndexed(0) { i, acc, c -> if (c.planted) acc or (1 shl i) else acc }, if (detonated) 1 else 0)
+        charges.foldIndexed(0) { i, acc, c -> if (c.planted) acc or (1 shl i) else acc }, if (detonated) 1 else 0,
+        // On the run: how far along his route he'd got.
+        (hvt?.brain as? HvtBrain)?.leg ?: 0)
 
     fun load(s: List<Int>) {
         if (s.size < 5) return
@@ -365,6 +373,7 @@ class Ops(private val w: World) {
         hvt?.let { h ->
             if (hvtState == HvtState.CAPTURED && h.alive) h.brain = EscortBrain()
             if (hvtState == HvtState.ESCAPED) h.boarded = true
+            if (s.size > 5) (h.brain as? HvtBrain)?.restore(s[5], -1f)
         }
     }
 
@@ -448,8 +457,31 @@ class EscortBrain : Brain() {
  * the ship, and if he gets aboard he's gone.
  */
 class HvtBrain(private val homeX: Float, private val homeY: Float, private val shipX: Float, private val shipY: Float,
-    private val roams: Boolean = true) : Brain() {
+    private val roams: Boolean = true,
+    /** On the run: the points he walks through to get away (see [Level.trekRoute]). */
+    private val trek: List<Pair<Float, Float>> = emptyList(),
+    private val trekSpeed: Float = 1.05f,
+    private val trekRest: Float = 7f,
+    private val trekEngine: Float = 25f) : Brain() {
     private var fleeing = false
+    /** On the run: the point he's making for, how long he rests there, and the getaway's countdown (-1: not yet). */
+    var leg = 0
+        private set
+    private var rest = 0f
+    var engine = -1f
+        private set
+
+    /** How far he still has to go, along his route, to get away (0 once he's there). */
+    fun remaining(a: Actor): Float {
+        if (trek.isEmpty() || leg >= trek.size) return 0f
+        var d = dist(a.x, a.y, trek[leg].first, trek[leg].second)
+        for (i in leg until trek.size - 1) d += dist(trek[i].first, trek[i].second, trek[i + 1].first, trek[i + 1].second)
+        return d
+    }
+
+    /** The point he's making for, the one he came from: where the trail leads. */
+    fun state(): Triple<Int, Float, Float> = Triple(leg, rest, engine)
+    fun restore(leg: Int, engine: Float) { this.leg = leg.coerceIn(0, trek.size); this.engine = engine }
     private var toShip = true
     private var wait = 8f
     private var aboardTimer = 0f
@@ -462,8 +494,13 @@ class HvtBrain(private val homeX: Float, private val homeY: Float, private val s
         if (a.stunTimer > 0f) { stunnedWobble(w, a, dt); return }
         if (burningPanic(w, a, dt)) return
         if (dodgeGrenade(w, a, dt)) return
-        if (!fleeing && (w.alarm || w.actors.any { it.alive && it.team == a.team && it.role == Role.RIFLEMAN &&
+        // On the run, far ahead of his rearguard, he only bolts for trouble close by (his guards onto you
+        // within earshot), not for an alarm a ridge away.
+        val alarmed = if (trek.isEmpty()) w.alarm
+            else w.alarm && w.actors.any { it.alive && it.team == a.team && it.brain?.alerted == true && dist(it.x, it.y, a.x, a.y) < TREK_HEARING }
+        if (!fleeing && (alarmed || w.actors.any { it.alive && it.team == a.team && it.role == Role.RIFLEMAN &&
                 (it.brain as? EnemyBrain)?.escort === a && it.brain?.alerted == true })) flee(w, a)
+        if (trek.isNotEmpty()) { onTheRun(w, a, dt); return }
         if (fleeing) {
             a.sprinting = true
             if (navigate(w, a, shipX, shipY, 4.2f, dt)) {
@@ -480,6 +517,38 @@ class HvtBrain(private val homeX: Float, private val homeY: Float, private val s
         if (navigate(w, a, gx, gy, 1.3f, dt)) {
             toShip = !toShip
             wait = if (toShip) HOME_WAIT else SHIP_WAIT
+        }
+    }
+
+    /** Walking his route to the getaway, resting now and then; running it once it's gone loud. */
+    private fun onTheRun(w: World, a: Actor, dt: Float) {
+        if (engine >= 0f) {
+            // At the snowmobile, getting it going: it coughs and turns over, loud.
+            a.facing = turnTowards(a.facing, atan2(shipY - a.y, shipX - a.x), 4f * dt)
+            val before = engine
+            engine -= dt
+            if ((before * 2f).toInt() != (engine * 2f).toInt()) w.emitNoise(a.x, a.y, 18f, NoiseKind.STEP, a)
+            if (engine <= 0f) w.ops.onHvtEscaped()
+            return
+        }
+        if (!fleeing && rest > 0f) {
+            // A rest: a look back down the trail.
+            rest -= dt
+            val back = trek.getOrNull(leg - 2) ?: (homeX to homeY)
+            a.facing = turnTowards(a.facing, atan2(back.second - a.y, back.first - a.x), 1.5f * dt)
+            return
+        }
+        a.sprinting = fleeing
+        val (gx, gy) = trek[leg.coerceAtMost(trek.size - 1)]
+        if (navigate(w, a, gx, gy, if (fleeing) 3.6f else trekSpeed, dt)) {
+            if (leg >= trek.size - 1) {
+                engine = if (fleeing) trekEngine * 0.5f else trekEngine
+                leg = trek.size
+                w.toast("He's at the snowmobile, starting it: stop him!")
+            } else {
+                leg++
+                if (!fleeing) rest = trekRest
+            }
         }
     }
 
@@ -503,5 +572,7 @@ class HvtBrain(private val homeX: Float, private val homeY: Float, private val s
         /** Seconds he spends in his office, and aboard, before going back the other way. */
         const val HOME_WAIT = 30f
         const val SHIP_WAIT = 20f
+        /** On the run: how close his people must be, onto you, for him to bolt. */
+        const val TREK_HEARING = 30f
     }
 }

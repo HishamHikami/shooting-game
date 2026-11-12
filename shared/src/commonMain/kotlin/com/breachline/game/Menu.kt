@@ -57,10 +57,11 @@ class Menu(
     /** How a side mission is earned, in a few words: what has to become of the HVT, in which mission. */
     private fun sideHow(lv: com.breachline.game.core.Level): String {
         val op = if (lv.sideOf > 0) Campaign.level(lv.sideOf).operation else "A MISSION"
+        val who = if (lv.sideOf > 0) Campaign.level(lv.sideOf).hvtName.uppercase() else "THE TARGET"
         return when (lv.trigger) {
-            com.breachline.game.core.HvtState.KILLED -> "KILL THE BROKER IN OP $op"
-            com.breachline.game.core.HvtState.ESCAPED -> "LET THE BROKER GET AWAY IN OP $op"
-            com.breachline.game.core.HvtState.CAPTURED -> "TAKE THE BROKER ALIVE IN OP $op"
+            com.breachline.game.core.HvtState.KILLED -> "KILL $who IN OP $op"
+            com.breachline.game.core.HvtState.ESCAPED -> "LET $who GET AWAY IN OP $op"
+            com.breachline.game.core.HvtState.CAPTURED -> "TAKE $who ALIVE IN OP $op"
             else -> "END OP $op A CERTAIN WAY"
         }
     }
@@ -140,7 +141,7 @@ class Menu(
                         else -> Row("CONTINUE", "EVERY OPERATION COMPLETE", false) {}
                     }
                 },
-                Row("NEW MISSION", "OP ${lv.operation} · LEVEL ${lv.number}", true) { if (open(lv)) onPlay() },
+                Row("NEW MISSION", "OP ${lv.operation} · " + if (lv.side) "SIDE MISSION" else "LEVEL ${lv.number}", true) { if (open(lv)) onPlay() },
                 // Online 1 vs 1 isn't built yet: the order is on the list so players know it's coming.
                 Row("PLAY ONLINE", "1 VS 1 · SQUAD AGAINST SQUAD", true, stamp = "SOON") {
                     notice = "ONLINE 1 VS 1 IS COMING SOON. STAND BY, SOLDIER."
@@ -151,8 +152,8 @@ class Menu(
                 // Always on the list, so you know they're there: locked, and how they open, until then.
                 if (Campaign.sideMissionsVisible(settings.completed))
                     Row("SIDE MISSIONS", "${Campaign.sideMissions.count { Campaign.sideOpen(it, settings.earnedSide) }} OPEN · EARNED BY HOW THINGS WENT", true) { go(Page.SIDE) }
-                else Row("SIDE MISSIONS", "AFTER OP ${Campaign.level(Campaign.SIDE_AFTER).operation} · EARNED BY HOW OP ${Campaign.level(Campaign.sideMissions.first().sideOf).operation} ENDS", true, stamp = "LOCKED") {
-                    notice = "SIDE MISSIONS OPEN ONCE YOU'VE WON OP ${Campaign.level(Campaign.SIDE_AFTER).operation}. WHICH ONES DEPENDS ON THE BROKER."
+                else Row("SIDE MISSIONS", "AFTER OP ${Campaign.level(Campaign.SIDE_AFTER).operation} · EARNED BY HOW YOUR OPERATIONS END", true, stamp = "LOCKED") {
+                    notice = "SIDE MISSIONS OPEN ONCE YOU'VE WON OP ${Campaign.level(Campaign.SIDE_AFTER).operation}. WHICH ONES DEPENDS ON WHAT BECOMES OF YOUR TARGETS."
                     noticeAt = time
                 },
             ) + listOf(

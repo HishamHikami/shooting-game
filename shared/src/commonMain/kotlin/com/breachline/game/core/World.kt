@@ -408,6 +408,9 @@ class World(
     val toasts = ArrayList<Toast>()
     /** Footprints left in the snow by your side (oldest first). */
     val prints = ArrayList<Print>()
+    /** The trail of the HVT on the run (Cold Trail), for you to follow (oldest first). */
+    val trail = ArrayList<Print>()
+    private var trailLeft = false
     private var printLeft = false
     private var trackTimer = 0f
 
@@ -676,7 +679,8 @@ class World(
                 SpawnKind.SCIENTIST -> Role.SCIENTIST
             }
             val lead = role == Role.SCIENTIST && level.leadScientist?.let { (lx, ly) -> dist(s.x, s.y, lx + 0.5f, ly + 0.5f) < 1f } == true
-            val e = if (role == Role.HVT) Actor(nextId++, role, enemyTeam, s.x, s.y, level.hvtName.removePrefix("the ").uppercase(), false, Look.SUIT)
+            val e = if (role == Role.HVT) Actor(nextId++, role, enemyTeam, s.x, s.y, level.hvtName.removePrefix("the ").uppercase(), false,
+                    if (level.trekRoute.isNotEmpty()) Look.OFFICER else Look.SUIT)
                 else if (role == Role.SCIENTIST) Actor(nextId++, role, enemyTeam, s.x, s.y, if (lead) "DR. VOSS" else "SCIENTIST", !lead && rnd.nextFloat() < 0.5f, Look.LAB_COAT)
                 else Actor(nextId++, role, enemyTeam, s.x, s.y, "HOSTILE", role != Role.HEAVY && rnd.nextFloat() < 0.35f, Look.random(rnd))
             val gun = when (role) {
@@ -706,7 +710,8 @@ class World(
             } else if (role == Role.SCIENTIST) {
                 ScientistBrain(s.x, s.y)
             } else if (role == Role.HVT) {
-                HvtBrain(s.x, s.y, if (map.escapeX >= 0f) map.escapeX else s.x, if (map.escapeX >= 0f) map.escapeY else s.y, level.hvtRoams)
+                HvtBrain(s.x, s.y, if (map.escapeX >= 0f) map.escapeX else s.x, if (map.escapeX >= 0f) map.escapeY else s.y, level.hvtRoams,
+                    level.trekRoute.map { (x, y) -> x + 0.5f to y + 0.5f }, level.trekSpeed, level.trekRest, level.trekEngine)
             } else EnemyBrain(s.x, s.y, patrols = role != Role.HEAVY && routes[i] == null && i % 2 == 0 && s.kind != SpawnKind.BODYGUARD,
                 route = if (s.kind == SpawnKind.BODYGUARD) null else routes[i])
             actors.add(e)
@@ -803,6 +808,8 @@ class World(
      * soon covers them over.)
      */
     private fun followTracks(dt: Float) {
+        // His trail fills in too, but slower: you've a few minutes to follow it.
+        if (trail.isNotEmpty()) trail.removeAll { time - it.time > (if (blizzard > 0.5f) TRAIL_LIFE * 0.5f else TRAIL_LIFE) }
         if (prints.isEmpty()) return
         trackTimer -= dt
         if (trackTimer > 0f) return
@@ -1477,6 +1484,12 @@ class World(
                 printLeft = !printLeft
                 prints.add(Print(a.x, a.y, atan2(a.y - a.lastY + 1e-4f, a.x - a.lastX), time, printLeft))
                 if (prints.size > MAX_PRINTS) prints.removeAt(0)
+            }
+            // The HVT on the run leaves a trail to follow.
+            if (a.role == Role.HVT && level.trekRoute.isNotEmpty() && map.tile(floor(a.x).toInt(), floor(a.y).toInt()) == Tile.SNOW) {
+                trailLeft = !trailLeft
+                trail.add(Print(a.x, a.y, atan2(a.y - a.lastY + 1e-4f, a.x - a.lastX), time, trailLeft))
+                if (trail.size > MAX_PRINTS) trail.removeAt(0)
             }
             // Rain drowns them out (indoors you're dry, and heard as ever).
             if (level.rain && power.circuit[map.index(a.x, a.y).coerceIn(0, map.w * map.h - 1)] < 0) radius *= RAIN_MUFFLE
@@ -2910,6 +2923,8 @@ class World(
         const val RAIN_MUFFLE = 0.55f
         /** Footprints: how long they last, how many are kept, how far a guard spots them, and the step along a trail. */
         const val PRINT_LIFE = 60f
+        /** How long the HVT's trail lasts (in a whiteout, half that). */
+        const val TRAIL_LIFE = 150f
         const val MAX_PRINTS = 400
         const val TRACK_SIGHT = 9f
         const val TRACK_STEP = 6f

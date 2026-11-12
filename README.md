@@ -159,6 +159,18 @@ signing and uploading the iPhone app to TestFlight.
       and the mission is lost.
     - Optional: the ship's radio and the cargo manifest in the forecastle.
     - The boat comes alongside the bow, through a gap in the rail.
+  - **Cold Trail** (the Whiteout commander got away): over the pass on foot,
+    at night, in a blizzard, for a snowmobile at a hut over the border.
+    - He's a little way ahead and walking, resting now and then. His boot
+      prints show in your torch beam; they fill in after a few minutes, faster
+      in a whiteout. The objective line says how far he is from the border.
+    - His rearguard is strung out along the trail: a dog handler, a sniper on
+      the ridge above the footbridge (a fallen log further south is another
+      way over the gorge), and the border gate's searchlight.
+    - If it goes loud near him he runs. At the hut the snowmobile takes him
+      25 s to start (half that if he ran): stop him, or he's gone and the
+      mission is lost. Taking him alive is a bonus; so is the hut's radio.
+    - Out by helicopter from the clearing south of the hut.
 - **Unlocking missions by score:** a mission opens once your **career
   points** (your best score on every mission, added up) reach its threshold,
   not when you finish the one before. Night Tide needs 2,000. A locked
