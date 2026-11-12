@@ -343,7 +343,6 @@ class Game(private val platform: Platform, private val density: Float) {
             Screen.PLAYING, Screen.END -> {
                 val w = world ?: return
                 renderer.hudHidden = screen == Screen.PLAYING && controls.mapOpen
-                renderer.toastsHidden = screen == Screen.PLAYING && controls.squadOpen
                 renderer.draw(canvas, w, viewRect, frameDt, controls.aim.active)
                 // The end screen has its own buttons: no sticks under the results.
                 if (screen == Screen.PLAYING && controls.mapOpen) {
@@ -353,8 +352,7 @@ class Game(private val platform: Platform, private val density: Float) {
                 } else if (screen == Screen.PLAYING) {
                     miniMap.draw(canvas, w)
                     controls.draw(canvas, w, frameDt)
-                    // The squad orders open over where the step banner sits: it waits while they're open.
-                    if (!controls.squadOpen) guide.draw(canvas, w, width.toFloat(), topInset + 62f * density)
+                    guide.draw(canvas, w, width.toFloat(), topInset + 62f * density)
                     tip?.let { drawTip(canvas, it) }
                 } else drawEnd(canvas, w)
             }

@@ -2359,8 +2359,6 @@ class Renderer(private val density: Float) {
     var hudHidden = false
     /** Extra room above the messages while the step banner is up. */
     var toastOffset = 0f
-    /** The squad orders are open across the top: messages wait under them until they close. */
-    var toastsHidden = false
     private var rightInset = 0f
     fun insets(left: Float, top: Float, right: Float) { leftInset = left; topInset = top; rightInset = right }
 
@@ -2531,7 +2529,6 @@ class Renderer(private val density: Float) {
         hud.textSize = 11.5f * d
         var ty = top + 80f * d + toastOffset
         for (t in w.toasts) {
-            if (toastsHidden) break
             val a = min(1f, t.life / 0.4f)
             hud.color = Color.WHITE; hud.alpha = (255 * a).toInt()
             c.drawFitted(t.text, view.centerX(), ty, view.width() * 0.6f, hud, 1.2f * d)

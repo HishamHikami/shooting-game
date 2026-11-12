@@ -120,7 +120,7 @@ class Controls(private val density: Float) {
     var miniBox: RectF? = null
     var mapOpen = false
     private val chips = (ON_THE_MOVE + SET_UP).map { it to RectF() }
-    /** With a freed hostage: one more chip after BREACH, to hand her to a squadmate or get her back. */
+    /** With a freed hostage: one more chip above SILENT, to hand her to a squadmate or get her back. */
     private val hostageChip = RectF()
     /** How wide the order chips came out: their text is set a little smaller on narrow ones. */
     private var chipW = 0f
@@ -150,7 +150,7 @@ class Controls(private val density: Float) {
      * Landscape, held in both hands like a console shooter: the move stick under the left thumb, the
      * aim stick under the right one with the action buttons in an arc above it (reload, crouch and the
      * two tacticals), the weapon card between the thumbs at the bottom, MARK and SQUAD at the top
-     * corners under the HUD (the squad orders open beside both), and TAKEDOWN in the
+     * corners under the HUD (the squad orders open beside the sticks), and TAKEDOWN in the
      * middle where the eye already is. All over the map.
      */
     fun layout(w: Int, h: Int, left: Float = 0f, top: Float = 0f, right: Float = 0f, bottom: Float = 0f) {
@@ -195,35 +195,25 @@ class Controls(private val density: Float) {
         val sy = maxOf(y0, (miniBox?.bottom ?: 0f) + 6f * d)
         squadBtn.set(width - safeR - 10f * d - bw, sy, width - safeR - 10f * d, sy + bh)
         takedownBtn.set(width / 2f - 84f * d, cy - br * 3.9f - 26f * d, width / 2f + 84f * d, cy - br * 3.9f + 26f * d)
-        // SQUAD opens the orders on both sides of the top of the screen. On the right, beside SQUAD: the
-        // ones you give on the move (the left thumb stays on the move stick, the right one lifts off aim
-        // for a moment). On the left, beside MARK: the ones you set up standing still (how to shoot,
-        // where to go, the door jobs, the hostage). Two rows of three each side, clear of the
-        // minimap, you in the middle, and the buttons over the right thumb below.
-        val gap = 6f * d
-        val ch = 34f * d
-        val gTop = y0
-        // Clear of you in the middle when the rows reach down to you (a phone); a taller screen has room.
-        val reachesYou = gTop + 2 * (ch + gap) > height / 2f - 40f * d
-        val clear = if (reachesYou) 44f * d else 3f * d
-        // Rows of three, the short second row on the side towards the middle (on the right, clear of the
-        // grenade buttons under it).
-        fun grid(orders: List<Order>, left: Float, right: Float, fromRight: Boolean) {
-            val cw = minOf(104f * d, (right - left - 2 * gap) / 3f)
-            chipW = minOf(chipW, cw)
-            val x0 = if (fromRight) right - 3 * cw - 2 * gap else left
+        // SQUAD opens the orders in two short columns right beside the thumbs. Next to the aim stick: the
+        // ones you give on the move (the left thumb stays on the move stick; the right one slides over from
+        // aim for a moment). Next to the move stick: the ones you set up (how to shoot, where to go, the
+        // door jobs, the hostage). The buttons they cover hide while they're open.
+        val gap = 5f * d
+        val cw = 96f * d
+        chipW = cw
+        fun column(orders: List<Order?>, left: Float, bottom: Float) {
+            val ch = minOf(34f * d, (bottom - (markBtn.bottom + 8f * d)) / orders.size - gap)
             for ((i, o) in orders.withIndex()) {
-                val t = gTop + (i / 3) * (ch + gap)
-                val l = x0 + (i % 3) * (cw + gap)
-                chips.first { it.first == o }.second.set(l, t, l + cw, t + ch)
+                val b = bottom - (orders.size - 1 - i) * (ch + gap)
+                val r = if (o == null) hostageChip else chips.first { it.first == o }.second
+                r.set(left, b - ch, left + cw, b)
             }
         }
-        chipW = Float.MAX_VALUE
-        grid(ON_THE_MOVE, width / 2f + clear, squadBtn.left - 2 * gap, fromRight = true)
-        grid(SET_UP, markBtn.right + 2 * gap, width / 2f - clear, fromRight = false)
-        // The hostage order takes the last place on the left, after BREACH.
-        val last = chips.first { it.first == SET_UP.last() }.second
-        hostageChip.set(last.right + gap, last.top, last.right + gap + last.width(), last.bottom)
+        val bottom = move.homeY + move.radius
+        column(ON_THE_MOVE, aim.homeX - aim.radius - 10f * d - cw, bottom)
+        // The hostage order on top, when there is one: the others stay nearest the thumb.
+        column(listOf(null) + SET_UP, move.homeX + move.radius + 10f * d, bottom)
         dashed.pathEffect = DashPathEffect(floatArrayOf(6f * d, 6f * d), 0f)
     }
 
@@ -275,6 +265,12 @@ class Controls(private val density: Float) {
         if (squadOpen && hostageShown && hostageChip.contains(x, y)) { wantHostage = true; squadOpen = false; return }
         if (squadOpen) {
             chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) -> wantOrder = o; squadOpen = false; return }
+            // A thumb coming down on the move stick picks it up (the orders stay open); anywhere else closes them.
+            val r = move.radius
+            if (!move.active && hypot(x - move.homeX, y - move.homeY) < r * 1.3f) {
+                move.begin(id, x.coerceIn(safeL + r * 0.9f, width / 2f - r * 0.5f), y.coerceIn(safeT + r * 1.1f, height - safeB - r * 0.9f))
+                return
+            }
             squadOpen = false; return
         }
         for (b in buttons) if (b.hit(x, y)) {
@@ -378,7 +374,8 @@ class Controls(private val density: Float) {
         drawStick(c, aim, label, firing, if (ringFires) World.FIRE_THRESHOLD else 0f)
 
         val p = w.player
-        for (b in buttons) {
+        // The buttons under the order columns hide while they're open.
+        if (!squadOpen) for (b in buttons) {
             b.pressed = maxOf(0f, b.pressed - dt * 5f)
             when (b.id) {
                 Btn.SWITCH -> {
@@ -647,10 +644,10 @@ class Controls(private val density: Float) {
     }
 
     companion object {
-        /** The orders on the right, beside SQUAD: the ones you give on the move. ON ME isn't one: REGROUP
+        /** Beside the aim stick, top to bottom: the orders you give on the move. ON ME isn't one: REGROUP
          *  brings them back to you and keeps them there. */
-        private val ON_THE_MOVE = listOf(Order.PUSH, Order.COVER, Order.REGROUP, Order.HOLD, Order.SPREAD)
-        /** The orders on the left, beside MARK: the ones you set up before you go. */
+        private val ON_THE_MOVE = listOf(Order.PUSH, Order.SPREAD, Order.HOLD, Order.COVER, Order.REGROUP)
+        /** Beside the move stick, top to bottom: the orders you set up before you go. */
         private val SET_UP = listOf(Order.SILENT, Order.LOUD, Order.GO_THERE, Order.FLANK, Order.BREACH)
     }
 }
