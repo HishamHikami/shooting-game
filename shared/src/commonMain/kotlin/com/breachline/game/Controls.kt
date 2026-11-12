@@ -98,9 +98,9 @@ class Controls(private val density: Float) {
     private val pinch = HashMap<Int, Pair<Float, Float>>()
     private var pinchScale = 1f
 
-    // Squad orders: a SQUAD button at the bottom right of the view opens a small grid of order chips.
+    // Squad orders: a SQUAD button at the top left, under MARK, opens a small grid of order chips.
     private val squadBtn = RectF()
-    // MARK (bottom left of the view): mark the hostile you're aiming at for the squad. TAKEDOWN (just
+    // MARK (top left): mark the hostile you're aiming at for the squad. TAKEDOWN (just
     // above the panel, only when you're behind an unaware guard).
     private val markBtn = RectF()
     private val takedownBtn = RectF()
@@ -116,11 +116,13 @@ class Controls(private val density: Float) {
     private var wantUniform = false
     private var wantDetonate = false
     var squadOpen = false
+    /** The right edge of the order chips (messages move clear of them while they're open). */
+    val ordersRight get() = hostageChip.right + 6f * density
     /** The minimap (tap: the whole map) and whether the whole map is open (any tap closes it). */
     var miniBox: RectF? = null
     var mapOpen = false
-    private val chips = Order.values().map { it to RectF() }
-    /** With a freed hostage: one more chip above the orders, to hand her to a squadmate or get her back. */
+    private val chips = CHIP_ORDER.map { it to RectF() }
+    /** With a freed hostage: one more chip beside BREACH, to hand her to a squadmate or get her back. */
     private val hostageChip = RectF()
     private var hostageShown = false
     private var wantHostage = false
@@ -148,7 +150,8 @@ class Controls(private val density: Float) {
      * Landscape, held in both hands like a console shooter: the move stick under the left thumb, the
      * aim stick under the right one with the action buttons in an arc above it (reload, crouch and the
      * two tacticals), the weapon card between the thumbs at the bottom, MARK and SQUAD at the top
-     * corners under the HUD, and TAKEDOWN in the middle where the eye already is. All over the map.
+     * left under the HUD (the squad orders open beside them, for the left thumb), and TAKEDOWN in the
+     * middle where the eye already is. All over the map.
      */
     fun layout(w: Int, h: Int, left: Float = 0f, top: Float = 0f, right: Float = 0f, bottom: Float = 0f) {
         width = w.toFloat()
@@ -183,28 +186,34 @@ class Controls(private val density: Float) {
         place(Btn.VIEW, mid - cardW / 2f - 10f * d - 34f * d, cy, 68f * d)
         place(Btn.MODE, mid + cardW / 2f + 10f * d + 34f * d, cy, 68f * d)
         place(Btn.LIGHT, mid, cy - br * 1.75f, 84f * d)
+        // MARK and SQUAD sit together at the top left, under the left thumb. The order chips open to the
+        // right of them, in rows of three (firing and regroup, moving, holding, the door jobs): clear of the
+        // minimap above, the move stick below, you in the middle and every button over the right thumb.
         val bw = 116f * d
+        val bh = 42f * d
         val y0 = safeT + 92f * d
-        markBtn.set(safeL + 10f * d, y0, safeL + 10f * d + bw, y0 + 42f * d)
-        squadBtn.set(width - safeR - 10f * d - bw, y0, width - safeR - 10f * d, y0 + 42f * d)
+        markBtn.set(safeL + 10f * d, y0, safeL + 10f * d + bw, y0 + bh)
+        squadBtn.set(markBtn.left, markBtn.bottom + 6f * d, markBtn.right, markBtn.bottom + 6f * d + bh)
         takedownBtn.set(width / 2f - 84f * d, cy - br * 3.9f - 26f * d, width / 2f + 84f * d, cy - br * 3.9f + 26f * d)
-        // The order chips open to the left of SQUAD (clear of the buttons over the right thumb): rows of
-        // three (firing and regroup, moving, holding, the door jobs), and the hostage order under them when she's with you.
         val gap = 6f * d
-        val cw = min(96f * d, (squadBtn.left - markBtn.right - 4 * gap) / 3f)
-        val ch = 34f * d
-        val order = listOf(Order.SILENT, Order.LOUD, Order.REGROUP, Order.ON_ME, Order.SPREAD, Order.HOLD,
-            Order.PUSH, Order.COVER, Order.GO_THERE, Order.FLANK, Order.BREACH)
-        for ((i, o) in order.withIndex()) {
-            val col = i % 3
-            val row = i / 3
-            val cr = chips.first { it.first == o }.second
-            val right = squadBtn.left - gap - (2 - col) * (cw + gap)
-            val top0 = squadBtn.top + row * (ch + gap)
-            cr.set(right - cw, top0, right, top0 + ch)
+        val rows = (CHIP_ORDER.size + 2) / 3
+        val gx = squadBtn.right + 2f * gap
+        val gTop = maxOf(y0, (miniBox?.bottom ?: 0f) + gap)
+        val gBottom = move.homeY - move.radius - 4f * d
+        // Narrower when the chips would reach down to you in the middle of the screen (a phone); on a
+        // taller screen they stop well above you and take their full width.
+        val reachesYou = gTop + rows * (34f * d + gap) > height / 2f - 20f * d
+        val gRight = if (reachesYou) minOf(width / 2f - 44f * d, gx + 3 * 104f * d) else gx + 2 * gap + 3 * 108f * d
+        val cw = (gRight - gx - 2 * gap) / 3f
+        val ch = minOf(34f * d, (gBottom - gTop) / rows - gap)
+        for ((i, o) in CHIP_ORDER.withIndex()) {
+            val l = gx + (i % 3) * (cw + gap)
+            val t = gTop + (i / 3) * (ch + gap)
+            chips.first { it.first == o }.second.set(l, t, l + cw, t + ch)
         }
-        val rowsBottom = squadBtn.top + ((order.size + 2) / 3) * (ch + gap)
-        hostageChip.set(squadBtn.left - gap - 3 * cw - 2 * gap, rowsBottom, squadBtn.left - gap, rowsBottom + ch)
+        // The hostage order fills the rest of the last row, next to BREACH.
+        val lastRow = gTop + (rows - 1) * (ch + gap)
+        hostageChip.set(gx + (cw + gap), lastRow, gRight, lastRow + ch)
         dashed.pathEffect = DashPathEffect(floatArrayOf(6f * d, 6f * d), 0f)
     }
 
@@ -559,8 +568,8 @@ class Controls(private val density: Float) {
             c.drawRoundRect(hostageChip, 8f * density, 8f * density, stroke)
             text.textSize = 12.5f * density
             text.color = 0xFFCFF0CF.toInt()
-            c.drawText(if (guard == null) "HOSTAGE: GUARD HER SOMEWHERE SAFE" else "HOSTAGE: ${guard.callsign}, BRING HER TO ME",
-                hostageChip.centerX(), hostageChip.centerY() + 4.5f * density, text)
+            c.drawFitted(if (guard == null) "HOSTAGE: GUARD HER" else "HOSTAGE: ${guard.callsign}, BRING HER",
+                hostageChip.centerX(), hostageChip.centerY() + 4.5f * density, hostageChip.width() - 10f * density, text)
         }
         for ((o, r) in chips) {
             val active = when (o) {
@@ -587,9 +596,10 @@ class Controls(private val density: Float) {
                 need != null -> 0x80E6F0FF.toInt()
                 else -> 0xFFE6F0FF.toInt()
             }
-            if (need == null) c.drawText(o.label, r.centerX(), r.centerY() + 4.5f * density, text)
+            val fit = r.width() - 8f * density
+            if (need == null) c.drawFitted(o.label, r.centerX(), r.centerY() + 4.5f * density, fit, text)
             else {
-                c.drawText(o.label, r.centerX(), r.centerY() - 1f * density, text)
+                c.drawFitted(o.label, r.centerX(), r.centerY() - 1f * density, fit, text)
                 text.textSize = 8.5f * density
                 text.color = 0x80FFD27A.toInt()
                 c.drawText(need, r.centerX(), r.centerY() + 11f * density, text)
@@ -619,5 +629,11 @@ class Controls(private val density: Float) {
             text.color = 0x99FFFFFF.toInt()
             c.drawText(label, s.homeX, s.homeY + s.radius * 0.66f, text)
         }
+    }
+
+    companion object {
+        /** The order chips, in rows of three. ON ME isn't one: REGROUP brings them back to you and keeps them there. */
+        private val CHIP_ORDER = listOf(Order.SILENT, Order.LOUD, Order.REGROUP, Order.SPREAD, Order.HOLD, Order.PUSH,
+            Order.COVER, Order.GO_THERE, Order.FLANK, Order.BREACH)
     }
 }

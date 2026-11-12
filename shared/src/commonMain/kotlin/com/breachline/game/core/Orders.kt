@@ -4,7 +4,7 @@ package com.breachline.game.core
  * Orders you give your squad (you lead, they follow). Labels are kept short: they're the buttons, and
  * what shows in the bubble over your head when you give one.
  *  - SILENT / LOUD: hold fire unless the enemy already knows you're there (and move crouched), or fire at will.
- *  - ON ME / SPREAD / HOLD / PUSH: stay close; fan out wide and fight from cover; stay put and defend
+ *  - FOLLOW (where REGROUP leaves them) / SPREAD / HOLD / PUSH: stay close; fan out wide and fight from cover; stay put and defend
  *    from cover; go after the enemy.
  *  - COVER ME: stay where they are and shoot anyone shooting at you (loud), while you move up alone.
  *  - GO THERE: move to the spot you're looking at (up to 25 m), spread out and hold it.
@@ -15,7 +15,7 @@ package com.breachline.game.core
  *    clears the room.
  */
 enum class Order(val label: String) {
-    SILENT("SILENT"), LOUD("LOUD"), ON_ME("ON ME"), SPREAD("SPREAD"), HOLD("HOLD"), PUSH("PUSH"),
+    SILENT("SILENT"), LOUD("LOUD"), ON_ME("FOLLOW"), SPREAD("SPREAD"), HOLD("HOLD"), PUSH("PUSH"),
     COVER("COVER ME"), GO_THERE("GO THERE"), REGROUP("REGROUP"), FLANK("FLANK DOOR"), BREACH("BREACH");
 
     /** Whether this sets how the squad moves from now on (SILENT and LOUD set how it shoots; the rest are jobs). */
