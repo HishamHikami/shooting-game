@@ -2395,10 +2395,8 @@ class Renderer(private val density: Float) {
         val top = view.top + topInset + 10f * d
         // Text stays clear of a notch or rounded corner at either side.
         val hl = view.left + leftInset
-        val hr = view.right - rightInset
-        // The text on the left stops short of the minimap.
-        val mm = miniMapBox
-        val leftW = (mm?.left ?: view.centerX()) - 12f * d - (hl + 14f * d)
+        // The text on the left keeps to the left part of the screen, clear of the view ahead.
+        val leftW = view.centerX() - 70f * d - (hl + 14f * d)
 
         // Health as red at the screen edges, not a big bar.
         val hurt = 1f - pl.hp / pl.maxHp
@@ -2423,59 +2421,65 @@ class Renderer(private val density: Float) {
             p.alpha = 255
         }
 
-        // Top strip.
+        // Top left, small and with no band behind it (the text has a dark edge to read over anything):
+        // what to do now, the operation line, the alarm or side job, your squad, and in a facility the cards.
         val side = w.ops.sideLine()
         val optional = w.map.radioX >= 0f && side == null
-        // See-through, like the other panels: what's under it still shows. The text has a dark edge.
-        p.color = PANEL; p.alpha = PANEL_ALPHA
-        c.drawRect(view.left, view.top, view.right, top + 60f * d, p)
-        p.alpha = 255
+        val tx = hl + 12f * d
         hud.textAlign = Paint.Align.LEFT
-        hud.textSize = 13f * d
+        hud.textSize = 10.5f * d
         hud.color = 0xFFE8C547.toInt()
         val obj = "◆ " + currentGoal(w)
-        c.drawFitted(obj, hl + 14f * d, top + 14f * d, leftW, hud, 1.2f * d)
-        hud.textSize = 11f * d
+        c.drawFitted(obj, tx, top + 4f * d, leftW, hud, 1.1f * d)
+        hud.textSize = 9f * d
         hud.color = 0xB0FFFFFF.toInt()
         val mins = (w.time / 60).toInt()
         val secs = (w.time % 60).toInt()
         // On a level with floors, which one you're on.
         val floorName = w.floors.name(pl.x, pl.y)?.let { "$it · " } ?: ""
-        c.drawFitted("OP ${w.level.operation} · $floorName%d:%02d · SCORE %,d".format(mins, secs, w.score.total), hl + 14f * d, top + 30f * d, leftW, hud, 1.2f * d)
-        if (optional) {
-            hud.color = when {
-                !w.radioUp -> 0xFF8FD18F.toInt()
-                w.alarm -> 0xFFFF6A5A.toInt()
-                else -> 0x99FFFFFF.toInt()
-            }
+        c.drawFitted("OP ${w.level.operation} · $floorName%d:%02d · SCORE %,d".format(mins, secs, w.score.total), tx, top + 16f * d, leftW, hud, 1.1f * d)
+        var ly = top + 28f * d
+        val extra: Pair<String, Int>? = when {
+            side != null -> side
             // Bonus jobs are on the checklist (the full map); here, only the alarm, while it matters.
-            val line = when {
-                w.radioUp && w.alarm -> "ALARM UP · CUT THE RADIO · ${w.level.radioWhere}"
-                else -> null
+            optional && w.radioUp && w.alarm -> "ALARM UP · CUT THE RADIO · ${w.level.radioWhere}" to 0xFFFF6A5A.toInt()
+            else -> null
+        }
+        extra?.let { (text, col) ->
+            hud.color = col
+            c.drawFitted(text, tx, ly, leftW, hud, 1.1f * d)
+            ly += 12f * d
+        }
+        // Your squad on one line (no hostile count: you find out what's there by looking).
+        var sx = tx
+        for (a in w.actors) {
+            if (a.role != Role.TEAMMATE) continue
+            hud.color = when { !a.alive -> 0x60FFFFFF; a.downed -> 0xFFFF6A5A.toInt(); else -> 0xFF8CC8FF.toInt() }
+            val guard = if (a === w.ops.hostageGuard) " GUARDING" else ""
+            val label = when {
+                !a.alive -> "${a.callsign} KIA"
+                a.downed -> "${a.callsign} DOWN ${a.bleedOut.toInt()}s"
+                else -> "${a.callsign} ${(a.hp).toInt()}$guard"
             }
-            line?.let { c.drawFitted(it, hl + 14f * d, top + 46f * d, leftW, hud, 1.2f * d) }
+            if (sx + hud.measureText(label) > tx + leftW) break
+            c.drawOutlined(label, sx, ly, hud, 1.1f * d)
+            sx += hud.measureText(label) + 10f * d
         }
-        if (side != null) {
-            hud.color = side.second
-            c.drawFitted(side.first, hl + 14f * d, top + 46f * d, leftW, hud, 1.2f * d)
-        }
+        ly += 12f * d
         // A facility: the keycards you hold, and the lockdown and the power.
         val fc = w.facility
         if (fc.active) {
-            var x = hl + 14f * d
-            val y = top + 62f * d
-            hud.textAlign = Paint.Align.LEFT
-            hud.textSize = 10f * d
-            p.color = 0x8C000000.toInt()
-            c.drawRect(view.left, top + 60f * d - 10f * d + 10f * d, hl + 260f * d, y + 6f * d, p)
+            var x = tx
+            val y = ly
+            hud.textSize = 9f * d
             hud.color = 0x99FFFFFF.toInt()
-            c.drawText("CARDS", x, y, hud)
+            c.drawOutlined("CARDS", x, y, hud, 1.1f * d)
             x += hud.measureText("CARDS ") + 4f * d
             for (card in com.breachline.game.core.Card.values()) {
                 val have = fc.has(card)
                 p.color = if (have) card.color else 0x33FFFFFF
-                c.drawRoundRect(x, y - 8f * d, x + 16f * d, y + 2f * d, 2f * d, 2f * d, p)
-                x += 20f * d
+                c.drawRoundRect(x, y - 7f * d, x + 14f * d, y + 1f * d, 2f * d, 2f * d, p)
+                x += 18f * d
             }
             val status = when {
                 fc.disguised -> "IN UNIFORM · WALK, GUN DOWN, KEEP AWAY" to 0xFF8CC8FF.toInt()
@@ -2487,30 +2491,14 @@ class Renderer(private val density: Float) {
             }
             status?.let { (text, col) ->
                 hud.color = col
-                c.drawFitted(text, x + 6f * d, y, hl + 14f * d + leftW - x - 6f * d, hud, 1.2f * d)
+                c.drawFitted(text, x + 6f * d, y, tx + leftW - x - 6f * d, hud, 1.1f * d)
             }
-        }
-        // Your squad, top right (no hostile count: you find out what's there by looking).
-        hud.textAlign = Paint.Align.RIGHT
-        hud.textSize = 11f * d
-        var row = 0
-        for (a in w.actors) {
-            if (a.role != Role.TEAMMATE) continue
-            hud.color = when { !a.alive -> 0x60FFFFFF; a.downed -> 0xFFFF6A5A.toInt(); else -> 0xFF8CC8FF.toInt() }
-            val role = (a.squadRole?.label?.let { " · $it" } ?: "") + (if (a === w.ops.hostageGuard) " · GUARDING" else "")
-            val label = when {
-                !a.alive -> "${a.callsign}$role KIA"
-                a.downed -> "${a.callsign}$role DOWN ${a.bleedOut.toInt()}s"
-                else -> "${a.callsign}$role ${(a.hp).toInt()}"
-            }
-            c.drawOutlined(label, hr - 14f * d, top + 14f * d + row * 16f * d, hud, 1.2f * d)
-            row++
         }
 
-        // Points as they come: gold for what you earn, red for what it cost.
-        hud.textAlign = Paint.Align.RIGHT
-        hud.textSize = 12f * d
-        var py = top + 14f * d + row * 16f * d + 10f * d
+        // Points as they come, small, at the top middle: gold for what you earn, red for what it cost.
+        hud.textAlign = Paint.Align.CENTER
+        hud.textSize = 10f * d
+        var py = top + 4f * d
         for ((m, at) in w.score.recent) {
             val age = w.time - at
             if (age > SCORE_POPUP) continue
@@ -2518,8 +2506,8 @@ class Renderer(private val density: Float) {
             hud.color = if (m.points >= 0) 0xFFE8C547.toInt() else 0xFFFF6A5A.toInt()
             hud.alpha = (255 * min(1f, k * 2f)).toInt()
             val pts = if (m.points >= 0) "+${m.points}" else "${m.points}"
-            c.drawOutlined("$pts ${m.label.uppercase()}", hr - 140f * d, py, hud, 1.2f * d)
-            py += 16f * d
+            c.drawOutlined("$pts ${m.label.uppercase()}", view.centerX(), py, hud, 1.1f * d)
+            py += 13f * d
         }
         hud.alpha = 255
 
@@ -2538,24 +2526,18 @@ class Renderer(private val density: Float) {
             c.drawText(if (who != null) "$who is getting you out" else "Hold on, the squad's coming", view.centerX(), view.top + view.height() * 0.62f + 20f * d, hud)
         }
 
-        // Callouts and messages.
+        // Callouts and messages: small, with no panel behind them (the dark edge keeps them readable).
         hud.textAlign = Paint.Align.CENTER
-        hud.textSize = 14f * d
-        var ty = max(top + 100f * d, (mm?.bottom ?: 0f) + 26f * d) + toastOffset
+        hud.textSize = 11.5f * d
+        var ty = top + 80f * d + toastOffset
         for (t in w.toasts) {
             if (toastsHidden) break
             val a = min(1f, t.life / 0.4f)
-            // See-through, so the game shows underneath; the text has a dark edge to read over anything.
-            p.color = PANEL; p.alpha = (PANEL_ALPHA * a).toInt()
-            val tw = hud.measureText(t.text)
-            tmpRect.set(view.centerX() - tw / 2 - 10f * d, ty - 16f * d, view.centerX() + tw / 2 + 10f * d, ty + 7f * d)
-            c.drawRoundRect(tmpRect, 6f * d, 6f * d, p)
             hud.color = Color.WHITE; hud.alpha = (255 * a).toInt()
-            c.drawOutlined(t.text, view.centerX(), ty, hud, 1.3f * d)
-            ty += 28f * d
+            c.drawFitted(t.text, view.centerX(), ty, view.width() * 0.6f, hud, 1.2f * d)
+            ty += 18f * d
         }
         hud.alpha = 255
-        p.alpha = 255
 
         // Download progress under the objective.
         if (!w.intelTaken && w.intelProgress > 0f) {

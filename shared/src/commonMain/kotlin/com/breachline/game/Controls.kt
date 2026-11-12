@@ -186,23 +186,25 @@ class Controls(private val density: Float) {
         place(Btn.VIEW, mid - cardW / 2f - 10f * d - 34f * d, cy, 68f * d)
         place(Btn.MODE, mid + cardW / 2f + 10f * d + 34f * d, cy, 68f * d)
         place(Btn.LIGHT, mid, cy - br * 1.75f, 84f * d)
-        // MARK at the top left, SQUAD at the top right, under the HUD.
+        // MARK at the top left, under the HUD.
         val bw = 116f * d
         val bh = 42f * d
         val y0 = safeT + 92f * d
         markBtn.set(safeL + 10f * d, y0, safeL + 10f * d + bw, y0 + bh)
-        squadBtn.set(width - safeR - 10f * d - bw, y0, width - safeR - 10f * d, y0 + bh)
+        // SQUAD under the minimap, in the top right corner.
+        val sy = maxOf(y0, (miniBox?.bottom ?: 0f) + 6f * d)
+        squadBtn.set(width - safeR - 10f * d - bw, sy, width - safeR - 10f * d, sy + bh)
         takedownBtn.set(width / 2f - 84f * d, cy - br * 3.9f - 26f * d, width / 2f + 84f * d, cy - br * 3.9f + 26f * d)
         // SQUAD opens the orders on both sides of the top of the screen. On the right, beside SQUAD: the
         // ones you give on the move (the left thumb stays on the move stick, the right one lifts off aim
         // for a moment). On the left, beside MARK: the ones you set up standing still (how to shoot,
-        // where to go, the door jobs, the hostage). Two rows of three each side, clear of the minimap
-        // above, you in the middle, and the buttons over the right thumb below.
+        // where to go, the door jobs, the hostage). Two rows of three each side, clear of the
+        // minimap, you in the middle, and the buttons over the right thumb below.
         val gap = 6f * d
         val ch = 34f * d
-        val gTop = maxOf(y0, (miniBox?.bottom ?: 0f) + gap)
+        val gTop = y0
         // Clear of you in the middle when the rows reach down to you (a phone); a taller screen has room.
-        val reachesYou = gTop + 2 * (ch + gap) > height / 2f - 20f * d
+        val reachesYou = gTop + 2 * (ch + gap) > height / 2f - 40f * d
         val clear = if (reachesYou) 44f * d else 3f * d
         // Rows of three, the short second row on the side towards the middle (on the right, clear of the
         // grenade buttons under it).

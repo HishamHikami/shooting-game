@@ -161,7 +161,7 @@ class Game(private val platform: Platform, private val density: Float) {
     private fun relayout() {
         viewRect.set(0f, 0f, width.toFloat(), height.toFloat())
         renderer.insets(leftInset, topInset, rightInset)
-        miniMap.layout(width.toFloat(), topInset)
+        miniMap.layout(width.toFloat(), topInset, rightInset)
         renderer.miniMapBox = miniMap.box
         controls.miniBox = miniMap.box
         if (width > 0) controls.layout(width, height, leftInset, topInset, rightInset, bottomInset)
@@ -194,7 +194,7 @@ class Game(private val platform: Platform, private val density: Float) {
         miniMap.update(w)
         guide.update(w, settings.hints)
         if (guide.stepDone) audio.ui(SoundId.UI_CONFIRM)
-        renderer.toastOffset = if (guide.bannerUp(w)) 64f * density else 0f
+        renderer.toastOffset = if (guide.bannerUp(w)) 36f * density else 0f
         if (screen == Screen.PLAYING && settings.tips && w.phase == Phase.PLAYING) {
             Tips.check(w, settings.seenTips, tipsStarted)?.let { t ->
                 tip = t; tipTime = 0f
@@ -354,7 +354,7 @@ class Game(private val platform: Platform, private val density: Float) {
                     miniMap.draw(canvas, w)
                     controls.draw(canvas, w, frameDt)
                     // The squad orders open over where the step banner sits: it waits while they're open.
-                    if (!controls.squadOpen) guide.draw(canvas, w, width.toFloat(), miniMap.box.bottom + 10f * density)
+                    if (!controls.squadOpen) guide.draw(canvas, w, width.toFloat(), topInset + 62f * density)
                     tip?.let { drawTip(canvas, it) }
                 } else drawEnd(canvas, w)
             }

@@ -154,19 +154,13 @@ class Guide(private val density: Float) {
             age > BANNER - 0.6f -> (BANNER - age) / 0.6f
             else -> 1f
         }
-        val bw = min(width - 40f * d, 460f * d)
-        val box = RectF(width / 2f - bw / 2f, top, width / 2f + bw / 2f, top + 52f * d)
-        p.color = Renderer.PANEL; p.alpha = (Renderer.PANEL_ALPHA * a).toInt()
-        c.drawRoundRect(box, 10f * d, 10f * d, p)
-        p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d
-        p.color = 0xFFE8C547.toInt(); p.alpha = (255 * a).toInt()
-        c.drawRoundRect(box, 10f * d, 10f * d, p)
-        p.style = Paint.Style.FILL; p.alpha = 255
-        text.textSize = 13f * d
+        // Small, with no panel behind it: the text has a dark edge to read over anything.
+        val bw = min(width - 40f * d, 420f * d)
+        text.textSize = 11f * d
         text.color = 0xFF8FD18F.toInt(); text.alpha = (255 * a).toInt()
-        c.drawFitted("✓ DONE: $doneText", box.centerX(), box.top + 21f * d, bw - 24f * d, text, 1.3f * d)
+        c.drawFitted("✓ DONE: $doneText", width / 2f, top + 12f * d, bw, text, 1.2f * d)
         text.color = 0xFFE8C547.toInt(); text.alpha = (255 * a).toInt()
-        c.drawFitted("NEXT: $nextText", box.centerX(), box.top + 41f * d, bw - 24f * d, text, 1.3f * d)
+        c.drawFitted("NEXT: $nextText", width / 2f, top + 27f * d, bw, text, 1.2f * d)
         text.alpha = 255
     }
 

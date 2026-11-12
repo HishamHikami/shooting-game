@@ -47,11 +47,12 @@ class MiniMap(private val density: Float) {
     private val src = com.siegeline.gfx.Rect()
     private val dst = RectF()
 
-    /** Places the minimap: centred at the top of the safe area. */
-    fun layout(width: Float, safeTop: Float) {
+    /** Places the minimap: in the top right corner of the safe area, over the SQUAD button. */
+    fun layout(width: Float, safeTop: Float, safeRight: Float = 0f) {
         val d = density
         val s = 104f * d
-        box.set(width / 2f - s / 2f, safeTop + 6f * d, width / 2f + s / 2f, safeTop + 6f * d + s)
+        val r = width - safeRight - 10f * d
+        box.set(r - s, safeTop + 6f * d, r, safeTop + 6f * d + s)
     }
 
     /** Keeps the contacts up to date; once a frame while a mission runs. */

@@ -17,7 +17,7 @@ class Tip(val id: String, val title: String, val body: String)
 object Tips {
     val MISSION = Tip("mission", "YOUR MISSION",
         "Top left: what to do now. The gold arrow points the way, with how far. " +
-            "Tap the minimap (top middle) for the whole map and the checklist: MISSION steps win it, " +
+            "Tap the minimap (top right) for the whole map and the checklist: MISSION steps win it, " +
             "BONUS jobs only earn points. Every mission ends with the exfil: get out alive.")
 
     private val ENEMIES = mapOf(
