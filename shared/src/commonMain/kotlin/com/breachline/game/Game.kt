@@ -2,6 +2,7 @@ package com.breachline.game
 
 import com.breachline.game.core.AimAssist
 import com.breachline.game.core.Campaign
+import com.breachline.game.core.HvtState
 import com.breachline.game.core.Input
 import com.breachline.game.core.Level
 import com.breachline.game.core.Loadout
@@ -456,6 +457,12 @@ class Game(private val platform: Platform, private val density: Float) {
             plain.textSize = 11.5f * d
             plain.color = 0xFF8FD18F.toInt()
             c.drawFitted("SIDE MISSION EARNED: OP ${earned.joinToString(", ") { it.operation }}", cx, ly + 26f * d, split - sf.left - 20f * d, plain)
+        } else if (won && earned.isEmpty() && w.ops.hvtState != HvtState.AT_LARGE && Campaign.hook(w.level.number, w.ops.hvtState) != null) {
+            // How the target ended is a lead with no mission yet: it's kept, and opens one in an update.
+            plain.textSize = 11f * d
+            plain.color = 0xAAE8D9A8.toInt()
+            c.drawFitted("LEAD FILED: ${w.level.hvtName.uppercase()} ${w.ops.hvtState.name.lowercase().replace('_', ' ').uppercase()} · FOLLOWED UP IN A LATER UPDATE",
+                cx, ly + 26f * d, split - sf.left - 20f * d, plain)
         }
 
         // The squad: who came home, who didn't.

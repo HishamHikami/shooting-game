@@ -1738,6 +1738,63 @@ object Campaign {
 
     val sideMissions = listOf(ASH_TRAIL, RIPTIDE, COLD_TRAIL, SAFE_HOUSE, DEAD_DROP)
 
+    // ------------------------------------------------------------------ the story's outcomes
+    // See docs/STORY.md. Every way a mission can end (what became of its target) either opens a side
+    // mission or is a [storyHooks] entry: a lead kept for a future mission. The game saves every outcome
+    // the player reaches (Settings.outcomes), so a mission added later for a hook opens at once for
+    // players who already got there. StoryHooksTest fails if an outcome is neither.
+
+    /** A lead with no mission yet: mission [level] ended with its target [outcome]. [idea] is for us, not the player. */
+    class StoryHook(val level: Int, val outcome: HvtState, val idea: String)
+
+    /** Does [lv] have a target (an HVT to capture or kill)? Without one, its only outcome is AT_LARGE: done. */
+    fun hasTarget(lv: Level) = lv.convoyPath.isNotEmpty() || lv.rows.any { 'V' in it }
+
+    /** Every way [lv] can be won, by what became of its target. AT_LARGE: left alive (or no target at all). */
+    fun outcomes(lv: Level): List<HvtState> {
+        if (!hasTarget(lv)) return listOf(HvtState.AT_LARGE)
+        val getaway = lv.trekRoute.isNotEmpty() || lv.rows.any { 'Y' in it }
+        return buildList {
+            add(HvtState.CAPTURED); add(HvtState.KILLED)
+            if (getaway && !lv.hvtEscapeFails) add(HvtState.ESCAPED)
+            if (!lv.hvtRequired) add(HvtState.AT_LARGE)
+        }
+    }
+
+    /** The side missions opened by mission [level] ending with [outcome]. */
+    fun leadsTo(level: Int, outcome: HvtState): List<Level> = sideMissions.filter {
+        (it.sideOf == level && it.trigger == outcome) || (level to outcome) in it.alsoEarnedBy
+    }
+
+    /** Leads with nothing built on them yet. When one gets its mission, take it off this list. */
+    val storyHooks = listOf(
+        StoryHook(1, HvtState.AT_LARGE, "Dust Gate has no target. A courier in the compound to take or lose, whose fate starts a thread."),
+        StoryHook(2, HvtState.CAPTURED, "The broker in custody: an interrogation lead (his buyers, his money), or his people trying to break him out."),
+        StoryHook(2, HvtState.AT_LARGE, "Left the broker loose in the port: he moves his business; a mission to find where."),
+        StoryHook(3, HvtState.AT_LARGE, "Left the commander with his men: he regroups; a later ambush, or he turns up at Deep Well."),
+        StoryHook(4, HvtState.CAPTURED, "The director alive: who bought Site 9 and who it was for. The next chapter's door."),
+        StoryHook(4, HvtState.KILLED, "The director dead: his deputy runs the network now; his files lead on."),
+        StoryHook(4, HvtState.AT_LARGE, "Left the director in the silo: he walks out after you; he's the next chapter's target."),
+        StoryHook(101, HvtState.CAPTURED, "The lieutenant alive: he knows the next shipment."),
+        StoryHook(101, HvtState.KILLED, "The lieutenant dead: the drive alone leads on."),
+        StoryHook(101, HvtState.ESCAPED, "The lieutenant got to his car: a chase mission."),
+        StoryHook(101, HvtState.AT_LARGE, "Left the lieutenant in the villa: he burns what you didn't take."),
+        StoryHook(102, HvtState.CAPTURED, "The broker taken off his ship: as for Night Tide, captured."),
+        StoryHook(102, HvtState.KILLED, "The broker dead at sea: his lieutenant takes over (an Ash Trail-like lead)."),
+        StoryHook(104, HvtState.AT_LARGE, "Safe House has no target. The paperwork names where the trigger was going: a lead into Deep Well's story."),
+        StoryHook(105, HvtState.CAPTURED, "The courier alive: who he carries for."),
+        StoryHook(105, HvtState.KILLED, "The courier dead: the message alone; decode it in a later mission."),
+        StoryHook(105, HvtState.ESCAPED, "The courier got to his car: follow him."),
+        StoryHook(105, HvtState.AT_LARGE, "Left the courier be: he makes the next drop; be there."),
+    )
+
+    fun hook(level: Int, outcome: HvtState) = storyHooks.firstOrNull { it.level == level && it.outcome == outcome }
+
+    /** The side missions earned by the outcomes saved so far ([outcomes]: mission number to a bit per [HvtState]). */
+    fun earnedFrom(outcomes: Map<Int, Int>): List<Level> = sideMissions.filter { sm ->
+        (listOfNotNull(sm.trigger?.let { sm.sideOf to it }) + sm.alsoEarnedBy).any { (n, st) -> (outcomes[n] ?: 0) and (1 shl st.ordinal) != 0 }
+    }
+
     /** Side missions are seen at all only once main mission [SIDE_AFTER] is done. */
     const val SIDE_AFTER = 3
 
@@ -1748,7 +1805,7 @@ object Campaign {
 
     /** The side missions a won mission earns, by what became of its HVT. */
     fun sideEarnedBy(w: World): List<Level> =
-        if (w.phase != Phase.WON) emptyList() else sideMissions.filter { (it.sideOf == w.level.number && it.trigger == w.ops.hvtState) || (w.level.number to w.ops.hvtState) in it.alsoEarnedBy }
+        if (w.phase != Phase.WON) emptyList() else leadsTo(w.level.number, w.ops.hvtState)
 
     /**
      * While missions are still being built, every one is open. Set false for release: then a mission

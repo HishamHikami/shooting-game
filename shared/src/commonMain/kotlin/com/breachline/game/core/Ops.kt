@@ -15,6 +15,7 @@ class ChargeSite(val x: Float, val y: Float) {
     var blown = false
 }
 
+/** What became of a mission's target. Saved by ordinal (checkpoints, Settings.outcomes): add new ones at the end only. */
 enum class HvtState { AT_LARGE, CAPTURED, KILLED, ESCAPED }
 
 /**
@@ -482,6 +483,8 @@ class HvtBrain(private val homeX: Float, private val homeY: Float, private val s
     /** The point he's making for, the one he came from: where the trail leads. */
     fun state(): Triple<Int, Float, Float> = Triple(leg, rest, engine)
     fun restore(leg: Int, engine: Float) { this.leg = leg.coerceIn(0, trek.size); this.engine = engine }
+    /** Is there a getaway at all? (No escape point on the map: he only has his post.) */
+    private val canEscape = trek.isNotEmpty() || shipX != homeX || shipY != homeY
     private var toShip = true
     private var wait = 8f
     private var aboardTimer = 0f
@@ -501,6 +504,14 @@ class HvtBrain(private val homeX: Float, private val homeY: Float, private val s
         if (!fleeing && (alarmed || w.actors.any { it.alive && it.team == a.team && it.role == Role.RIFLEMAN &&
                 (it.brain as? EnemyBrain)?.escort === a && it.brain?.alerted == true })) flee(w, a)
         if (trek.isNotEmpty()) { onTheRun(w, a, dt); return }
+        if (fleeing && !canEscape) {
+            // Nowhere to run (no getaway on this map, like the director at the bottom of the silo): he
+            // holds out at his post, down behind his desk, watching the way you'll come.
+            a.crouching = true
+            val p = w.player
+            a.facing = turnTowards(a.facing, atan2(p.y - a.y, p.x - a.x), 2f * dt)
+            return
+        }
         if (fleeing) {
             a.sprinting = true
             if (navigate(w, a, shipX, shipY, 4.2f, dt)) {

@@ -1,6 +1,7 @@
 package com.breachline.game
 
 import com.breachline.game.core.Campaign
+import com.breachline.game.core.HvtState
 import com.breachline.game.core.Phase
 import com.breachline.game.core.Recruit
 import com.breachline.game.core.Roster
@@ -24,6 +25,12 @@ class Settings(private val prefs: Prefs) {
     val completed = ints("completed")
     /** Side missions earned (by how a main mission went: see [Campaign.sideEarnedBy]). */
     val earnedSide = ints("side")
+    /**
+     * The story so far: for each mission won, a bit per [HvtState] its target ended in (every way it's
+     * been won). Side missions open from it, so one added in an update for an outcome already reached
+     * (see Campaign.storyHooks) opens at once.
+     */
+    val outcomes = pairs("outcomes")
     /** The soldiers picked from the roster for the next operation, by id (see [Roster]). */
     val squadPick = ArrayList<Int>().apply {
         val saved = prefs.getString("squad", null)
@@ -64,6 +71,19 @@ class Settings(private val prefs: Prefs) {
     /** Career points: your best score on every mission, added up. Missions open as it grows. */
     val career get() = Campaign.careerScore(bestScore)
 
+    init {
+        // Saves from before outcomes were kept: rebuild what we can (the side missions earned say how
+        // their mission ended; a won mission without a target was simply done), then open anything the
+        // outcomes now earn.
+        for (n in earnedSide) Campaign.sideMissions.firstOrNull { it.number == n }?.let { sm ->
+            sm.trigger?.let { addOutcome(sm.sideOf, it) }
+        }
+        for (n in completed) Campaign.level(n).takeIf { it.number == n && !Campaign.hasTarget(it) }?.let { addOutcome(n, HvtState.AT_LARGE) }
+        Campaign.earnedFrom(outcomes).forEach { earnedSide.add(it.number) }
+    }
+
+    private fun addOutcome(level: Int, how: HvtState) { outcomes[level] = (outcomes[level] ?: 0) or (1 shl how.ordinal) }
+
     /** The picked soldiers still alive, in order: who goes in on the next operation. */
     fun squad(): List<Recruit> = squadPick.filter { it !in fallen }.mapNotNull { Roster.byId(it) }.take(Roster.SQUAD_SIZE)
 
@@ -96,7 +116,8 @@ class Settings(private val prefs: Prefs) {
         if (w.phase == Phase.WON) {
             missionsWon++
             completed.add(w.level.number)
-            for (sm in Campaign.sideEarnedBy(w)) earnedSide.add(sm.number)
+            addOutcome(w.level.number, w.ops.hvtState)
+            for (sm in Campaign.earnedFrom(outcomes)) earnedSide.add(sm.number)
             val t = w.time.toInt()
             if (t < (bestTime[w.level.number] ?: Int.MAX_VALUE)) bestTime[w.level.number] = t
             if (starsWon > (stars[w.level.number] ?: 0)) stars[w.level.number] = starsWon
@@ -111,7 +132,7 @@ class Settings(private val prefs: Prefs) {
      * roster is back). The loadout and the options stay.
      */
     fun resetProgress() {
-        completed.clear(); earnedSide.clear(); bestTime.clear(); stars.clear(); bestScore.clear()
+        completed.clear(); earnedSide.clear(); outcomes.clear(); bestTime.clear(); stars.clear(); bestScore.clear()
         fallen.clear(); squadPick.clear(); squadPick.addAll(Roster.DEFAULT_PICK)
         missionsWon = 0; deaths = 0; kills = 0; takedowns = 0; blastKills = 0
         checkpoint = ""
@@ -123,6 +144,7 @@ class Settings(private val prefs: Prefs) {
         prefs.edit()
             .putString("loadout", loadout).putString("builds", builds)
             .putInt("level", level).putString("completed", completed.joinToString(",")).putString("side", earnedSide.joinToString(","))
+            .putString("outcomes", outcomes.text())
             .putString("checkpoint", checkpoint)
             .putString("squad", squadPick.joinToString(",")).putString("fallen", fallen.text())
             .putBoolean("sound", sound).putBoolean("voices", voices).putBoolean("vibration", vibration)
