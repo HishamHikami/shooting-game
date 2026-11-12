@@ -57,6 +57,15 @@ class Look(
         val LAB_COAT = Look(0xFFE8ECEF.toInt(), 0xFFD5DADF.toInt(), 0xFF3A3530.toInt(), 0xFFE0B18E.toInt(), 3, false)
         val CIVILIAN = Look(0xFF9AA3AE.toInt(), 0xFF8B939C.toInt(), 0xFF3A3530.toInt(), 0xFFE0B18E.toInt(), 3, false)
 
+        /** A townsperson: winter coats in plain colours, no gear, a hat or bare-headed. */
+        fun townsperson(rnd: Random): Look {
+            val coats = intArrayOf(0xFF7A4A3A.toInt(), 0xFF4A5A7A.toInt(), 0xFF8A7A5A.toInt(), 0xFF5A6A5A.toInt(), 0xFF6A4A6A.toInt(), 0xFF9A9A94.toInt())
+            val hair = intArrayOf(0xFF2A211B.toInt(), 0xFF4A3424.toInt(), 0xFF8A8A88.toInt(), 0xFFB08A5A.toInt())
+            val coat = coats[rnd.nextInt(coats.size)]
+            return Look(coat, coat, hair[rnd.nextInt(hair.size)], SKINS[rnd.nextInt(SKINS.size)], if (rnd.nextBoolean()) 2 else 3, false,
+                hair[rnd.nextInt(hair.size)], rnd.nextInt(0, 5), if (rnd.nextFloat() < 0.3f) 2 else 0)
+        }
+
         fun random(rnd: Random) = Look(
             UNIFORMS[rnd.nextInt(UNIFORMS.size)],
             VESTS[rnd.nextInt(VESTS.size)],

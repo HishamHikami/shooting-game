@@ -171,6 +171,25 @@ signing and uploading the iPhone app to TestFlight.
       25 s to start (half that if he ran): stop him, or he's gone and the
       mission is lost. Taking him alive is a bonus; so is the hut's radio.
     - Out by helicopter from the clearing south of the hut.
+    - Catch him and **Safe House** opens; kill him and **Dead Drop** does.
+  - **Safe House** (the commander taken alive, at Whiteout or Cold Trail): he
+    gave up Ash Meridian's safe house in Kerem, the town below the pass. A
+    night raid for the trigger paperwork in the office at the back.
+    - The streets have townspeople in them. If they see you armed they scream
+      and run, and guards nearby come to look. Point a gun at one up close and
+      they freeze. Killing one costs 600 points.
+    - Once the alarm's up they burn the paperwork: 80 s to get it.
+    - A sniper in the church tower, a heavy in the courtyard. Optional: the
+      safe-house radio. Out by helicopter from the field east of town.
+  - **Dead Drop** (the commander killed, at Whiteout or Cold Trail): his
+    codebook names a dead drop in an old railway yard, at dawn.
+    - Cross the tracks between the boxcars to the station; the message is in
+      the parcels office, where a courier waits with two guards.
+    - Snipers in the water tower and the signal box, a dog handler, a heavy at
+      the east gate. If it goes loud the courier runs for his car there:
+      taking him alive is a bonus, losing him costs points but not the
+      mission. Optional: the yard's radio in the shed.
+    - Out by helicopter from the north-east corner of the yard.
 - **Unlocking missions by score:** a mission opens once your **career
   points** (your best score on every mission, added up) reach its threshold,
   not when you finish the one before. Night Tide needs 2,000. A locked

@@ -55,16 +55,17 @@ class Menu(
     }
 
     /** How a side mission is earned, in a few words: what has to become of the HVT, in which mission. */
-    private fun sideHow(lv: com.breachline.game.core.Level): String {
-        val op = if (lv.sideOf > 0) Campaign.level(lv.sideOf).operation else "A MISSION"
-        val who = if (lv.sideOf > 0) Campaign.level(lv.sideOf).hvtName.uppercase() else "THE TARGET"
-        return when (lv.trigger) {
-            com.breachline.game.core.HvtState.KILLED -> "KILL $who IN OP $op"
-            com.breachline.game.core.HvtState.ESCAPED -> "LET $who GET AWAY IN OP $op"
-            com.breachline.game.core.HvtState.CAPTURED -> "TAKE $who ALIVE IN OP $op"
-            else -> "END OP $op A CERTAIN WAY"
-        }
-    }
+    private fun sideHow(lv: com.breachline.game.core.Level): String =
+        (listOf(lv.sideOf to lv.trigger) + lv.alsoEarnedBy).filter { it.first > 0 }.joinToString(" OR ") { (n, st) ->
+            val src = Campaign.level(n)
+            val who = src.hvtName.uppercase()
+            when (st) {
+                com.breachline.game.core.HvtState.KILLED -> "KILL $who IN OP ${src.operation}"
+                com.breachline.game.core.HvtState.ESCAPED -> "LET $who GET AWAY IN OP ${src.operation}"
+                com.breachline.game.core.HvtState.CAPTURED -> "TAKE $who ALIVE IN OP ${src.operation}"
+                else -> "END OP ${src.operation} A CERTAIN WAY"
+            }
+        }.ifEmpty { "END A MISSION A CERTAIN WAY" }
 
     /** A short notice under the frame (e.g. "coming soon"), and when it was shown. */
     private var notice = ""

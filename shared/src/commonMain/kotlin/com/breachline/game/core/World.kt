@@ -681,6 +681,7 @@ class World(
             val lead = role == Role.SCIENTIST && level.leadScientist?.let { (lx, ly) -> dist(s.x, s.y, lx + 0.5f, ly + 0.5f) < 1f } == true
             val e = if (role == Role.HVT) Actor(nextId++, role, enemyTeam, s.x, s.y, level.hvtName.removePrefix("the ").uppercase(), false,
                     if (level.trekRoute.isNotEmpty()) Look.OFFICER else Look.SUIT)
+                else if (role == Role.SCIENTIST && level.civilians) Actor(nextId++, role, enemyTeam, s.x, s.y, "CIVILIAN", rnd.nextFloat() < 0.5f, Look.townsperson(rnd))
                 else if (role == Role.SCIENTIST) Actor(nextId++, role, enemyTeam, s.x, s.y, if (lead) "DR. VOSS" else "SCIENTIST", !lead && rnd.nextFloat() < 0.5f, Look.LAB_COAT)
                 else Actor(nextId++, role, enemyTeam, s.x, s.y, "HOSTILE", role != Role.HEAVY && rnd.nextFloat() < 0.35f, Look.random(rnd))
             val gun = when (role) {
@@ -708,7 +709,7 @@ class World(
                 e.facing = toward
                 SniperBrain(toward)
             } else if (role == Role.SCIENTIST) {
-                ScientistBrain(s.x, s.y)
+                if (level.civilians) CivilianBrain(s.x, s.y) else ScientistBrain(s.x, s.y)
             } else if (role == Role.HVT) {
                 HvtBrain(s.x, s.y, if (map.escapeX >= 0f) map.escapeX else s.x, if (map.escapeX >= 0f) map.escapeY else s.y, level.hvtRoams,
                     level.trekRoute.map { (x, y) -> x + 0.5f to y + 0.5f }, level.trekSpeed, level.trekRest, level.trekEngine)
@@ -2098,6 +2099,9 @@ class World(
                 // He'd given up.
                 award(Merit.PRISONER_KILLED)
                 toast("He'd surrendered")
+            } else if (v.role == Role.SCIENTIST && src?.team == playerTeam && level.civilians) {
+                award(Merit.CIVILIAN_KILLED)
+                toast("A civilian. Unarmed")
             } else if (v.role == Role.SCIENTIST && src?.team == playerTeam) {
                 // He was unarmed.
                 award(Merit.SCIENTIST_KILLED)

@@ -43,6 +43,9 @@ object Tips {
             "Unarmed. Don't shoot: killing one costs points. Walk up and they give up; some know what you need."),
     )
 
+    val CIVILIAN = Tip("civilian", "CIVILIANS",
+        "Townspeople, unarmed. Don't shoot: killing one costs 600 points. If they see you armed they scream and run, " +
+            "and guards nearby come to look. Point your gun at one up close and they freeze in fear.")
     val SURRENDER = Tip("surrender", "HE'S GIVEN UP",
         "Hands up means he's surrendering. DON'T SHOOT HIM: killing a prisoner costs 500 points. " +
             "Walk up to him to tie him up: capturing him is worth 300.")
@@ -94,7 +97,7 @@ object Tips {
             if (!a.alive || a.team == w.playerTeam) continue
             if (!near(w, a, 20f)) continue
             if (a.surrendered && fresh(SURRENDER)) return SURRENDER
-            val t = ENEMIES[a.role] ?: continue
+            val t = (if (a.role == Role.SCIENTIST && w.level.civilians) CIVILIAN else ENEMIES[a.role]) ?: continue
             if (fresh(t) && !a.surrendered) return t
         }
         w.actors.firstOrNull { it.role == Role.TEAMMATE && it.alive && it.downed }?.let { if (fresh(SQUAD_DOWN)) return SQUAD_DOWN }
