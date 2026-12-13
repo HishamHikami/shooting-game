@@ -183,7 +183,7 @@ class Renderer(private val density: Float) {
         combatZoom = lerp(combatZoom, if (w.underFire) 1f else 0f, min(1f, dt * 1.5f))
         // The VIEW option's closeness, eased off as a scope or the VIEW button opens the view out, so they
         // still reach their full range.
-        ppm = min(view.width(), view.height()) / (viewSmooth + COMBAT_EXTRA * combatZoom * (1f - min(1f, extraView / COMBAT_EXTRA))) * zoom * (viewScale - (viewScale - 1f) * min(1f, extraView / 6f))
+        ppm = across(view.width(), view.height()) / (viewSmooth + COMBAT_EXTRA * combatZoom * (1f - min(1f, extraView / COMBAT_EXTRA))) * zoom * (viewScale - (viewScale - 1f) * min(1f, extraView / 6f))
         // Camera looks ahead in the direction you face, so there's more room in front of you.
         // Once you're aboard the helicopter, it follows the helicopter out.
         val h = w.heli
@@ -2363,6 +2363,15 @@ class Renderer(private val density: Float) {
     fun insets(left: Float, top: Float, right: Float) { leftInset = left; topInset = top; rightInset = right }
 
     companion object {
+        /**
+         * The stretch of screen the view range is fitted to: the short side, as on a phone held sideways,
+         * but never more than half the long side. On a squarer screen (an unfolded iPhone Duo, a tablet)
+         * fitting the short side would show less to the sides than an ordinary phone does.
+         */
+        fun across(w: Float, h: Float): Float = min(min(w, h), max(w, h) / WIDE_ASPECT)
+        /** About the shape of a phone held sideways (20:9 is 2.2). */
+        const val WIDE_ASPECT = 2f
+
         /** The four arms of a hit mark. */
         private val DIAGONALS = listOf(1f to 1f, -1f to 1f, 1f to -1f, -1f to -1f)
         /** How far a roof's shadow falls, down and to the right. */

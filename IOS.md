@@ -8,6 +8,19 @@ The iPhone app is the same game as on Android. You set things up once in Apple's
 - **Device:** iPhone only, landscape
 - **Minimum:** iOS 15
 - **Privacy policy:** https://hishamhikami.github.io/siegeline-privacy-policy/
+- **Built with:** Xcode 27.1 or later, on GitHub's `xcode-27` machines (see iPhone Duo below)
+
+## iPhone Duo (the foldable)
+
+- **Full screen on both displays.** Built with Xcode 27.1 the game fills the outer and the inner
+  display; built with Xcode 26 it would sit in an ordinary iPhone-sized box in the middle.
+- **Opened or closed mid-mission:** the mission waits (GAME PAUSED) with every finger let go, until a tap.
+- **Half open:** the app reads where the fold is (iOS 27.1) and keeps the weapon card, its buttons and
+  the tip and pause cards off it.
+- **Shorter and squarer screens:** the bottom row fits between the thumbs, or moves above them when the
+  phone's held upright (the inner display doesn't keep to landscape), and the view shows as far to the
+  sides as on an ordinary phone.
+- The build check takes its screenshots on the iPhone Duo simulator when there is one.
 
 ## Part 1: Accept Apple's agreements
 

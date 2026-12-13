@@ -95,6 +95,15 @@ class Game(private val platform: Platform, private val density: Float) {
         set(v) { if (field != v) { field = v; relayout() } }
     var bottomInset = 0f
         set(v) { if (field != v) { field = v; relayout() } }
+    /**
+     * The fold of a half-open foldable (iPhone Duo) in pixels, or null: the weapon card and the tip and
+     * pause cards keep off it. Fully open or closed there's none.
+     */
+    var fold: RectF? = null
+        set(v) {
+            val same = v == null && field == null || v != null && field.let { it != null && it.left == v.left && it.top == v.top && it.right == v.right && it.bottom == v.bottom }
+            if (!same) { field = v; relayout() }
+        }
     var width = 0
         private set
     var height = 0
@@ -153,11 +162,20 @@ class Game(private val platform: Platform, private val density: Float) {
         controls.reset()
     }
 
-    /** The screen's size in pixels (landscape). The map fills it; the controls sit over it. */
+    /**
+     * The screen's size in pixels (landscape). The map fills it; the controls sit over it. A foldable
+     * changes it mid-game (iPhone Duo opened or closed): a running mission then waits, with every finger
+     * let go, until the player taps.
+     */
     fun resize(w: Int, h: Int) {
+        val changed = width > 0 && height > 0 && (w != width || h != height)
         width = w
         height = h
         relayout()
+        if (changed && screen == Screen.PLAYING) {
+            controls.reset()
+            if (world?.phase == Phase.PLAYING && tip == null) { tip = SCREEN_CHANGED; tipTime = 0f }
+        }
     }
 
     private fun relayout() {
@@ -166,6 +184,7 @@ class Game(private val platform: Platform, private val density: Float) {
         miniMap.layout(width.toFloat(), topInset, rightInset)
         renderer.miniMapBox = miniMap.box
         controls.miniBox = miniMap.box
+        controls.fold = fold
         if (width > 0) controls.layout(width, height, leftInset, topInset, rightInset, bottomInset)
     }
 
@@ -325,9 +344,11 @@ class Game(private val platform: Platform, private val density: Float) {
                 val t = tip
                 if (t == null) controls.onTouch(event)
                 else if (up && tipTime > 0.7f) {
-                    // Read: it won't show again (until tips are turned back on).
-                    settings.seenTips.add(t.id)
-                    settings.save()
+                    // Read: it won't show again (until tips are turned back on). The pause isn't a tip.
+                    if (t !== SCREEN_CHANGED) {
+                        settings.seenTips.add(t.id)
+                        settings.save()
+                    }
                     tip = null
                     controls.reset()
                 }
@@ -361,10 +382,14 @@ class Game(private val platform: Platform, private val density: Float) {
         }
     }
 
-    /** A tutorial tip over the paused mission: a card in the middle, then TAP TO CONTINUE. */
+    /**
+     * A tutorial tip (or the pause after the screen changed size) over the paused mission: a card in the
+     * middle, then TAP TO CONTINUE. With the phone half open it sits on one side of the fold.
+     */
     private fun drawTip(c: Canvas, t: Tip) {
         val d = density
-        val sf = safe()
+        val sf = clearOfFold(safe())
+        val pause = t === SCREEN_CHANGED
         p.color = 0xB3000000.toInt()
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), p)
         val cw = min(sf.width() - 40f * d, 470f * d)
@@ -381,7 +406,7 @@ class Game(private val platform: Platform, private val density: Float) {
         text.textSize = 10f * d
         text.letterSpacing = 0.25f
         text.color = 0xAAE8C547.toInt()
-        c.drawText("FIELD TIP · GAME PAUSED", box.centerX(), box.top + 24f * d, text)
+        c.drawText(if (pause) "GAME PAUSED" else "FIELD TIP · GAME PAUSED", box.centerX(), box.top + 24f * d, text)
         text.textSize = 21f * d
         text.letterSpacing = 0.1f
         text.color = 0xFFE8C547.toInt()
@@ -395,13 +420,29 @@ class Game(private val platform: Platform, private val density: Float) {
             plain.textSize = 11f * d
             plain.letterSpacing = 0.12f
             plain.color = 0xCCFFFFFF.toInt()
-            c.drawText("TAP TO CONTINUE · TIPS CAN BE TURNED OFF IN OPTIONS", box.centerX(), box.bottom - 14f * d, plain)
+            c.drawFitted(if (pause) "TAP TO CONTINUE" else "TAP TO CONTINUE · TIPS CAN BE TURNED OFF IN OPTIONS",
+                box.centerX(), box.bottom - 14f * d, cw - 20f * d, plain)
         }
     }
 
     private val safeRect = RectF()
     /** The part of the screen clear of notches and the home bar. */
     private fun safe(): RectF = safeRect.apply { set(leftInset, topInset, width - rightInset, height - bottomInset) }
+
+    private val foldSide = RectF()
+    /** [area], or its roomier side of the fold while the phone is half open. */
+    private fun clearOfFold(area: RectF): RectF {
+        val f = fold ?: return area
+        foldSide.set(area)
+        if (f.height() > f.width()) {
+            if (f.right <= area.left || f.left >= area.right) return area
+            if (f.left - area.left >= area.right - f.right) foldSide.right = f.left else foldSide.left = f.right
+        } else {
+            if (f.bottom <= area.top || f.top >= area.bottom) return area
+            if (f.top - area.top >= area.bottom - f.bottom) foldSide.bottom = f.top else foldSide.top = f.bottom
+        }
+        return foldSide
+    }
 
     private fun button(c: Canvas, box: RectF, label: String, main: Boolean) {
         val d = density
@@ -554,3 +595,7 @@ class Game(private val platform: Platform, private val density: Float) {
         }
     }
 }
+
+/** The pause after the screen changes size mid-mission (a foldable opened or closed). Not a tip: never saved as seen. */
+internal val SCREEN_CHANGED = Tip("screen-changed", "SCREEN CHANGED",
+    "You opened or closed the phone, so the mission is on hold. Tap when your thumbs are back on the controls.")

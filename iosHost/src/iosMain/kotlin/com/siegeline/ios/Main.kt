@@ -25,6 +25,7 @@ import com.breachline.game.Prefs
 import com.breachline.game.SoundOut
 import com.breachline.game.wavBytes
 import com.siegeline.gfx.MotionEvent
+import com.siegeline.gfx.RectF
 import com.siegeline.gfx.SkiaCanvas
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -54,6 +55,25 @@ import platform.posix.memcpy
 /** The app's one screen (called from Swift as MainKt.MainViewController()). */
 fun MainViewController(): UIViewController = ComposeUIViewController { GameScreen() }
 
+/** The fold of a half-open iPhone Duo in points (x, y, width, height), or null; with [foldChanges] counting its changes. */
+private var foldPoints: DoubleArray? = null
+private var foldChanges = 0
+
+/** Swift tells the game where the fold is (MainKt.setFold), in the game view's points, while the phone is half open. */
+fun setFold(x: Double, y: Double, width: Double, height: Double) {
+    val old = foldPoints
+    if (old != null && old[0] == x && old[1] == y && old[2] == width && old[3] == height) return
+    foldPoints = doubleArrayOf(x, y, width, height)
+    foldChanges++
+}
+
+/** No fold to keep clear of: fully open, closed, or not a foldable (MainKt.clearFold). */
+fun clearFold() {
+    if (foldPoints == null) return
+    foldPoints = null
+    foldChanges++
+}
+
 /** The whole game in one Compose canvas: a frame every display refresh, every touch passed on. */
 @Composable
 fun GameScreen() {
@@ -61,6 +81,9 @@ fun GameScreen() {
     val host = remember { IosPlatform() }
     val game = remember { Game(host, density.density) }
     val touches = remember { Touches() }
+    // The fold change last passed to the game (a plain holder: it's read and written while drawing).
+    val foldSeen = remember { intArrayOf(-1) }
+    val scale = density.density
     var tick by remember { mutableLongStateOf(0L) }
     // Held sideways: the notch is at the left or right, the home bar along the bottom.
     val safeArea = WindowInsets.safeDrawing
@@ -108,7 +131,15 @@ fun GameScreen() {
         if (tick < 0) return@Canvas
         val w = size.width.toInt()
         val h = size.height.toInt()
-        if (game.width != w || game.height != h) game.resize(w, h)
+        if (game.width != w || game.height != h) {
+            // Opened or closed mid-touch (iPhone Duo): forget fingers whose lift may never arrive.
+            touches.clear()
+            game.resize(w, h)
+        }
+        if (foldSeen[0] != foldChanges) {
+            foldSeen[0] = foldChanges
+            game.fold = foldPoints?.let { RectF((it[0] * scale).toFloat(), (it[1] * scale).toFloat(), ((it[0] + it[2]) * scale).toFloat(), ((it[1] + it[3]) * scale).toFloat()) }
+        }
         game.topInset = top.toFloat()
         game.leftInset = left.toFloat()
         game.rightInset = right.toFloat()
@@ -126,6 +157,13 @@ class Touches {
     /** The fingers down, in the order they came down: id → position. */
     private val down = LinkedHashMap<Int, Pair<Float, Float>>()
     private var next = 0
+
+    /** Every finger forgotten, as if all were lifted (the screen changed size under them). */
+    fun clear() {
+        ids.clear()
+        down.clear()
+        next = 0
+    }
 
     private fun event(action: Int, index: Int): MotionEvent {
         val keys = down.keys.toIntArray()
