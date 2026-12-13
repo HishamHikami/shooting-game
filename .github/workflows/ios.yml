@@ -18,8 +18,10 @@ on:
 
 jobs:
   ios:
-    # Apple only accepts uploads built with Xcode 26 (the iOS 26 SDK) or later.
-    runs-on: macos-26
+    # Xcode 27.1 (the iOS 27.1 SDK): with it the game fills both screens of iPhone Duo and can read where
+    # the fold is. Built with Xcode 26 it would run there in an ordinary iPhone-sized box. GitHub's Xcode 27
+    # machines run macOS 27 on Apple silicon.
+    runs-on: xcode-27
     timeout-minutes: 75
     env:
       HAS_SIGNING: ${{ secrets.ASC_KEY_P8 != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.APPLE_TEAM_ID != '' }}
@@ -39,11 +41,15 @@ jobs:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('build.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
 
-      - name: Use the newest Xcode
+      - name: Use the newest Xcode (27.1 or later)
         run: |
-          XC=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
-          sudo xcode-select -s "$XC/Contents/Developer"
+          XC=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC/Contents/Developer"; fi
           xcodebuild -version
+          VER=$(xcodebuild -version | head -1 | awk '{print $2}')
+          # The app reads the fold with an iOS 27.1 call, so an older Xcode can't build it.
+          python3 -c "import sys; v = tuple(int(x) for x in (sys.argv[1].split('.') + ['0'])[:2]); sys.exit(0 if v >= (27, 1) else 1)" "$VER" \
+            || { echo "::error::Xcode $VER found; the iPhone app needs Xcode 27.1 or later (iPhone Duo)."; exit 1; }
 
       - name: Generate the Xcode project
         run: |
@@ -60,11 +66,13 @@ jobs:
       - name: Run it on an iPhone simulator and take screenshots
         run: |
           APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Siegeline.app"
-          DEV=$(xcrun simctl list devices available -j | python3 -c "import sys,json;d=json.load(sys.stdin)['devices'];r=sorted(k for k in d if 'iOS' in k)[-1];print(next((x['udid'] for x in d[r] if ' Pro' in x['name'] and 'Max' not in x['name']), next(x['udid'] for x in d[r] if x['name'].startswith('iPhone'))))")
+          # iPhone Duo when the simulators have it (to see the game on a foldable), else an iPhone Pro.
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import sys,json;d=json.load(sys.stdin)['devices'];r=sorted(k for k in d if 'iOS' in k)[-1];ph=[x for x in d[r] if x['name'].startswith('iPhone')];print(next((x['udid'] for x in ph if 'Duo' in x['name']), next((x['udid'] for x in ph if ' Pro' in x['name'] and 'Max' not in x['name']), ph[0]['udid'])))")
           xcrun simctl boot "$DEV"
           xcrun simctl bootstatus "$DEV" -b
           xcrun simctl install "$DEV" "$APP"
           mkdir -p shots
+          xcrun simctl list devices available | grep "$DEV" | tee shots/device.txt || true
           # SIEGELINE_DEMO: the app opens the briefing at 6 s and starts the first mission at 14 s.
           SIMCTL_CHILD_SIEGELINE_DEMO=1 xcrun simctl launch --console-pty "$DEV" com.hishamhikami.siegeline > shots/console.log 2>&1 &
           for i in 1 2 3 4 5 6 7 8 9; do

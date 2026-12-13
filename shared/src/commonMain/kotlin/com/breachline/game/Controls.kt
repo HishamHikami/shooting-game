@@ -147,6 +147,59 @@ class Controls(private val density: Float) {
     private val tmpRect = RectF()
 
     /**
+     * The fold of a half-open foldable (iPhone Duo), in screen pixels, or null when there's none: the
+     * weapon card and its buttons stay off it.
+     */
+    var fold: RectF? = null
+
+    /** Where the bottom row goes: its middle and height, the weapon card's width, and VIEW's and MODE's. */
+    class Row(val mid: Float, val cy: Float, val card: Float, val side: Float, val gap: Float) {
+        val left get() = mid - card / 2f - gap - side
+        val right get() = mid + card / 2f + gap + side
+    }
+
+    /**
+     * The bottom row between the thumbs. On an ordinary phone held sideways it sits where it always has.
+     * On a shorter or squarer screen (iPhone Duo, closed or open) that spacing would put VIEW over the move
+     * stick, so the row is fitted between the left stick and the buttons round the right one, a little
+     * narrower if need be. If even that's too tight (the phone held upright), it moves up above the sticks.
+     * A fold down the middle (the phone half open, like a book) keeps it on the roomier side.
+     */
+    fun bottomRow(r: Float, br: Float): Row {
+        val d = density
+        val cy = height - safeB - 14f * d - br * 0.8f
+        // Clear of the left stick, and of CROUCH, the lowest of the buttons round the right one.
+        var lo = move.homeX + r + 8f * d
+        var hi = aim.homeX - r - br * 2.6f
+        val f = fold?.takeIf { it.height() > it.width() && it.top < cy + br && it.bottom > cy - br }
+        if (f != null && f.left < hi && f.right > lo) {
+            // The buttons' touch areas reach a little past them (br * 0.3): those stay off the fold too.
+            val m = 6f * d + br * 0.3f
+            if (f.left - lo >= hi - f.right) hi = f.left - m else lo = f.right + m
+        }
+        val mid0 = (move.homeX + r + aim.homeX - r - br * 3.2f) / 2f
+        val card0 = min(170f * d, (aim.homeX - move.homeX) * 0.36f)
+        val usual = Row(mid0, cy, card0, 68f * d, 10f * d)
+        if (usual.left >= lo && usual.right <= hi) return usual
+        fun fit(from: Float, to: Float, y: Float): Row? {
+            var side = 68f * d
+            var gap = 10f * d
+            var card = (to - from) - 2f * (side + gap)
+            if (card < 120f * d) { side = 56f * d; gap = 6f * d; card = (to - from) - 2f * (side + gap) }
+            if (card < 80f * d) return null
+            return Row((from + to) / 2f, y, min(card, 170f * d), side, gap)
+        }
+        fit(lo, hi, cy)?.let { return it }
+        // Above the sticks and the buttons round the right one, across the screen.
+        val up = aim.homeY - r - br * 2.45f - 14f * d - br * 0.8f
+        var a = safeL + 12f * d
+        var b = width - safeR - 12f * d
+        val g = fold?.takeIf { it.height() > it.width() && it.left < b && it.right > a }
+        if (g != null) { val m = 6f * d + br * 0.3f; if (g.left - a >= b - g.right) b = g.left - m else a = g.right + m }
+        return fit(a, b, up) ?: Row((a + b) / 2f, up, 80f * d, 56f * d, 6f * d)
+    }
+
+    /**
      * Landscape, held in both hands like a console shooter: the move stick under the left thumb, the
      * aim stick under the right one with the action buttons in an arc above it (reload, crouch and the
      * two tacticals), the weapon card between the thumbs at the bottom, MARK and SQUAD at the top
@@ -179,12 +232,13 @@ class Controls(private val density: Float) {
         onArc(66f).let { (x, y) -> place(Btn.TAC2, x, y) }
         // Between the thumbs, along the bottom: the view, the weapon in hand (tap to switch), its fire
         // mode; the weapon light just above the card.
-        val mid = (move.homeX + r + aim.homeX - r - br * 3.2f) / 2f
-        val cardW = min(170f * d, (aim.homeX - move.homeX) * 0.36f)
-        val cy = height - safeB - 14f * d - br * 0.8f
+        val row = bottomRow(r, br)
+        val mid = row.mid
+        val cardW = row.card
+        val cy = row.cy
         place(Btn.SWITCH, mid, cy, cardW)
-        place(Btn.VIEW, mid - cardW / 2f - 10f * d - 34f * d, cy, 68f * d)
-        place(Btn.MODE, mid + cardW / 2f + 10f * d + 34f * d, cy, 68f * d)
+        place(Btn.VIEW, mid - cardW / 2f - row.gap - row.side / 2f, cy, row.side)
+        place(Btn.MODE, mid + cardW / 2f + row.gap + row.side / 2f, cy, row.side)
         place(Btn.LIGHT, mid, cy - br * 1.75f, 84f * d)
         // MARK at the top left, under the HUD.
         val bw = 116f * d
