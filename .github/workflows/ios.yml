@@ -77,7 +77,12 @@ jobs:
           SIMCTL_CHILD_SIEGELINE_DEMO=1 xcrun simctl launch --console-pty "$DEV" com.hishamhikami.siegeline > shots/console.log 2>&1 &
           for i in 1 2 3 4 5 6 7 8 9; do
             sleep 5
-            xcrun simctl io "$DEV" screenshot "shots/at-$((i * 5))s.png"
+            # iPhone Duo has two screens, and simctl then wants --display: shoot each one it names.
+            if ! xcrun simctl io "$DEV" screenshot "shots/at-$((i * 5))s.png" 2> shots/shot-err.txt; then
+              for d in $(grep -o -- '--display=[0-9]*' shots/shot-err.txt | cut -d= -f2); do
+                xcrun simctl io "$DEV" screenshot --display="$d" "shots/at-$((i * 5))s-display$d.png"
+              done
+            fi
           done
           # Still running? (a crash at launch shows up here)
           xcrun simctl spawn "$DEV" launchctl list | grep -i siegeline | tee shots/running.txt || true
