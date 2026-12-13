@@ -304,7 +304,7 @@ class Menu(
             by += 16f * d
             text.textSize = 10.5f * d
             text.color = cream
-            for (l in wrapText(ml.briefing.joinToString(" "), text, bw)) {
+            for (l in wrapText(Campaign.briefingText(ml, settings.outcomes), text, bw)) {
                 if (by > safe.bottom - 12f * d) break
                 c.drawText(l, bx, by, text)
                 by += 14.5f * d

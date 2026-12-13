@@ -75,6 +75,7 @@ class Game(private val platform: Platform, private val density: Float) {
         onSquad = { audio.ui(SoundId.UI_CONFIRM); openSquad(fromBriefing = true) },
         onBack = { audio.ui(SoundId.UI_BACK); goTitle() },
         squad = { settings.squad() },
+        outcomes = { settings.outcomes },
     )
     /** Where the loadout goes back to when you're done with it. */
     private var loadoutReturn = Screen.TITLE

@@ -94,9 +94,9 @@ The same list as `Campaign.storyHooks`; the code holds the ideas too.
 
 ## Story issues to fix
 
-- **Deep Well's briefing** says "The Kerem Pass commander talked", whatever became of him at
-  Whiteout. It should read the player's outcome (captured: he talked; killed: his codebook; escaped:
-  his trail; left: the convoy's papers).
+- **Fixed:** Deep Well's briefing now follows what became of the Kerem Pass commander, at Whiteout
+  or Cold Trail (captured: he talked; killed: his codebook; escaped: his trail; left, or Whiteout
+  not played: the convoy's papers). See `Campaign.briefingText`.
 - **Safe House's briefing** says "The commander talked", which is right whichever way it was opened
   (it opens only on a capture).
 - **Leaving a target alive** opens nothing yet and the debrief doesn't say why. The lead is filed;

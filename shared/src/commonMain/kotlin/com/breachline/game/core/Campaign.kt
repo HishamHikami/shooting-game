@@ -937,7 +937,9 @@ object Campaign {
         ),
         tasks = listOf(
             Task("Get in: the tunnel (green card), the cargo ramp, or the air intake (crouch)"),
-            Task("Cards: green on the checkpoint guard, amber on the security chief, red on the director's desk", done = { w -> Card.values().all { w.facility.has(it) } }),
+            // Only amber and red are needed to get down: green opens the tunnel and the security room, which
+            // you can go without, and waiting on it left this step "current" all the way to the hangar.
+            Task("Cards: amber on the security chief, red on the director's desk (green, on the checkpoint guard, opens the tunnel and the security room)", done = { w -> w.facility.has(Card.AMBER) && w.facility.has(Card.RED) }),
             Task("Find the code: the chief's papers (panels 1-2), the lead scientist or his notes (3-4)", done = merit(Merit.CODE)),
             Task("Disarm the warhead, hangar, Level 3: four panels in order, inside 3:00", done = merit(Merit.WARHEAD_SAFE)),
             Task("Carry the core up the silo ladder ahead of the gas, and extract", done = exfil),
@@ -1789,6 +1791,28 @@ object Campaign {
         StoryHook(105, HvtState.ESCAPED, "The courier got to his car: follow him."),
         StoryHook(105, HvtState.AT_LARGE, "Left the courier be: he makes the next drop; be there."),
     )
+
+    /** How Deep Well's briefing opens until we know what became of the Kerem Pass commander. */
+    private const val DEEP_WELL_LEAD = "The Kerem Pass commander talked:"
+
+    /**
+     * What intelligence says before [lv], as one paragraph. Deep Well's opens on how Site 9 was found,
+     * which hangs on what became of the Kerem Pass commander, at Whiteout or at Cold Trail after it
+     * ([outcomes]: mission number to a bit per [HvtState], as saved). Taken alive beats killed beats
+     * got away; with none of those (left behind, or Whiteout not played) the convoy's papers did it.
+     */
+    fun briefingText(lv: Level, outcomes: Map<Int, Int>): String {
+        val text = lv.briefing.joinToString(" ")
+        if (lv.number != DEEP_WELL.number) return text
+        fun had(st: HvtState) = listOf(WHITEOUT.number, COLD_TRAIL.number).any { (outcomes[it] ?: 0) and (1 shl st.ordinal) != 0 }
+        val lead = when {
+            had(HvtState.CAPTURED) -> DEEP_WELL_LEAD
+            had(HvtState.KILLED) -> "The Kerem Pass commander's codebook gave it away:"
+            had(HvtState.ESCAPED) -> "The Kerem Pass commander ran, and we followed him:"
+            else -> "The convoy's papers gave it away:"
+        }
+        return text.replaceFirst(DEEP_WELL_LEAD, lead)
+    }
 
     fun hook(level: Int, outcome: HvtState) = storyHooks.firstOrNull { it.level == level && it.outcome == outcome }
 

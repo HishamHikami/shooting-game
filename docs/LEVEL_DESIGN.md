@@ -80,4 +80,8 @@ A mission isn't finished until it meets every rule, or the exception is written 
 
 - **Fixed:** Deep Well's director "escaped" 1.5 s after any alarm, though the map has no getaway. A
   target with nowhere to run now holds out at his post.
+- **Fixed:** a required step that waits on something you can skip leaves the checklist stuck on it.
+  Night Tide's broker (not needed to leave) is now a bonus, and Deep Well's cards step asks only for
+  amber and red (green opens the tunnel and the security room, both optional).
+- **Fixed:** Whiteout's convoy left 20 s after any alarm, with no word; now 45 s, with a message.
 - **Story:** see [STORY.md](STORY.md): "Story issues to fix".

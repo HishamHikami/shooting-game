@@ -51,4 +51,23 @@ class StoryHooksTest {
         assertEquals(HvtState.AT_LARGE, w.ops.hvtState)
         assertFalse(h.boarded)
     }
+
+    @Test
+    fun deepWellsBriefingSaysHowSite9WasFound() {
+        val dw = Campaign.DEEP_WELL
+        val wo = Campaign.WHITEOUT.number
+        val ct = Campaign.COLD_TRAIL.number
+        fun bit(st: HvtState) = 1 shl st.ordinal
+        fun lead(outcomes: Map<Int, Int>) = Campaign.briefingText(dw, outcomes).substringBefore(":")
+        assertEquals("The convoy's papers gave it away", lead(emptyMap()))
+        assertEquals("The convoy's papers gave it away", lead(mapOf(wo to bit(HvtState.AT_LARGE))))
+        assertEquals("The Kerem Pass commander talked", lead(mapOf(wo to bit(HvtState.CAPTURED))))
+        assertEquals("The Kerem Pass commander's codebook gave it away", lead(mapOf(wo to bit(HvtState.KILLED))))
+        assertEquals("The Kerem Pass commander ran, and we followed him", lead(mapOf(wo to bit(HvtState.ESCAPED))))
+        // Got away at Whiteout, then taken at Cold Trail: he talked.
+        assertEquals("The Kerem Pass commander talked", lead(mapOf(wo to bit(HvtState.ESCAPED), ct to bit(HvtState.CAPTURED))))
+        // The rest of the briefing stays, and other missions' briefings are as written.
+        assertTrue("Site 9" in Campaign.briefingText(dw, emptyMap()))
+        assertEquals(Campaign.WHITEOUT.briefing.joinToString(" "), Campaign.briefingText(Campaign.WHITEOUT, mapOf(wo to bit(HvtState.KILLED))))
+    }
 }

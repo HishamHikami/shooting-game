@@ -1,6 +1,7 @@
 package com.breachline.game
 
 import com.breachline.game.core.Campaign
+import com.breachline.game.core.Card
 import com.breachline.game.core.Merit
 import com.breachline.game.core.Role
 import com.breachline.game.core.World
@@ -142,5 +143,18 @@ class GuidanceTest {
         assertFalse(Tips.check(night, seen, started = true)?.id == "night")
         // By day there's nothing to say about the dark.
         assertNull(Tips.check(World(Campaign.DUST_GATE, seed = 3), hashSetOf("mission"), started = true))
+    }
+
+    @Test
+    fun deepWellsCardsStepNeedsOnlyTheCardsThatGetYouDown() {
+        val w = World(Campaign.DEEP_WELL, seed = 3)
+        fun cards() = checklist(w).single { it.task.text.startsWith("Cards") }
+        assertFalse(cards().done)
+        w.facility.cards.add(Card.AMBER)
+        assertFalse(cards().done)
+        // In by the intake or the cargo ramp, you never need the green card.
+        w.facility.cards.add(Card.RED)
+        assertTrue(cards().done)
+        assertFalse(w.facility.has(Card.GREEN))
     }
 }

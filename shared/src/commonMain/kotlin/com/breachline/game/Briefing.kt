@@ -13,6 +13,7 @@ import com.siegeline.gfx.PorterDuffColorFilter
 import com.siegeline.gfx.RectF
 import com.siegeline.gfx.Typeface
 import com.siegeline.gfx.MotionEvent
+import com.breachline.game.core.Campaign
 import com.breachline.game.core.GameMap
 import com.breachline.game.core.Level
 import com.breachline.game.core.Roofs
@@ -33,6 +34,8 @@ class Briefing(
     private val onBack: () -> Unit,
     /** Who's coming: the squad picked from the roster. */
     private val squad: () -> List<com.breachline.game.core.Recruit>,
+    /** How earlier missions ended (mission number to a bit per HvtState): some briefings depend on it. */
+    private val outcomes: () -> Map<Int, Int> = { emptyMap() },
 ) {
     private var level: Level? = null
     private var map: GameMap? = null
@@ -274,7 +277,7 @@ class Briefing(
             text.textSize = 9.5f * d
             text.letterSpacing = 0f
             text.color = DIM
-            wrap(c, lv.briefing.joinToString(" "), x, y, cw, 12.5f * d, bottom)
+            wrap(c, Campaign.briefingText(lv, outcomes()), x, y, cw, 12.5f * d, bottom)
         }
     }
 
