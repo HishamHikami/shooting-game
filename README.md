@@ -151,6 +151,8 @@ signing and uploading the iPhone app to TestFlight.
     - Once the alarm goes out they start burning it: 75 s to get there, or
       the mission is lost. Cut the radio in the guard house first and the
       alarm never goes out.
+    - Ways in: the front gate, a gap in the north-west wall, a guarded
+      service gate in the east wall, or a charge through a thin wall.
     - Optional: take the lieutenant alive (if it goes loud he runs for his
       car in the garage).
     - Out by helicopter from the pad on the ridge.
@@ -159,6 +161,8 @@ signing and uploading the iPhone app to TestFlight.
       or dead.
     - If it goes loud he runs for the lifeboat. If he reaches it, he's gone
       and the mission is lost.
+    - Crouch to crawl the air duct from the south deck straight into his
+      suite.
     - Optional: the ship's radio and the cargo manifest in the forecastle.
     - The boat comes alongside the bow, through a gap in the rail.
   - **Cold Trail** (the Whiteout commander got away): over the pass on foot,
@@ -168,7 +172,8 @@ signing and uploading the iPhone app to TestFlight.
       in a whiteout. The objective line says how far he is from the border.
     - His rearguard is strung out along the trail: a dog handler, a sniper on
       the ridge above the footbridge (a fallen log further south is another
-      way over the gorge), and the border gate's searchlight.
+      way over the gorge), and the border gate's searchlight. Crouch to crawl
+      the culvert under the wire south of the gate, out of its light.
     - If it goes loud near him he runs. At the hut the snowmobile takes him
       25 s to start (half that if he ran): stop him, or he's gone and the
       mission is lost. Taking him alive is a bonus; so is the hut's radio.
@@ -181,12 +186,14 @@ signing and uploading the iPhone app to TestFlight.
       and run, and guards nearby come to look. Point a gun at one up close and
       they freeze. Killing one costs 600 points.
     - Once the alarm's up they burn the paperwork: 80 s to get it.
+    - Old damage in the compound's east wall: a charge opens it, loudly.
     - A sniper in the church tower, a heavy in the courtyard. Optional: the
       safe-house radio. Out by helicopter from the field east of town.
   - **Dead Drop** (the commander killed, at Whiteout or Cold Trail): his
     codebook names a dead drop in an old railway yard, at dawn.
     - Cross the tracks between the boxcars to the station; the message is in
-      the parcels office, where a courier waits with two guards.
+      the parcels office, where a courier waits with two guards. A charge
+      through its thin back wall gets you in from behind the station, loudly.
     - Snipers in the water tower and the signal box, a dog handler, a heavy at
       the east gate. If it goes loud the courier runs for his car there:
       taking him alive is a bonus, losing him costs points but not the

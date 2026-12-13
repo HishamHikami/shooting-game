@@ -2,6 +2,8 @@ package com.breachline.game.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -127,6 +129,49 @@ class SideMissionTest {
         run(w, 60f)
         assertEquals(Phase.WON, w.phase)
         assertTrue(p.boarded)
+    }
+
+    @Test
+    fun everySideMissionHasAShortcutHintedWithAQuestionMark() {
+        // docs/LEVEL_DESIGN.md: a shortcut that costs something (a charge's noise, a crawl), marked "?".
+        for (lv in Campaign.sideMissions) {
+            val m = GameMap(lv.rows, lv.theme)
+            val ways = (0 until m.h).flatMap { y -> (0 until m.w).filter { x -> m.tile(x, y) == Tile.THIN_WALL || m.tile(x, y) == Tile.VENT }.map { x -> x to y } }
+            assertTrue("${lv.operation}: no thin wall to breach and nothing to crawl through", ways.isNotEmpty())
+            assertTrue("${lv.operation}: no shortcut hinted with a ?", lv.hints.any { h ->
+                !h.danger && h.label.endsWith("?") && ways.any { (x, y) -> dist(h.x, h.y, x + 0.5f, y + 0.5f) < h.r + 3f }
+            })
+        }
+    }
+
+    /** [rows] with each (x, y) in [at] walled up. */
+    private fun walled(rows: List<String>, vararg at: Pair<Int, Int>) = rows.mapIndexed { y, row ->
+        String(row.toCharArray().also { r -> for ((x, wy) in at) if (wy == y) r[x] = '#' })
+    }
+
+    @Test
+    fun ashTrailsServiceGateIsAWayInOfItsOwn() {
+        val lv = Campaign.ASH_TRAIL
+        val front = arrayOf(48 to 52, 49 to 52, 50 to 52, 26 to 12, 27 to 12)
+        val m = GameMap(walled(lv.rows, *front), lv.theme)
+        assertEquals(Tile.DOOR, m.tile(78, 26))
+        // With the front gate and the gap in the wall shut, the service gate still gets you to the safe...
+        assertNotNull(Pathfinder(m).find(85, 26, m.intelX.toInt(), m.intelY.toInt(), 40000))
+        // ...and it's the only other way in.
+        val shut = GameMap(walled(lv.rows, *front, 78 to 26), lv.theme)
+        assertNull(Pathfinder(shut).find(85, 26, shut.intelX.toInt(), shut.intelY.toInt(), 40000))
+    }
+
+    @Test
+    fun aCrawlTakesYouUnderTheWireAtColdTrailAndIntoTheSuiteOnRiptide() {
+        fun steps(lv: Level, sx: Int, sy: Int, gx: Int, gy: Int, crawl: Boolean) =
+            Pathfinder(GameMap(lv.rows, lv.theme)).find(sx, sy, gx, gy, 40000, ducts = crawl)?.size ?: Int.MAX_VALUE
+        // The culvert under the border fence: crouched, straight through; standing, the long way round by the gate.
+        assertEquals(Tile.VENT, GameMap(Campaign.COLD_TRAIL.rows, Theme.SNOW).tile(128, 27))
+        assertTrue(steps(Campaign.COLD_TRAIL, 126, 27, 130, 27, crawl = true) * 3 < steps(Campaign.COLD_TRAIL, 126, 27, 130, 27, crawl = false))
+        // The air duct from the south deck into the owner's suite.
+        assertEquals(Tile.VENT, GameMap(Campaign.RIPTIDE.rows, Theme.CITY).tile(33, 34))
+        assertTrue(steps(Campaign.RIPTIDE, 33, 35, 33, 33, crawl = true) * 3 < steps(Campaign.RIPTIDE, 33, 35, 33, 33, crawl = false))
     }
 
     @Test
