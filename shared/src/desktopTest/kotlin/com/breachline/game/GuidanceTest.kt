@@ -119,4 +119,28 @@ class GuidanceTest {
         g.frame(1f / 60f)
         assertFalse(g.tip?.id == "mission")
     }
+
+    @Test
+    fun nightTideNeverWaitsOnTheBroker() {
+        val w = World(Campaign.NIGHT_TIDE, seed = 3)
+        // He isn't needed to leave, so he's a bonus, not a mission step: if he gets away, the list
+        // still points at the charges and the boat instead of at a man who's gone.
+        val broker = checklist(w).single { "broker" in it.task.text }
+        assertTrue(broker.task.optional)
+        assertFalse(broker.done)
+        assertTrue(w.level.tasks.filter { !it.optional }.none { "broker" in it.text })
+        assertTrue(checklist(w).single { it.current }.task.text.startsWith("Free the hostage"))
+    }
+
+    @Test
+    fun aNightMissionExplainsTheDarkOnceAfterTheMission() {
+        val seen = hashSetOf("mission")
+        val night = World(Campaign.NIGHT_TIDE, seed = 3)
+        assertEquals("night", Tips.check(night, seen, started = true)?.id)
+        assertEquals("mission", Tips.check(night, HashSet(), started = false)?.id, "the mission comes first")
+        seen.add("night")
+        assertFalse(Tips.check(night, seen, started = true)?.id == "night")
+        // By day there's nothing to say about the dark.
+        assertNull(Tips.check(World(Campaign.DUST_GATE, seed = 3), hashSetOf("mission"), started = true))
+    }
 }

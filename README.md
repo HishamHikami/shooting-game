@@ -82,12 +82,13 @@ signing and uploading the iPhone app to TestFlight.
   2. **Operation Night Tide:** Port Harrow, a container harbour, at night, in
      the rain (150 × 110 m). The broker who ships the cell's guns is loading a
      shipment onto a freighter, and his men are holding a journalist.
-     - **Three jobs, in any order:**
+     - **Two jobs, in any order, and a bonus:**
        - **Free the hostage** in the warehouse office: stand by her for 2 s.
          She then follows close behind you, ducks when you do or when there's
          shooting, and waits while you're down. She can be hit and go down
          like your squad (revive or drag her). If she dies, the mission fails.
-       - **Take the broker alive.** He walks between the harbour office and
+       - **Take the broker alive (bonus, +800).** You can leave without him,
+         so the checklist never waits on him. He walks between the harbour office and
          the ship with two bodyguards, and isn't marked until you've had a
          good look at him through your sights. With his guards gone or far
          off, at gunpoint within 7 m, he gives up; tie him and he comes along.
@@ -99,7 +100,8 @@ signing and uploading the iPhone app to TestFlight.
          appears. The containers become burnt-out wrecks you can climb through.
      - **Night:** it's dark outdoors except under lamp posts, in the two
        searchlight beams, by fires and in rooms with the power on. In the dark
-       a guard sees you only at 9 m. Guards carry flashlights, so you see
+       a guard sees you only at 9 m. A one-time NIGHT tip explains this when the
+       mission starts. Guards carry flashlights, so you see
        where they're looking. Cut the substation and the yard lamps go out.
      - **Weapon light (LIGHT button, centre of the controls above FRAG; works in
        every mission):**

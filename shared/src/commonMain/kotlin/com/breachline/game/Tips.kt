@@ -11,7 +11,7 @@ class Tip(val id: String, val title: String, val body: String)
 /**
  * The tutorial: what to know, said at the moment it matters, once. Enemy types the first time one is
  * close and in sight, a surrender, a takedown or a mark on offer, the freed hostage, a squadmate or you
- * going down, the intel, the radio, the alarm, the charges, a uniform, a keycard. All can be turned off
+ * going down, the dark, the intel, the radio, the alarm, the charges, a uniform, a keycard. All can be turned off
  * in OPTIONS (TUTORIAL TIPS); turning them back on shows them all again.
  */
 object Tips {
@@ -37,11 +37,16 @@ object Tips {
         Role.DOG to Tip("enemy_dog", "GUARD DOG",
             "It smells you even behind walls and runs straight at you. Take it down fast, before it reaches you."),
         Role.HVT to Tip("enemy_hvt", "HIGH-VALUE TARGET",
-            "The man you're after. Taking him alive is worth far more than killing him: hurt him or corner him " +
-                "and he gives up. Don't let him get away."),
+            "The man you're after. Hold him in your sights a moment to be sure it's him. Taking him alive is worth " +
+                "far more than killing him: with his guards gone, aim at him up close and he gives up. Don't let him get away."),
         Role.SCIENTIST to Tip("enemy_scientist", "SCIENTIST",
             "Unarmed. Don't shoot: killing one costs points. Walk up and they give up; some know what you need."),
     )
+
+    val NIGHT = Tip("night", "NIGHT",
+        "In the dark a guard only sees you up close, unless you're lit. Your weapon light (LIGHT) shows you the way " +
+            "but gives you away: switch it off to sneak. Keep out of the lamps and the searchlight beams, or shoot " +
+            "them out or cut their power.")
 
     val CIVILIAN = Tip("civilian", "CIVILIANS",
         "Townspeople, unarmed. Don't shoot: killing one costs 600 points. If they see you armed they scream and run, " +
@@ -92,6 +97,7 @@ object Tips {
         if (!pl.alive) return null
         if (!started && fresh(MISSION)) return MISSION
         if (pl.downed && fresh(YOU_DOWN)) return YOU_DOWN
+        if (started && w.level.night && fresh(NIGHT)) return NIGHT
         // Someone near and in sight, of a kind not met before.
         for (a in w.actors) {
             if (!a.alive || a.team == w.playerTeam) continue

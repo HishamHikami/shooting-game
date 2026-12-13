@@ -349,10 +349,10 @@ object Campaign {
         briefing = listOf(
             "The ledger named the broker who ships Ash Meridian's guns. He's at",
             "Port Harrow tonight, loading a shipment onto a freighter, and his men",
-            "are holding a journalist who got too close. Free her, take the broker",
-            "alive, and blow the weapons containers before they're loaded. It's",
-            "dark and raining: the rain hides your footsteps, the lamps and two",
-            "searchlights don't. A boat takes you off from the east jetty.",
+            "are holding a journalist who got too close. Free her and blow the",
+            "weapons containers before they're loaded; take the broker alive if you",
+            "can. It's dark and raining: the rain hides your footsteps, the lamps",
+            "and two searchlights don't. A boat takes you off from the east jetty.",
         ),
         rows = listOf(
             "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
@@ -491,8 +491,9 @@ object Campaign {
         tasks = listOf(
             Task("Cut through the fence and get into the port"),
             Task("Free the hostage in the warehouse office, and keep her alive", done = { it.ops.hostageFreed }),
-            Task("Find the arms broker and take him alive: he moves between the harbour office and the ship", done = { it.ops.hvtState == HvtState.CAPTURED || it.ops.hvtState == HvtState.KILLED }),
             Task("Set charges on the three weapons containers, get clear and DETONATE", done = { it.ops.detonated }),
+            // Not needed to leave, so a bonus: as a mission step it stayed "current" for good if he got away.
+            Task("Take the arms broker alive: he moves between the harbour office and the ship", optional = true, bonus = Merit.HVT_CAPTURED.points, done = { it.ops.hvtState == HvtState.CAPTURED }),
             Task("Kill the searchlights: shoot them out, or cut their power", optional = true, bonus = Merit.SEARCHLIGHT.points, done = merit(Merit.SEARCHLIGHT)),
             Task("Download the ship's manifest from the bridge", optional = true, bonus = Merit.MANIFEST.points, done = merit(Merit.MANIFEST)),
             Task("Exfil: everyone onto the boat at the east jetty", done = exfil),
