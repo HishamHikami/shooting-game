@@ -70,7 +70,7 @@ Status: **v0.3, playable.** Every push builds an APK (see README).
      `ICE`, `CHASM`, `DRIFT`; markers `M` mine, `A`/`Z` avalanche trigger
      and run-out, `U` reinforcement entry):
      - **`core/Convoy.kt`:** trucks move along `Level.convoyPath` at 5 m/s,
-       7.5 m apart, starting at `convoyTime` (240 s, or 20 s after the
+       7.5 m apart, starting at `convoyTime` (240 s, or 45 s after the
        alarm). A truck stops when the road 2.8 m ahead blocks.
        - Hit points: 420, and 1600 for the armoured truck. Bullets do 50%
          (4% to the armoured truck), blasts do 160% (70%).

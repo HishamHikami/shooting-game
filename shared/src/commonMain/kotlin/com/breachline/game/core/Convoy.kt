@@ -33,8 +33,9 @@ class MineSite(val x: Float, val y: Float) {
 
 /**
  * The convoy (Whiteout): a lead truck, the armoured truck with the cargo, and a rear truck, driving the
- * road on a timer (sooner if the alarm goes). Stop it: a mine under the lead truck, the bridge blown in
- * front of it, the avalanche brought down on the road, or enough rounds into the lead truck's engine.
+ * road on a timer (sooner if the alarm goes, which it can't once the relay radio's cut). Stop it: a
+ * mine under the lead truck, the bridge blown in front of it, the avalanche brought down on the road,
+ * or enough rounds into the lead truck's engine.
  * Once it stops, everyone gets out and fights. Cut into the armoured truck's back doors for the cargo,
  * then hold out until the helicopter's at the lake, with reinforcements coming up the road in waves.
  * If it gets through the pass, or the armoured truck's destroyed before you've got the cargo, it's lost.
@@ -108,8 +109,11 @@ class Convoy(private val w: World, crews: List<List<Actor>>, private val qrf: Li
         if (!active || w.phase != Phase.PLAYING) return
         updateMines(dt)
         if (!started) {
-            // The alarm hurries them up.
-            if (w.alarm && startIn > ALARM_START) startIn = ALARM_START
+            // The alarm hurries them up, and you're told, so you can still get to the road in time.
+            if (w.alarm && startIn > ALARM_START) {
+                startIn = ALARM_START
+                w.toast("They've warned the convoy: it moves in ${ALARM_START.toInt()} s")
+            }
             startIn -= dt
             if (startIn <= 0f) {
                 startIn = -1f
@@ -470,8 +474,11 @@ class Convoy(private val w: World, crews: List<List<Actor>>, private val qrf: Li
         const val GAP = 7.5f
         /** How far ahead of a truck's middle the road must be clear. */
         const val NOSE = 2.8f
-        /** Seconds from the alarm until it sets off (if it hasn't already). */
-        const val ALARM_START = 20f
+        /**
+         * Seconds from the alarm until it sets off (if it hasn't already). Long enough to get from the
+         * relay down to the shelf or a mine spot: at 20 s an early alarm all but lost the mission.
+         */
+        const val ALARM_START = 45f
         const val DISMOUNT_TIME = 1.2f
         const val TRUCK_R = 1.0f
         const val TRUCK_HALF = 2.2f

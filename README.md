@@ -204,9 +204,10 @@ signing and uploading the iPhone app to TestFlight.
      snowstorm (150 × 120 m). A three-truck convoy carries a stolen warhead
      trigger through the pass: a lead truck, the armoured truck with the
      trigger and the convoy's commander, and a rear truck.
-     - **The convoy** sets off 4 minutes in (20 s after the alarm, if that's
-       sooner) and drives the road from the west edge to the east edge. If
-       it gets through, the mission is lost.
+     - **The convoy** sets off 4 minutes in (45 s after the alarm, if that's
+       sooner, and you're told when it's been warned) and drives the road from
+       the west edge to the east edge. If it gets through, the mission is lost.
+       Cut the relay radio first and nobody can raise the alarm to warn it.
      - **Stop it any way you like:**
        - lay a mine on one of three marked road spots (3 s each);
        - set a charge under the bridge and blow it with DETONATE;

@@ -58,6 +58,22 @@ class WhiteoutTest {
         assertTrue(w.alarm)
         assertTrue(before > Convoy.ALARM_START + 10f)
         assertTrue(w.convoy.startIn <= Convoy.ALARM_START || w.convoy.started)
+        // You're told, so you know to make for the road.
+        assertTrue(w.toasts.any { it.text.startsWith("They've warned the convoy") })
+    }
+
+    @Test
+    fun withTheRelayCutNobodyCanWarnTheConvoy() {
+        val w = quiet()
+        w.convoy.update(0.1f)
+        w.cutRadio(w.player)
+        val before = w.convoy.startIn
+        val g = w.actors.first { it.team != w.playerTeam && it.boarded }
+        g.boarded = false
+        w.onGuardAlert(g)
+        run(w, World.RADIO_CALL + 0.5f)
+        assertFalse(w.alarm)
+        assertTrue(w.convoy.startIn > before - World.RADIO_CALL - 1f)
     }
 
     @Test
