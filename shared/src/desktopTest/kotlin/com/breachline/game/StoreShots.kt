@@ -16,9 +16,13 @@ import kotlin.test.Test
  * and framing are added by store-listing/make_store_shots.py. Only runs when STORE_SHOTS=1.
  */
 class StoreShots {
-    private val w = 2868
-    private val h = 1320
-    private val density = 2.75f * h / 1080f
+    // STORE_SIZE=WxH and STORE_DENSITY render the same frames for another screen (the iPhone Duo's
+    // outer display, 2034x1398, and inner display, 2853x2007, both at 3x), so each set shows that
+    // screen's own layout.
+    private val size = System.getenv("STORE_SIZE")?.split("x")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 }
+    private val w = size?.get(0) ?: 2868
+    private val h = size?.get(1) ?: 1320
+    private val density = System.getenv("STORE_DENSITY")?.toFloatOrNull() ?: (2.75f * h / 1080f)
     private val dir = File(System.getenv("STORE_RAW_DIR") ?: "build/store-raw").apply { mkdirs() }
 
     private class P : Platform {

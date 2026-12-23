@@ -8,7 +8,15 @@ Store screenshots: frames rendered from the game (StoreShots test, 2868 x 1320) 
 Writes store-listing/appstore/iphone-N-*.png (2622 x 1206: App Store Connect's "iPhone with Dynamic
 Island (medium display)", landscape), store-listing/appstore/large/iphone-N-*.png (2868 x 1320, for a
 large-display slot if Apple asks for one), and
-store-listing/phone-N-*.png (1920 x 1080, Google Play).
+store-listing/phone-N-*.png (1920 x 1080, Google Play), and for iPhone Duo (App Store Connect's own slots,
+which take no other size) store-listing/appstore/duo-outer/ (2034 x 1398, the outer display) and
+store-listing/appstore/duo-inner/ (2853 x 2007, the inner display), framed from frames rendered at
+those screens' sizes so each shows its own layout:
+
+  STORE_SHOTS=1 STORE_SIZE=2034x1398 STORE_DENSITY=3 STORE_RAW_DIR=build/store-raw-duo-outer \
+      ./gradlew :shared:desktopTest --tests '*StoreShots*' --rerun
+  STORE_SHOTS=1 STORE_SIZE=2853x2007 STORE_DENSITY=3 STORE_RAW_DIR=build/store-raw-duo-inner \
+      ./gradlew :shared:desktopTest --tests '*StoreShots*' --rerun
 """
 import os
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -28,7 +36,7 @@ SHOTS = [
     ("5_orders", "orders", "COMMAND YOUR TEAM", "Flank the back door, breach, cover, regroup."),
     ("4_night", "night", "NIGHT, RAIN AND SEARCHLIGHTS", "Free the hostage and take the arms broker alive."),
     ("2_briefing", "briefing", "PLAN EVERY OPERATION", "Read the intel, pick your way in, choose who goes."),
-    ("6_deepwell", "operations", "FROM THE DESERT TO THE ICE", "4 operations and 2 side missions. How you finish one decides what opens next."),
+    ("6_deepwell", "operations", "FROM THE DESERT TO THE ICE", "4 operations and 5 side missions. How you finish one decides what opens next."),
     ("7_map", "map", "ALWAYS KNOW YOUR NEXT MOVE", "Full map, mission checklist and waypoints."),
     ("8_loadout", "loadout", "BUILD YOUR LOADOUT", "Rifles, SMGs, LMGs, snipers and shotguns, with attachments."),
 ]
@@ -87,6 +95,21 @@ def main():
         compose(frame, 2868, 1320, head, sub).save(os.path.join(large, f"iphone-{i}-{name}.png"), optimize=True)
         compose(frame, 1920, 1080, head, sub).save(os.path.join(HERE, f"phone-{i}-{name}.png"), optimize=True)
         print("made", i, name)
+    # iPhone Duo: each display from its own frames, at its own size.
+    for key, (W, H) in (("duo-outer", (2034, 1398)), ("duo-inner", (2853, 2007))):
+        raw_dir = os.path.join(HERE, "..", "shared", "build", "store-raw-" + key)
+        if not os.path.isdir(raw_dir):
+            print("skipped", key, "(no frames: see the top of this file)")
+            continue
+        out = os.path.join(app, key)
+        os.makedirs(out, exist_ok=True)
+        for f in os.listdir(out):
+            if f.endswith(".png"):
+                os.remove(os.path.join(out, f))
+        for i, (raw, name, head, sub) in enumerate(SHOTS, 1):
+            frame = Image.open(os.path.join(raw_dir, raw + ".png"))
+            compose(frame, W, H, head, sub).save(os.path.join(out, f"iphone-duo-{i}-{name}.png"), optimize=True)
+        print("made", key)
 
 
 
