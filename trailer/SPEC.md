@@ -4,7 +4,7 @@ GOAL:    A stranger follows one chase from a stolen ledger to a live warhead, fe
          world, and leaves knowing two things: the game is out on iPhone, and how a mission ends changes
          what comes next.
 OUTPUT:  HyperFrames, 1920 x 1080, 30 fps.
-TIME:    41.1 s x 30 = 1233 frames. Music: pending (no source yet); cuts follow the picture, and the
+TIME:    41.1 s x 30 = 1233 frames. No music (the owner's choice): cuts follow the picture, and the
          payoff (the warhead clock) and the mark land on hard hits.
 LOOK:    The game's own palette and nothing else.
          - ground #0F0D0A (near-black, from the game's menus); paper of the intel documents #16120D

@@ -38,9 +38,7 @@ with the camera on the warhead (the squad walking up to its panels) and the firs
 
 ## Still open
 
-- **Music.** None yet: the free music catalog needs a HyperFrames/HeyGen sign-in
-  (`npx hyperframes auth login`). Once signed in, add a tense percussion bed (about 110-120 bpm)
-  under the whole film on its own lane, and land the title slam and the klaxon on its strong beats.
+- **No music, by choice:** the owner wants no music in any video, sound effects only.
 - Not watched in a player or heard: frames and audio were measured, not seen or heard in real time.
 
 ## After rendering
@@ -55,4 +53,4 @@ Audio, measured with `hyperframes audio` (measured, not heard):
 - Hits land on their pictures: the download at 2.81 s (picture 2.80 s), the searchlight's glass at
   15.46 s (picture 15.43 s), the Whiteout rifle fire at 21.55 and 22.69 s, the klaxon at 26.7 s,
   the end card's bass at 36.13 s (icon lands 36.10 s).
-- No music bed yet (see "Still open").
+- No music: by choice (sound effects only).
