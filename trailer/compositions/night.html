@@ -1,0 +1,30 @@
+<html>
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #0f0d0a; overflow: hidden; }
+    #night-cam { position: absolute; inset: 0; transform-origin: 45% 62%; }
+    #night-video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; }
+    #night-plate { position: absolute; left: 192px; bottom: 150px; padding: 22px 34px; background: #0f0d0a; border-left: 8px solid #e8c547; }
+    #night-line { font-family: Inter, sans-serif; font-weight: 700; font-size: 64px; color: #efe6d4; white-space: nowrap; }
+    .night-w { display: inline-block; }
+  </style>
+  <div id="root" data-composition-id="night" data-width="1920" data-height="1080">
+    <div id="night-cam">
+      <video id="night-video" class="clip" src="assets/footage/night_yard.mp4" data-start="0" data-duration="6" data-track-index="0" muted playsinline></video>
+    </div>
+    <div id="night-plate">
+      <div id="night-line"><span class="night-w">Port</span> <span class="night-w">Harrow.</span> <span class="night-w">Tonight.</span></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // A slow push into the action for the whole shot.
+      tl.fromTo("#night-cam", { scale: 1.25 }, { scale: 1.4, duration: 7, ease: "sine.inOut" }, 0);
+      tl.fromTo("#night-plate", { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 0.5);
+      gsap.utils.toArray(".night-w").forEach((w, i) => tl.fromTo(w, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.2, ease: "power3.out" }, 0.6 + i * 0.18));
+      window.__timelines["night"] = tl;
+    })();
+  </script>
+</template>
+</html>

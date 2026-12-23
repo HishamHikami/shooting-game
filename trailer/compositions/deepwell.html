@@ -1,0 +1,22 @@
+<html>
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #0f0d0a; overflow: hidden; }
+    #deepwell-cam { position: absolute; inset: 0; transform-origin: 0% 0%; }
+    #deepwell-video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; }
+  </style>
+  <div id="root" data-composition-id="deepwell" data-width="1920" data-height="1080">
+    <div id="deepwell-cam">
+      <video id="deepwell-video" class="clip" src="assets/footage/deepwell_hangar.mp4" data-start="0" data-duration="7" data-track-index="0" muted playsinline></video>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // A slow push into the action for the whole shot.
+      tl.fromTo("#deepwell-cam", { scale: 1.0 }, { scale: 1.14, duration: 7, ease: "sine.inOut" }, 0);
+      window.__timelines["deepwell"] = tl;
+    })();
+  </script>
+</template>
+</html>

@@ -1,0 +1,33 @@
+<html
+  data-composition-variables='[{"id":"season","type":"string","label":"Season line","default":"SEASON ONE · THE ASH MERIDIAN FILES"}]'
+>
+<template>
+  <style>
+    @font-face { font-family: "DejaVu Sans Mono"; src: url("assets/fonts/DejaVuSansMono-Bold.ttf"); font-weight: 700; }
+    #root { position: absolute; inset: 0; background: #0f0d0a; overflow: hidden; font-family: "DejaVu Sans Mono", monospace; font-weight: 700; }
+    .title-logo { position: absolute; left: 0; right: 0; top: 330px; text-align: center; font-size: 236px; letter-spacing: 0.04em; line-height: 1; white-space: nowrap; }
+    #title-shadow { color: #d04030; }
+    #title-face { color: #f2a33a; }
+    .title-ch { display: inline-block; }
+    #title-season { position: absolute; left: 0; right: 0; top: 650px; text-align: center; font-size: 40px; letter-spacing: 0.3em; color: #a89b85; }
+  </style>
+  <div id="root" data-composition-id="title" data-width="1920" data-height="1080">
+    <div id="title-shadow" class="title-logo" data-layout-allow-overlap><span class="title-ch title-sc">S</span><span class="title-ch title-sc">I</span><span class="title-ch title-sc">E</span><span class="title-ch title-sc">G</span><span class="title-ch title-sc">E</span><span class="title-ch title-sc">L</span><span class="title-ch title-sc">I</span><span class="title-ch title-sc">N</span><span class="title-ch title-sc">E</span></div>
+    <div id="title-face" class="title-logo" data-layout-allow-overlap><span class="title-ch title-fc">S</span><span class="title-ch title-fc">I</span><span class="title-ch title-fc">E</span><span class="title-ch title-fc">G</span><span class="title-ch title-fc">E</span><span class="title-ch title-fc">L</span><span class="title-ch title-fc">I</span><span class="title-ch title-fc">N</span><span class="title-ch title-fc">E</span></div>
+    <div id="title-season" data-var-text="season">SEASON ONE · THE ASH MERIDIAN FILES</div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // The letters slam down one by one; the red plate prints three frames behind, offset like the game's logo.
+      const face = gsap.utils.toArray(".title-fc"), shadow = gsap.utils.toArray(".title-sc");
+      face.forEach((el, i) => tl.fromTo(el, { opacity: 0, scale: 1.6, y: -40 }, { opacity: 1, scale: 1, y: 0, duration: 0.14, ease: "power3.out" }, 0.08 + i * 0.05));
+      shadow.forEach((el, i) => tl.fromTo(el, { opacity: 0, x: 0, y: 0 }, { opacity: 1, x: 10, y: 10, duration: 0.14, ease: "power3.out" }, 0.18 + i * 0.05));
+      tl.fromTo("#title-season", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.75);
+      // Out: the whole mark drops away as the next world cuts in.
+      tl.fromTo(".title-logo, #title-season", { opacity: 1 }, { opacity: 0, duration: 0.2, ease: "power3.in" }, 2.35);
+      window.__timelines["title"] = tl;
+    })();
+  </script>
+</template>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #0f0d0a;
+        --ink: #efe6d4;
+        --font-display: "DejaVu Sans Mono", monospace;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+      #root { width: 100%; height: 100%; background: var(--ground); }
+    </style>
+  </head>
+  <body>
+    <!-- Siegeline launch trailer, "The trail": see SPEC.md. Footage is the game itself (TrailerFootage test). -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="41.1" data-width="1920" data-height="1080">
+      <div id="dust" data-composition-id="dust" data-composition-src="compositions/dust.html" data-start="0" data-duration="6" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="ledger" data-composition-id="ledger" data-composition-src="compositions/ledger.html" data-start="6" data-duration="3.1" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="title" data-composition-id="title" data-composition-src="compositions/title.html" data-start="9.1" data-duration="2.6" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="night" data-composition-id="night" data-composition-src="compositions/night.html" data-start="11.7" data-duration="4.2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="manifest" data-composition-id="manifest" data-composition-src="compositions/manifest.html" data-start="15.9" data-duration="3.1" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="whiteout" data-composition-id="whiteout" data-composition-src="compositions/whiteout.html" data-start="19" data-duration="4.6" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="orders" data-composition-id="orders" data-composition-src="compositions/orders.html" data-start="23.6" data-duration="3.1" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="deepwell" data-composition-id="deepwell" data-composition-src="compositions/deepwell.html" data-start="26.7" data-duration="5.8" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="claim" data-composition-id="claim" data-composition-src="compositions/claim.html" data-start="32.5" data-duration="2.8" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="endcard" data-composition-id="endcard" data-composition-src="compositions/endcard.html" data-start="35.3" data-duration="5.8" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+
+      <!-- Sound effects: the game's own (exported from its synth) and a few bundled ones, each on its picture (tools/make_audio.py). -->
+      <!-- SFX -->
+      <audio id="sfx-pickup" class="clip" src="assets/sfx/game/pickup.wav" data-start="2.813" data-duration="0.265" data-media-start="0.155" data-track-index="3" data-volume="0.25"></audio>
+      <audio id="sfx-alarm-1" class="clip" src="assets/sfx/game/alarm.wav" data-start="4.251" data-duration="1.6" data-track-index="3" data-volume="0.212"></audio>
+      <audio id="sfx-alarm-2" class="clip" src="assets/sfx/game/alarm.wav" data-start="5.818" data-duration="1.6" data-track-index="4" data-volume="0.212"></audio>
+      <audio id="sfx-type-ledger" class="clip" src="assets/sfx/typing.mp3" data-start="6.163" data-duration="0.6" data-media-start="0.431" data-track-index="3" data-volume="0.138"></audio>
+      <audio id="sfx-key-ledger" class="clip" src="assets/sfx/key-press.mp3" data-start="6.513" data-duration="0.432" data-track-index="5" data-volume="0.225"></audio>
+      <audio id="sfx-whoosh-ledger" class="clip" src="assets/sfx/whoosh.mp3" data-start="8.921" data-duration="0.575" data-track-index="3" data-volume="0.2"></audio>
+      <audio id="sfx-slam" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="9.308" data-duration="1.8" data-track-index="4" data-volume="0.25"></audio>
+      <audio id="sfx-night-shot" class="clip" src="assets/sfx/game/shot_suppressed_heavy.wav" data-start="15.461" data-duration="0.2" data-track-index="3" data-volume="0.225"></audio>
+      <audio id="sfx-night-glass" class="clip" src="assets/sfx/game/glass.wav" data-start="15.461" data-duration="0.7" data-track-index="4" data-volume="0.225"></audio>
+      <audio id="sfx-type-manifest" class="clip" src="assets/sfx/typing.mp3" data-start="16.063" data-duration="0.6" data-media-start="0.431" data-track-index="3" data-volume="0.138"></audio>
+      <audio id="sfx-key-manifest" class="clip" src="assets/sfx/key-press.mp3" data-start="16.413" data-duration="0.432" data-track-index="4" data-volume="0.225"></audio>
+      <audio id="sfx-whoosh-manifest" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="18.821" data-duration="0.575" data-track-index="3" data-volume="0.2"></audio>
+      <audio id="sfx-rifle-1" class="clip" src="assets/sfx/game/shot_rifle.wav" data-start="21.561" data-duration="0.35" data-track-index="3" data-volume="0.113"></audio>
+      <audio id="sfx-rifle-2" class="clip" src="assets/sfx/game/shot_rifle.wav" data-start="21.695" data-duration="0.35" data-track-index="4" data-volume="0.113"></audio>
+      <audio id="sfx-rifle-3" class="clip" src="assets/sfx/game/shot_rifle.wav" data-start="21.828" data-duration="0.35" data-track-index="5" data-volume="0.113"></audio>
+      <audio id="sfx-rifle-4" class="clip" src="assets/sfx/game/shot_rifle.wav" data-start="21.961" data-duration="0.35" data-track-index="3" data-volume="0.113"></audio>
+      <audio id="sfx-rifle-5" class="clip" src="assets/sfx/game/shot_rifle.wav" data-start="22.695" data-duration="0.35" data-track-index="3" data-volume="0.113"></audio>
+      <audio id="sfx-rifle-6" class="clip" src="assets/sfx/game/shot_rifle.wav" data-start="22.828" data-duration="0.35" data-track-index="4" data-volume="0.113"></audio>
+      <audio id="sfx-rifle-7" class="clip" src="assets/sfx/game/shot_rifle.wav" data-start="22.961" data-duration="0.35" data-track-index="5" data-volume="0.113"></audio>
+      <audio id="sfx-rifle-8" class="clip" src="assets/sfx/game/shot_rifle.wav" data-start="23.095" data-duration="0.35" data-track-index="3" data-volume="0.113"></audio>
+      <audio id="sfx-rifle-9" class="clip" src="assets/sfx/game/shot_rifle.wav" data-start="23.228" data-duration="0.35" data-track-index="4" data-volume="0.113"></audio>
+      <audio id="sfx-riser" class="clip" src="assets/sfx/riser.mp3" data-start="23.261" data-duration="3.472" data-track-index="6" data-volume="0.188"></audio>
+      <audio id="sfx-type-orders" class="clip" src="assets/sfx/typing.mp3" data-start="23.763" data-duration="0.6" data-media-start="0.431" data-track-index="3" data-volume="0.138"></audio>
+      <audio id="sfx-key-orders" class="clip" src="assets/sfx/key-press.mp3" data-start="24.113" data-duration="0.432" data-track-index="4" data-volume="0.225"></audio>
+      <audio id="sfx-whoosh-orders" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-start="26.383" data-duration="0.8" data-media-start="2.203" data-track-index="3" data-volume="0.175"></audio>
+      <audio id="sfx-klaxon" class="clip" src="assets/sfx/game/klaxon.wav" data-start="26.713" data-duration="1.056" data-media-start="0.244" data-track-index="4" data-volume="0.25"></audio>
+      <audio id="sfx-mark" class="clip" src="assets/sfx/impact-bass-2.mp3" data-start="36.118" data-duration="2.2" data-track-index="3" data-volume="0.25"></audio>
+      <!-- /SFX -->
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

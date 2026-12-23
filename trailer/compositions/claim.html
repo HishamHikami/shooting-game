@@ -1,0 +1,33 @@
+<html
+  data-composition-variables='[
+    {"id":"line1","type":"string","label":"First line","default":"How it ends"},
+    {"id":"line2a","type":"string","label":"Accent word","default":"follows"},
+    {"id":"line2b","type":"string","label":"Last word","default":"you."}
+  ]'
+>
+<template>
+  <style>
+    @font-face { font-family: "DejaVu Sans Mono"; src: url("assets/fonts/DejaVuSansMono-Bold.ttf"); font-weight: 700; }
+    #root { position: absolute; inset: 0; background: #0f0d0a; overflow: hidden; font-family: "DejaVu Sans Mono", monospace; font-weight: 700; }
+    .claim-line { position: absolute; left: 240px; font-size: 150px; letter-spacing: 0.02em; color: #efe6d4; white-space: nowrap; line-height: 1; }
+    #claim-l1 { top: 330px; }
+    #claim-l2 { top: 520px; }
+    #claim-accent { color: #e8c547; }
+    #claim-bar { position: absolute; left: 240px; top: 690px; width: 900px; height: 10px; background: #e8c547; transform-origin: 0 50%; }
+  </style>
+  <div id="root" data-composition-id="claim" data-width="1920" data-height="1080">
+    <div id="claim-l1" class="claim-line" data-var-text="line1">How it ends</div>
+    <div id="claim-l2" class="claim-line"><span id="claim-accent" data-var-text="line2a">follows</span> <span id="claim-last" data-var-text="line2b">you.</span></div>
+    <div id="claim-bar"></div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#claim-l1", { opacity: 0, x: -80 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 0.15);
+      tl.fromTo("#claim-l2", { opacity: 0, x: -80 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 0.75);
+      tl.fromTo("#claim-bar", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power2.inOut" }, 1.1);
+      window.__timelines["claim"] = tl;
+    })();
+  </script>
+</template>
+</html>
