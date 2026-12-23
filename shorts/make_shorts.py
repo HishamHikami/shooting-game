@@ -3,7 +3,7 @@
 Vertical Shorts / Reels (1080x1920, 60 fps) cut from a landscape screen recording of the game.
 
 Letterbox layout, clear of the platforms' own buttons and text:
-  - the SIEGE LINE logo (from the game's title screen) at the top, just under the app's header;
+  - the SIEGELINE logo (the title screen's letters, on one line) at the top, just under the app's header;
   - the whole landscape screen below it, touch controls included;
   - the hook caption under the picture, above the username/caption area and left of the like/comment column.
 Sound is the recording's own (the game's sound effects; no music), levelled to -14 LUFS.
@@ -14,13 +14,13 @@ import os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = os.path.join(HERE, "..", "trailer", "assets", "fonts", "DejaVuSansMono-Bold.ttf")
-LOGO = os.path.join(HERE, "logo.png")
+LOGO = os.path.join(HERE, "logo_line.png")  # SIEGE and LINE from the title screen, set on one line
 BG = "0x070503"          # the title screen's own black
 INK = "0xefe6d4"
 GOLD = "0xf5a742"
 
 W, H = 1080, 1920
-LOGO_W, LOGO_Y = 560, 232
+LOGO_W, LOGO_Y = 900, 316
 VIDEO_Y = 590            # 1080 x 498 picture: 590..1088
 CAP_Y = 1140             # two caption lines: 1140..1290, above the bottom 420 px
 
