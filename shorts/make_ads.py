@@ -18,7 +18,9 @@ BG, INK, GOLD = "0x070503", "0xefe6d4", "0xf5a742"
 W, H, FPS = 1080, 1920, 60
 LOGO_W, LOGO_Y = 860, 300      # 860 x ~151
 VIDEO_Y = 500                  # 1080 x 498 picture: 500..998
-LINE_Y = 1050                  # one line of text, well above the Install button
+LINE_Y = 1040                  # the ad's own line (if any)
+PROMO_Y = 1120                 # "Free to download · No ads", on screen from the first frame; both above the Install button
+PROMO = "Free to download · No ads"
 CARD_S = 2.6
 
 # Each ad: segments of the recording (seconds), lines of text [(start, end, text, colour)] on the joined
@@ -27,10 +29,10 @@ ADS = {
     "A": ("A-gameplay", [(88.5, 93.0), (97.5, 103.5)], [],
           ["Free to download", "No ads"]),
     "B": ("B-one-tap", [(88.5, 93.0), (97.5, 103.5)],
-          [(0.2, 10.5, "One tap. Your squad does the rest.", INK)],
+          [(0, 10.5, "One tap. Your squad does the rest.", INK)],
           ["Season 1 is out", "Free to download · No ads"]),
     "C": ("C-trailer", [(56.0, 58.5), (89.0, 91.0), (101.0, 103.0), (235.0, 238.0), (342.5, 345.5), (361.0, 365.5)],
-          [(0.15, 4.4, "Season 1 is out.", INK), (9.6, 14.9, "New chapter every 2 weeks.", GOLD)],
+          [(0, 4.4, "Season 1 is out.", INK), (9.6, 14.9, "New chapter every 2 weeks.", INK)],
           ["Free to download. No ads.", "Play the campaign now."]),
 }
 
@@ -40,7 +42,9 @@ def esc(t):
 
 
 def text(t0, t1, s, colour, y, size=50):
-    a = f"if(lt(t,{t0}),0,if(lt(t,{t0 + 0.25}),(t-{t0})/0.25,if(lt(t,{t1 - 0.2}),1,max(0,({t1}-t)/0.2))))"
+    # From the first frame (t0 = 0): no fade-in, so it is already there when the ad starts.
+    fade_in = "1" if t0 == 0 else f"if(lt(t,{t0 + 0.25}),(t-{t0})/0.25,1)"
+    a = f"if(lt(t,{t0}),0,if(lt(t,{t1 - 0.2}),{fade_in},max(0,({t1}-t)/0.2)))"
     return (f"drawtext=fontfile={FONT}:fontsize={size}:fontcolor={colour}:x=(w-tw)/2:y={y}:text='{esc(s)}'"
             f":enable='between(t,{t0},{t1})':alpha='{a}'")
 
@@ -66,7 +70,7 @@ def build(rec, out, key):
     # The gameplay part.
     fc.append(f"color=c={BG}:s={W}x{H}:r={FPS}:d={dur:.3f}[bg]")
     fc.append(f"[bg][logo]overlay=(W-w)/2:{LOGO_Y}[g1]")
-    draws = ",".join(text(t0, t1, s, c, LINE_Y) for t0, t1, s, c in lines)
+    draws = ",".join([text(t0, t1, s, c, LINE_Y) for t0, t1, s, c in lines] + [text(0, dur + 1, PROMO, GOLD, PROMO_Y, 46)])
     fc.append(f"[g1][game]overlay=0:{VIDEO_Y}:shortest=1" + (f",{draws}" if draws else "") + ",format=yuv420p[gv]")
     # The end card: logo in the middle of the safe area, the lines under it.
     cy = 560
