@@ -21,7 +21,7 @@ VIDEO_Y = 500                  # 1080 x 498 picture: 500..998
 LINE_Y = 1040                  # the ad's own line (if any)
 PROMO_Y = 1120                 # "Free to download · No ads", on screen from the first frame; both above the Install button
 PROMO = "Free to download · No ads"
-CARD_S = 2.6
+CARD_S = 3.0
 
 # Each ad: segments of the recording (seconds), lines of text [(start, end, text, colour)] on the joined
 # footage, and the end card's lines (first in cream, the rest in gold).
@@ -34,7 +34,19 @@ ADS = {
     "C": ("C-trailer", [(56.0, 58.5), (89.0, 91.0), (101.0, 103.0), (235.0, 238.0), (342.5, 345.5), (361.0, 365.5)],
           [(0, 4.4, "Season 1 is out.", INK), (9.6, 14.9, "New chapter every 2 weeks.", INK)],
           ["Free to download. No ads.", "Play the campaign now."]),
+    # Season 1, Chapter 1: the launch video for Operation Dust Gate (beats from the mission's own briefing).
+    "CH1": ("S1-chapter-1-dust-gate",
+            [(16.0, 19.0), (55.5, 58.5), (89.0, 91.0), (101.0, 103.0), (235.0, 238.0), (313.5, 317.5),
+             (342.5, 345.5), (361.0, 366.0)],
+            [(0, 3.0, "SEASON 1 · CHAPTER 1", GOLD, LINE_Y, 42),
+             (0, 3.0, "OPERATION DUST GATE", INK, PROMO_Y - 6, 62),
+             (3.1, 5.9, "Cut the power.", INK), (6.1, 9.9, "Take the guards quietly.", INK),
+             (10.1, 12.9, "Clear the barracks.", INK), (13.1, 16.9, "Download the ledger.", INK),
+             (17.1, 19.9, "Hold on. The squad's coming.", INK), (20.1, 25.0, "Get to the helicopter.", INK)],
+            ["Chapter 1 · out now", "Free to download · No ads", "New chapter every 2 weeks"]),
 }
+# When the "Free to download · No ads" line comes in (default: the first frame).
+PROMO_FROM = {"CH1": 3.1}
 
 
 def esc(t):
@@ -70,13 +82,16 @@ def build(rec, out, key):
     # The gameplay part.
     fc.append(f"color=c={BG}:s={W}x{H}:r={FPS}:d={dur:.3f}[bg]")
     fc.append(f"[bg][logo]overlay=(W-w)/2:{LOGO_Y}[g1]")
-    draws = ",".join([text(t0, t1, s, c, LINE_Y) for t0, t1, s, c in lines] + [text(0, dur + 1, PROMO, GOLD, PROMO_Y, 46)])
+    def line(t0, t1, s, c, y=LINE_Y, size=50):
+        return text(t0, t1, s, c, y, size)
+    promo_from = PROMO_FROM.get(key, 0)
+    draws = ",".join([line(*l) for l in lines] + [text(promo_from, dur + 1, PROMO, GOLD, PROMO_Y, 46)])
     fc.append(f"[g1][game]overlay=0:{VIDEO_Y}:shortest=1" + (f",{draws}" if draws else "") + ",format=yuv420p[gv]")
     # The end card: logo in the middle of the safe area, the lines under it.
     cy = 560
     card_draws = [text(0.15, CARD_S + 1, card[0], INK, cy + 230, 56)]
     for j, s in enumerate(card[1:]):
-        card_draws.append(text(0.35 + 0.15 * j, CARD_S + 1, s, GOLD, cy + 320 + 80 * j, 48))
+        card_draws.append(text(0.35 + 0.15 * j, CARD_S + 1, s, GOLD, cy + 320 + 76 * j, 46 if j else 48))
     fc.append(f"color=c={BG}:s={W}x{H}:r={FPS}:d={CARD_S}[cb]")
     fc.append(f"[cb][logo2]overlay=(W-w)/2:{cy}:shortest=1,{','.join(card_draws)},format=yuv420p[cv]")
     fc.append(f"anullsrc=r=48000:cl=stereo,atrim=0:{CARD_S}[ca]")
