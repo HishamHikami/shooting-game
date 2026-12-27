@@ -25,24 +25,11 @@ COVER = dict(frame=47.0, crop=(560, 40, 1640, 800), tag="NEWS",
 # Each slide: a list of blocks. ("h", text) is a keyword heading in colour; ("p", text) a paragraph, where
 # *word* is set in the keyword colour; ("e", emoji, text) a list line with an emoji.
 SLIDES = [
-    [("p", "Want a game you can play on a short break, that still feels real?"),
-     ("p", "Most quick games give you enemies that stand and wait."),
-     ("p", "Ours *listen.*")],
-    [("h", "The enemies"),
-     ("p", "Guards hear your footsteps and the doors you open. They don't know where you are, only where the "
-           "sound came from, so they walk over to check."),
-     ("p", "If one spots you, he shouts. The nearest come to where he saw you. The rest hold their posts and watch.")],
-    [("h", "Your squad"),
-     ("p", "One tap and they move. Tell them to go silent, and they take guards down quietly."),
-     ("p", "Get hit, and they come for you. They drag you to cover and get you back on your feet."),
-     ("p", "Lose one, and they're gone for good.")],
-    [("h", "Made to look like 1996"),
-     ("p", "We drew it the way games looked in the 90s: from above, chunky, easy to read at a glance."),
-     ("p", "Only the soldiers are modern.")],
-    [("p", "Play Season 1 today:"),
-     ("e", "\U0001F193", "Free to download"),
-     ("e", "\U0001F6AB", "No ads"),
-     ("e", "\U0001F449", "Link in bio")],
+    [("p", "A quick game that still feels *real.*")],
+    [("p", "The enemies *hear* your footsteps.")],
+    [("p", "Your squad *comes back* for you.")],
+    [("p", "And it looks like *1996.*")],
+    [("p", "*Free to download.*"), ("p", "No ads."), ("e", "\U0001F449", "Link in bio")],
 ]
 
 
@@ -134,7 +121,7 @@ def cover(rec, tmp):
 def slide(blocks, n, total, last):
     im = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(im)
-    fp, fh, left, width = font(SERIF, 54), font(SERIF, 72), 90, W - 180
+    fp, fh, left, width = font(SERIF, 92), font(SERIF, 72), 90, W - 180
     # Lay the blocks out, then centre them a little above the middle, as a statement page reads.
     items, y = [], 0
     for b in blocks:
@@ -148,17 +135,17 @@ def slide(blocks, n, total, last):
             lines = wrap(d, words_of(b[1], INK), fp, width)
             for line in lines:
                 items.append(("l", y, line))
-                y += 70
-            y += 44
+                y += 108
+            y += 50
     y0 = (H - y) // 2 - 40
     for it in items:
         yy = y0 + it[1]
         if it[0] == "h":
             d.text((left, yy), it[2], font=fh, fill=KEY)
         elif it[0] == "e":
-            em = emoji(it[2], 50)
+            em = emoji(it[2], 52)
             im.paste(em, (left, yy + 6), em)
-            d.text((left + 72, yy), it[3], font=fp, fill=INK)
+            d.text((left + 76, yy + 4), it[3], font=font(SERIF, 56), fill=GREY)
         else:
             x = left
             for t, c in it[2]:
