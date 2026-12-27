@@ -18,10 +18,8 @@ BLACK, RED, WHITE, INK, GOLD = (7, 5, 3), (204, 20, 20), (255, 255, 255), (16, 1
 
 NAME = "barracks"
 CLIP = (203.0, 240.0)                     # the footage: clear the barracks, take one alive
-COVER_AT, COVER_CROP = 224.0, (620, 40, 1560, 760)
+COVER_AT, COVER_CROP = 224.0, (645, 0, 1585, 800)
 HEADLINE = ["SQUAD STORMS DESERT BARRACKS,", "TAKES ONE GUARD ALIVE"]
-TICKER = "FREE TO DOWNLOAD  ·  NO ADS  ·  SEASON 1 OUT NOW  ·  OPERATION DUST GATE"
-SWIPE = "SWIPE FOR THE FOOTAGE"
 LINES = [("Clear the barracks.", "0xefe6d4"), ("Take one alive.", "0xf5a742")]
 
 
@@ -60,7 +58,7 @@ def cover(rec, tmp, dst):
     d.ellipse((54, 205, 70, 221), fill=WHITE)
     d.text((80, 186), "LIVE", font=lf, fill=WHITE)
     # The lower third: BREAKING NEWS, the headline on white, the ticker.
-    y = 905
+    y = H - 206 - 92
     bf = ImageFont.truetype(ANTON, 64)
     bw = d.textlength("BREAKING NEWS", font=bf)
     d.polygon([(0, y), (bw + 90, y), (bw + 60, y + 92), (0, y + 92)], fill=RED)
@@ -70,14 +68,6 @@ def cover(rec, tmp, dst):
     for i, line in enumerate(HEADLINE):
         f = fit(d, line, ANTON, 84, W - 80)
         d.text((40, y + 8 + i * 98), line, font=f, fill=INK)
-    y += 206
-    d.rectangle((0, y, W, H), fill=BLACK)
-    d.rectangle((0, y, 230, H), fill=GOLD)
-    sf = ImageFont.truetype(ANTON, 34)
-    d.text((22, y + 34), "SIEGELINE", font=sf, fill=INK)
-    tf = ImageFont.truetype(MONO, 26)
-    d.text((252, y + 22), TICKER, font=tf, fill=WHITE)
-    d.text((252, y + 74), "\u25B6 " + SWIPE, font=tf, fill=GOLD)
     im.save(dst, quality=94)
 
 
@@ -93,16 +83,15 @@ def footage(rec, tmp, dst):
                     "-c:v", "libx264", "-crf", "10", "-preset", "fast", "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", seg], check=True)
     logo = os.path.join(tmp, "logo.png")
     keyed_logo(760).save(logo)
-    vy = 300                                   # the picture: 300..798
+    vy = 390                                   # the picture: 390..888
     al = "if(lt(t,0.15),0,min(1,(t-0.15)/0.35))"
     draws = [f"drawbox=x=0:y={vy - 64}:w=470:h=52:color=0xcc1414:t=fill",
              f"drawtext=fontfile={ANTON}:fontsize=36:fontcolor=white:x=24:y={vy - 60}:text='FOOTAGE · OPERATION DUST GATE'",
-             f"drawbox=x=(iw-120)/2:y=878:w=120:h=6:color=0xf5a742:t=fill"]
+             f"drawbox=x=(iw-120)/2:y=968:w=120:h=6:color=0xf5a742:t=fill"]
     for i, (t, c) in enumerate(LINES):
-        draws.append(f"drawtext=fontfile={MONO}:fontsize=56:fontcolor={c}:x=(w-tw)/2:y={904 + i * 80}:alpha='{al}':text='{esc(t)}'")
-    draws.append(f"drawtext=fontfile={MONO}:fontsize=38:fontcolor=0xa89b85:x=(w-tw)/2:y=1180:text='Free to download · No ads'")
+        draws.append(f"drawtext=fontfile={MONO}:fontsize=56:fontcolor={c}:x=(w-tw)/2:y={994 + i * 80}:alpha='{al}':text='{esc(t)}'")
     fc = [f"color=c=0x070503:s={W}x{H}:r={FPS}:d={dur:.3f}[bg]",
-          "[bg][1:v]overlay=(W-w)/2:70[b1]",
+          "[bg][1:v]overlay=(W-w)/2:150[b1]",
           f"[b1][0:v]overlay=0:{vy}:shortest=1,{','.join(draws)},format=yuv420p[v]",
           f"[0:a]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,afade=t=in:d=0.05,afade=t=out:st={dur - 0.3:.3f}:d=0.3[a]"]
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", seg, "-loop", "1", "-i", logo, "-filter_complex", ";".join(fc),
