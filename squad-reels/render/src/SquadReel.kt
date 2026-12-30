@@ -127,16 +127,18 @@ private class Scenes(private val out: File, private val only: Set<String>) {
      * One scene of Dust Gate. [closeness] is the camera's (the game's own VIEW option goes 1 to 1.6);
      * [skip] seconds play before the picture starts. [drive] runs before every frame.
      * [cam] places the camera itself (x, y, closeness at a time) instead of following the player.
+     * [deck]: people drawn on top of everything, for those aboard a boat.
      * [speed] is how fast the game runs at a time in the clip (slow motion); [drive] and [cam] get the game's own time.
      */
     private fun scene(
         name: String, squad: List<Int>, seconds: Float, closeness: Float, skip: Float = 0f, seed: Long = 5L, lift: Float = 440f,
         cam: ((Float) -> FloatArray)? = null, speed: (Float) -> Float = { 1f },
+        level: com.breachline.game.core.Level = Campaign.DUST_GATE, deck: (World) -> List<Actor> = { emptyList() },
         setup: (World) -> Unit, drive: (World, Input, Float) -> Unit,
     ) {
         if (only.isNotEmpty() && name !in only) return
         val g = Game(P(), 2.75f).apply { resize(w, h); settings.tips = false; settings.hints = false }
-        val world = World(Campaign.DUST_GATE, Loadout.decode(g.settings.loadout), seed = seed, squad = squad.map { Roster.byId(it)!! })
+        val world = World(level, Loadout.decode(g.settings.loadout), seed = seed, squad = squad.map { Roster.byId(it)!! })
         setup(world)
         val renderer = Game::class.java.getDeclaredField("renderer").apply { isAccessible = true }.get(g) as Renderer
         renderer.hudHidden = true
@@ -175,10 +177,17 @@ private class Scenes(private val out: File, private val only: Set<String>) {
             if (f < first && f % 3 != 0 && f < first - 20) continue
             if (cam != null && f > 0) cam(t).let { renderer.camX = it[0]; renderer.camY = it[1]; renderer.viewScale = it[2] }
             renderer.draw(SkiaCanvas(org.jetbrains.skia.Canvas(bmp.b), w, h, bmp), world, view, if (f == 0) 1f else if (cam != null) 0f else dt, false)
+            deck(world).takeIf { it.isNotEmpty() }?.let { on ->
+                val ppm = ppmOf.getFloat(renderer); val c = SkiaCanvas(org.jetbrains.skia.Canvas(bmp.b), w, h, bmp)
+                c.save(); c.translate(w / 2f, h / 2f); c.scale(ppm, ppm); c.translate(-renderer.camX, -renderer.camY)
+                for (a in on) if (a.downed) Renderer::class.java.declaredMethods.first { it.name == "drawDowned" }.apply { isAccessible = true }.invoke(renderer, c, world, a)
+                else Renderer::class.java.declaredMethods.first { it.name == "drawActor" }.apply { isAccessible = true }.invoke(renderer, c, a, 1f)
+                c.restore()
+            }
             if (f >= first) ff.outputStream.write(bmp.b.readPixels()!!)
             if (f >= first && cam != null) { // Where everyone is on the picture, for name tags: frame, name, x, y.
                 val ppm = ppmOf.getFloat(renderer)
-                for (a in world.actors) if (a.role != Role.PLAYER && a.x > 6f && !a.boarded) track.append("${f - first},${if (a.alive || a.downed) a.callsignOrRole() else "BODY"},${((a.x - renderer.camX) * ppm + w / 2f).toInt()},${((a.y - renderer.camY) * ppm + h / 2f).toInt()}\n")
+                for (a in world.actors) if ((a.role != Role.PLAYER || a.rosterId > 0) && a.x > 6f && (!a.boarded || a in deck(world))) track.append("${f - first},${if (a.alive || a.downed) a.callsignOrRole() else "BODY"},${((a.x - renderer.camX) * ppm + w / 2f).toInt()},${((a.y - renderer.camY) * ppm + h / 2f).toInt()}\n")
             }
         }
         ff.outputStream.close()
@@ -229,6 +238,7 @@ private class Scenes(private val out: File, private val only: Set<String>) {
         episode4()
         episode5()
         episode6()
+        episode7()
 
         // Podcast episode "Very quiet": the squad creeps up on a post, and Rook opens up with the machine gun.
         scene("quiet", listOf(3, 2, 4), 6f, 3.4f, skip = 0.4f, lift = 0f,
@@ -751,6 +761,167 @@ private class Scenes(private val out: File, private val only: Set<String>) {
             drive = { w, _, t ->
                 healthy(w); mate(w, 9).facing = -UP + 0.75f * sin(t * 0.8f); w.actors.forEach { it.emote = null }
             })
+    }
+
+    /** Episode 7, "Any questions?": the harbour at night, in the rain, from the fence to the boat. You are Knox. */
+    private fun episode7() {
+        val squad = listOf(3, 6, 4); val port = Campaign.NIGHT_TIDE; var last = 0f; var n = 0
+        lateinit var foes: List<Actor>
+        fun her(w: World) = w.ops.hostage!!
+        /** Everybody there and dark; [g] guards stay, wherever they're put. */
+        fun begin(w: World, g: Int, free: Boolean = true) {
+            foes = guards(w, 60f, 60f).filter { it.role == Role.RIFLEMAN }.take(g); stage(w, foes.toSet()); last = -0.6f; n = 0
+            w.player.rosterId = 1; w.player.disguise = Roster.byId(1)!!.look
+            w.setLight(false, quiet = true); w.lights.searchlights.forEach { it.broken = true }
+            if (free) { her(w).captive = false; her(w).brain = null; her(w).crouching = false }
+        }
+        fun tick(w: World, t: Float): Float {
+            val dt = t - last; last = t; healthy(w); her(w).hp = her(w).maxHp; w.actors.forEach { it.emote = null }; return dt
+        }
+        fun shoot(w: World, a: Actor, t: Float, i: Int, every: Int) { if (((t * fps).toInt() + i * 4) % every == 0) { a.weapon.mag = 30; a.cooldown = 0f; w.tryFire(a) } }
+
+        // "Lights off." Up a lane between the containers; a guard crosses ahead with his flashlight.
+        val lane = 20f
+        scene("ep7-dark", squad, 11f, 3f, skip = 0.6f, lift = 0f, level = port, cam = { t -> floatArrayOf(lane, 61.6f - 0.5f * ease(0f, 6f, t), 3.7f) },
+            setup = { w ->
+                begin(w, 1); put(w.player, lane - 0.35f, 66f, UP); put(mate(w, 3), lane + 0.45f, 67.2f, UP); put(mate(w, 4), lane - 0.4f, 68.5f, UP); put(mate(w, 6), lane, 53.2f, -UP)
+                put(her(w), 40f, 66f, 0f); put(foes[0], 15.6f, 60.4f, 0f)
+            },
+            drive = { w, input, t ->
+                val dt = tick(w, t); val rook = mate(w, 3); val g = foes[0]; val sable = mate(w, 6); input.crouch = true
+                for (a in listOf(rook, mate(w, 4), sable)) a.crouching = true
+                if (t < 3.2f) { walk(w, w.player, lane - 0.35f, 62.9f, 1f, dt); walk(w, rook, lane + 0.45f, 63.9f, 1f, dt); walk(w, mate(w, 4), lane - 0.4f, 65.2f, 1f, dt) }
+                for (a in listOf(w.player, rook, mate(w, 4))) a.facing = UP
+                if (t in 3.3f..3.6f && !rook.lightOn) { rook.lightOn = true; w.sound(SoundId.SWITCH, rook.x, rook.y, 1f) }
+                if (t > 6.9f && rook.lightOn) { rook.lightOn = false; w.sound(SoundId.SWITCH, rook.x, rook.y, 1f) }
+                if (t > 3.9f) w.player.facing = -UP + 0.15f                         // Knox looks round at him
+                if (g.alive) {
+                    if (t < 4.1f) { walk(w, g, 20.1f, 60.4f, 1.15f, dt); g.facing = 0f }
+                    else { val q = ease(4.1f, 4.9f, t); g.facing = 1.45f * q; if (t > 5.1f) walk(w, g, 20f, 61.2f, 0.5f, dt) }
+                    if (t > 4.4f) { walk(w, sable, 20f, g.y - 0.75f, 3.4f, dt); sable.facing = -UP }
+                    if (t > 6.7f) w.takedown(sable, g)
+                } else { sable.crouching = false; sable.facing = -UP }
+            })
+        fun rain(on: Boolean) = com.breachline.game.core.Level::class.java.getDeclaredField("rain").apply { isAccessible = true }.setBoolean(port, on)
+        // "You're safe now." The warehouse office: under a roof, so no rain.
+        rain(false)
+        scene("ep7-free", squad, 12f, 3f, skip = 0.6f, lift = 0f, level = port, cam = { t -> floatArrayOf(48.3f, 94.6f, 4.6f) },
+            setup = { w ->
+                begin(w, 0, free = false); w.map.door(47, 90)!!.open = 1f
+                put(w.player, 47.6f, 91.6f, -UP); put(mate(w, 6), 46.2f, 92.2f, UP); put(mate(w, 4), 47.4f, 91.9f, UP); put(mate(w, 3), 47.5f, 89f, UP)
+                put(her(w), 49.6f, 95.7f, UP - 0.7f); w.setLight(true, quiet = true)
+            },
+            drive = { w, _, t ->
+                val dt = tick(w, t); val h = her(w); val k = w.player
+                if (t < 7.9f) { walk(w, k, 48.7f, 94.8f, 2.6f, dt); face(k, h) }
+                walk(w, mate(w, 4), 46.3f, 94.6f, 1.6f, dt); walk(w, mate(w, 3), 47.4f, 92.6f, 1.6f, dt); mate(w, 6).facing = UP
+                face(mate(w, 4), h); face(mate(w, 3), h)
+                if (!h.captive) { h.brain = null; h.crouching = false; if (t < 8.3f) face(h, k) }
+                if (t > 7.9f) { walk(w, k, 47.6f, 90.9f, 2.6f, dt); k.facing = atan2(90f - k.y, 47.5f - k.x) }
+                if (t > 8.5f) { walk(w, h, 47.8f, 92.6f, 2.4f, dt); face(h, k) }
+            })
+        rain(true)
+        // "How long have you worked together?" Running, with company.
+        scene("ep7-run", squad, 10f, 3f, skip = 0.6f, lift = 0f, level = port, cam = { t -> floatArrayOf(lane + 0.1f, 72.4f - 2.7f * t, 3.7f) },
+            setup = { w ->
+                begin(w, 4); put(w.player, lane, 70.4f, UP); put(her(w), lane + 0.3f, 72f, UP); put(mate(w, 4), lane - 0.4f, 73.5f, UP); put(mate(w, 3), lane + 0.45f, 74.5f, UP); put(mate(w, 6), lane - 0.3f, 69f, UP)
+                foes.forEachIndexed { i, a -> put(a, lane - 0.7f + (i % 2) * 1.4f, 77.2f + (i / 2) * 1.2f, UP) }; w.raiseAlarmAt(lane, 74f)
+            },
+            drive = { w, _, t ->
+                val dt = tick(w, t); val nova = mate(w, 4); val rook = mate(w, 3); val back = t in 2.6f..5.0f
+                for ((i, a) in listOf(w.player, her(w), rook, mate(w, 6)).withIndex()) { w.moveActor(a, 0.12f * sin(t * 2f + i) * dt, -2.7f * dt); a.facing = UP }
+                w.moveActor(nova, 0f, -2.7f * dt); nova.facing = if (back) -UP + 0.12f * sin(t * 9f) else UP
+                if (t > 5.4f) rook.facing = -UP
+                foes.forEachIndexed { i, a ->
+                    a.hp = a.maxHp; w.moveActor(a, 0f, -2.65f * dt); a.facing = UP + floatArrayOf(-0.13f, 0.12f, 0.15f, -0.12f)[i]
+                    if (t > 0.2f) shoot(w, a, t, i, 13)
+                }
+                if (back) shoot(w, nova, t, 0, 5); if (t > 5.4f) shoot(w, rook, t, 1, 6)
+            })
+        // "Is there a plan?" The decoy, and how long it works.
+        scene("ep7-plan", squad, 9f, 3f, skip = 0.6f, lift = 0f, level = port, cam = { floatArrayOf(66f, 56.2f, 3.3f) },
+            setup = { w ->
+                begin(w, 5); w.lights.searchlights.forEach { it.broken = false }
+                for (x in 62..69) if (x != 65) w.map.setTile(x, 60, com.breachline.game.core.Tile.SANDBAG)
+                put(w.player, 63.2f, 61.6f, UP); put(her(w), 65.4f, 63f, UP); put(mate(w, 6), 66.8f, 61.6f, UP); put(mate(w, 4), 68.4f, 61.7f, UP); put(mate(w, 3), 64.6f, 61.8f, UP)
+                foes.forEachIndexed { i, a -> put(a, 62.6f + i * 1.5f, 51.6f + (i % 2) * 0.9f, -UP) }; w.raiseAlarmAt(66f, 58f)
+            },
+            drive = { w, input, t ->
+                val dt = tick(w, t); val sable = mate(w, 6); input.crouch = true; for (a in squadOf(w)) a.crouching = true; her(w).crouching = true
+                w.player.facing = atan2(her(w).y - w.player.y, her(w).x - w.player.x); her(w).facing = UP
+                if (n == 0 && t >= 0.7f) { n = 1; w.grenades.add(com.breachline.game.core.Grenade(sable.x, sable.y - 0.4f, 2.9f, -9.2f, sable, GrenadeKind.DECOY)); w.sound(SoundId.PIN, sable.x, sable.y, 1f) }
+                foes.forEachIndexed { i, a ->
+                    a.hp = a.maxHp
+                    val ang = i * 1.26f; val dx = w.chem.decoys.firstOrNull()?.x ?: 69.5f; val dy = w.chem.decoys.firstOrNull()?.y ?: 54f
+                    when {
+                        t < 2.3f + i * 0.08f -> { face(a, mate(w, 3), 0.25f * sin(t * 3f + i)); shoot(w, a, t, i, 12) }
+                        t < 5f + i * 0.05f -> { walk(w, a, dx + 1.1f * cos(ang), dy + 1.1f * sin(ang), 5f, dt); a.facing = atan2(dy - a.y, dx - a.x) }
+                        else -> { a.facing = atan2(61.5f - a.y, 66f - a.x) + 0.2f * sin(i * 2f); walk(w, a, 62.8f + i * 1.5f, 57f - (i % 2) * 0.8f, 5f, dt); shoot(w, a, t, i, 9) }
+                    }
+                }
+                squadOf(w).forEachIndexed { i, a -> a.facing = UP + 0.1f * sin(t * 2f + i) }
+            })
+        // "Are you ever afraid?" The smoke, and one shot. Slow from the moment he sees the guard.
+        val hit = 5.2f
+        scene("ep7-afraid", squad, 12f, 3f, skip = 0.6f, lift = 0f, level = port, speed = { t -> if (t > 4.7f && t < 7.1f) 0.4f else 1f },
+            cam = { t -> floatArrayOf(66.3f, 50.2f, 3.9f + 0.7f * ease(3.4f, 5.2f, t)) },
+            setup = { w ->
+                begin(w, 1); put(w.player, 65.6f, 53.6f, UP); put(her(w), 66.6f, 54.8f, UP); put(mate(w, 3), 66.9f, 56.2f, UP); put(mate(w, 4), 65.7f, 57.2f, UP); put(mate(w, 6), 65f, 52.2f, UP); put(foes[0], 60.4f, 48.6f, 0f)
+            },
+            drive = { w, _, t ->
+                val dt = tick(w, t); val h = her(w); val rook = mate(w, 3); val g = foes[0]; g.hp = g.maxHp
+                if (n == 0 && t >= 0.05f) { n = 1; w.sound(SoundId.HISS, 66f, 52f, 1f); for ((x, y) in listOf(64.2f to 51.4f, 67.6f to 49.6f, 65.4f to 47.4f, 68.8f to 53.4f, 62.6f to 48.8f)) w.chem.smokes.add(com.breachline.game.core.Smoke(x, y)) }
+                if (t > 3.6f) w.chem.smokes.forEach { it.life = min(it.life, 1.9f - 0.55f * (t - 3.6f)).coerceAtLeast(0.55f) }
+                val go = if (t < 3.7f) 1.05f else 0f
+                w.moveActor(w.player, 0f, -go * dt); w.moveActor(h, 0f, -go * dt); w.moveActor(mate(w, 6), 0f, -go * dt); w.moveActor(mate(w, 4), 0f, -go * dt)
+                h.facing = if (t < 3.8f) UP else if (t < hit) turn(h.facing, 3.1f, dt * 3f) else atan2(rook.y - h.y, rook.x - h.x)
+                w.player.facing = if (t > hit) atan2(g.y - w.player.y, g.x - w.player.x) else UP; mate(w, 6).facing = UP
+                g.facing = atan2(h.y - g.y, h.x - g.x); if (t > 3.6f) walk(w, g, 63.1f, h.y - 0.3f, 1.6f, dt)
+                if (!rook.downed) {
+                    if (t < 4.5f) { w.moveActor(rook, 0f, -go * dt); rook.facing = if (t > 4f) g.facing + 3.14f else UP }
+                    else { walk(w, rook, h.x - 0.85f, h.y - 0.1f, 5.2f, dt); rook.facing = g.facing + 3.14f }
+                }
+                if (n == 1 && t >= hit) { n = 2; g.cooldown = 0f; g.weapon.mag = 5; w.tryFire(g); w.applyDamage(rook, 101f, null, 1f, 0f) }
+                if (n == 2 && t >= hit + 0.55f) { n = 3; w.player.cooldown = 0f; w.tryFire(w.player); w.applyDamage(g, 999f, w.player, -1f, 0f) }
+                if (rook.downed) { rook.bleedOut = 28f; rook.hp = 20f; if (t > hit + 0.5f) { walk(w, mate(w, 4), rook.x - 0.1f, rook.y + 0.8f, 4.5f, dt); face(mate(w, 4), rook); mate(w, 4).crouching = t > hit + 1.2f } }
+            })
+        // "Every time." Along the jetty to the boat.
+        scene("ep7-jetty", squad, 9f, 3f, skip = 0.6f, lift = 0f, level = port, cam = { t -> floatArrayOf(134.6f + 0.85f * t, 58.2f, 3.9f) },
+            setup = { w ->
+                begin(w, 0); put(mate(w, 4), 135f, 58.6f, 0f); put(mate(w, 3), 134f, 58.6f, 0f); put(w.player, 131.6f, 58.2f, 3.14f); put(her(w), 136.6f, 57.8f, 0f); put(mate(w, 6), 138.4f, 59f, 0f)
+                w.applyDamage(mate(w, 3), 101f, null, 0f, 1f); boat(w, 146.4f, 58.6f, 3.14f)
+            },
+            drive = { w, _, t ->
+                val dt = tick(w, t); val rook = mate(w, 3); val nova = mate(w, 4); boat(w, 146.4f, 58.6f + 0.05f * sin(t * 2f), 3.14f)
+                rook.bleedOut = 24f; rook.hp = 20f; nova.dragging = rook; rook.draggedBy = nova
+                w.moveActor(nova, 0.85f * dt, 0f); nova.facing = 3.14f
+                w.moveActor(w.player, 0.85f * dt, 0f); w.player.facing = 3.14f + 0.35f * sin(t * 1.4f)
+                walk(w, her(w), 142.6f, 57.9f, 0.95f, dt); her(w).facing = if (t > 2.4f) atan2(w.player.y - her(w).y, w.player.x - her(w).x) else 0f
+                walk(w, mate(w, 6), 143.6f, 59.2f, 1.6f, dt); mate(w, 6).facing = 3.14f
+            })
+        // "What should I write about you?" Away by water, and the shipment goes up behind them.
+        val crew = { w: World -> listOf(mate(w, 3), mate(w, 4), her(w), w.player, mate(w, 6)) }
+        scene("ep7-boat", squad, 18f, 3f, skip = 0.6f, lift = 0f, level = port, deck = crew,
+            cam = { t -> floatArrayOf(137.6f + 2.9f * ease(3.6f, 7f, t) + (if (t > 1.7f && t < 3.2f) 0.08f * sin(t * 70f) else 0f), 50.6f - 2f * t + 1.6f * ease(3.6f, 7f, t), 2.6f + 1.5f * ease(3.6f, 8f, t)) },
+            setup = { w ->
+                begin(w, 0); w.applyDamage(mate(w, 3), 101f, null, 0f, 1f)
+                for ((x, y) in listOf(133 to 43, 133 to 49, 132 to 46)) for (i in 0..2) for (j in 0..1) w.map.setTile(x + i, y + j, com.breachline.game.core.Tile.CONTAINER)
+            },
+            drive = { w, _, t ->
+                tick(w, t); mate(w, 3).bleedOut = 24f; mate(w, 3).hp = 20f
+                w.decals.clear(); val x = 140.5f + 0.12f * sin(t * 1.3f); val y = 52.8f - 2f * t; boat(w, x, y, UP + 0.05f * sin(t * 1.1f))
+                val at = listOf(0.05f to 0.35f, -0.3f to -0.35f, 0.38f to -0.3f, -0.2f to 1.35f, 0.12f to -1.15f)
+                crew(w).forEachIndexed { i, a -> a.boarded = true; put(a, x + at[i].first, y + at[i].second, UP); a.brain = null }
+                mate(w, 3).facing = UP; face(mate(w, 4), mate(w, 3)); face(her(w), mate(w, 3)); w.player.facing = -UP; mate(w, 6).facing = if (t < 3.4f) 3.0f else UP
+                if (n < 3 && t >= floatArrayOf(1.7f, 2.05f, 2.4f)[n]) { val (bx, by) = listOf(134.6f to 50f, 133.6f to 47f, 134.8f to 44f)[n]; n++; w.chem.explode(bx, by, 4f, 0f, null, fireRadius = 2.2f); w.sound(SoundId.EXPLOSION, bx, by, 1f) }
+            })
+    }
+
+    private fun turn(a: Float, b: Float, k: Float): Float { val d = atan2(sin(b - a), cos(b - a)); return a + d.coerceIn(-k, k) }
+    /** The boat, at ([x], [y]) whatever it wants itself. */
+    private fun boat(w: World, x: Float, y: Float, heading: Float) {
+        val b = w.heli ?: com.breachline.game.core.Helicopter(x, y, x + cos(heading) * 400f, y + sin(heading) * 400f, true).also { World::class.java.getDeclaredField("heli").apply { isAccessible = true }.set(w, it) }
+        b.x = x; b.y = y; b.heading = heading
     }
 
     private companion object {

@@ -23,6 +23,7 @@ use("1-very-quiet")
 E.update(away=dict(gaze=(4, 1), brows=(2.4, 0, 2.4, 0), mouth="flat"), shy=dict(gaze=(-3.4, 2.4), brows=(2.2, 0, 2.2, 0), mouth="smile"),
          lookR=dict(gaze=(4, 0), mouth="flat"), lookL=dict(gaze=(-4, 0), mouth="flat"), tender=dict(brows=(2.6, 0, 2.6, 0), mouth="smile", gaze=(3, 0)),
          soft=dict(brows=(2.6, -.2, 2.6, -.2), mouth="flat", wide=.2), calm=dict(lid=.3, mouth="flat"), plead=dict(brows=(3, -.4, 3, -.4), mouth="teeth", wide=.5, extra="sweat"))
+RAIN = 0   # how loud it rains, all the way through
 MOUTHS = [None, "small", "open", "shout"]
 
 # ---------------------------------------------------------------- sound
@@ -107,12 +108,14 @@ def end_card():
     d.rounded_rectangle((150, 1180, 930, 1370), 40, fill=GOLD); d.text((W / 2, 1275), "DOWNLOAD NOW", font=font(118), fill=DARK, anchor="mm"); return im
 
 SCENES = {}
-def game(scene, t):
-    """Frames of a clip, decoded once in each process."""
-    if scene not in SCENES:
-        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", f"{HERE}/assets/scenes/{scene}.mp4", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
-        SCENES[scene] = np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)
-    f = SCENES[scene]; return Image.fromarray(f[min(len(f) - 1, max(0, round(t * FPS)))])
+def game(scene, t, a=0., n=None):
+    """Frames of a clip: the [n] seconds from [a], decoded once in each process."""
+    k = (scene, a)
+    if k not in SCENES:
+        first = round(a * FPS); last = first + math.ceil((n or 999) * FPS) + 1
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", f"{HERE}/assets/scenes/{scene}.mp4", "-vf", f"trim=start_frame={first}:end_frame={last}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+        SCENES.clear(); SCENES[k] = np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)
+    f = SCENES[k]; return Image.fromarray(f[min(len(f) - 1, max(0, round(t * FPS) - round(a * FPS)))])
 
 @lru_cache(None)
 def track(scene):
@@ -185,12 +188,12 @@ def frame(sh, t):
                 p([(-9, -8), (9, -6), (-1, 10)], (246, 200, 92)); p([(-10, -10), (10, -8), (9, -5), (-9, -7)], (190, 122, 62)); d.ellipse((x - 3 * WK, y - 4 * WK, x + WK, y), fill=(204, 66, 50))
         z0, z1 = sh.get("zoom", (1.22, 1.3)); im = zoomed(im, z0 + (z1 - z0) * q, sh.get("cx", .5), sh.get("cy", .72))
     else:
-        im = game(sh["scene"], sh["from"] + t)
+        im = game(sh["scene"], sh["from"] + t, sh["from"], sh["len"])
         if sh.get("night"): im = Image.merge("RGB", [c.point(lambda v, q=q: int(v * q)) for c, q in zip(im.split(), (.58, .66, 1))])
         if "over" in sh: im = sh["over"](im.copy(), sh, t)
         fr = round((sh["from"] + t) * FPS); f = font(44)
         for n, x, y in track(sh["scene"]).get(fr, ()):   # who's who, seen from above
-            name = {"RIFLEMAN": "GUARD", "DOG": "GOOD BOY"}.get(n, n); foe = n in ("RIFLEMAN", "DOG")
+            name = {"RIFLEMAN": "GUARD", "DOG": "GOOD BOY", "HOSTAGE": "JOURNALIST"}.get(n, n); foe = n in ("RIFLEMAN", "DOG")
             if n == "BODY" or n not in sh.get("tags", ()) or not 60 < x < W - 60 or t > sh.get("foes", 99) and foe or foe and y < 480 and "scope" not in sh: continue
             if n == sh.get("count", ("", 0))[0]: name += "  SHOT %d" % min(9, max(0, 1 + int((sh["from"] + t - sh["count"][1]) / .23)))
             d = ImageDraw.Draw(im); a = f.getlength(name) / 2 + 16; y += 76 if y < 1700 and n not in sh.get("tagup", ()) else -76
@@ -202,6 +205,7 @@ def frame(sh, t):
         else: late = None
         if t < sh.get("scope", 0): im = Image.composite(Image.new("RGB", (W, H), (6, 6, 8)), im, scope_mask())
         if late: ImageDraw.Draw(im).text((W / 2, 1690), late[1], font=font(170), fill=GOLD, anchor="mm")
+    if "top" in sh: im = sh["top"](im, sh, t)   # over the tags, under the words
     # The words, a sentence at a time, each as it's said.
     if "voice" in sh:
         ws = voice(sh["voice"])[2]; ws = ws[sh.get("w0", 0):sh.get("w1", len(ws))]; sent, out = [], []
@@ -283,6 +287,7 @@ def mix(shots, total, music):
             f = 440 * 2 ** ((m - 69) / 12); x = np.arange(int(3.2 * SR)) / SR
             add(fx, (np.sin(2 * np.pi * f * x) + .25 * np.sin(4 * np.pi * f * x) * np.exp(-3 * x)) * np.exp(-1.5 * x) * np.minimum(1, x / .012) * np.minimum(1, (3.2 - x) / .2) * .017, t + j * .3)
         t += 2.4; i += 1
+    if RAIN: x = rng.normal(size=n); x = np.convolve(x, [1, -.6], 'same'); x = np.convolve(x, np.hanning(9), 'same'); x[int(shots[-1]['start'] * SR):] = 0; fx += x / x.std() * RAIN * (1 + .25 * np.sin(np.arange(n) / SR * .7))
     room = np.convolve(rng.normal(size=n), np.hanning(500), "same"); out = vo + gm + fx + room / room.std() * .0022
     out = out[:int(total * SR)]; out[-SR // 5:] *= np.linspace(1, 0, SR // 5); return out
 

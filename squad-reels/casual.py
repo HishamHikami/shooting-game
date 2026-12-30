@@ -12,6 +12,7 @@ WHITE, DENIM, NAVY = (240, 236, 228), (74, 104, 146), (44, 54, 84)
 ORDER = "knox vega rook nova hawk sable drake wren bishop echo".split()
 HAIR = dict(knox=(30, 26, 22), vega=(74, 50, 36), rook=(164, 82, 42), nova=(30, 27, 24), hawk=(30, 27, 24), sable=(30, 27, 24),
             drake=(216, 178, 104), wren=(222, 184, 108), bishop=(32, 28, 25), echo=(78, 52, 38))
+HAIR["journalist"] = (44, 28, 24)
 BEARD = dict(knox=1, rook=2, hawk=2, drake=1, bishop=3)
 # top: (kind, colour, second colour, sleeves long?) | legs: (kind, colour) | shoes | extra
 HOME = dict(
@@ -20,6 +21,7 @@ HOME = dict(
     hawk=(("kurta", (226, 206, 170), (168, 120, 66), 1), ("long", WHITE), "slides", None), sable=(("tee", (212, 88, 62), WHITE, 0), ("long", (40, 42, 52)), "trainers", None),
     drake=(("rugby", (44, 120, 82), WHITE, 1), ("short", (208, 196, 168)), "trainers", None), wren=(("knit", (238, 226, 206), (196, 92, 84), 1), ("long", DENIM), "socks", None),
     bishop=(("open", (132, 66, 52), WHITE, 1), ("long", (58, 76, 108)), "slides", None), echo=(("hoodie", (150, 108, 168), (226, 206, 234), 1), ("long", (52, 50, 66)), "trainers", None))
+HOME["journalist"] = (("open", (74, 128, 142), WHITE, 1), ("long", (58, 60, 78)), "trainers", "press")   # what she was working in
 BEACH = dict(
     knox=(("tank", WHITE, (62, 92, 74), 0), ("short", (62, 112, 92)), "flip", "shades"), vega=(("tee", (34, 35, 40), (90, 90, 96), 0), ("long", (34, 35, 40)), "boots", "shades"),
     rook=(("aloha", (222, 74, 62), (255, 214, 96), 0), ("short", (72, 146, 196)), "flip", "burn"), nova=(("tee", (160, 208, 214), WHITE, 0), ("short", (238, 226, 206)), "flip", "sunhat"),
@@ -36,8 +38,9 @@ CITY = dict(
 def rr(d, l, t, r, b, f, q=3): d.rounded_rectangle((X(l), Y(t), X(r), Y(b)), q * S, fill=f)
 def el(d, x, y, r, f, ry=None): ry = ry or r; d.ellipse((X(x - r), Y(y - ry), X(x + r), Y(y + ry)), fill=f)
 def po(d, pts, f): d.polygon([(X(a), Y(b)) for a, b in pts], fill=f)
+SKIN = dict(journalist=(186, 130, 92))   # people who aren't soldiers
 @lru_cache(None)
-def skin_of(who): return Image.open(f"{HERE}/assets/studio/{who}-m0.png").convert("RGB").getpixel((int(X(0)), int(Y(-82))))
+def skin_of(who): return SKIN.get(who) or Image.open(f"{HERE}/assets/studio/{who}-m0.png").convert("RGB").getpixel((int(X(0)), int(Y(-82))))
 
 def pattern(im, kind, c, c2, who):
     """The torso and its print, cut to the shape of the body."""
@@ -74,6 +77,7 @@ def hair_back(d, who, c):
     if who == "nova": rr(d, 18, -98, 31, -56, dk, 6); rr(d, 17, -93, 24, -89, (196, 70, 74), 1)
     if who == "wren":
         for s in (-1, 1): a, b = sorted((s * 14, s * 28)); rr(d, a, -100, b, -48, dk, 7)
+    if who == "journalist": rr(d, -28, -104, 28, -60, dk, 9)
     if who == "echo":
         for s in (-1, 1):
             for i, y in enumerate((-92, -80, -68, -57)): el(d, s * (22 + i % 2 * 2), y, 7.6, dk)
@@ -100,6 +104,7 @@ def hair_front(d, who, c, hat):
         for x in (-18, -9, 0, 9, 18): po(d, [(x - 7, -101), (x + 3, -117 + abs(x) * .22), (x + 7, -101)], c)
     if who == "wren": rr(d, -24, -109, 24, -93, c, 11); po(d, [(-23, -97), (6, -97), (-23, -84)], c); po(d, [(23, -97), (4, -97), (23, -86)], c)
     if who == "bishop": rr(d, -23, -109, 23, -94, c, 10); [d.line((X(x), Y(-107), X(x * 1.12), Y(-96)), fill=hi, width=9) for x in (-14, -7, 0, 7, 14)]
+    if who == "journalist": rr(d, -25, -110, 25, -95, c, 11); po(d, [(-24, -98), (-6, -98), (-24, -80)], c); po(d, [(24, -98), (-8, -98), (24, -82)], c); rr(d, 4, -107, 15, -104.6, hi, 1)
     if who == "echo": rr(d, -24, -110, 24, -93, c, 12); po(d, [(-23, -96), (12, -96), (-23, -82)], c); po(d, [(23, -96), (10, -96), (23, -86)], c)
 
 def arms(im, pose, skin, top):
@@ -172,6 +177,7 @@ def person(who, wear="home", expr="neutral", pose="knees"):
         d.rectangle((X(-22), Y(-102), X(22), Y(-100.4)), fill=(24, 24, 28))
     if who == "echo": [el(d, s * 23, -72, 1.5, GOLD) for s in (-1, 1)]
     if who == "drake" and wear != "beach": rr(d, -23, -99.4, 23, -96.4, (60, 62, 68), 1); [rr(d, a, -102, a + 11, -93.6, (111, 176, 216), 3) for a in (-14, 3)]
+    if extra == "press": d.line((X(-7), Y(-58), X(0), Y(-46), X(7), Y(-58)), fill=(206, 74, 62), width=16); rr(d, -7, -47, 7, -36, WHITE, 1.4); d.text((X(0), Y(-41.5)), "PRESS", font=font(68), fill=DARK, anchor="mm")
     arms(im, pose, skin, top); return im
 
 # ---------------------------------------------------------------- the places, twice the size
