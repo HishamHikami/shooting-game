@@ -45,3 +45,10 @@ mission while the gameplay shows it.
 - `studio.py`: draws the podcast set and the storyboards (`storyboards/`). Stills only, for approval before any video.
 - `assets/studio/`: soldiers without weapons or legs (`gradle film --args="studio <dir>"`).
 - `assets/scenes/quiet`: the staged incident for episode 1, "Very quiet".
+
+### The hall (replaces the podcast desk; `studio.py` and `storyboards/1-very-quiet.png` are the earlier idea)
+
+- `acting.py`: 18 or so expressions and the sitting poses, for all ten soldiers.
+- `hall.py`: the great hall, "Command" (the unseen voice, a giant loudspeaker) and the couch, which fits however many
+  are in the episode (up to five on one couch, more on two). The cast differs from video to video.
+- `storyboards/hall-*.png`: stills for approval. No video until they're approved.
