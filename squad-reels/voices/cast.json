@@ -1,5 +1,5 @@
 {
-  "status": "proposed, waiting for approval",
+  "status": "approved by the user",
   "model": "eleven_v4",
   "cast": {
     "KNOX":   {"voice_id": "1qi4kxTS7w8scQffJRCv", "voice": "John", "accent": "Nigerian"},

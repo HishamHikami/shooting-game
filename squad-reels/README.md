@@ -35,3 +35,13 @@ Both come from the game's own code, through `render/` (a small Gradle build; no 
   some are walked by the script, but there are never more than the mission's own 31.
 
 `trailer/assets/squad.png`, left to right: Rook, Knox, Vega, the commander (you), Drake, Nova, Bishop.
+
+## The podcast series (current direction)
+
+Video 1, "The job", was rejected. The new format is the squad on a podcast, talking about something that happened in a
+mission while the gameplay shows it.
+
+- `voices/cast.json`: each character's approved ElevenLabs voice. Use the same one in every video.
+- `studio.py`: draws the podcast set and the storyboards (`storyboards/`). Stills only, for approval before any video.
+- `assets/studio/`: soldiers without weapons or legs (`gradle film --args="studio <dir>"`).
+- `assets/scenes/quiet`: the staged incident for episode 1, "Very quiet".

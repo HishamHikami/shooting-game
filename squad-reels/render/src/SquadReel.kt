@@ -26,14 +26,16 @@ import kotlin.math.sin
 /**
  * Pictures for the squad reels (squad-reels/), made by the game itself:
  *   gradle film --args="sprites <dir>"             the ten soldiers, mouth closed to wide open, eyes open and shut
+ *   gradle film --args="studio <dir>"              the same, twice the size, no weapons and no legs: for behind the podcast desk
  *   gradle film --args="scenes <dir> [names...]"   gameplay staged for the reel's lines: 1080x1920, 30 fps, no HUD
  */
 fun main(args: Array<String>) {
     val out = File(args[1]).apply { mkdirs() }
     when (args[0]) {
         "sprites" -> sprites(out)
+        "studio" -> sprites(out, 16f, armed = false)
         "scenes" -> Scenes(out, args.drop(2).toSet()).all()
-        else -> error("sprites or scenes")
+        else -> error("sprites, studio or scenes")
     }
 }
 
@@ -41,16 +43,15 @@ private fun png(b: SkiaBitmap) = Image.makeFromBitmap(b.b).encodeToData(EncodedI
 
 // ---------------------------------------------------------------- the soldiers
 
-/** Pixels per design unit: a soldier is 120 units tall and up to 100 wide, feet at the bottom. */
-private const val K = 8f
-
-private fun sprites(out: File) {
+/** [K]: pixels per design unit. A soldier is 120 units tall and up to 100 wide, feet at the bottom. */
+private fun sprites(out: File, K: Float = 8f, armed: Boolean = true) {
     val w = (120 * K).toInt(); val h = (124 * K).toInt()
     for (r in Roster.ALL) for (blink in listOf(false, true)) for (mouth in 0..3) {
         val bmp = SkiaBitmap(w, h)
         val c = SkiaCanvas(org.jetbrains.skia.Canvas(bmp.b), w, h, bmp)
         // Seed 0: at time 0 eyes shut (the blink), at 1.4960 eyes open; both are at the still point of the breathing.
         Soldiers.draw(c, r.look, r.role, RectF(0f, 0f, w.toFloat(), h.toFloat()), if (blink) 0f else 1.4960f, 0)
+        if (!armed) disarm(c, w, h, K, r)
         if (mouth > 0) {
             // Opens over the closed mouth the game draws at (-5..5, -67..-64), up a little and mostly down.
             val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -68,6 +69,34 @@ private fun sprites(out: File) {
         }
         File(out, "${r.callsign.lowercase()}-m$mouth${if (blink) "-blink" else ""}.png").writeBytes(png(bmp))
     }
+}
+
+/** Wipes everything below the chin and draws the body again as [Soldiers] does, without the weapon and the legs. */
+private fun disarm(c: SkiaCanvas, w: Int, h: Int, k: Float, r: com.breachline.game.core.Recruit) {
+    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    val look = r.look
+    c.save(); c.translate(w / 2f, h - 2f * k); c.scale(k, k)
+    fun wipe(l: Float, t: Float, rr: Float, b: Float) {
+        c.c.save(); c.c.clipRect(org.jetbrains.skia.Rect.makeLTRB(l, t, rr, b)); c.c.clear(0); c.c.restore()
+    }
+    wipe(-60f, -57.9f, 60f, 4f); wipe(26.5f, -66f, 60f, -57f)
+    c.save(); c.clipRect(-60f, -58f, 60f, -20f)
+    if (look.backpack) { p.color = Soldiers.shade(look.vest, -18); c.drawRoundRect(-25f, -58f, 25f, -30f, 5f, 5f, p) }
+    p.color = look.uniform; c.drawRoundRect(-20f, -60f, 20f, -22f, 6f, 6f, p)
+    p.color = look.vest; c.drawRoundRect(-16f, -58f, 16f, -27f, 4f, 4f, p)
+    p.color = Soldiers.shade(look.vest, -16); c.drawRect(-14f, -50f, -4f, -42f, p); c.drawRect(4f, -50f, 14f, -42f, p)
+    p.color = look.uniform
+    c.drawRoundRect(-28f, -58f, -19f, -32f, 4f, 4f, p); c.drawRoundRect(19f, -58f, 28f, -32f, 4f, 4f, p)
+    p.color = 0xFF4A90E2.toInt(); c.drawRect(-28f, -52f, -19f, -48f, p)
+    if (r.role == com.breachline.game.core.SquadRole.MEDIC) {
+        p.color = 0xFFF2F2F2.toInt(); c.drawRect(19f, -55f, 28f, -45f, p)
+        p.color = 0xFFD03A30.toInt(); c.drawRect(22.5f, -54f, 24.5f, -46f, p); c.drawRect(20f, -51f, 27f, -49f, p)
+    }
+    if (r.role == com.breachline.game.core.SquadRole.GUNNER) {
+        p.color = 0xFFB8963A.toInt()
+        for (i in 0..5) c.drawRect(-16f + i * 6f, -58f + i * 4f, -12f + i * 6f, -54f + i * 4f, p)
+    }
+    c.restore(); c.restore()
 }
 
 // ---------------------------------------------------------------- the gameplay
@@ -98,7 +127,7 @@ private class Scenes(private val out: File, private val only: Set<String>) {
      * [skip] seconds play before the picture starts. [drive] runs before every frame.
      */
     private fun scene(
-        name: String, squad: List<Int>, seconds: Float, closeness: Float, skip: Float = 0f, seed: Long = 5L,
+        name: String, squad: List<Int>, seconds: Float, closeness: Float, skip: Float = 0f, seed: Long = 5L, lift: Float = 440f,
         setup: (World) -> Unit, drive: (World, Input, Float) -> Unit,
     ) {
         if (only.isNotEmpty() && name !in only) return
@@ -108,8 +137,8 @@ private class Scenes(private val out: File, private val only: Set<String>) {
         val renderer = Game::class.java.getDeclaredField("renderer").apply { isAccessible = true }.get(g) as Renderer
         renderer.hudHidden = true
         renderer.viewScale = closeness
-        // Centred above the middle of the screen: the soldiers stand along the bottom.
-        val view = RectF(0f, -440f, w.toFloat(), h.toFloat())
+        // [lift] centres the action above the middle of the screen, for something standing along the bottom.
+        val view = RectF(0f, -lift, w.toFloat(), h.toFloat())
         val input = Input()
         val dt = 1f / fps
         val total = ((skip + seconds) * fps).toInt()
@@ -175,6 +204,30 @@ private class Scenes(private val out: File, private val only: Set<String>) {
     }
 
     fun all() {
+        // Podcast episode "Very quiet": the squad creeps up on a post, and Rook opens up with the machine gun.
+        scene("quiet", listOf(3, 2, 4), 6f, 3.4f, skip = 0.4f, lift = 0f,
+            setup = { w ->
+                put(w.player, CX - 1.6f, 90.2f, UP); put(mate(w, 3), CX, 88.6f, UP)
+                put(mate(w, 2), CX + 1.7f, 90.4f, UP); put(mate(w, 4), CX + 0.2f, 91.3f, UP)
+                squadOf(w).forEach { it.brain = null; it.crouching = true }
+                val g = guards(w, CX, 80f).take(9)
+                clear(w, g.toSet())
+                g.forEachIndexed { i, a -> a.brain = null; put(a, CX + (i % 5 - 2) * 1.5f + (i / 5) * 0.7f, 83.2f - (i / 5) * 1.6f, UP) }
+            },
+            drive = { w, input, t ->
+                healthy(w); input.crouch = t < 1.6f
+                val rook = mate(w, 3)
+                if (t < 1.6f) for (m in squadOf(w)) w.moveActor(m, 0f, -0.35f / fps)
+                else {
+                    if (!w.alarm) w.raiseAlarmAt(CX, 84f)
+                    val g = guards(w, rook.x, rook.y)
+                    val a = UP + sin(t * 5f) * 0.55f
+                    rook.crouching = false; rook.facing = a; rook.cooldown = 0f; rook.weapon.mag = 50
+                    if ((t * fps).toInt() % 2 == 0) w.tryFire(rook)
+                    if (t > 2.1f) g.forEach { it.facing = atan2(rook.y - it.y, rook.x - it.x); if (it.cooldown <= 0f && (it.x * 7 + t * 9).toInt() % 5 == 0) w.tryFire(it) }
+                }
+            })
+
         // 1. "Job security": straight into a firefight in the yard, a barrel going up.
         scene("1-firefight", listOf(3, 2, 4), 6f, 2.2f, skip = 1.7f,
             setup = { w ->
