@@ -57,4 +57,4 @@ mission while the gameplay shows it.
 
 - `casual.py`: the squad in everyday clothes, with hair, in casual places (home, beach, rooftop). Clothes change with
   the place; the mustard couch goes with them everywhere, and "Command" is the old radio on the table.
-- `storyboards/casual-*.png`: stills for approval. `acting.py` still supplies the expressions.
+- `storyboards/casual-*.png`: approved. `acting.py` still supplies the expressions.
