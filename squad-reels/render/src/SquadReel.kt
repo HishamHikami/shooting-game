@@ -223,6 +223,7 @@ private class Scenes(private val out: File, private val only: Set<String>) {
 
     fun all() {
         episode1()
+        episode2()
 
         // Podcast episode "Very quiet": the squad creeps up on a post, and Rook opens up with the machine gun.
         scene("quiet", listOf(3, 2, 4), 6f, 3.4f, skip = 0.4f, lift = 0f,
@@ -469,6 +470,64 @@ private class Scenes(private val out: File, private val only: Set<String>) {
             drive = { w, _, _ ->
                 val rook = mate(w, 3); val nova = mate(w, 4); nova.crouching = true; face(nova, rook); mate(w, 1).emote = null
                 if (rook.downed && rook.reviveProgress < 0.8f) w.reviveStep(nova, rook, 0.35f / fps)
+            })
+    }
+
+    /** Episode 2, "Good view": Hawk's cover, Rook being hard to see, and what Hawk says when he thinks his microphone is off. */
+    private fun episode2() {
+        // Echo runs up the road; whoever comes at her drops, shot from somewhere out of the picture.
+        fun run(name: String, seconds: Float, at: List<FloatArray>, speed: Float, stop: Float, cam: (Float, Actor) -> FloatArray, own: Set<Int> = emptySet()) {
+            var last = 0f; lateinit var foes: List<Actor>; var echo: Actor? = null; val shot = HashSet<Int>()
+            scene(name, listOf(10, 5, 3), seconds, 3f, skip = 0.4f, lift = 0f, cam = { t -> echo?.let { cam(t, it) } ?: floatArrayOf(RX, 80f, 4f) },
+                setup = { w ->
+                    val g = guards(w, RX, 70f).filter { it.role == Role.RIFLEMAN }.take(at.size)
+                    stage(w, g.toSet()); foes = g; last = -0.4f; shot.clear()
+                    echo = mate(w, 10); put(mate(w, 10), RX, 80f, UP); put(mate(w, 5), RX + 5f, 96f, UP); put(mate(w, 3), 4f, 6f, UP)
+                    g.forEachIndexed { i, a -> put(a, RX + at[i][0], at[i][1], 0f) }
+                },
+                drive = { w, _, t ->
+                    val dt = t - last; last = t; healthy(w); val e = mate(w, 10); val hawk = mate(w, 5)
+                    if (t < stop) { e.facing = UP + 0.2f * sin(t * 2.2f); w.moveActor(e, sin(t * 2.2f) * 1.1f * dt, -speed * dt) } else e.facing = -UP + 0.28f
+                    foes.forEachIndexed { i, a ->
+                        if (!a.alive) return@forEachIndexed
+                        val due = at[i][2]; face(a, e)
+                        if (t > due - 1.1f) walk(w, a, e.x, e.y, 2.6f, dt)
+                        if (t >= due) {
+                            val by = if (i in own) e else hawk
+                            if (i !in own) put(hawk, a.x + 1.5f, a.y + 13f, UP)
+                            face(by, a); by.weapon.mag = 5; by.bloom = 0f; by.cooldown = 0f; a.hp = 1f
+                            if (shot.add(i)) w.tryFire(by)
+                            else if (t > due + 0.12f) w.applyDamage(a, 50f, by, cos(by.facing), sin(by.facing))
+                        }
+                    }
+                    if (t > 0.1f && !w.alarm) w.raiseAlarmAt(RX, 70f)
+                    w.actors.forEach { it.emote = null }
+                })
+        }
+        run("ep2-cover", 6f, listOf(floatArrayOf(2.6f, 74.5f, 0.75f), floatArrayOf(-2.8f, 72.5f, 1.35f), floatArrayOf(2.7f, 69.5f, 2.0f), floatArrayOf(-2.4f, 67.5f, 2.6f), floatArrayOf(2.6f, 65f, 3.2f), floatArrayOf(-1.8f, 63f, 3.8f), floatArrayOf(2.2f, 60.5f, 4.4f)),
+            3.3f, 99f, { _, e -> floatArrayOf(RX, e.y - 1.6f, 4.6f) })
+        // Down Hawk's scope. She does these herself, stops, and turns to look straight at him.
+        run("ep2-scope", 8f, listOf(floatArrayOf(2.4f, 73.6f, 1.3f), floatArrayOf(-2.4f, 71.6f, 2.0f), floatArrayOf(1.9f, 69.4f, 2.7f), floatArrayOf(-1.5f, 67.2f, 3.4f)),
+            2.6f, 4.1f, { t, e -> floatArrayOf(e.x + 0.25f * sin(t * 1.3f), e.y + 0.2f * cos(t * 1.7f), 4.6f) }, setOf(0, 1, 2, 3))
+
+        // "Rook is hard to see."
+        var last = 0f; var hits = 0; lateinit var ring: List<Actor>
+        scene("ep2-rook", listOf(3, 5, 10), 5f, 3f, skip = 0.4f, lift = 0f, cam = { t -> floatArrayOf(RX, 66.2f, 4.2f + 0.12f * t) },
+            setup = { w ->
+                ring = guards(w, RX, 70f).filter { it.role == Role.RIFLEMAN }.take(8); stage(w, ring.toSet()); last = -0.4f; hits = 0
+                put(mate(w, 3), RX, 67f, UP); put(mate(w, 5), 4f, 6f, UP); put(mate(w, 10), 4f, 8f, UP)
+                ring.forEachIndexed { i, a -> val g = i * 0.785f + 0.4f; put(a, RX + cos(g) * 2.9f, 67f + sin(g) * 4.4f, 0f) }
+            },
+            drive = { w, _, t ->
+                val dt = t - last; last = t; val rook = mate(w, 3); healthy(w)
+                rook.facing = UP + t * 4.4f; rook.weapon.mag = 50; rook.bloom = 0f; w.tryFire(rook)
+                w.moveActor(rook, 0.5f * cos(t * 2f) * dt, 0.4f * sin(t * 2f) * dt)
+                if (!w.alarm) w.raiseAlarmAt(RX, 67f)
+                ring.forEachIndexed { i, a -> a.hp = a.maxHp; face(a, rook, if (i % 2 == 0) 0.5f else -0.5f); if (t > 0f && ((t * fps).toInt() + i * 5) % 14 == 0) w.tryFire(a) }
+                if (hits < 9 && t >= 0.35f + hits * 0.23f) { // Nine.
+                    val a = ring[hits * 3 % 8]; val g = atan2(rook.y - a.y, rook.x - a.x); hits++; w.applyDamage(rook, 5f, a, cos(g), sin(g))
+                }
+                w.actors.forEach { it.emote = null }
             })
     }
 

@@ -2,7 +2,8 @@
 """An episode of the squad off duty: close-ups that act and talk, wide shots, and the gameplay they're talking about.
   python3 episode.py              out/ep1-very-quiet.mp4
   python3 episode.py --sheet      a contact sheet of every shot, to look at (no video)
-The shots are at the bottom. Voices: voices/1-very-quiet/takes, with the time of every word in words.json."""
+The shots are in plan(). Voices: voices/1-very-quiet/takes, with the time of every word in words.json.
+Later episodes import this file, call use() with their own voices, place and clothes, and main() with their own shots: see episode2.py."""
 import json, math, os, subprocess, sys
 from functools import lru_cache
 from multiprocessing import Pool
@@ -14,7 +15,11 @@ from casual import W, H, person, place, sofa, table, shade
 from hall import tag
 from studio import font, GOLD, DARK
 FPS, SR = 30, 48000
-VD = f"{HERE}/voices/1-very-quiet"; WORDS = json.load(open(f"{VD}/words.json"))
+def use(episode, where="home", clothes="home"):
+    """Which episode's voices, which place, and which clothes."""
+    global VD, WORDS, PLACE, WEAR
+    VD = f"{HERE}/voices/{episode}"; WORDS = json.load(open(f"{VD}/words.json")); PLACE, WEAR = where, clothes
+use("1-very-quiet")
 E.update(away=dict(gaze=(4, 1), brows=(2.4, 0, 2.4, 0), mouth="flat"), shy=dict(gaze=(-3.4, 2.4), brows=(2.2, 0, 2.2, 0), mouth="smile"),
          lookR=dict(gaze=(4, 0), mouth="flat"), lookL=dict(gaze=(-4, 0), mouth="flat"), tender=dict(brows=(2.6, 0, 2.6, 0), mouth="smile", gaze=(3, 0)),
          soft=dict(brows=(2.6, -.2, 2.6, -.2), mouth="flat", wide=.2), calm=dict(lid=.3, mouth="flat"), plead=dict(brows=(3, -.4, 3, -.4), mouth="teeth", wide=.5, extra="sweat"))
@@ -31,7 +36,7 @@ RADIO = "highpass=f=380,lowpass=f=2900,acompressor=threshold=0.1:ratio=5,volume=
 @lru_cache(None)
 def voice(name):
     """The samples with the silence cut off, loudness by frame (0..1), and the words timed from the new start."""
-    a = load(f"{VD}/takes/{name}.mp3", RADIO if "command" in name else "highpass=f=70"); n = SR // 100
+    a = load(f"{VD}/takes/{name}.mp3", RADIO if "command" in name or "radio" in name else "highpass=f=70"); n = SR // 100
     env = np.sqrt(np.mean(a[:len(a) // n * n].reshape(-1, n) ** 2, axis=1)); on = np.where(env > env.max() * .035)[0]
     i, j = max(0, on[0] - 4), on[-1] + 10; a = a[i * n:j * n]; env = env[on[0]:on[-1] + 1]
     a = a * (.12 / np.sqrt(np.mean(env[env > env.max() * .1] ** 2))); a[-960:] *= np.linspace(1, 0, len(a[-960:]))
@@ -56,7 +61,7 @@ def layers(who, expr, pose, mouth, lids, k):
         if lids == 2: e["shut"] = "line"
         if lids == 1 and not e.get("shut"): e["lid"] = max(.6, e.get("lid", 0))
         E[key] = e
-    p = person(who, "home", key, pose); f = k / S; cut = int(Y(-58))
+    p = person(who, WEAR, key, pose); f = k / S; cut = int(Y(-58))
     out = []
     for box in ((0, cut - 2 * S, 1920, 2048), (0, 0, 1920, cut)):
         q = Image.new("RGBA", p.size); q.paste(p.crop(box), box[:2]); out.append(q.resize((round(1920 * f), round(2048 * f)), Image.LANCZOS))
@@ -80,7 +85,7 @@ def zoomed(im, z, cx=.5, cy=.5):
 @lru_cache(4)
 def close_set():
     k = 15.5; g = 640 + 117 * k
-    bg = place("home").crop((300, 560, 1860, 3333)).resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(9)); sofa(bg, -500, W + 500, g - 20 * k, k, 3)
+    bg = place(PLACE).crop((300, 560, 1860, 3333)).resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(9)); sofa(bg, -500, W + 500, g - 20 * k, k, 3)
     return bg, g, k
 
 @lru_cache(4)
@@ -149,14 +154,16 @@ def key(track, t):
 def frame(sh, t):
     """The picture of shot [sh], [t] seconds into it."""
     kind = sh["kind"]; loud = 0.
+    said = lambda name, at: (lambda e, i: float(e[i]) if 0 <= i < len(e) else 0.)(voice(name)[1], int((t - at) * FPS))
     if "voice" in sh and sh.get("mouth", True):
-        _, e, _ = voice(sh["voice"]); i = int((t - sh["at"]) * FPS); loud = float(e[i]) if 0 <= i < len(e) else 0.
+        loud = said(sh["voice"], sh["at"])
     q = t / sh["len"]
     if kind == "close":
         bg, g, k = close_set(); im = bg.copy(); shake = 0.
         if "shake" in sh and sh["shake"][0] < t < sh["shake"][1]: shake = math.sin((t - sh["shake"][0]) * 19) * 1.7
         draw_person(im, sh["who"], key(sh["face"], t), sh.get("pose", "knees"), W / 2, g, k, t + sh["start"], loud, shake)
         tag(im, sh["who"].upper(), 1628); z0, z1 = sh.get("zoom", (1.0, 1.045)); im = zoomed(im, z0 + (z1 - z0) * q, .5, .55)
+    elif kind == "own": im = sh["draw"](sh, t, loud, said(sh["also"], sh["at"]) if "also" in sh else 0.)   # a shot only this episode has
     elif kind == "end": im = zoomed(end_card(), 1 + .05 * max(0, 1 - t / .15) + .02 * q)
     elif kind == "radio":
         im = radio_set(loud > .15).copy(); tag(im, "COMMAND", 1552); im = zoomed(im, 1.03 + .05 * q + .006 * loud, .5 + .1 * math.sin(t * 60) * (loud > .15), .5)
@@ -175,7 +182,8 @@ def frame(sh, t):
         fr = round((sh["from"] + t) * FPS); f = font(44)
         for n, x, y in track(sh["scene"]).get(fr, ()):   # who's who, seen from above
             name = {"RIFLEMAN": "GUARD", "DOG": "GOOD BOY"}.get(n, n); foe = n in ("RIFLEMAN", "DOG")
-            if n == "BODY" or n not in sh.get("tags", ()) or not 60 < x < W - 60 or t > sh.get("foes", 99) and foe: continue
+            if n == "BODY" or n not in sh.get("tags", ()) or not 60 < x < W - 60 or t > sh.get("foes", 99) and foe or foe and y < 480 and "scope" not in sh: continue
+            if n == sh.get("count", ("", 0))[0]: name += "  SHOT %d" % min(9, max(0, 1 + int((sh["from"] + t - sh["count"][1]) / .23)))
             d = ImageDraw.Draw(im); a = f.getlength(name) / 2 + 16; y += 76 if y < 1700 else -76
             d.rounded_rectangle((x - a, y - 30, x + a, y + 30), 10, fill=(206, 58, 46) if foe else GOLD); d.text((x, y), name, font=f, fill=(255, 255, 255) if foe else DARK, anchor="mm")
         if t < sh.get("scope", 0): im = Image.composite(Image.new("RGB", (W, H), (6, 6, 8)), im, scope_mask())
@@ -235,12 +243,13 @@ def plan():
 
 # ---------------------------------------------------------------- the mix
 
-def mix(shots, total):
+def mix(shots, total, music):
     n = int(total * SR) + SR; vo, gm, fx = np.zeros(n), np.zeros(n), np.zeros(n); rng = np.random.default_rng(4)
     def add(b, a, t):
         i = int(t * SR); a = a[max(0, -i):]; i = max(0, i); a = a[:max(0, n - i)]; b[i:i + len(a)] += a
     for s in shots:
         if "voice" in s and not s.get("carry"): add(vo, voice(s["voice"])[0] * (.9 if s["kind"] == "game" else 1), s["start"] + s["at"])
+        if "also" in s: add(vo, voice(s["also"])[0], s["start"] + s["at"])
         if s["kind"] == "game":
             a = load(f"{HERE}/assets/scenes/{s['scene']}.wav")[int(s["from"] * SR):][:int(s["len"] * SR)]; a[:300] *= np.linspace(0, 1, 300); a[-900:] *= np.linspace(1, 0, 900); add(gm, a, s["start"])
         if s["kind"] == "end":     # one warm low note
@@ -249,8 +258,8 @@ def mix(shots, total):
             for t, l in ((.0, .07), (s["len"] - .09, .08)): z = rng.normal(size=int(l * SR)) * .05; add(fx, z * np.hanning(len(z)), s["start"] + t)
             add(fx, rng.normal(size=int(s["len"] * SR)) * .0035, s["start"])
     talk = np.convolve(np.abs(vo) > .004, np.ones(7200) / 7200, "same"); gm = np.tanh(gm) * (.62 - .49 * np.clip(talk * 1.5, 0, 1))
-    # A few quiet notes under the truth, from "That is not what happened" until Command's back.
-    a = next(s for s in shots if s.get("voice") == "08-vega-b")["start"]; b = next(s for s in shots if s.get("voice") == "13-command-b")["start"]
+    # A few quiet notes under the part that matters, from one line until another.
+    a, b = (next(s for s in shots if s.get("voice") == m)["start"] for m in music)
     chords = [(57, 64, 69, 72), (53, 60, 69, 72), (60, 64, 67, 76), (55, 62, 67, 71)]; t, i = a + 1.2, 0
     while t < b - 1.2:
         for j, m in enumerate(chords[i % 4]):
@@ -266,7 +275,7 @@ def render(job):
     for f in range(s["n"]): ff.stdin.write(frame(s, f / FPS).convert("RGB").tobytes())
     ff.stdin.close(); assert ff.wait() == 0; SCENES.clear(); return p
 
-def main():
+def main(plan=plan, name="ep1-very-quiet", music=("08-vega-b", "13-command-b")):   # music: from "That is not what happened" until Command's back
     shots, total = plan(); print(f"{len(shots)} shots, {total:.1f} s"); os.makedirs(f"{HERE}/out", exist_ok=True)
     if "--sheet" in sys.argv:
         tw, th = 270, 480; out = Image.new("RGB", (8 * tw, 4 * th))
@@ -276,8 +285,8 @@ def main():
     d = f"{HERE}/out/.parts"; os.makedirs(d, exist_ok=True)
     order = sorted(enumerate(shots), key=lambda x: -x[1]["n"])
     with Pool(min(6, os.cpu_count())) as p: p.map(render, [(i, s, d) for i, s in order], chunksize=1)
-    open(f"{d}/list", "w").write("".join(f"file '{i:02}.mp4'\n" for i in range(len(shots)))); mix(shots, total).astype(np.float32).tofile(f"{d}/mix")
-    dst = f"{HERE}/out/ep1-very-quiet.mp4"
+    open(f"{d}/list", "w").write("".join(f"file '{i:02}.mp4'\n" for i in range(len(shots)))); mix(shots, total, music).astype(np.float32).tofile(f"{d}/mix")
+    dst = f"{HERE}/out/{name}.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-i", f"{d}/list", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", f"{d}/mix", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000",
                     "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-profile:v", "high", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-movflags", "+faststart", dst], check=True); print(dst)
 

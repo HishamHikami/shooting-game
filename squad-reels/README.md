@@ -66,3 +66,4 @@ mission while the gameplay shows it.
 - The gameplay is staged in `render/src/SquadReel.kt` (`episode1()`); its `.csv` files say where everyone is, for the name tags:
   `cd render && gradle film --offline -q --args="scenes $PWD/../assets/scenes ep1-loud ep1-truth ep1-dog ep1-patch"`
 - `voices/1-very-quiet/`: two takes of each line, and `words.json` with the time of every word (captions and mouths).
+- `episode2.py` makes episode 2 (`out/ep2-good-view.mp4`) with the same tools. Its gameplay is `episode2()` in `SquadReel.kt`: `ep2-cover ep2-rook ep2-scope`.
