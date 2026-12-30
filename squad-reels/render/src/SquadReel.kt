@@ -125,9 +125,12 @@ private class Scenes(private val out: File, private val only: Set<String>) {
     /**
      * One scene of Dust Gate. [closeness] is the camera's (the game's own VIEW option goes 1 to 1.6);
      * [skip] seconds play before the picture starts. [drive] runs before every frame.
+     * [cam] places the camera itself (x, y, closeness at a time) instead of following the player.
+     * [speed] is how fast the game runs at a time in the clip (slow motion); [drive] and [cam] get the game's own time.
      */
     private fun scene(
         name: String, squad: List<Int>, seconds: Float, closeness: Float, skip: Float = 0f, seed: Long = 5L, lift: Float = 440f,
+        cam: ((Float) -> FloatArray)? = null, speed: (Float) -> Float = { 1f },
         setup: (World) -> Unit, drive: (World, Input, Float) -> Unit,
     ) {
         if (only.isNotEmpty() && name !in only) return
@@ -148,22 +151,34 @@ private class Scenes(private val out: File, private val only: Set<String>) {
         val ff = ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", "${w}x$h", "-r", "$fps", "-i", "-",
             "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", File(out, "$name.mp4").path)
             .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.INHERIT).start()
+        var clock = -skip
+        val track = StringBuilder()
+        val ppmOf = Renderer::class.java.getDeclaredField("ppm").apply { isAccessible = true }
         for (f in 0 until total) {
-            val t = f * dt - skip
+            val real = f * dt - skip
+            val t = clock
+            val step = dt * (if (real < 0f) 1f else speed(real))
+            clock += step
             input.clearEdges(); input.moveX = 0f; input.moveY = 0f; input.aimLen = 0f
             drive(world, input, t)
-            repeat(3) { world.update(dt / 3f, input) }
-            for (s in world.sounds) if (t >= 0f) {
-                val vol = s.volume / (1f + dist(s.x, s.y, world.player.x, world.player.y) / 8f)
+            repeat(3) { world.update(step / 3f, input) }
+            for (s in world.sounds) if (real >= 0f) {
+                val c = cam?.invoke(t)
+                val vol = s.volume / (1f + dist(s.x, s.y, c?.get(0) ?: world.player.x, c?.get(1) ?: world.player.y) / 8f)
                 val pcm = clips.getOrPut(s.id) { Synth.make(s.id) }
-                val at = (t * Synth.RATE).toInt()
+                val at = (real * Synth.RATE).toInt()
                 for (i in pcm.indices) { if (at + i >= mix.size) break; mix[at + i] += pcm[i] / 32768f * vol }
             }
             world.sounds.clear(); world.voices.clear()
             // Before the picture starts the renderer still runs, so the camera and the roofs have settled.
             if (f < first && f % 3 != 0 && f < first - 20) continue
-            renderer.draw(SkiaCanvas(org.jetbrains.skia.Canvas(bmp.b), w, h, bmp), world, view, if (f == 0) 1f else dt, false)
+            if (cam != null && f > 0) cam(t).let { renderer.camX = it[0]; renderer.camY = it[1]; renderer.viewScale = it[2] }
+            renderer.draw(SkiaCanvas(org.jetbrains.skia.Canvas(bmp.b), w, h, bmp), world, view, if (f == 0) 1f else if (cam != null) 0f else dt, false)
             if (f >= first) ff.outputStream.write(bmp.b.readPixels()!!)
+            if (f >= first && cam != null) { // Where everyone is on the picture, for name tags: frame, name, x, y.
+                val ppm = ppmOf.getFloat(renderer)
+                for (a in world.actors) if (a.role != Role.PLAYER && a.x > 6f) track.append("${f - first},${if (a.alive || a.downed) a.callsignOrRole() else "BODY"},${((a.x - renderer.camX) * ppm + w / 2f).toInt()},${((a.y - renderer.camY) * ppm + h / 2f).toInt()}\n")
+            }
         }
         ff.outputStream.close()
         check(ff.waitFor() == 0) { "ffmpeg failed on $name" }
@@ -173,8 +188,11 @@ private class Scenes(private val out: File, private val only: Set<String>) {
         javax.sound.sampled.AudioSystem.write(
             javax.sound.sampled.AudioInputStream(pcm.array().inputStream(), fmt, mix.size.toLong()),
             javax.sound.sampled.AudioFileFormat.Type.WAVE, File(out, "$name.wav"))
+        if (track.isNotEmpty()) File(out, "$name.csv").writeText(track.toString())
         println("$name: $seconds s")
     }
+
+    private fun Actor.callsignOrRole() = Roster.byId(rosterId)?.callsign ?: role.name
 
     private fun put(a: Actor, x: Float, y: Float, facing: Float) {
         a.x = x; a.y = y; a.lastX = x; a.lastY = y; a.facing = facing
@@ -204,6 +222,8 @@ private class Scenes(private val out: File, private val only: Set<String>) {
     }
 
     fun all() {
+        episode1()
+
         // Podcast episode "Very quiet": the squad creeps up on a post, and Rook opens up with the machine gun.
         scene("quiet", listOf(3, 2, 4), 6f, 3.4f, skip = 0.4f, lift = 0f,
             setup = { w ->
@@ -337,6 +357,118 @@ private class Scenes(private val out: File, private val only: Set<String>) {
                     val d = dist(a.x, a.y, RX, 64.5f)
                     if (d > 3.9f) { val v = min(0.8f, d - 3.9f) / fps; w.moveActor(a, cos(ang) * v, sin(ang) * v) }
                 }
+            })
+    }
+
+    /** Everyone not in [keep] is gone, bodies and all. The player waits out of the picture. */
+    private fun stage(w: World, keep: Set<Actor>) {
+        clear(w, keep)
+        for (a in w.actors) if (a.team != w.playerTeam && a !in keep) put(a, 4f, 4f, 0f)
+        put(w.player, w.player.x, w.player.y + 14f, UP)
+        squadOf(w).forEach { it.brain = null }
+        keep.forEach { it.brain = null }
+    }
+    private fun walk(w: World, a: Actor, x: Float, y: Float, perSecond: Float, dt: Float): Boolean {
+        val d = dist(a.x, a.y, x, y); if (d < 0.08f) return true
+        val v = min(d, perSecond * dt); val ang = atan2(y - a.y, x - a.x)
+        w.moveActor(a, cos(ang) * v, sin(ang) * v); return false
+    }
+    private fun face(a: Actor, b: Actor, off: Float = 0f) { a.facing = atan2(b.y - a.y, b.x - a.x) + off }
+    private fun ease(a: Float, b: Float, t: Float): Float { val q = ((t - a) / (b - a)).coerceIn(0f, 1f); return q * q * (3 - 2 * q) }
+
+    /** Episode 1, "Very quiet": the same moment twice (what they all heard, and what Vega saw), the dog, and the patching up. */
+    private fun episode1() {
+        // Everything's placed from where the mission starts: sand, trees and the road.
+        var ox = 0f; var oy = 0f
+        fun home(w: World) { ox = w.player.x; oy = w.player.y; println("start $ox,$oy") }
+        // Rook's shot: he sees the guard coming up behind Nova, stands up, and takes the rest on himself.
+        fun moment(name: String, seconds: Float, cam: (Float) -> FloatArray, speed: (Float) -> Float = { 1f }) {
+            var last = 0f; var hits = 0
+            lateinit var sneak: Actor; lateinit var late: List<Actor>
+            scene(name, listOf(3, 4, 1), seconds, 3f, skip = 0.4f, lift = 0f, cam = cam, speed = speed,
+                setup = { w ->
+                    home(w)
+                    val g = guards(w, CX, 80f).filter { it.role == Role.RIFLEMAN }.take(4)
+                    stage(w, g.toSet()); sneak = g[0]; late = g.drop(1); last = -0.4f; hits = 0
+                    put(mate(w, 3), ox + 4.2f, oy - 1.9f, UP); put(mate(w, 4), ox + 1.4f, oy - 4.8f, 2.6f); put(mate(w, 1), ox + 2.1f, oy - 0.9f, UP)
+                    squadOf(w).forEach { it.crouching = true }
+                    put(sneak, ox + 1.7f, oy - 11.1f, -UP)
+                    late.forEachIndexed { i, a -> put(a, ox + 9.5f + i * 1.1f, oy - 8.2f + i * 0.6f, 3.14f) }
+                },
+                drive = { w, _, t ->
+                    val dt = t - last; last = t
+                    val rook = mate(w, 3); val nova = mate(w, 4); val knox = mate(w, 1)
+                    if (!rook.downed) healthy(w)
+                    if (t < 1.5f) {
+                        w.moveActor(rook, 0f, -0.35f * dt); w.moveActor(knox, 0f, -0.35f * dt)
+                        if (sneak.alive) { walk(w, sneak, ox + 1.6f, oy - 8.5f, 1.5f, dt); face(sneak, nova) }
+                    } else if (!rook.downed) {
+                        rook.crouching = false
+                        val foe = if (sneak.alive) sneak else late.filter { it.alive }.minByOrNull { dist(it.x, it.y, rook.x, rook.y) }
+                        if (foe != null) face(rook, foe, if (sneak.alive) 0f else sin(t * 9f) * 0.2f)
+                        if (sneak.alive && t > 1.75f) sneak.hp = 1f
+                        rook.weapon.mag = 50; rook.bloom = 0f
+                        w.tryFire(rook)
+                        if (t > 2f) { if (!w.alarm) w.raiseAlarmAt(ox, oy - 8f); walk(w, rook, ox + 2.7f, oy - 4.6f, 2.2f, dt) }
+                        if (t > 1.9f) { nova.crouching = false; face(nova, if (t < 2.3f) sneak else late[0]); if (t > 2.4f) walk(w, nova, ox + 1.3f, oy - 3.4f, 1.8f, dt) }
+                        if (t > 2.2f) face(knox, late[0])
+                    }
+                    if (t > 1.9f) late.forEachIndexed { i, a ->
+                        if (!a.alive) return@forEachIndexed
+                        a.hp = if (rook.downed) min(a.hp, 1f) else a.maxHp
+                        walk(w, a, ox + 4.6f + i * 1.0f, oy - 9.3f + i * 0.9f, 4.2f, dt); face(a, rook, floatArrayOf(-0.34f, -0.45f, -0.85f)[i])
+                        if (t > 3.1f && !rook.downed) w.tryFire(a)
+                    }
+                    // The four bullets.
+                    if (hits < 4 && t >= floatArrayOf(3.2f, 3.5f, 3.8f, 4.15f)[hits]) {
+                        val a = late[hits % 3]; val ang = atan2(rook.y - a.y, rook.x - a.x); hits++
+                        w.applyDamage(rook, if (hits == 4) rook.hp + 5f else 15f, a, cos(ang), sin(ang))
+                    }
+                    if (rook.downed) { // Knox ends it, and Nova runs in.
+                        knox.crouching = false
+                        late.firstOrNull { it.alive }?.let { face(knox, it); knox.weapon.mag = 30; knox.bloom = 0f; w.tryFire(knox) }
+                        if (walk(w, nova, rook.x - 0.8f, rook.y + 0.3f, 3f, dt)) nova.crouching = true
+                        face(nova, rook)
+                    }
+                    w.actors.forEach { it.emote = null }
+                })
+        }
+        // What everybody heard: only Rook, close, firing at who knows what.
+        moment("ep1-loud", 4.2f, { t -> floatArrayOf(ox + 3.3f, oy - 2.5f, 5.4f + 0.3f * ease(1.3f, 3f, t)) })
+        // What Vega saw: slowly outwards to the guard at the top, then full speed.
+        moment("ep1-truth", 10f, { t -> val q = ease(-0.15f, 0.6f, t); floatArrayOf(ox + 3.3f + 0.3f * q, oy - 2.5f - 3.6f * q, 5.4f - 2.1f * q) }, { r -> if (r < 3.7f) 0.4f else 1f })
+
+        // "You said sorry to the guard dog."
+        var last = 0f; var bark = 0f; var ang = 0f
+        lateinit var dog: Actor
+        scene("ep1-dog", listOf(3, 4, 1), 6f, 3f, skip = 0.4f, lift = 0f, cam = { floatArrayOf(ox + 3.6f, oy - 3.7f, 5.2f) },
+            setup = { w ->
+                home(w)
+                dog = w.actors.first { it.role == Role.DOG }
+                stage(w, setOf(dog)); last = -0.4f; ang = 0f
+                put(mate(w, 4), ox + 2.8f, oy - 1.0f, UP); put(mate(w, 1), ox + 4.3f, oy - 0.8f, UP)
+                put(mate(w, 3), ox + 5.3f, oy - 5f, UP); put(dog, ox + 5f, oy - 3.7f, UP)
+            },
+            drive = { w, _, t ->
+                val dt = t - last; last = t; healthy(w); dog.hp = dog.maxHp
+                val rook = mate(w, 3); ang -= 2.0f * dt
+                fun at(a: Float, m: Actor) { val x = ox + 3.6f + cos(a) * 1.7f; val y = oy - 4.9f + sin(a) * 2f; m.facing = atan2(y - m.y, x - m.x); w.moveActor(m, x - m.x, y - m.y) }
+                at(ang, rook); at(ang + 0.72f + 0.08f * sin(t * 6f), dog)
+                face(mate(w, 4), rook); face(mate(w, 1), rook)
+                w.actors.forEach { it.emote = null }
+                if (t >= bark && t >= 0f) { bark = t + 0.62f + 0.2f * sin(t * 7f); w.sound(SoundId.BARK, dog.x, dog.y) }
+            })
+
+        // "I took four bullets out of you."
+        scene("ep1-patch", listOf(3, 4, 1), 5f, 3f, skip = 0.5f, lift = 0f, cam = { t -> floatArrayOf(ox + 2.5f, oy - 4.3f, 7.4f + 0.2f * t) },
+            setup = { w ->
+                home(w); stage(w, emptySet())
+                put(mate(w, 3), ox + 2.7f, oy - 4.6f, UP); put(mate(w, 4), ox + 1.75f, oy - 4.3f, 0f); put(mate(w, 1), ox + 3.9f, oy - 2.6f, UP)
+                w.applyDamage(mate(w, 3), 101f, null, 0f, 1f)
+            },
+            drive = { w, _, _ ->
+                val rook = mate(w, 3); val nova = mate(w, 4); nova.crouching = true; face(nova, rook); mate(w, 1).emote = null
+                if (rook.downed && rook.reviveProgress < 0.8f) w.reviveStep(nova, rook, 0.35f / fps)
             })
     }
 

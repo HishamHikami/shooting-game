@@ -58,3 +58,11 @@ mission while the gameplay shows it.
 - `casual.py`: the squad in everyday clothes, with hair, in casual places (home, beach, rooftop). Clothes change with
   the place; the mustard couch goes with them everywhere, and "Command" is the old radio on the table.
 - `storyboards/casual-*.png`: approved. `acting.py` still supplies the expressions.
+
+### Making an episode
+
+- `episode.py` makes episode 1 (`out/ep1-very-quiet.mp4`): close-ups that talk and react, wide shots, and gameplay.
+  `--sheet` makes one picture of every shot instead. The shots are listed in `plan()`.
+- The gameplay is staged in `render/src/SquadReel.kt` (`episode1()`); its `.csv` files say where everyone is, for the name tags:
+  `cd render && gradle film --offline -q --args="scenes $PWD/../assets/scenes ep1-loud ep1-truth ep1-dog ep1-patch"`
+- `voices/1-very-quiet/`: two takes of each line, and `words.json` with the time of every word (captions and mouths).
