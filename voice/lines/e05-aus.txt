@@ -1,0 +1,61 @@
+# E05 · Charlie IKne3meq5aSn9XLyUdCD · Australian English
+
+## spotted
+[shouting] There! Open fire!
+[shouting] Got 'em! Over there, mate!
+[excited] Contact! Get 'em!
+
+## intruders
+[shouting] Intruders! Everyone up!
+[shouting] Oi! We've got visitors!
+
+## noise
+[suspicious] Oi, you hear that?
+[suspicious] What was that?
+[suspicious] Someone's mucking about.
+
+## lights
+[angry] Oi! Who switched the lights off?
+[suspicious] Lights are out. Strewth.
+
+## search
+[suspicious] Where'd they get to?
+[suspicious] Come on, mate. Out you come.
+[suspicious] They can't be far.
+
+## reloading
+[shouting] Reloading!
+[shouting] Mag's empty! Reloading!
+
+## cover_me
+[shouting] Cover me, mate!
+[shouting] Keep 'em busy!
+
+## grenade
+[shouting] Grenade! Move!
+[panicked] Grenade! Get back, get back!
+
+## hit
+[pained] Argh! I'm hit!
+[pained] Ah, they got me!
+
+## flanking
+[shouting] Going round! Keep 'em busy!
+[shouting] Flanking, mate!
+
+## suppress
+[shouting] Keep their heads down!
+[shouting] Give 'em everything!
+
+## man_down
+[shouting] Man down!
+[angry] They got Davo!
+
+## surrender
+[panicked] Alright, alright! Don't shoot!
+[panicked] I'm out! I give up!
+
+## idle
+[bored] Hotter than a barbie out here.
+[bored] Reckon we'll get paid this month?
+[cheerful] Anyone up for cards after shift?

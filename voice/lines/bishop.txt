@@ -1,0 +1,200 @@
+# BISHOP · Luis pHTIXPU0D9wgfJsumeMt · English, slight Mexican accent, some Mexican Spanish
+# Gunner. Relaxed, unhurried, the wise older brother. Probably asleep, always listening.
+
+## contact
+[calm] Contact. Easy now.
+[calm] Ahí vienen. Contact. || Here they come. Contact.
+[calm] Two of them. Taking their time.
+[firm] Contact, front. I see them.
+
+## roger
+[calm] Sure.
+Órale. || All right.
+[calm] Okay, okay.
+[calm] Sí, jefe. || Yes, boss.
+
+## on_it
+[calm] On it.
+[calm] Ya voy. || I'm going.
+[calm] No hurry. I've got it.
+
+## moving
+[calm] Moving.
+[calm] Vámonos. || Let's go.
+[calm] I'm coming. Slowly, but I'm coming.
+[calm] Moving up.
+
+## clear
+[calm] Clear.
+[calm] Nobody here. Nice and quiet.
+[calm] Todo bien. Clear. || All good. Clear.
+[calm] Clear.
+
+## tango_down
+[calm] He's down.
+[calm] Down. Que descanse. || Down. Rest easy.
+[calm] Got him.
+[calm] One down.
+
+## nice_shot
+[calm] Nice shot, mijo. || Nice shot, kid.
+[calm] Bien hecho. || Well done.
+[calm] Good. Very good.
+
+## reloading
+[calm] Reloading.
+[calm] Reloading. Hold them a moment.
+[firm] Changing the belt. Cover me.
+[calm] Empty. One second.
+
+## covering
+[calm] I have you.
+[calm] Go on. I'm here.
+[firm] Covering. Nobody comes down this hallway.
+
+## frag_out
+[firm] Frag out!
+[calm] Grenade. Out.
+[firm] Frag. Heads down.
+
+## flash_out
+[firm] Flash out.
+[calm] Flash. Close your eyes.
+
+## breaching
+[calm] Charge set. Step back.
+[calm] Charge set. Cover your ears, mijos. || Charge set. Cover your ears, kids.
+
+## grenade
+[urgent] Grenade! Move!
+[urgent] ¡Aguas! Grenade! || Look out! Grenade!
+[urgent] Grenade. Away, away.
+
+## hit
+[pained] I'm hit.
+[pained] Ay. I'm hit. It's nothing.
+[pained] Hit. I'm still here.
+[pained] [calm] They got me. Not badly.
+
+## man_down
+[urgent] Man down!
+[firm] One down. Medic. I'll hold.
+[urgent] Down! Get to them, I've got the hallway.
+
+## pulling
+[strained] I have you, mijo. Come. || I have you, kid. Come.
+[strained] Up. Easy. I have you.
+
+## patching
+[gently] Tranquilo. Hold still. || Easy. Hold still.
+[gently] Breathe. You're okay. I'm here.
+
+## cant_reach
+[calm] I can't reach. Too much fire.
+[firm] Not from here. Someone closer.
+
+## back_up
+[calm] Gracias. Back to work. || Thanks. Back to work.
+[calm] Thank you. I'm up.
+[calm] Up. Like nothing happened.
+
+## intel
+[calm] We have it. Now we go home.
+[calm] Got it. Ya nos vamos. || Got it. We're leaving.
+
+## order_silent
+[whispers] Silent.
+[whispers] Quiet. I like quiet.
+
+## order_loud
+[firm] Weapons free.
+[calm] Loud. Okay. Here we go.
+
+## order_follow
+[calm] Following.
+[calm] With you.
+
+## order_spread
+[calm] Spreading.
+[calm] Spreading out.
+
+## order_hold
+[calm] Holding.
+[calm] Holding. I'll be right here.
+
+## order_push
+[firm] Pushing.
+[calm] Forward.
+
+## order_cover
+[calm] Covering.
+[calm] I have you. Go.
+
+## order_go
+[calm] Going.
+[calm] Okay. Going there.
+
+## order_regroup
+[calm] Regrouping.
+[calm] Coming back.
+
+## order_flank
+[calm] Side door.
+[calm] Flanking.
+
+## order_breach
+[calm] Breaching.
+[calm] On the door.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Duerme. || Sleep.
+[whispers] He's resting.
+
+## lights_out
+[whispers] Lights out. Good.
+[whispers] Dark. Take your time.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] Espérate. He's close. || Wait. He's close.
+[whispers] Still. Let him pass.
+
+## alarm
+[calm] They know. Okay.
+[calm] Alarm. Nobody panic.
+
+## surrender
+[firm] Hands up. Slowly.
+[firm] ¡Al suelo! || On the ground!
+
+## civilian
+[firm] Get down. Stay down.
+[gently] Stay down. Nobody will hurt you.
+
+## mission_start
+[calm] Slow is smooth. Smooth is fast.
+[calm] Okay, mijos. Nobody does anything stupid. || Okay, kids. Nobody does anything stupid.
+
+## extract
+[calm] Way out. Let's go.
+[calm] Vámonos a casa. || Let's go home.
+
+## mission_done
+[calm] Done. Good work, everyone.
+[calm] When we're home, I'm cooking. Everyone eats.
+
+## kia
+[long pause] [sad] [low] Ay, no.
+[sad] [low] We lost one. [pause] We'll remember them.
+[sad] [low] Descansa. [pause] Keep moving, mijos. || Rest. Keep moving, kids.
+
+## idle
+[calm] I'm not asleep. [pause] I'm listening.
+[calm] Rook. Don't. [pause] Whatever you're thinking. Don't.
+[calm] My mother made mole that took three days. [pause] This feels longer.
+[calm] Patience, mijo. The door isn't going anywhere. || Patience, kid. The door isn't going anywhere.
+[calm] [long pause] Mm. Smells like rain.
+[calm] Everyone breathe. Nobody's shooting at us right now. Enjoy it.
+[calm] Drake, put the explosive away. [pause] Thank you.
+[calm] [yawns] Somebody wake me when it's interesting.

@@ -1,0 +1,202 @@
+# DRAKE · Fin MjEQaRiSe6jP1b0vagRU · Irish English, with Irish slang
+# Breacher. Lively, loud, excitable. Every wall is a door nobody's made yet.
+# The voice's audition was very high: keep him a little calmer (fewer [excited] tags, lower energy words).
+
+## contact
+[firm] Contact! Up front!
+[firm] Lads, contact!
+[firm] There's one. Two. Ah, there's loads.
+[urgent] Contact! Behind the crates!
+
+## roger
+[cheerful] Grand.
+[cheerful] Right you are.
+[cheerful] No bother.
+[firm] Got it.
+
+## on_it
+[cheerful] On it.
+[cheerful] Leave it with me.
+[cheerful] Sound. Doing it now.
+
+## moving
+[cheerful] Moving.
+[cheerful] Right, let's go, lads.
+[cheerful] Coming through.
+[cheerful] Onwards.
+
+## clear
+[firm] Clear.
+[cheerful] Clear. Shame.
+[firm] Nobody home.
+[cheerful] Clear. Not a soul.
+
+## tango_down
+[cheerful] Got him!
+[cheerful] He's down. Deadly.
+[firm] Down.
+[cheerful] And he's done.
+
+## nice_shot
+[cheerful] Ah, lovely shot.
+[cheerful] Deadly! Nice one.
+[cheerful] Class.
+
+## reloading
+[firm] Reloading!
+[urgent] Reloading, cover me!
+[firm] Shells, shells. One sec.
+[firm] Empty. Reloading.
+
+## covering
+[firm] Got you.
+[cheerful] Go on, I've got you.
+[firm] Covering. Move it.
+
+## frag_out
+[shouting] Frag out!
+[cheerful] Grenade! Mind yourselves!
+[firm] Frag out. Down.
+
+## flash_out
+[shouting] Flash out!
+[cheerful] Flash! Don't look!
+
+## breaching
+[cheerful] Charge set! Stand back, lads!
+[cheerful] Charge set. You'll want to cover your ears.
+[cheerful] Here we go. Back, back, back.
+
+## grenade
+[urgent] Grenade! Move!
+[urgent] Jaysus! Grenade! || Jesus! Grenade!
+[urgent] Grenade! Not mine, that one!
+
+## hit
+[pained] Agh! I'm hit!
+[pained] Ah, feck. I'm hit. || Ah, damn. I'm hit.
+[pained] Hit! I'm grand. I'm grand.
+[pained] Ow. That's going to leave a mark.
+
+## man_down
+[urgent] Man down!
+[urgent] Someone's down! Medic!
+[firm] Down! Cover them!
+
+## pulling
+[strained] Got you, got you. Up you come.
+[strained] Come on, out of it!
+
+## patching
+[gently] Hold still now.
+[gently] You're grand. You're grand.
+
+## cant_reach
+[frustrated] Can't get to them!
+[frustrated] Too hot. I could blow a way through?
+
+## back_up
+[cheerful] Cheers. Back in it.
+[cheerful] Thanks. I'm grand.
+[cheerful] Up! Where were we?
+
+## intel
+[cheerful] Got it! Now let's leave before I break something.
+[cheerful] Sorted. Let's go.
+
+## order_silent
+[whispers] Quiet. Right.
+[whispers] Silent. No explosions. [sighs]
+
+## order_loud
+[cheerful] Loud? Ah, lovely.
+[cheerful] Weapons free!
+
+## order_follow
+[cheerful] With you.
+[cheerful] Following.
+
+## order_spread
+[cheerful] Spreading out.
+[cheerful] Right, spreading.
+
+## order_hold
+[cheerful] Holding.
+[cheerful] Holding. Can I hold near a wall?
+
+## order_push
+[cheerful] Pushing!
+[firm] Forward!
+
+## order_cover
+[firm] Covering.
+[cheerful] Got you. Go.
+
+## order_go
+[cheerful] Going.
+[cheerful] Off I go.
+
+## order_regroup
+[cheerful] Regrouping.
+[cheerful] Coming back.
+
+## order_flank
+[cheerful] Side door. Lovely.
+[cheerful] Flanking.
+
+## order_breach
+[cheerful] Breaching! My favourite.
+[cheerful] On the door. Ah, this is a nice door.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Night night.
+[whispers] Quiet as you like.
+
+## lights_out
+[whispers] Lights out. Spooky.
+[whispers] Dark. Grand.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] Hold on, hold on.
+[whispers] He's right there. Don't move.
+
+## alarm
+[cheerful] They know! Can I blow something up now?
+[firm] Alarm. Loud it is.
+
+## surrender
+[firm] Hands up! Go on!
+[firm] On the ground. Good man.
+
+## civilian
+[firm] Get down! Down!
+[gently] Stay down there now. You're grand.
+
+## mission_start
+[cheerful] Right, lads. Who wants a door?
+[cheerful] Quiet, they said. Grand. Quiet.
+
+## extract
+[cheerful] Way out! Leg it!
+[cheerful] Go on, go on! Out!
+
+## mission_done
+[cheerful] Done! And only a small bit of damage.
+[cheerful] Grand job, everyone.
+
+## kia
+[long pause] [sad] Ah, no.
+[sad] [low] No. Not them.
+[sad] [low] They're gone. [pause] Keep going, lads.
+
+## idle
+[cheerful] Knox, that wall. [pause] No? Didn't even let me finish.
+[cheerful] Every wall's a door. Nobody's made it yet, that's all.
+[cheerful] Is it just me or is it very quiet? I don't like it quiet.
+[cheerful] Rook! High five! [pause] Ah, he's scared of the hand.
+[cheerful] My mam thinks I work in construction. [pause] Sort of true.
+[cheerful] Bishop, are you asleep? [pause] He is. He's actually asleep.
+[cheerful] Vega, would you ever smile? Once? For me?
+[cheerful] I've a small bit of C4 left. Just saying.

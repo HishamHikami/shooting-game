@@ -1,0 +1,200 @@
+# KNOX · John 1qi4kxTS7w8scQffJRCv · English, light Nigerian accent, some Nigerian Pidgin
+# Serious leader, few words. His silences are the joke.
+
+## contact
+[firm] Contact. Front.
+[firm] Enemy. Eyes up.
+Shine your eye. Contact. || Eyes open. Contact.
+[firm] Two of them. Left.
+
+## roger
+Copy.
+[firm] Understood.
+Mm. Yes.
+Na so. || That's how it is.
+
+## on_it
+On it.
+[firm] Done soon.
+Leave it with me.
+
+## moving
+Moving.
+[firm] Oya, move. || Come on, move.
+Stay on me.
+[firm] Next room.
+
+## clear
+Clear.
+[firm] Room clear.
+Nothing here.
+[short pause] Clear. Keep going.
+
+## tango_down
+Down.
+[firm] He's finished.
+One less.
+[calm] Tango down.
+
+## nice_shot
+Good.
+[short pause] Not bad.
+[firm] Clean shot.
+
+## reloading
+Reloading.
+[firm] Changing mag. Cover.
+[urgent] Reloading. Hold them.
+Empty. Reloading.
+
+## covering
+I have you.
+[firm] Go. I'm covering.
+Reload. I'm watching.
+
+## frag_out
+[shouting] Frag out!
+[firm] Grenade. Out.
+[urgent] Frag! Down!
+
+## flash_out
+[shouting] Flash out!
+[firm] Flash. Eyes away.
+
+## breaching
+[firm] Charge set. Back.
+[urgent] Stand clear.
+
+## grenade
+[shouting] Grenade! Move!
+[urgent] Grenade! Back, back!
+[shouting] Chai! Grenade! || Damn! Grenade!
+
+## hit
+[pained] I'm hit.
+[pained] Agh. Still here.
+[pained] Took one. Keep going.
+[pained] [firm] I'm hit. Don't stop.
+
+## man_down
+[urgent] Man down!
+[urgent] We have one down. Get to them.
+[firm] Down! Cover the medic!
+
+## pulling
+[strained] I have you. Moving you.
+[strained] Up. Come. Out of here.
+
+## patching
+[firm] Hold still.
+[calm] Breathe. I have you.
+
+## cant_reach
+[firm] Can't reach. Too hot.
+[frustrated] Not from here.
+
+## back_up
+[firm] Thank you. Back in.
+[short pause] I'm up.
+[low] Mm. I owe you.
+
+## intel
+[firm] Got it. Now we go.
+Ledger's ours. Move.
+
+## order_silent
+[whispers] Quiet now.
+[whispers] Nobody shoots.
+
+## order_loud
+[firm] Weapons free.
+[shouting] Loud! Light them up!
+
+## order_follow
+On me.
+[firm] Follow.
+
+## order_spread
+Spread out.
+[firm] Wide. Don't bunch.
+
+## order_hold
+Holding.
+[firm] We hold here.
+
+## order_push
+[firm] Push.
+[urgent] Forward. Now.
+
+## order_cover
+[firm] Covering you.
+Go. I'm on you.
+
+## order_go
+Moving there.
+[firm] Copy. Going.
+
+## order_regroup
+On me. Regroup.
+[firm] Back together.
+
+## order_flank
+[firm] Taking the side door.
+Flanking.
+
+## order_breach
+[firm] Breaching.
+[firm] On the door. Ready.
+
+## quiet_kill
+[whispers] Done.
+[whispers] Sleep.
+[whispers] One less.
+
+## lights_out
+[whispers] Lights out. Good.
+[whispers] Dark. Now we move.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] Don't move.
+[whispers] Shine your eye. || Eyes open.
+
+## alarm
+[firm] They know. Go loud.
+[frustrated] Wahala. They heard. || Trouble. They heard.
+
+## surrender
+[firm] Hands. Down. Now.
+[firm] On the ground.
+
+## civilian
+[firm] Stay down. Stay down!
+Abeg, get down. || Please, get down.
+
+## mission_start
+[firm] Okay. Quiet and quick.
+[calm] Same as always. Nobody gets left.
+
+## extract
+[firm] Way out. Move.
+Make we go. || Let's go.
+
+## mission_done
+[calm] E don do. Good work. || That's it. Good work.
+[firm] Everyone out. Good.
+
+## kia
+[long pause] [low] We lost one.
+[low] [slowly] No. [pause] Keep moving.
+[low] They're gone. [short pause] Later. Not now.
+
+## idle
+[long pause] Mm.
+[low] Command wants a report. [pause] I will tell them it was fine.
+[firm] Rook. Put that down. [pause] I don't care what it is.
+[long pause] Don't ask me why. Just walk.
+[low] Drake. No. [short pause] I didn't even hear the question. No.
+[calm] Breathe. Drink water. Then complain.
+[long pause] [low] It's quiet. I don't like quiet.
+[low] Abeg, nobody touch anything. || Please, nobody touch anything.

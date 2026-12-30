@@ -1,0 +1,61 @@
+# E09 · Leónidas YKrm0N1EAM9Bw27j8kuD · Spanish (Spain), rough
+
+## spotted
+[shouting] ¡Ahí están! ¡Fuego! || There they are! Fire!
+[shouting] ¡Los veo! ¡Disparad! || I see them! Shoot!
+[angry] ¡Allí! ¡A por ellos! || There! Get them!
+
+## intruders
+[shouting] ¡Intrusos! ¡Avisad a todos! || Intruders! Warn everyone!
+[shouting] ¡Tenemos visita! ¡Todos arriba! || We've got visitors! Everyone up!
+
+## noise
+[suspicious] ¿Has oído eso? || Did you hear that?
+[suspicious] ¿Qué ha sido eso? || What was that?
+[low] Silencio. Algo se mueve. || Quiet. Something's moving.
+
+## lights
+[angry] ¡Eh! ¿Quién ha apagado la luz? || Hey! Who turned off the lights?
+[suspicious] Se ha ido la luz. Atentos. || The power's out. Stay alert.
+
+## search
+[suspicious] ¿Dónde se han metido? || Where have they gone?
+[suspicious] Sal. Sé que estás aquí. || Come out. I know you're here.
+[suspicious] Revisad las esquinas. || Check the corners.
+
+## reloading
+[shouting] ¡Recargando! || Reloading!
+[urgent] ¡Sin munición! ¡Recargo! || Out of ammo! Reloading!
+
+## cover_me
+[shouting] ¡Cubridme! || Cover me!
+[urgent] ¡Entretenedlos! || Keep them busy!
+
+## grenade
+[shouting] ¡Granada! ¡Cuerpo a tierra! || Grenade! Hit the ground!
+[panicked] ¡Granada! ¡Atrás! || Grenade! Back!
+
+## hit
+[pained] ¡Me han dado! || I'm hit!
+[pained] ¡Ah! ¡Joder! || Agh! Damn!
+
+## flanking
+[shouting] ¡Voy por el lado! ¡Mantenedlos! || I'm going round the side! Hold them!
+[urgent] ¡Flanqueando! || Flanking!
+
+## suppress
+[shouting] ¡Que no levanten la cabeza! || Keep their heads down!
+[shouting] ¡Fuego, fuego! || Fire, fire!
+
+## man_down
+[shouting] ¡Hombre caído! || Man down!
+[angry] ¡Han matado a Paco! || They've killed Paco!
+
+## surrender
+[panicked] ¡No disparéis! ¡Me rindo! || Don't shoot! I surrender!
+[panicked] ¡Vale, vale! ¡Me rindo! || Okay, okay! I give up!
+
+## idle
+[bored] Qué calor, por Dios. || God, it's hot.
+[bored] ¿Cuándo acaba el turno? || When does the shift end?
+[tired] Esto no lo pagan bien. || They don't pay enough for this.

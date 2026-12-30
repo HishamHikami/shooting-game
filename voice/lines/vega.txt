@@ -1,0 +1,200 @@
+# VEGA · Clara LudcwvHIZaqQOcQfVZSY · English, light accent from Spain, some Spanish
+# Sniper. Deadpan and dry. Says very little, always accurate. Corrects Rook.
+
+## contact
+[calm] Contact. Rooftop.
+Contacto. Two. || Contact. Two.
+[dry] There. Window, left.
+[calm] Enemy, far side. He hasn't seen us.
+
+## roger
+[calm] Fine.
+Vale. || Okay.
+[dry] Copy.
+[calm] Understood.
+
+## on_it
+[calm] On it.
+[dry] Obviously.
+Ya voy. || On my way.
+
+## moving
+[calm] Moving.
+[dry] Repositioning.
+Vamos. || Let's go.
+[calm] Finding a better angle.
+
+## clear
+[calm] Clear.
+[dry] Nothing. As expected.
+Despejado. || Clear.
+[calm] Empty.
+
+## tango_down
+[calm] Down.
+[dry] He won't get up.
+Uno menos. || One less.
+[calm] Target down.
+
+## nice_shot
+[dry] Acceptable.
+[calm] Good. [short pause] Lucky, but good.
+[dry] Not bad. For you.
+
+## reloading
+[calm] Reloading.
+Recargando. || Reloading.
+[dry] One moment. Reloading.
+[calm] Changing magazine.
+
+## covering
+[calm] I have you.
+[dry] Go. I'll take anyone who looks.
+Te cubro. || I've got you.
+
+## frag_out
+[calm] Frag out.
+[firm] Grenade. Out.
+[calm] Granada. || Grenade.
+
+## flash_out
+[calm] Flash out.
+[firm] Flash. Close your eyes.
+
+## breaching
+[calm] Charge set. Step back.
+[dry] Charge set. Try not to stand in front of it.
+
+## grenade
+[urgent] Grenade. Move.
+[urgent] ¡Granada! || Grenade!
+[firm] Grenade. Away from the wall.
+
+## hit
+[pained] I'm hit.
+[pained] [dry] Ow. That was rude.
+[pained] Hit. I can still shoot.
+[pained] ¡Joder! I'm hit. || Damn! I'm hit.
+
+## man_down
+[urgent] Man down.
+[firm] One down. Medic.
+[urgent] Down. I'll cover the medic.
+
+## pulling
+[strained] Got you. Don't help.
+[strained] Moving you. Stay still.
+
+## patching
+[calm] Hold still.
+[dry] Stop moving. You're making it worse.
+
+## cant_reach
+[calm] Can't reach. Too exposed.
+[dry] Not from here. Not unless you want two of us down.
+
+## back_up
+[calm] Thanks.
+[dry] Fine. I'm up.
+Gracias. || Thank you.
+
+## intel
+[calm] Got it. Let's go.
+[dry] There. The thing we came for.
+
+## order_silent
+[whispers] Silent.
+[whispers] Quiet. Finally.
+
+## order_loud
+[calm] Weapons free.
+[dry] Loud. Good, I was bored.
+
+## order_follow
+[calm] With you.
+Contigo. || With you.
+
+## order_spread
+[calm] Spreading.
+[dry] Spreading. Rook, not that way.
+
+## order_hold
+[calm] Holding.
+[dry] Holding. I'm good at this.
+
+## order_push
+[calm] Pushing.
+[firm] Forward.
+
+## order_cover
+[calm] I have you.
+[dry] Covering. Don't do anything stupid.
+
+## order_go
+[calm] Going.
+[calm] Copy. Moving there.
+
+## order_regroup
+[calm] Regrouping.
+[calm] Coming back.
+
+## order_flank
+[calm] Taking the side.
+[dry] Other door. Fine.
+
+## order_breach
+[calm] Breaching.
+[dry] On the door. Everyone behind me.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Silencio. || Silence.
+[whispers] He didn't hear it.
+
+## lights_out
+[whispers] Lights out. Better.
+[whispers] Dark. I like it.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] Espera. He's turning. || Wait. He's turning.
+[whispers] Still. Don't breathe.
+
+## alarm
+[dry] And they know.
+[calm] Alarm. Loud it is.
+
+## surrender
+[firm] Hands up. Slowly.
+[firm] ¡Al suelo! || On the ground!
+
+## civilian
+[firm] Stay down.
+[firm] Get down. Don't move.
+
+## mission_start
+[calm] Quiet and clean. Like always.
+[dry] Try not to wake everyone, Rook.
+
+## extract
+[calm] Way out. Move.
+[calm] Vámonos. || Let's go.
+
+## mission_done
+[calm] Done.
+[dry] Nobody shot me. Good day.
+
+## kia
+[long pause] [low] No.
+[low] [slowly] They were good. [pause] Keep going.
+[low] I had them in my sights a minute ago.
+
+## idle
+[dry] Rook. That's not a snake. It's a rope.
+[long pause] [calm] I counted the windows. Eleven. [pause] Nobody asked.
+[dry] Hawk. Breathe. She can't see you from here.
+[calm] I can sit here for six hours. [short pause] Can you?
+[dry] Someone is humming. [pause] Stop.
+[calm] Black hides dust. That's the only reason. Stop asking.
+[dry] Bishop's asleep. [short pause] Don't wake him, he's in a better mood.
+[long pause] [calm] Wind's from the east. [pause] That's all.

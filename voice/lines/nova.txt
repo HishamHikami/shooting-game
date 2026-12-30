@@ -1,0 +1,202 @@
+# NOVA · Satsuki PMywtDIkmVxlM8xUM9s8 · English, light Japanese accent, some Japanese
+# Medic. Tired, fed up, caring. Complaining is how she shows she cares.
+
+## contact
+[firm] Contact. Front.
+[tired] Contact. Of course.
+危ない, contact! || Careful, contact!
+[firm] Enemy. Two, maybe three.
+
+## roger
+了解. || Roger.
+[tired] Fine.
+[calm] Okay.
+[tired] Yes, yes.
+
+## on_it
+[tired] On it.
+[calm] I'll do it.
+よし. || Right.
+
+## moving
+[calm] Moving.
+[tired] Moving. Again.
+行くよ. || Let's go.
+[calm] Right behind you. Don't get shot.
+
+## clear
+[calm] Clear.
+[tired] Clear. Nobody to patch up. Nice.
+[calm] Nothing here.
+クリア. || Clear.
+
+## tango_down
+[calm] He's down.
+[tired] One less to shoot at us.
+[firm] Down.
+[calm] Target down. I'm not treating him.
+
+## nice_shot
+[calm] Good shot.
+[tired] Nice. Keep doing that.
+[calm] Good. Fewer patients.
+
+## reloading
+[firm] Reloading.
+[urgent] Reloading, cover me.
+[tired] Changing magazine. Don't do anything stupid.
+[firm] Empty. One second.
+
+## covering
+[firm] I have you.
+[calm] Go. I'm watching.
+[tired] Covering. Hurry up.
+
+## frag_out
+[firm] Frag out!
+[urgent] Grenade! Out!
+[firm] Frag. Get back.
+
+## flash_out
+[firm] Flash out!
+[urgent] Flash. Eyes away.
+
+## breaching
+[firm] Charge set. Back off.
+[tired] Charge set. If you lose a finger, I'm not sewing it back.
+
+## grenade
+[urgent] Grenade! Move!
+[urgent] 危ない! Grenade! || Look out! Grenade!
+[urgent] Grenade, get away from it!
+
+## hit
+[pained] I'm hit.
+[pained] 痛っ… I'm hit. || Ow… I'm hit.
+[pained] Ugh. Who's going to patch the medic?
+[pained] Hit. I'm fine. I'm fine.
+
+## man_down
+[urgent] Man down! I'm coming!
+[urgent] Down! Hold on, I'm coming!
+[firm] One down. Cover me, I'm going in.
+
+## pulling
+[strained] Got you. Stay with me.
+[strained] Up. Come on, you're heavy.
+
+## patching
+[tired] もう… hold still. || Geez… hold still.
+[calm] Breathe. I've got you.
+[tired] Again? This is the third time this week.
+[gently] 大丈夫. You'll live. || It's okay. You'll live.
+
+## cant_reach
+[frustrated] I can't get to them! Clear the way!
+[frustrated] Too much fire. I need cover!
+
+## back_up
+[tired] Thanks. Don't make it a habit.
+[calm] ありがとう. I'm up. || Thank you. I'm up.
+[tired] Up. Somebody patched the medic. Remember this.
+
+## intel
+[calm] We have it. Now let's leave.
+[tired] Got it. Can we go before someone bleeds?
+
+## order_silent
+[whispers] Silent.
+[whispers] Quiet. Good.
+
+## order_loud
+[firm] Weapons free.
+[tired] Loud. Great. More patients.
+
+## order_follow
+[calm] Following.
+[calm] With you.
+
+## order_spread
+[calm] Spreading.
+[tired] Not too far. I can't run to everyone.
+
+## order_hold
+[calm] Holding.
+[calm] Holding here.
+
+## order_push
+[firm] Pushing.
+[tired] Pushing. Carefully, please.
+
+## order_cover
+[firm] Covering.
+[calm] I've got you. Go.
+
+## order_go
+[calm] Going.
+[calm] Copy. Moving.
+
+## order_regroup
+[calm] Regrouping.
+[tired] Coming. Everyone stay where I can see you.
+
+## order_flank
+[calm] Taking the side.
+[calm] Flanking.
+
+## order_breach
+[firm] Breaching.
+[tired] On the door. Fine.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Sorry.
+[whispers] He's out.
+
+## lights_out
+[whispers] Lights out.
+[whispers] Dark. Watch your feet.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] Don't move. He's close.
+[whispers] 静かに. || Quiet.
+
+## alarm
+[tired] And they know. Wonderful.
+[firm] Alarm. Get ready.
+
+## surrender
+[firm] Hands up. Slowly.
+[firm] Down. On the floor.
+
+## civilian
+[firm] Get down! Stay down!
+[gently] Stay down. You're safe if you stay down.
+
+## mission_start
+[calm] Quiet and quick. And nobody gets shot.
+[tired] Okay. Try to come back in one piece. All of you.
+
+## extract
+[firm] Way out. Move.
+[calm] 行こう. Let's go home. || Let's go. Let's go home.
+
+## mission_done
+[tired] Done. Everyone still has all their parts. Good.
+[calm] Good work. Now I'm sleeping.
+
+## kia
+[long pause] [sad] I couldn't get to them.
+[sad] [low] No. [pause] I was too slow.
+[sad] They're gone. [short pause] Keep moving. Please.
+
+## idle
+[tired] Rook. Show me your hand. [pause] Why is it that colour?
+[tired] Wren, how are you so calm? [pause] Don't answer. It's annoying.
+[tired] I'm not tired. [sighs] I'm always like this.
+[calm] Drink some water. All of you. That's medical advice.
+[tired] Drake, if you blow yourself up, I'm not picking up the pieces.
+[sighs] I miss my bed.
+[tired] Somebody please get hurt somewhere convenient for once.
+[calm] [short pause] Everyone okay? [pause] Good. Don't tell anyone I asked.

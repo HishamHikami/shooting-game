@@ -1,0 +1,61 @@
+# E13 · Juliet Zcmn5ok6KSaf2Tikziif · American English, a woman, cold and in charge
+
+## spotted
+[firm] There. Kill them.
+[shouting] Contact! Open fire!
+[cold] I see you.
+
+## intruders
+[firm] Intruders. Lock it down. Everyone.
+[shouting] We have intruders! All teams, now!
+
+## noise
+[suspicious] Did you hear that?
+[cold] Something moved. Check it.
+[low] Quiet. Listen.
+
+## lights
+[angry] Who cut the power?
+[cold] The lights are out. They're here.
+
+## search
+[cold] Where are you?
+[cold] You can't hide forever.
+[firm] Search everything. They're close.
+
+## reloading
+[firm] Reloading.
+[urgent] Changing mags. Cover.
+
+## cover_me
+[firm] Cover me.
+[firm] Keep them busy. Now.
+
+## grenade
+[shouting] Grenade! Move!
+[urgent] Grenade! Get down!
+
+## hit
+[pained] I'm hit!
+[pained] [angry] They got me.
+
+## flanking
+[firm] I'm flanking. Keep them pinned.
+[firm] Going round. Hold them there.
+
+## suppress
+[shouting] Keep their heads down!
+[firm] Suppress. Don't let them move.
+
+## man_down
+[shouting] Man down!
+[angry] They took one of ours.
+
+## surrender
+[panicked] Okay! Don't shoot!
+[pained] [low] Fine. I'm done. I'm done.
+
+## idle
+[cold] If anyone falls asleep on watch, I'll know.
+[bored] Command says stay alert. Command isn't standing in the sand.
+[cold] Check your radios. All of them.

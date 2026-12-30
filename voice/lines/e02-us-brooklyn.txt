@@ -1,0 +1,61 @@
+# E02 · Tony ICwKbPHDHAM3eal5tHEZ · New York English, loud
+
+## spotted
+[shouting] Hey! There they are! Shoot 'em!
+[shouting] Over there! Get 'em!
+[angry] I see ya! Open fire!
+
+## intruders
+[shouting] We got intruders! Everybody up!
+[shouting] Yo! We got guests! Alert everybody!
+
+## noise
+[suspicious] Ay, you hear that?
+[suspicious] What was that?
+[suspicious] Somebody's walkin' around.
+
+## lights
+[angry] Ay! Who turned off the lights?
+[angry] Somebody pay the electric bill!
+
+## search
+[angry] Where'd ya go, huh?
+[suspicious] Come out, come out. I ain't got all night.
+[angry] They gotta be around here somewheres.
+
+## reloading
+[shouting] Reloadin'!
+[shouting] I'm out! Gimme a sec!
+
+## cover_me
+[shouting] Cover me!
+[shouting] Watch my back!
+
+## grenade
+[shouting] Grenade! Move it!
+[panicked] Grenade! Oh, come on!
+
+## hit
+[pained] Ah! I'm hit!
+[pained] Ow! They got me!
+
+## flanking
+[shouting] Goin' around! Keep 'em busy!
+[shouting] Flankin'!
+
+## suppress
+[shouting] Keep shootin'! Don't let 'em up!
+[shouting] Heads down! Pin 'em!
+
+## man_down
+[shouting] Man down! Man down!
+[angry] They got Sal!
+
+## surrender
+[panicked] Whoa whoa whoa! Don't shoot!
+[panicked] I give! I give!
+
+## idle
+[bored] I told my cousin, I said, this job's easy. Easy, he says.
+[bored] Who's on the late shift? Not me.
+[angry] Sand in my sandwich. Again.

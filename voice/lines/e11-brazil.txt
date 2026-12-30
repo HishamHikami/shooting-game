@@ -1,0 +1,61 @@
+# E11 · Gustavo AZftAtDnuzxbjoIJP1c8 · Brazilian Portuguese
+
+## spotted
+[shouting] Ali estão eles! Fogo! || There they are! Fire!
+[shouting] Tô vendo eles! Atira! || I see them! Shoot!
+[angry] Ali! Pega eles! || There! Get them!
+
+## intruders
+[shouting] Invasores! Avisa todo mundo! || Intruders! Warn everybody!
+[shouting] Temos visita! Todo mundo de pé! || We've got visitors! Everyone up!
+
+## noise
+[suspicious] Ouviu isso? || Did you hear that?
+[suspicious] Que barulho foi esse? || What was that noise?
+[low] Silêncio. Tem alguém aí. || Quiet. Someone's there.
+
+## lights
+[angry] Ei! Quem apagou a luz? || Hey! Who turned off the lights?
+[suspicious] Acabou a luz. Fica esperto. || The power's out. Stay sharp.
+
+## search
+[suspicious] Pra onde eles foram? || Where did they go?
+[suspicious] Sai daí. Eu sei que você tá aqui. || Come out. I know you're here.
+[suspicious] Olha nos cantos. || Check the corners.
+
+## reloading
+[shouting] Recarregando! || Reloading!
+[urgent] Acabou a munição! || Out of ammo!
+
+## cover_me
+[shouting] Me cobre! || Cover me!
+[urgent] Segura eles! || Hold them!
+
+## grenade
+[shouting] Granada! Sai! || Grenade! Move!
+[panicked] Granada! Abaixa! || Grenade! Get down!
+
+## hit
+[pained] Fui atingido! || I'm hit!
+[pained] Ai! Me acertaram! || Ow! They got me!
+
+## flanking
+[shouting] Vou pelo lado! Segura eles! || I'm going round the side! Hold them!
+[urgent] Flanqueando! || Flanking!
+
+## suppress
+[shouting] Não deixa eles levantarem a cabeça! || Keep their heads down!
+[shouting] Fogo! Não para! || Fire! Don't stop!
+
+## man_down
+[shouting] Homem ferido! || Man down!
+[angry] Pegaram o Zé! || They got Zé!
+
+## surrender
+[panicked] Não atira! Eu me rendo! || Don't shoot! I surrender!
+[panicked] Calma, calma! Eu desisto! || Easy, easy! I give up!
+
+## idle
+[bored] Que calor, meu Deus. || God, it's hot.
+[bored] Quando acaba o turno? || When does the shift end?
+[cheerful] Alguém tem um cafezinho? || Anyone got a coffee?

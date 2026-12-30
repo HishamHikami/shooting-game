@@ -1,0 +1,200 @@
+# ROOK · Patryk 63pC4ntv9mR2jE2frZw4 · English, light Polish accent, some Polish
+# Gunner. Warm, cheerful, a little clueless. The one who gets blamed.
+
+## contact
+[excited] Contact! Contact! There!
+Uwaga! Guys over there! || Watch out! Guys over there!
+[nervous] Okay, that's a guy. With a gun. Contact!
+[excited] Enemy! Big one! Front!
+
+## roger
+Dobra! || Okay!
+[cheerful] Yes, yes, got it.
+Jasne, boss. || Sure, boss.
+[cheerful] Okay! Roger. Roger that.
+
+## on_it
+[cheerful] On it!
+Idę! || Going!
+[cheerful] I do it, no problem.
+
+## moving
+[cheerful] Moving!
+[cheerful] Big gun coming through!
+Idziemy! || Let's go!
+[cheerful] Right behind you. Very close behind you.
+
+## clear
+[cheerful] Clear!
+[cheerful] Nobody here. Just me.
+Czysto! || Clear!
+[relieved] Clear. Good. I like clear.
+
+## tango_down
+[excited] Got him!
+[cheerful] He's down! That was me, yes?
+Leży! || He's down!
+[excited] Ha! Down!
+
+## nice_shot
+[excited] Wow! Nice shot!
+[cheerful] Ooh, beautiful!
+[cheerful] Super! Very nice!
+
+## reloading
+[urgent] Reloading! Big gun needs a minute!
+Przeładowuję! || Reloading!
+[nervous] Reloading, reloading, don't look at me!
+[urgent] Empty! Reloading!
+
+## covering
+[cheerful] I got you, I got you!
+[cheerful] Go! Nobody touches you!
+[excited] Covering! Lots of bullets!
+
+## frag_out
+[shouting] Frag out!
+[excited] Granat! Run! || Grenade! Run!
+[shouting] Grenade! Sorry!
+
+## flash_out
+[shouting] Flash! Close eyes!
+[excited] Flash out! Don't look, don't look!
+
+## breaching
+[nervous] Charge set! I think! Back!
+[excited] Boom coming! Back!
+
+## grenade
+[panicked] Grenade! Grenade!
+[panicked] O kurde! Grenade! || Oh damn! Grenade!
+[panicked] Grenade! Not again!
+
+## hit
+[pained] Ow! Ow! I'm hit!
+[pained] Kurczę! I'm hit! || Damn it! I'm hit!
+[pained] Ahh! Okay, okay. I'm okay. I'm not okay.
+[pained] Hit! Don't tell Nova!
+
+## man_down
+[urgent] Man down! Somebody down!
+[panicked] They're down! Help!
+[urgent] Down! Medic! Nova!
+
+## pulling
+[strained] I got you! Up you go!
+[strained] Come, come! Big strong Rook pulls you!
+
+## patching
+[nervous] Okay. Hold still. I watched Nova do this.
+[gently] It's okay. You're okay. I'm here.
+
+## cant_reach
+[frustrated] I can't get there! Too many bullets!
+[nervous] Sorry! I can't reach!
+
+## back_up
+[relieved] Thank you! Dziękuję! || Thank you! Thanks!
+[cheerful] I'm up! I'm good! Mostly!
+[cheerful] Back! Don't worry about me!
+
+## intel
+[excited] We got it! We got the thing!
+[cheerful] Ha! Got it! Can we go now?
+
+## order_silent
+[whispers] Silent. Okay. Shh.
+[whispers] Quiet Rook. I can do quiet.
+
+## order_loud
+[excited] Loud? Finally!
+[excited] Oh yes. Big gun time!
+
+## order_follow
+[cheerful] Following!
+[cheerful] Behind you, boss!
+
+## order_spread
+[cheerful] Spreading!
+[confused] Spread out. Okay. Where?
+
+## order_hold
+[cheerful] Holding!
+[cheerful] Okay. I stay. I am a wall.
+
+## order_push
+[excited] Pushing!
+[excited] Forward! Go go go!
+
+## order_cover
+[cheerful] Covering you!
+[excited] I got you! Go!
+
+## order_go
+[cheerful] Going!
+[cheerful] There? Okay, there!
+
+## order_regroup
+[cheerful] Coming back!
+[cheerful] Regroup! Wait for me!
+
+## order_flank
+[cheerful] Side door! On it!
+[cheerful] Flanking! Surprise!
+
+## order_breach
+[excited] Breaching!
+[nervous] Door. Okay. I like doors.
+
+## quiet_kill
+[whispers] Got him. Sorry, friend.
+[whispers] Shh. Sleep.
+[whispers] Done. Nobody saw. I think.
+
+## lights_out
+[whispers] Lights out! Wow.
+[whispers] Who turned off— oh, us.
+
+## whisper_wait
+[whispers] Wait wait wait.
+[whispers] He's right there. Don't sneeze.
+[whispers] Cicho. || Quiet.
+
+## alarm
+[nervous] They know! It wasn't me!
+[nervous] Alarm! Okay. That was maybe me.
+
+## surrender
+[firm] Hands up! Up up up!
+[cheerful] Good choice, friend! On the floor!
+
+## civilian
+[urgent] Get down! Down, please!
+[gently] Stay down. It's okay. We go soon.
+
+## mission_start
+[cheerful] Okay! Let's go! I have a good feeling.
+[cheerful] Nobody worry. Rook is here.
+
+## extract
+[excited] Way out! Run!
+[excited] Go go go! The helicopter won't wait!
+
+## mission_done
+[relieved] We did it! Pierogi for everyone!
+[cheerful] Done! And nobody can blame me. Probably.
+
+## kia
+[sad] No. No no no.
+[sad] [trembling voice] They were just here. They were just here.
+[sad] I should have been closer.
+
+## idle
+[cheerful] Bishop? You awake? [pause] Bishop?
+[cheerful] Vega, look! A snake! [pause] Oh. Rope.
+[nervous] Nova, small question. Is this colour normal for a hand?
+[cheerful] When we're home, I make pierogi. Real ones. My babcia's.
+[cheerful] I am very quiet. [pause] You hear? Nothing. Very quiet.
+[nervous] It wasn't me. [short pause] Whatever it was. It wasn't me.
+[cheerful] Knox, you're smiling. [pause] No? Inside, maybe.
+[cheerful] Drake! High five! [pause] Not with the explosive hand!

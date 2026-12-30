@@ -1,0 +1,61 @@
+# E03 · Gravel Midnight M5E055lOUxMi0kJpGyE9 · British English, deep, ex-soldier
+
+## spotted
+[shouting] Contact! Open fire!
+[shouting] There! Take them!
+[angry] Eyes on! Engage!
+
+## intruders
+[shouting] Intruders! Stand to!
+[shouting] We've been breached! All callsigns!
+
+## noise
+[suspicious] Did you hear that?
+[suspicious] Something's not right.
+[low] Quiet. Movement.
+
+## lights
+[angry] Who's cut the power?
+[suspicious] Lights are out. Stay sharp.
+
+## search
+[suspicious] Where've they gone?
+[low] They're here somewhere. Spread out.
+[suspicious] Show yourself.
+
+## reloading
+[shouting] Reloading!
+[urgent] Changing mags!
+
+## cover_me
+[shouting] Cover me!
+[urgent] Covering fire!
+
+## grenade
+[shouting] Grenade! Get down!
+[shouting] Grenade! Move!
+
+## hit
+[pained] I'm hit!
+[pained] Ah! Bloody hell!
+
+## flanking
+[shouting] Flanking! Keep them busy!
+[urgent] Moving round the side!
+
+## suppress
+[shouting] Keep their heads down!
+[shouting] Suppress! Suppress!
+
+## man_down
+[shouting] Man down!
+[angry] We've lost one!
+
+## surrender
+[panicked] Alright! Alright! I surrender!
+[panicked] Don't shoot! I'm out!
+
+## idle
+[bored] Kettle's broken again. Unbelievable.
+[low] Pay's good. Company's rubbish.
+[bored] Another night in paradise.

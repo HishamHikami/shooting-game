@@ -1,0 +1,200 @@
+# SABLE · Adjoua BOeZBA6bLPZ8ilXiFzKW · English, West African French accent, some French
+# Pointman. Crisp, quick, competitive. Counts who's faster with Echo. Hates waiting.
+
+## contact
+[firm] Contact! Front!
+[firm] Contact. Mine.
+[urgent] Attention, contact! || Watch out, contact!
+[firm] Two. Corner. Fast.
+
+## roger
+[firm] Copy.
+D'accord. || Okay.
+[firm] Got it.
+[confident] Already moving.
+
+## on_it
+[confident] On it.
+[firm] Done in ten.
+J'y vais. || I'm going.
+
+## moving
+[firm] Moving.
+[confident] On y va. || Let's go.
+[firm] Point. Follow me.
+[confident] Faster, people.
+
+## clear
+[firm] Clear.
+[confident] Clear. Before Echo.
+C'est bon. || All good.
+[firm] Nothing. Next.
+
+## tango_down
+[firm] Down.
+[confident] Mine. That's one.
+[confident] Got him. Count it.
+[firm] Neutralisé. || Neutralised.
+
+## nice_shot
+[confident] Nice.
+[firm] Clean. Respect.
+[confident] Not bad. I'd have been faster.
+
+## reloading
+[firm] Reloading.
+[urgent] Reloading! Cover!
+Je recharge. || Reloading.
+[firm] Mag. Two seconds.
+
+## covering
+[firm] I have you.
+[confident] Go. Nobody passes me.
+[firm] Covering. Move.
+
+## frag_out
+[shouting] Frag out!
+[firm] Grenade! Out!
+[firm] Grenade. Down.
+
+## flash_out
+[firm] Flash out!
+[firm] Flash. Eyes.
+
+## breaching
+[firm] Charge set. Back.
+[confident] Charge set. Three, two—
+
+## grenade
+[urgent] Grenade! Move!
+[urgent] Grenade! Dégage! || Grenade! Get out!
+[urgent] Grenade, back!
+
+## hit
+[pained] I'm hit!
+[pained] Merde. Hit. || Damn. Hit.
+[pained] Hit. Still faster than you.
+[pained] Agh. I'm okay. Go.
+
+## man_down
+[urgent] Man down!
+[urgent] Down! Medic, now!
+[firm] One down. I'll hold them.
+
+## pulling
+[strained] Got you. Move with me.
+[strained] Allez, allez! Up! || Come on, come on! Up!
+
+## patching
+[firm] Hold still. Quick.
+[gently] Breathe. You're fine.
+
+## cant_reach
+[frustrated] Can't reach! Too hot!
+[frustrated] Not from here. Give me a path.
+
+## back_up
+[firm] Thanks. Back in.
+[confident] Merci. Let's go. || Thanks. Let's go.
+[firm] Up. Don't wait for me.
+
+## intel
+[confident] Got it. Out, fast.
+[firm] Intel's ours. Allez. || Intel's ours. Come on.
+
+## order_silent
+[whispers] Silent.
+[whispers] Quiet. Fine.
+
+## order_loud
+[confident] Weapons free.
+[confident] Loud. Finally.
+
+## order_follow
+[firm] With you.
+[firm] Following.
+
+## order_spread
+[firm] Spreading.
+[firm] Taking the left.
+
+## order_hold
+[frustrated] Holding. I hate holding.
+[firm] Holding.
+
+## order_push
+[confident] Pushing!
+[confident] Forward. Yes.
+
+## order_cover
+[firm] Covering.
+[firm] Go. I've got you.
+
+## order_go
+[firm] Going.
+[confident] Already there.
+
+## order_regroup
+[firm] Regrouping.
+[firm] Coming back.
+
+## order_flank
+[confident] Side door. Mine.
+[firm] Flanking.
+
+## order_breach
+[confident] Breaching. I go first.
+[firm] On the door.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Fini. || Finished.
+[whispers] He never turned round.
+
+## lights_out
+[whispers] Lights out.
+[whispers] Dark. Move fast.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] Attends… he's close. || Wait… he's close.
+[whispers] Not yet. Not yet.
+
+## alarm
+[firm] They know. Move.
+[frustrated] Alarm. Too slow, people.
+
+## surrender
+[firm] Hands! Now!
+[firm] À terre! || On the ground!
+
+## civilian
+[firm] Get down! Stay down!
+[firm] Down. Stay there.
+
+## mission_start
+[confident] Fast and quiet. I'm on point.
+[confident] Echo, keep up.
+
+## extract
+[firm] Way out. Run.
+[confident] On y va! Go go! || Let's go! Go go!
+
+## mission_done
+[confident] Done. Fastest one yet.
+[firm] Good. Everyone out.
+
+## kia
+[long pause] [low] No.
+[sad] [low] I was right there. I was right there.
+[low] They're gone. Keep moving. Don't stop.
+
+## idle
+[frustrated] How long are we waiting? [pause] I'm asking how long.
+[confident] Echo, I'm ahead. Seven to five.
+[firm] Waiting is the worst part. Give me a door.
+[confident] Hawk keeps looking at Echo. [pause] Everyone knows, Hawk.
+[frustrated] Drake, stop tapping the wall.
+[confident] I could clear this whole floor before Bishop wakes up.
+[firm] Ça va? Everyone? || All right? Everyone?
+[low] I don't worry. [short pause] I just like to keep moving.

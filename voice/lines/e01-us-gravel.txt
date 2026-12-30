@@ -1,0 +1,61 @@
+# E01 · Vane cymHWdiF8WjUCg6vvFxx · American English, rough, tired mercenary
+
+## spotted
+[shouting] There! Open fire!
+[shouting] Got eyes on 'em! Light 'em up!
+[angry] Contact! Over there!
+
+## intruders
+[shouting] Intruders! Wake everybody up!
+[shouting] We got company! All units!
+
+## noise
+[suspicious] You hear that?
+[suspicious] Somethin' moved.
+[low] Hold up. Heard somethin'.
+
+## lights
+[angry] Hey! Who killed the lights?
+[suspicious] Power's out. That ain't good.
+
+## search
+[suspicious] Where'd they go?
+[angry] Come on out. I know you're here.
+[suspicious] Check the corners. They're close.
+
+## reloading
+[shouting] Reloading!
+[urgent] Changin' mags!
+
+## cover_me
+[shouting] Cover me!
+[urgent] Keep 'em busy, I'm movin'!
+
+## grenade
+[shouting] Grenade! Move!
+[panicked] Grenade! Get down!
+
+## hit
+[pained] Agh! I'm hit!
+[pained] Son of a— I'm hit!
+
+## flanking
+[shouting] Flankin'! Keep 'em pinned!
+[urgent] Goin' round the side!
+
+## suppress
+[shouting] Keep their heads down!
+[shouting] Pour it on!
+
+## man_down
+[shouting] Man down!
+[angry] They got Miller!
+
+## surrender
+[panicked] Don't shoot! I'm done! I'm done!
+[panicked] Okay, okay! I give up!
+
+## idle
+[tired] Twelve-hour shift and they won't even fix the AC.
+[bored] Nothin' ever happens out here.
+[tired] [yawns] Who's got coffee?

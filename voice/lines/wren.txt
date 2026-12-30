@@ -1,0 +1,202 @@
+# WREN · Carin xnnGq1Fv5g07CTeUvRNQ · English, light Swedish accent, some Swedish
+# Medic. Gentle, very calm, even when it's not appropriate. Nobody asks about her.
+
+## contact
+[calm] Contact. Just there.
+[calm] Oh. Contact. Two of them.
+[calm] Fiende. Front. || Enemy. Front.
+[calm] Someone's coming. Contact.
+
+## roger
+[calm] Okay.
+Ja, okej. || Yes, okay.
+[warmly] Of course.
+[calm] Understood.
+
+## on_it
+[calm] On it.
+[warmly] I'll take care of it.
+[calm] No problem.
+
+## moving
+[calm] Moving.
+[calm] Kom. Let's go. || Come. Let's go.
+[calm] Right behind you.
+[calm] Moving up. Nice and easy.
+
+## clear
+[calm] Clear.
+[calm] All clear. Lovely.
+[calm] Nothing here.
+[calm] Tomt. Empty. || Empty. Empty.
+
+## tango_down
+[calm] He's down.
+[calm] Down. He's resting now.
+[calm] One down.
+[calm] Target down.
+
+## nice_shot
+[warmly] Nice shot.
+[warmly] Oh, very good.
+[calm] Bra. Well done. || Good. Well done.
+
+## reloading
+[calm] Reloading.
+[calm] Just reloading. One moment.
+[calm] Changing magazine.
+[calm] Reloading. No rush.
+
+## covering
+[calm] I have you.
+[warmly] Go on. I'm watching.
+[calm] Covering you.
+
+## frag_out
+[calm] Frag out.
+[calm] Grenade. You might want to move.
+[firm] Frag. Down.
+
+## flash_out
+[calm] Flash out.
+[calm] Flash. Close your eyes, please.
+
+## breaching
+[calm] Charge set. Step back, everyone.
+[calm] Charge set. It will be loud.
+
+## grenade
+[urgent] Grenade. Move, please.
+[calm] Oj. Grenade. || Oh. Grenade.
+[urgent] Grenade! Away from it.
+
+## hit
+[pained] I'm hit.
+[pained] [calm] Oh. I'm hit. That's fine.
+[pained] Aj. Hit. I'm okay. || Ow. Hit. I'm okay.
+[pained] Hit. Don't worry about me.
+
+## man_down
+[urgent] Man down. I'm coming.
+[calm] Someone's down. I'm on my way.
+[firm] Down. Cover me, I'll go.
+
+## pulling
+[strained] I have you. Easy now.
+[strained] Come with me. Slowly.
+
+## patching
+[gently] Shh. Hold still. You're okay.
+[gently] Breathe in. Breathe out. Good.
+[warmly] Det är lugnt. I've got you. || It's all right. I've got you.
+[gently] Little scratch. You'll be fine.
+
+## cant_reach
+[calm] I can't reach them. Too much fire.
+[calm] Not from here. Can someone help?
+
+## back_up
+[warmly] Thank you. Tack. || Thank you. Thanks.
+[calm] I'm up. Thank you.
+[warmly] Up again. That was kind.
+
+## intel
+[calm] We have it. Time to go.
+[warmly] Got it. Well done, everyone.
+
+## order_silent
+[whispers] Silent.
+[whispers] Quiet. Nice.
+
+## order_loud
+[calm] Weapons free.
+[calm] Loud. Okay.
+
+## order_follow
+[calm] Following.
+[warmly] With you.
+
+## order_spread
+[calm] Spreading.
+[calm] Spreading out.
+
+## order_hold
+[calm] Holding.
+[calm] Holding. It's peaceful here.
+
+## order_push
+[calm] Pushing.
+[calm] Moving forward.
+
+## order_cover
+[calm] Covering you.
+[warmly] I've got you.
+
+## order_go
+[calm] Going.
+[calm] On my way.
+
+## order_regroup
+[calm] Regrouping.
+[warmly] Coming back to you.
+
+## order_flank
+[calm] Taking the side.
+[calm] Flanking.
+
+## order_breach
+[calm] Breaching.
+[calm] On the door.
+
+## quiet_kill
+[whispers] Shh. Sleep.
+[whispers] He's resting.
+[whispers] Down. Gently.
+
+## lights_out
+[whispers] Lights out. Cosy.
+[whispers] Dark now.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] Vänta. He's close. || Wait. He's close.
+[whispers] Don't move. Breathe slowly.
+
+## alarm
+[calm] They know we're here. Okay.
+[calm] Alarm. Stay calm, everyone.
+
+## surrender
+[calm] Hands up, please.
+[firm] On the ground. Slowly.
+
+## civilian
+[firm] Get down! Stay down.
+[gently] Stay down. You're safe with us.
+
+## mission_start
+[calm] Quiet and calm. We'll be fine.
+[warmly] Everyone ready? Good. Let's go.
+
+## extract
+[calm] Way out. Let's go.
+[warmly] Kom, nu går vi hem. || Come, let's go home now.
+
+## mission_done
+[warmly] Done. Everyone is here. Lovely.
+[calm] Good work. Fika when we're home. || Good work. Coffee break when we're home.
+
+## kia
+[long pause] [sad] [softly] Oh. No.
+[sad] [softly] They're gone. [pause] I'm sorry.
+[sad] [softly] I'll remember them. Keep going.
+
+## idle
+[calm] Nova, you should sit down. [pause] Okay. Don't.
+[calm] In the north, it's dark for weeks. This is nothing.
+[warmly] Is everyone drinking water? Rook? Water?
+[calm] I'm fine. [short pause] Thank you for not asking.
+[calm] This would be a nice place for a walk. Without the guards.
+[warmly] Drake, you're tapping again. [pause] It's okay. Breathe with me.
+[calm] [long pause] Listen. Birds. Then nothing.
+[calm] Everyone tells me their problems. It's fine. I like it.

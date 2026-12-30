@@ -1,0 +1,200 @@
+# HAWK · Arjun Malhotra HQyZ0PIzmEVINZ85F3gl · English, light Indian accent, some Hindi
+# Sniper. Soft, observant, shy. Brave on a ridge, terrified of a conversation with Echo.
+
+## contact
+[softly] Contact. On the ridge.
+[calm] दुश्मन. Two of them, far side. || Enemy. Two of them, far side.
+[softly] अरे… wait. Contact. Window. || Hey… wait. Contact. Window.
+[calm] I see one. Behind the truck.
+
+## roger
+[softly] Okay.
+ठीक है. || Okay.
+[calm] Yes. Understood.
+हाँ. || Yes.
+
+## on_it
+[calm] On it.
+[softly] I'll take care of it.
+[calm] Leave it to me.
+
+## moving
+[calm] Moving.
+चलो. || Let's go.
+[softly] Finding higher ground.
+[calm] Moving up. Quietly.
+
+## clear
+[calm] Clear.
+[softly] Nothing. All clear.
+[calm] Clear from up here.
+[softly] Empty. बस. || Empty. That's it.
+
+## tango_down
+[calm] He's down.
+[softly] Got him.
+[calm] Down. He didn't see me.
+[softly] One less.
+
+## nice_shot
+[softly] Nice shot.
+[calm] Good. Very clean.
+[softly] Wah. Beautiful. || Wow. Beautiful.
+
+## reloading
+[calm] Reloading.
+[softly] One moment. Reloading.
+[urgent] Reloading. Cover me.
+[calm] Changing magazine.
+
+## covering
+[calm] I have you.
+[softly] Go. I'm watching from here.
+[calm] Covering. Nobody gets close to you.
+
+## frag_out
+[firm] Frag out!
+[urgent] Grenade out. Get back.
+[firm] Frag. Down.
+
+## flash_out
+[firm] Flash out.
+[calm] Flash. Close your eyes.
+
+## breaching
+[nervous] Charge set. Please step back.
+[calm] Charge set. Clear.
+
+## grenade
+[urgent] Grenade! Move!
+[urgent] बचो! Grenade! || Look out! Grenade!
+[urgent] Grenade, get clear!
+
+## hit
+[pained] I'm hit.
+[pained] Ah. I'm hit. I'm okay.
+[pained] हे भगवान. I'm hit. || Oh god. I'm hit.
+[pained] Hit. I can still shoot.
+
+## man_down
+[urgent] Man down!
+[urgent] One down! Medic!
+[firm] Down. I'll cover them.
+
+## pulling
+[strained] I have you. Hold on.
+[strained] Come. Slowly. I have you.
+
+## patching
+[gently] Hold still. धीरे. || Hold still. Slowly.
+[gently] You're okay. Breathe with me.
+
+## cant_reach
+[frustrated] Can't reach. Too far.
+[calm] I can't get there. I'll cover whoever can.
+
+## back_up
+[softly] शुक्रिया. I'm up. || Thank you. I'm up.
+[softly] Thank you. Back in it.
+[calm] Up. Thank you.
+
+## intel
+[calm] Got it. Let's go.
+[softly] We have it. चलो. || We have it. Let's go.
+
+## order_silent
+[whispers] Silent.
+[whispers] शांत. Quiet. || Quiet. Quiet.
+
+## order_loud
+[calm] Weapons free.
+[firm] Loud. Okay.
+
+## order_follow
+[calm] Following.
+[softly] With you.
+
+## order_spread
+[calm] Spreading.
+[calm] Taking the high side.
+
+## order_hold
+[calm] Holding.
+[softly] Holding. I'm comfortable here.
+
+## order_push
+[calm] Pushing.
+[firm] Forward.
+
+## order_cover
+[calm] Covering you.
+[softly] I have you. Go.
+
+## order_go
+[calm] Going.
+[calm] Moving there.
+
+## order_regroup
+[calm] Regrouping.
+[softly] Coming back.
+
+## order_flank
+[calm] Taking the side.
+[calm] Flanking.
+
+## order_breach
+[nervous] Breaching. Okay.
+[calm] On the door.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Sorry, bhai. || Sorry, brother.
+[whispers] He's asleep now.
+
+## lights_out
+[whispers] Lights out.
+[whispers] Dark. Good. They can't see.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] धीरे… he's turning. || Slowly… he's turning.
+[whispers] Don't move. Not yet.
+
+## alarm
+[calm] They know. Get ready.
+[nervous] Alarm. Okay. Okay.
+
+## surrender
+[firm] Hands up. Slowly.
+[firm] Down. On the floor.
+
+## civilian
+[firm] Get down! Stay down!
+[gently] Stay down. Nobody will hurt you.
+
+## mission_start
+[softly] Quiet and careful. Like the mountains.
+[calm] I'll be up high. I'll watch you all.
+
+## extract
+[calm] Way out. Let's go.
+[softly] चलो, घर चलें. || Come, let's go home.
+
+## mission_done
+[softly] Done. Everyone is here. Good.
+[calm] Good work. Quiet work.
+
+## kia
+[long pause] [sad] I was watching. I was watching.
+[sad] [low] No. [pause] I should have seen it.
+[sad] They're gone. [short pause] Keep going.
+
+## idle
+[softly] Echo is— [pause] I mean, everyone is doing very well.
+[nervous] Vega. Does she— [pause] Never mind.
+[softly] You can see the whole valley from here. It's beautiful. [pause] Also two guards.
+[calm] In the mountains, you wait for days. This is nothing.
+[nervous] I wasn't looking at Echo. I was looking past Echo.
+[softly] My mother would not like this job.
+[calm] [long pause] Wind is changing.
+[softly] Bishop is not asleep. He's listening. Watch.
