@@ -20,6 +20,7 @@ import org.jetbrains.skia.Image
 import java.io.File
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -227,6 +228,7 @@ private class Scenes(private val out: File, private val only: Set<String>) {
         episode3()
         episode4()
         episode5()
+        episode6()
 
         // Podcast episode "Very quiet": the squad creeps up on a post, and Rook opens up with the machine gun.
         scene("quiet", listOf(3, 2, 4), 6f, 3.4f, skip = 0.4f, lift = 0f,
@@ -652,10 +654,7 @@ private class Scenes(private val out: File, private val only: Set<String>) {
         val order = listOf(4, 8, 2, 10, 5, 6, 7, 3, 9, 1); var gone = -1f
         scene("ep5-ten", order, 10f, 3f, skip = 0.4f, lift = 0f, cam = { t -> floatArrayOf(RX - 0.6f, 82.9f, 3.35f + 0.05f * t) },
             setup = { w ->
-                order.drop(squadOf(w).size).forEachIndexed { i, id -> // a mission takes three: the other seven come along for this
-                    val r = Roster.byId(id)!!
-                    w.actors.add(Actor(9000 + i, Role.TEAMMATE, w.playerTeam, 4f, 4f, r.callsign, r.female, r.look).also { it.rosterId = r.id; it.squadRole = r.role; it.weapons.add(com.breachline.game.core.WeaponState(r.role.gun)) })
-                }
+                bring(w, order)
                 stage(w, emptySet()); last = -0.4f; gone = -1f
                 val h = com.breachline.game.core.Helicopter(RX, 80f, RX + 1f, 80f).also { it.alt = 0f; it.phase = com.breachline.game.core.HeliPhase.BOARDING }
                 World::class.java.getDeclaredField("heli").apply { isAccessible = true }.set(w, h)
@@ -677,6 +676,80 @@ private class Scenes(private val out: File, private val only: Set<String>) {
                 if (t < stop) { w.moveActor(rook, 0.55f * cos(t * 4.4f) * dt, -1.5f * dt); rook.facing = UP + 0.4f * sin(t * 4.4f); rest.forEach { w.moveActor(it, 0f, -1.5f * dt); it.facing = UP } }
                 else { if (t > stop + 1.6f) rook.facing = UP + 2.6f * ease(stop + 1.6f, stop + 2.3f, t); rest.forEachIndexed { i, a -> if (t > stop + 0.9f + i * 0.15f) face(a, rook) } }
                 w.actors.forEach { it.emote = null }
+            })
+    }
+
+    /** A mission takes three: anybody else in [ids] comes along for the picture. */
+    private fun bring(w: World, ids: List<Int>) = ids.filter { id -> w.actors.none { it.rosterId == id } }.forEachIndexed { i, id ->
+        val r = Roster.byId(id)!!
+        w.actors.add(Actor(9000 + i, Role.TEAMMATE, w.playerTeam, 4f, 4f, r.callsign, r.female, r.look).also { it.rosterId = r.id; it.squadRole = r.role; it.weapons.add(com.breachline.game.core.WeaponState(r.role.gun)) })
+    }
+
+    /** Episode 6, "Calling home": what they really did today, and who sits up at night. */
+    private fun episode6() {
+        val door = 117.5f; val row = 25; var last = 0f; var n = 0
+        val rubble = com.breachline.game.core.Tile.RUBBLE; val thin = com.breachline.game.core.Tile.THIN_WALL
+        // "Very boring."
+        scene("ep6-boring", listOf(3, 7), 5f, 3f, skip = 0.6f, lift = 0f, cam = { t -> floatArrayOf(door + 0.6f + (if (t > 1.05f && t < 1.9f) 0.12f * sin(t * 70f) else 0f), 27.6f, 4.7f) },
+            setup = { w ->
+                stage(w, emptySet()); last = -0.6f; n = 0
+                for (x in 119..121) w.map.setTile(x, row, thin)
+                w.map.door(117, row)!!.let { it.open = 1f; it.swing = -1f }
+                put(w.player, 107.5f, 22.5f, UP); put(mate(w, 3), door, 21.2f, -UP); put(mate(w, 7), 4f, 6f, UP)
+            },
+            drive = { w, _, t ->
+                val dt = t - last; last = t; healthy(w); val rook = mate(w, 3)
+                if (t > 0f) walk(w, rook, door + (if (rook.y > 26.6f) 0.5f else 0f), 30.6f, if (t < 1.1f) 4.6f else 5.2f, dt); rook.facing = if (t > 3f) UP else -UP
+                if (n < 3 && t >= floatArrayOf(1.05f, 1.3f, 1.6f)[n]) {
+                    w.chem.explode(floatArrayOf(118.4f, 120.6f, 116f)[n], 23.4f, 2.2f, 0f, null)
+                    if (n == 1) for (x in 119..121) w.breakWall(x, row); n++
+                }
+                healthy(w); w.actors.forEach { it.emote = null }
+            })
+        // "Today I fixed a door."
+        scene("ep6-door", listOf(7, 3), 4.5f, 3f, skip = 0.6f, lift = 0f, cam = { t -> floatArrayOf(door + 0.4f + (if (t > 1.3f && t < 1.7f) 0.1f * sin(t * 70f) else 0f), 26.6f, 6f) },
+            setup = { w -> stage(w, emptySet()); last = -0.6f; n = 0; put(w.player, 107.5f, 22.5f, UP); put(mate(w, 7), door, 26.9f, UP); put(mate(w, 3), 4f, 6f, UP) },
+            drive = { w, _, t ->
+                val dt = t - last; last = t; healthy(w); val drake = mate(w, 7)
+                if (t > 0.25f && t < 1.3f) walk(w, drake, door + 1.5f, 29f, 3f, dt)
+                drake.facing = if (t < 2f) atan2(row + 0.5f - drake.y, door - drake.x) else drake.facing + 9f * dt * (if (t < 3.4f) 1f else 0f)
+                if (n == 0 && t >= 1.3f) { n = 1; w.chem.explode(door, row + 0.5f, 1.6f, 0f, null); w.map.setTile(117, row, rubble) }
+                healthy(w); w.actors.forEach { it.emote = null }
+            })
+        // "A colleague fell over."
+        lateinit var foes: List<Actor>
+        scene("ep6-colleague", listOf(8, 3), 6f, 3f, skip = 0.6f, lift = 0f, cam = { t -> floatArrayOf(RX - 0.2f, 77.6f + 0.75f * t, 4.5f) },
+            setup = { w ->
+                foes = guards(w, RX, 70f).filter { it.role == Role.RIFLEMAN }.take(4); stage(w, foes.toSet()); last = -0.6f
+                put(mate(w, 3), RX, 76.6f, UP); put(mate(w, 8), RX + 0.1f, 77.5f, UP)
+                foes.forEachIndexed { i, a -> put(a, RX - 2.4f + i * 1.5f, 72.6f - (i % 2) * 0.8f, -UP) }
+                w.applyDamage(mate(w, 3), 101f, null, 0f, 1f)
+                mate(w, 8).dragging = mate(w, 3); mate(w, 3).draggedBy = mate(w, 8)
+            },
+            drive = { w, _, t ->
+                val dt = t - last; last = t; val wren = mate(w, 8); val rook = mate(w, 3); healthy(w)
+                rook.bleedOut = 30f; rook.hp = max(rook.hp, 20f)
+                if (wren.dragging == null) { wren.dragging = rook; rook.draggedBy = wren }
+                w.moveActor(wren, 0.25f * sin(t * 1.3f) * dt, 0.95f * dt); wren.facing = UP
+                if (!w.alarm) w.raiseAlarmAt(RX, 76f)
+                foes.forEachIndexed { i, a ->
+                    walk(w, a, a.x, a.y + 1f, 0.7f, dt); a.hp = a.maxHp
+                    face(a, rook, floatArrayOf(-0.4f, 0.32f, -0.3f, 0.42f)[i] + 0.05f * sin(t * 6f + i))
+                    if (((t * fps).toInt() + i * 5) % 11 == 0) { a.weapon.mag = 30; w.tryFire(a) }
+                }
+                w.actors.forEach { it.emote = null }
+            })
+        // "They look after me." Everybody asleep, and Bishop outside the door.
+        val sleepers = listOf(3 to (118.9f to 21.6f), 4 to (120.2f to 22.3f), 7 to (118.7f to 23.2f), 8 to (120.3f to 23.7f), 1 to (119.5f to 20.6f))
+        scene("ep6-guard", listOf(9, 3, 4), 8f, 3f, skip = 0.6f, lift = 0f, cam = { t -> val q = ease(1.2f, 4f, t); floatArrayOf(119.4f - 1.5f * q, 22.9f + 3.1f * q, 5.4f - 0.2f * q) },
+            setup = { w ->
+                bring(w, listOf(9) + sleepers.map { it.first }); stage(w, emptySet()); last = -0.6f
+                w.map.door(117, row)!!.let { it.open = 1f; it.swing = -1f }
+                put(w.player, 107.5f, 22.5f, UP); put(mate(w, 9), door + 0.2f, 27f, -UP)
+                sleepers.forEachIndexed { i, (id, p) -> put(mate(w, id), p.first, p.second, i * 1.26f + 0.5f); mate(w, id).crouching = true }
+            },
+            drive = { w, _, t ->
+                healthy(w); mate(w, 9).facing = -UP + 0.75f * sin(t * 0.8f); w.actors.forEach { it.emote = null }
             })
     }
 

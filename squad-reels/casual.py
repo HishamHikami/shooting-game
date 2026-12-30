@@ -115,6 +115,11 @@ def arms(im, pose, skin, top):
     if pose == "knees": arm((-23.6, -36), (-15, -25)); arm((23.6, -36), (15, -25))
     if pose == "crossed": arm((23.6, -37), (-9, -38)); arm((-23.6, -37), (9, -42.5))
     if pose == "shrug": arm((-23.6, -36), (-37, -45)); arm((23.6, -36), (37, -45))
+    if pose in ("phone", "offer"):   # at the ear, or held out to whoever's on the left
+        if pose == "phone": arm((-23.6, -36), (-15, -25)); arm((23.6, -37), (34, -48), (27.5, -66)); x, y = 26.4, -76
+        else: arm((23.6, -36), (15, -25)); arm((-23.6, -37), (-41, -47)); x, y = -43, -56
+        rr(d, x - 4, y - 10.5, x + 4, y + 10.5, (26, 27, 32), 2); rr(d, x - 3.1, y - 8.8, x + 3.1, y + 8, (70, 78, 96) if pose == "phone" else (176, 224, 250), 1); el(d, x, y + 13 if pose == "phone" else y + 9.5, 4.2, skin)
+    if pose == "wave": arm((23.6, -36), (15, -25)); arm((-23.6, -38), (-33, -58), (-29, -92))
     if pose == "chin": arm((-23.6, -36), (-15, -25)); arm((23.6, -38), (11, -57))
     if pose in ("mug", "drink", "pizza", "bread"):
         arm((-23.6, -36), (-15, -25)); arm((23.6, -36), (15, -44))

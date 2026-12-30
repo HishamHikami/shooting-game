@@ -193,7 +193,7 @@ def frame(sh, t):
             name = {"RIFLEMAN": "GUARD", "DOG": "GOOD BOY"}.get(n, n); foe = n in ("RIFLEMAN", "DOG")
             if n == "BODY" or n not in sh.get("tags", ()) or not 60 < x < W - 60 or t > sh.get("foes", 99) and foe or foe and y < 480 and "scope" not in sh: continue
             if n == sh.get("count", ("", 0))[0]: name += "  SHOT %d" % min(9, max(0, 1 + int((sh["from"] + t - sh["count"][1]) / .23)))
-            d = ImageDraw.Draw(im); a = f.getlength(name) / 2 + 16; y += 76 if y < 1700 else -76
+            d = ImageDraw.Draw(im); a = f.getlength(name) / 2 + 16; y += 76 if y < 1700 and n not in sh.get("tagup", ()) else -76
             d.rounded_rectangle((x - a, y - 30, x + a, y + 30), 10, fill=(206, 58, 46) if foe else GOLD); d.text((x, y), name, font=f, fill=(255, 255, 255) if foe else DARK, anchor="mm")
         for at, name, x, y in sh.get("signs", ()):   # a sign on something, from a time
             if t >= at: pop = 1 + .35 * max(0, 1 - (t - at) / .12); g = font(round(58 * pop)); a = g.getlength(name) / 2 + 20; d = ImageDraw.Draw(im); d.rounded_rectangle((x - a, y - 42 * pop, x + a, y + 42 * pop), 12, fill=GOLD); d.text((x, y), name, font=g, fill=DARK, anchor="mm")
@@ -276,7 +276,7 @@ def mix(shots, total, music):
             add(fx, rng.normal(size=int(s["len"] * SR)) * .0035, s["start"])
     talk = np.convolve(np.abs(vo) > .004, np.ones(7200) / 7200, "same"); gm = np.tanh(gm) * (.62 - .49 * np.clip(talk * 1.5, 0, 1))
     # A few quiet notes under the part that matters, from one line until another.
-    a, b = (next(s for s in shots if s.get("voice") == m)["start"] for m in music) if music else (0, 0)
+    a, b = (next(s for s in shots if s.get("voice") == m or s["kind"] == m)["start"] for m in music) if music else (0, 0)
     chords = [(57, 64, 69, 72), (53, 60, 69, 72), (60, 64, 67, 76), (55, 62, 67, 71)]; t, i = a + 1.2, 0
     while t < b - 1.2:
         for j, m in enumerate(chords[i % 4]):
