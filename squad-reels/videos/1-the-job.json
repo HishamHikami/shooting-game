@@ -1,0 +1,14 @@
+{
+  "post_caption": "POV: your first day at work 😭 Siege Line, link in bio.",
+  "cast": ["ROOK", "VEGA", "NOVA", "KNOX"],
+  "tail": 1.7,
+  "lines": [
+    {"who": "ROOK", "text": "I joined this army for the *job *security.", "scene": "1-firefight", "from": 0.15, "after": 0.3},
+    {"who": "VEGA", "text": "Rook. There are *four *hundred of them.", "scene": "2-crowd", "from": 1.2, "after": 0.55},
+    {"who": "ROOK", "text": "Exactly. We'll *never run out of work.", "scene": "3-work", "from": 0.1, "after": 0.35},
+    {"who": "NOVA", "text": "I've patched you up *three *times today.", "scene": "4-patched", "from": 0.1, "after": 0.45},
+    {"who": "ROOK", "text": "Is that a *lot?", "scene": "4-patched", "cue": 5.6, "cue_after_line": 0.2, "after": 1.0},
+    {"who": "KNOX", "text": "Door's open. *Move.", "scene": "6-breach", "from": 1.0, "after": 0.6},
+    {"who": "ROOK", "text": "… Do we get *overtime?", "scene": "7-overtime", "from": 0.3, "before": 1.0}
+  ]
+}

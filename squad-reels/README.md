@@ -1,0 +1,37 @@
+# Squad reels
+
+Vertical reels (1080x1920) in which the game's characters talk to each other over gameplay.
+
+| Video | Cast | Voices | File |
+|---|---|---|---|
+| 1. The job | Rook, Vega, Nova, Knox | stand-ins; the real ones to come | `out/1-the-job-temp-voices.mp4` |
+
+## Put the real voices in
+
+Save them as `voices/1-the-job/1-rook.mp3`, `2-vega.mp3` ... `7-rook.mp3`, then:
+
+    python3 make_reel.py videos/1-the-job.json      # needs ffmpeg, numpy, Pillow
+
+Cuts, captions, mouths and bounces are timed from the files, so nothing else changes. Silence at the ends is
+trimmed and every line is set equally loud. A line without a file uses its stand-in from `voices/<video>/temp/`
+(made with Kokoro, an open text-to-speech model), and the output is then named `-temp-voices`.
+
+## Another video
+
+Copy `videos/1-the-job.json`: the cast (3 or 4), the lines (`*word` is gold) and the gameplay for each. The
+fields are explained at the top of `make_reel.py`. `--still 3` saves one frame, to check a layout.
+
+## The pictures
+
+Both come from the game's own code, through `render/` (a small Gradle build; no Android SDK needed):
+
+    cd render
+    gradle film --args="sprites $PWD/../assets/soldiers"                 # all ten, 4 mouths, eyes open and shut
+    gradle film --args="scenes $PWD/../assets/scenes [scene names...]"   # gameplay, filmed vertically
+
+- **Soldiers:** `Soldiers.draw` with each `Roster` look, plus an opening mouth drawn over the closed one.
+- **Gameplay:** the real game on Dust Gate, with its own sounds, in scenes staged in `render/src/SquadReel.kt`.
+  It's filmed vertically and without the HUD; on a phone the game is landscape. Guards are moved into place and
+  some are walked by the script, but there are never more than the mission's own 31.
+
+`trailer/assets/squad.png`, left to right: Rook, Knox, Vega, the commander (you), Drake, Nova, Bishop.
