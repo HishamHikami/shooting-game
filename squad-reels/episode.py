@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import acting
 from acting import E, S, FEET, Y, HERE
-from casual import W, H, person, place, sofa, table, shade
+from casual import W, H, person, place, sofa, chair, table, shade
 from hall import tag
 from studio import font, GOLD, DARK
 FPS, SR = 30, 48000
@@ -83,9 +83,11 @@ def zoomed(im, z, cx=.5, cy=.5):
     return im.resize((W, H), Image.BICUBIC, box=(x, y, x + a, y + b))
 
 @lru_cache(4)
-def close_set():
+def close_set(where):
     k = 15.5; g = 640 + 117 * k
-    bg = place(PLACE).crop((300, 560, 1860, 3333)).resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(9)); sofa(bg, -500, W + 500, g - 20 * k, k, 3)
+    bg = place("city" if where == "roof" else where).crop((300, 560, 1860, 3333)).resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(9))
+    if where == "restaurant": chair(bg, W / 2, g - 20 * k, k * 1.2)
+    elif where != "roof": sofa(bg, -500, W + 500, g - 20 * k, k, 3)
     return bg, g, k
 
 @lru_cache(4)
@@ -159,9 +161,14 @@ def frame(sh, t):
         loud = said(sh["voice"], sh["at"])
     q = t / sh["len"]
     if kind == "close":
-        bg, g, k = close_set(); im = bg.copy(); shake = 0.
+        bg, g, k = close_set(sh.get("where", PLACE)); im = bg.copy(); shake = 0.
         if "shake" in sh and sh["shake"][0] < t < sh["shake"][1]: shake = math.sin((t - sh["shake"][0]) * 19) * 1.7
         draw_person(im, sh["who"], key(sh["face"], t), sh.get("pose", "knees"), W / 2, g, k, t + sh["start"], loud, shake)
+        if sh.get("prop") == "scope":   # to her eye
+            d = ImageDraw.Draw(im); x, y = W / 2 + 10 * k, g - 84 * k + math.sin(t * 1.7) * 4; d.rounded_rectangle((x - 5 * k, y - 5 * k, x + 24 * k, y + 5 * k), 2 * k, fill=(30, 30, 36))
+            for r, c in ((9, (22, 22, 26)), (7.4, (64, 92, 124)), (4.4, (122, 170, 204))): d.ellipse((x - r * k, y - r * k, x + r * k, y + r * k), fill=c)
+            d.ellipse((x - 4.6 * k, y - 5 * k, x - 1.6 * k, y - 2 * k), fill=(240, 250, 255))
+        if sh.get("tears"): from episode4 import tears; tears(im, t, W / 2, g - 77 * k, k)
         tag(im, sh["who"].upper(), 1628); z0, z1 = sh.get("zoom", (1.0, 1.045)); im = zoomed(im, z0 + (z1 - z0) * q, .5, .55)
     elif kind == "own": im = sh["draw"](sh, t, loud, said(sh["also"], sh["at"]) if "also" in sh else 0.)   # a shot only this episode has
     elif kind == "end": im = zoomed(end_card(), 1 + .05 * max(0, 1 - t / .15) + .02 * q)
@@ -188,7 +195,11 @@ def frame(sh, t):
             d.rounded_rectangle((x - a, y - 30, x + a, y + 30), 10, fill=(206, 58, 46) if foe else GOLD); d.text((x, y), name, font=f, fill=(255, 255, 255) if foe else DARK, anchor="mm")
         for at, name, x, y in sh.get("signs", ()):   # a sign on something, from a time
             if t >= at: pop = 1 + .35 * max(0, 1 - (t - at) / .12); g = font(round(58 * pop)); a = g.getlength(name) / 2 + 20; d = ImageDraw.Draw(im); d.rounded_rectangle((x - a, y - 42 * pop, x + a, y + 42 * pop), 12, fill=GOLD); d.text((x, y), name, font=g, fill=DARK, anchor="mm")
+        if "clock" in sh and t >= sh["clock"][0]:   # seconds going by, faster than they do
+            a, b, n = sh["clock"]; im = im.copy(); u = min(1, (t - a) / (b - a)); late = (im, "0:%02d" % round(n * u))
+        else: late = None
         if t < sh.get("scope", 0): im = Image.composite(Image.new("RGB", (W, H), (6, 6, 8)), im, scope_mask())
+        if late: ImageDraw.Draw(im).text((W / 2, 1690), late[1], font=font(170), fill=GOLD, anchor="mm")
     # The words, a sentence at a time, each as it's said.
     if "voice" in sh:
         ws = voice(sh["voice"])[2]; ws = ws[sh.get("w0", 0):sh.get("w1", len(ws))]; sent, out = [], []
@@ -254,6 +265,8 @@ def mix(shots, total, music):
         if "also" in s: add(vo, voice(s["also"])[0], s["start"] + s["at"])
         if s["kind"] == "game":
             a = load(f"{HERE}/assets/scenes/{s['scene']}.wav")[int(s["from"] * SR):][:int(s["len"] * SR)]; a[:300] *= np.linspace(0, 1, 300); a[-900:] *= np.linspace(1, 0, 900); add(gm, a, s["start"])
+        for a in np.arange(*s["beat"]) if "beat" in s else ():   # a heart
+            for o, v in ((0, .5), (.17, .34)): x = np.arange(int(.2 * SR)) / SR; add(fx, np.sin(2 * np.pi * 58 * x) * np.exp(-19 * x) * np.minimum(1, x / .008) * v, s["start"] + a + o)
         if s["kind"] == "end":     # one warm low note
             x = np.arange(SR) / SR; add(fx, sum(np.sin(2 * np.pi * f * x) for f in (110, 220, 277.2, 329.6)) * np.exp(-3.5 * x) * np.minimum(1, x / .006) * .05, s["start"])
         if s["kind"] == "radio":   # squelch at both ends, and a little hiss
@@ -286,6 +299,8 @@ def main(plan=plan, name="ep1-very-quiet", music=("08-vega-b", "13-command-b")):
         out.save(f"{HERE}/out/sheet.png"); return
     d = f"{HERE}/out/.parts"; os.makedirs(d, exist_ok=True)
     order = sorted(enumerate(shots), key=lambda x: -x[1]["n"])
+    only = next((set(map(int, a[7:].split(","))) for a in sys.argv if a.startswith("--only=")), None)   # --only=10,12: the other shots as they were last time
+    if only: order = [o for o in order if o[0] in only]
     with Pool(min(6, os.cpu_count())) as p: p.map(render, [(i, s, d) for i, s in order], chunksize=1)
     open(f"{d}/list", "w").write("".join(f"file '{i:02}.mp4'\n" for i in range(len(shots)))); mix(shots, total, music).astype(np.float32).tofile(f"{d}/mix")
     dst = f"{HERE}/out/{name}.mp4"

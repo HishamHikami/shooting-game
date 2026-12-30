@@ -225,6 +225,7 @@ private class Scenes(private val out: File, private val only: Set<String>) {
         episode1()
         episode2()
         episode3()
+        episode4()
 
         // Podcast episode "Very quiet": the squad creeps up on a post, and Rook opens up with the machine gun.
         scene("quiet", listOf(3, 2, 4), 6f, 3.4f, skip = 0.4f, lift = 0f,
@@ -559,6 +560,57 @@ private class Scenes(private val out: File, private val only: Set<String>) {
                     else { walk(w, drake, hole + 1f, row + 2.2f, 1.5f, dt); drake.facing = if (t > 6.8f) 3.1416f else UP }
                 }
                 if (t > 6.3f) { walk(w, knox, door + 0.5f, row - 1.6f, 1.7f, dt); knox.facing = UP }
+                w.actors.forEach { it.emote = null }
+            })
+    }
+
+    /** Episode 4, "The date": Hawk's impossible shot, Hawk and the crate, and the corner Echo went round. */
+    private fun episode4() {
+        var last = 0f; var shot = -1f; lateinit var foe: Actor
+        // Along the road, from his rifle to the other end of it.
+        scene("ep4-shot", listOf(5, 10), 4.5f, 3f, skip = 0.4f, lift = 0f,
+            cam = { t -> val q = ease(1.0f, 1.6f, t); floatArrayOf(RX, 92f - 27f * q, 5f - 0.4f * sin(q * 3.14f)) },
+            setup = { w ->
+                foe = guards(w, RX, 70f).first { it.role == Role.RIFLEMAN }; stage(w, setOf(foe)); last = -0.4f; shot = -1f
+                put(mate(w, 5), RX, 93f, UP); mate(w, 5).crouching = true; put(mate(w, 10), RX - 0.4f, 67.6f, UP); put(foe, RX + 1.2f, 62.4f, -UP)
+            },
+            drive = { w, _, t ->
+                val dt = t - last; last = t; val hawk = mate(w, 5); val echo = mate(w, 10); healthy(w)
+                face(hawk, foe); hawk.bloom = 0f
+                if (t < 2f) w.moveActor(echo, 0f, -0.5f * dt)
+                if (foe.alive && t > 0.4f) { walk(w, foe, echo.x + 0.6f, echo.y - 1.4f, 1.7f, dt); face(foe, echo) }
+                if (shot < 0f && t >= 1f) { shot = t; hawk.weapon.mag = 5; hawk.cooldown = 0f; w.tryFire(hawk) }
+                if (foe.alive && t >= 2.15f) { foe.hp = 1f; w.applyDamage(foe, 50f, hawk, 0f, -1f) }
+                if (t > 2.7f) face(echo, hawk)
+                w.actors.forEach { it.emote = null }
+            })
+        // And up close.
+        var bumps = 0; var back = 0f
+        scene("ep4-crate", listOf(5, 10), 5f, 3f, skip = 0.4f, lift = 0f, cam = { t -> floatArrayOf(RX - 0.5f, 76.3f, 6f + 0.12f * t) },
+            setup = { w ->
+                stage(w, emptySet()); last = -0.4f; bumps = 0; back = 0f
+                w.map.setTile(63, 77, com.breachline.game.core.Tile.CRATE)
+                put(mate(w, 5), RX, 81.3f, UP); put(mate(w, 10), RX, 74.9f, UP)
+            },
+            drive = { w, _, t ->
+                val dt = t - last; last = t; val hawk = mate(w, 5); val echo = mate(w, 10)
+                face(hawk, echo, 0.12f * sin(t * 3f))
+                if (t < back) w.moveActor(hawk, 0f, 1.5f * dt)
+                else if (bumps < 3 && t > 0f) {
+                    w.moveActor(hawk, 0f, -2.6f * dt)
+                    if (hawk.y < 78.42f) { bumps++; back = t + 0.32f; w.sound(SoundId.DOOR_KICK, hawk.x, hawk.y, 0.8f) }
+                }
+                if (bumps > 0) face(echo, hawk) else echo.facing = UP
+                w.actors.forEach { it.emote = null }
+            })
+        // Mission three: she goes round the corner of a house, and he can't see her.
+        scene("ep4-corner", listOf(10, 5), 10f, 3f, skip = 0.4f, lift = 0f,
+            cam = { t -> val look = ease(4.2f, 4.9f, t) - ease(7.2f, 7.8f, t); floatArrayOf(98.6f + 0.9f * look * sin(t * 2.9f), 108f + 0.35f * look * cos(t * 2.2f), 5f) },
+            setup = { w -> stage(w, emptySet()); last = -0.4f; put(mate(w, 10), 96.2f, 109f, 0f); put(mate(w, 5), 4f, 6f, UP) },
+            drive = { w, _, t ->
+                val dt = t - last; last = t; val e = mate(w, 10)
+                if (t < 7.6f) { if (e.x < 99.45f) { walk(w, e, 99.6f, 108.7f, 1.6f, dt); e.facing = 0f } else { walk(w, e, 99.6f, 101.5f, 2.1f, dt); e.facing = UP } }
+                else { walk(w, e, 99.4f, 107.6f, 3.4f, dt); e.facing = -UP }
                 w.actors.forEach { it.emote = null }
             })
     }

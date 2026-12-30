@@ -116,11 +116,12 @@ def arms(im, pose, skin, top):
     if pose == "crossed": arm((23.6, -37), (-9, -38)); arm((-23.6, -37), (9, -42.5))
     if pose == "shrug": arm((-23.6, -36), (-37, -45)); arm((23.6, -36), (37, -45))
     if pose == "chin": arm((-23.6, -36), (-15, -25)); arm((23.6, -38), (11, -57))
-    if pose in ("mug", "drink", "pizza"):
+    if pose in ("mug", "drink", "pizza", "bread"):
         arm((-23.6, -36), (-15, -25)); arm((23.6, -36), (15, -44))
         if pose == "mug": rr(d, 8, -53, 20, -42, (226, 96, 72), 2); d.arc((X(17), Y(-51), X(25), Y(-44)), 270, 90, fill=(226, 96, 72), width=26)
         if pose == "drink": po(d, [(9, -56), (21, -56), (19, -41), (11, -41)], (250, 176, 72)); d.line((X(16), Y(-54), X(20), Y(-64)), fill=(232, 72, 80), width=18); el(d, 9.6, -56, 3.6, (240, 226, 90))
         if pose == "pizza": po(d, [(6, -56), (24, -54), (14, -38)], (246, 200, 92)); po(d, [(5, -58), (25, -56), (24, -53), (6, -55)], (190, 122, 62)); el(d, 13, -51, 1.8, (204, 66, 50)); el(d, 18, -50, 1.6, (204, 66, 50))
+        if pose == "bread": rr(d, 6, -57, 25, -47, (204, 142, 74), 5); [d.line((X(x), Y(-55.4), X(x + 3), Y(-51)), fill=(240, 204, 144), width=20) for x in (9, 14, 19)]
         el(d, 15, -42, 4.2, skin)
 
 @lru_cache(256)
@@ -237,6 +238,37 @@ def place(name):
         d.rounded_rectangle((90, 3000, 420, 3200), 24, fill=(214, 74, 62)); d.rounded_rectangle((70, 2950, 440, 3020), 20, fill=WHITE)   # cool box
         d.ellipse((1780, 3060, 2020, 3300), fill=WHITE); [d.pieslice((1780, 3060, 2020, 3300), a, a + 45, fill=c) for a, c in ((0, (226, 84, 66)), (90, (246, 190, 74)), (180, (72, 156, 190)), (270, (92, 176, 120)))]
         return im
+    if name.startswith("restaurant"):   # small, warm, and somebody's watching from the roof across the street
+        d.rectangle((0, 0, w, h), fill=(150, 62, 52)); d.rectangle((0, 0, w, 420), fill=(112, 44, 42)); d.rectangle((0, 404, w, 440), fill=(196, 140, 84))
+        d.rectangle((330, 640, 1830, 1900), fill=(74, 46, 36)); d.rectangle((370, 680, 1790, 1860), fill=(44, 40, 82))   # the window
+        r = random.Random(5)
+        for _ in range(26): x, y = r.randrange(380, 1780), r.randrange(690, 1000); d.ellipse((x, y, x + 8, y + 8), fill=(236, 224, 230))
+        d.ellipse((1560, 730, 1680, 850), fill=(250, 236, 206)); d.rectangle((560, 1230, 1600, 1860), fill=(98, 62, 86)); d.rectangle((530, 1200, 1630, 1240), fill=(128, 84, 102))
+        for y in range(1300, 1800, 170):
+            for x in range(620, 1560, 160): d.rectangle((x, y, x + 80, y + 100), fill=(255, 214, 128) if r.random() < .5 else (62, 44, 70))
+        for x, c, q in ((760, (74, 50, 36), 0), (880, (164, 82, 42), 1), (1000, (216, 178, 104), 1)) if name == "restaurant" else ():    # Vega, Rook, Drake
+            d.rounded_rectangle((x - 32, 1150, x + 32, 1204), 10, fill=(38, 36, 44) if not q else (176, 54, 46) if x == 880 else (52, 98, 74)); d.rounded_rectangle((x - 36, 1080, x + 36, 1160), 12, fill=(226, 180, 146)); d.rounded_rectangle((x - 40, 1064, x + 40, 1100), 14, fill=c)
+            if q: [d.polygon([(x + a - 14, 1072), (x + a, 1040), (x + a + 14, 1072)], fill=c) for a in (-22, 0, 22)]
+            else: d.ellipse((x - 17, 1034, x + 17, 1070), fill=c)
+            [d.rectangle((x + a - 5, 1118, x + a + 5, 1130), fill=(24, 22, 26)) for a in (-14, 14)]
+        if name == "restaurant": d.rectangle((700, 1116, 766, 1136), fill=(20, 20, 24)); d.ellipse((684, 1106, 714, 1146), fill=(180, 226, 250))   # her scope
+        d.rectangle((1068, 680, 1092, 1860), fill=(74, 46, 36)); d.rectangle((290, 1860, 1870, 1920), fill=(196, 140, 84))
+        for s, x in ((1, 290), (-1, 1870)): d.polygon([(x, 600), (x + s * 250, 600), (x + s * 120, 1300), (x + s * 40, 1960), (x, 1960)], fill=(222, 178, 106))
+        d.rectangle((250, 580, 1910, 612), fill=(74, 46, 36))
+        for x in (30, 1930):
+            for y in (900, 1240, 1580):
+                d.rectangle((x, y, x + 200, y + 24), fill=(74, 46, 36))
+                for i in range(4): a = x + 16 + i * 46; c = ((62, 98, 72), (110, 36, 48), (226, 196, 120))[(i + y // 340) % 3]; d.rounded_rectangle((a, y - 120, a + 34, y), 8, fill=c); d.rectangle((a + 11, y - 170, a + 23, y - 116), fill=c)
+        d.rectangle((0, 2020, w, F), fill=(92, 52, 42)); d.rectangle((0, 2004, w, 2036), fill=(196, 140, 84))
+        for x in range(60, w, 260): d.rectangle((x, 2080, x + 200, F - 40), outline=(116, 70, 54), width=10)
+        n = 0
+        for i, y in enumerate((F, F + 110, F + 250, F + 430, F + 660, F + 950, F + 1300)):
+            z = (F, F + 110, F + 250, F + 430, F + 660, F + 950, F + 1300, h + 400)[i + 1]; k = 1 + (y - F) * .0011; k2 = 1 + (z - F) * .0011
+            for j in range(-9, 9): d.polygon([(w / 2 + j * 170 * k, y), (w / 2 + (j + 1) * 170 * k, y), (w / 2 + (j + 1) * 170 * k2, z), (w / 2 + j * 170 * k2, z)], fill=(232, 214, 184) if (i + j) % 2 else (92, 74, 70))
+        sp = []
+        for x, y in ((420, 760), (1080, 560), (1740, 760)): d.line((x, 0, x, y - 90), fill=(40, 28, 28), width=10); d.pieslice((x - 120, y - 120, x + 120, y + 120), 180, 360, fill=(52, 98, 84)); d.ellipse((x - 40, y - 26, x + 40, y + 44), fill=(255, 236, 180)); sp.append((x, y + 30, 330, 120))
+        plant(d, 130, 2560, 1.2, (232, 224, 208)); plant(d, 2040, 2560, 1.3)
+        return glow(im, sp, (255, 214, 140), 12)
     for y in range(0, F, 20): t = y / F; d.rectangle((0, y, w, y + 20), fill=(int(40 + 196 * t ** 1.5), int(36 + 92 * t ** 1.4), int(84 + 26 * t)))    # rooftop, dusk
     r = random.Random(8)
     for _ in range(70): x, y = r.randrange(w), r.randrange(900); d.ellipse((x, y, x + 9, y + 9), fill=(236, 224, 230))
@@ -272,6 +304,27 @@ def sofa(im, x0, x1, seat, k, n):
         x = x0 + min(n, [0.02, n - .02, n / 2][i]) * st; d.rounded_rectangle((x - 9 * k, seat - 27 * k, x + 9 * k, seat - 5 * k), 4 * k, fill=f)
     for i in range(n): d.rounded_rectangle((x0 + i * st + .5 * k, seat - 4 * k, x0 + (i + 1) * st - .5 * k, seat + 9 * k), 5 * k, fill=shade(c, 14))
     for x in (x0 - a * .5, x1 + a * .5): d.rounded_rectangle((x - a * .55, seat - 19 * k, x + a * .55, seat + 15 * k), 6.5 * k, fill=shade(c, -14))
+
+def chair(im, x, seat, k):
+    d = ImageDraw.Draw(im); c = (122, 78, 50)
+    d.rounded_rectangle((x - 25 * k, seat - 50 * k, x + 25 * k, seat + 4 * k), 8 * k, fill=c); d.rounded_rectangle((x - 20 * k, seat - 45 * k, x + 20 * k, seat - 6 * k), 6 * k, fill=(178, 66, 58))
+    for s in (-1, 1): d.rectangle((x + s * 21 * k - 2 * k, seat, x + s * 21 * k + 2 * k, seat + 22 * k), fill=shade(c, -20))
+
+def dinner(im, x, y, k, bread=True, half=60):
+    """A round table with a checked cloth: a candle, the bread, and the plant that Hawk has been talking to. y: the top's middle."""
+    d = ImageDraw.Draw(im); w = half * k; red, white = (200, 62, 54), (246, 238, 224); foot = y + 40 * k
+    d.ellipse((x - w * 1.1, foot - 6 * k, x + w * 1.1, foot + 9 * k), fill=(58, 42, 42))
+    n = 14
+    for i in range(n):
+        a, b = (-1 + 2 * i / n) * w, (-1 + 2 * (i + 1) / n) * w; q = lambda v: math.sqrt(max(0, 1 - (v / w) ** 2)) * 8 * k
+        d.polygon([(x + a, y + q(a)), (x + b, y + q(b)), (x + b * 1.03, foot - 3 * k + q(b)), (x + a * 1.03, foot - 3 * k + q(a))], fill=white if i % 2 else shade(red, -8))
+    d.ellipse((x - w, y - 9 * k, x + w, y + 9 * k), fill=white); [d.arc((x - w * q, y - 9 * k * q, x + w * q, y + 9 * k * q), 0, 360, fill=red, width=round(1.4 * k)) for q in (.97, .62)]
+    d.rounded_rectangle((x + 2 * k, y - 13 * k, x + 6 * k, y - 1 * k), k, fill=(250, 244, 226)); d.ellipse((x + 2 * k, y - 20 * k, x + 6 * k, y - 12 * k), fill=(255, 190, 70)); d.ellipse((x + 3 * k, y - 17.4 * k, x + 5 * k, y - 12.6 * k), fill=(255, 244, 190)); d.ellipse((x - k, y - 3 * k, x + 9 * k, y + k), fill=(196, 140, 84))
+    px, py = x - 11 * k, y + 1 * k
+    for a in range(-3, 4): t = a * .38; ex, ey = px + math.sin(t) * 9 * k, py - 7 * k - math.cos(t) * 13 * k; d.polygon([(px, py - 7 * k), (px + (ex - px) * .5 - 1.8 * k, (py - 7 * k + ey) / 2), (ex, ey), (px + (ex - px) * .5 + 1.8 * k, (py - 7 * k + ey) / 2)], fill=(72 + a % 2 * 20, 142 + a % 2 * 18, 92))
+    d.polygon([(px - 5 * k, py - 8 * k), (px + 5 * k, py - 8 * k), (px + 3.6 * k, py), (px - 3.6 * k, py)], fill=(206, 112, 78))
+    d.ellipse((x + 17 * k, y - 5 * k, x + 41 * k, y + 5 * k), fill=(160, 106, 62)); d.ellipse((x + 19 * k, y - 4.4 * k, x + 39 * k, y + 3 * k), fill=(120, 78, 46))
+    if bread: [d.rounded_rectangle((x + a * k, y - 7.5 * k, x + (a + 9) * k, y - .5 * k), 3 * k, fill=c) for a, c in ((20, (204, 142, 74)), (29, (214, 154, 84)), (24.5, (224, 166, 94)))]
 
 def put(im, who, x, ground, k):
     p = person(*who); f = k / S; p = p.resize((int(p.width * f), int(p.height * f)), Image.LANCZOS); im.paste(p, (int(x - p.width / 2), int(ground - FEET * f)), p)
