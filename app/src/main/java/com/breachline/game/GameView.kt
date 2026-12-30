@@ -2,6 +2,7 @@ package com.breachline.game
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.media.SoundPool
 import android.os.Build
 import android.view.Choreographer
@@ -122,6 +123,9 @@ class SharedPrefs(private val p: android.content.SharedPreferences) : Prefs {
 /** Each clip written once as a small WAV in the cache, and played through SoundPool. */
 class PoolSound(context: Context) : SoundOut {
     private val dir = context.cacheDir
+    private val assets = context.assets
+    /** The voice channels (0 the squad radio, then voices in the world): a MediaPlayer each, made as needed. */
+    private val voices = HashMap<Int, MediaPlayer>()
     private val pool = SoundPool.Builder()
         .setMaxStreams(16)
         .setAudioAttributes(
@@ -142,7 +146,26 @@ class PoolSound(context: Context) : SoundOut {
         pool.play(handle, left, right, priority, 0, rate)
     }
 
+    // (A finished clip is let go of on the main thread, so the channels are only touched while holding them.)
+    override fun playClip(path: String, left: Float, right: Float, channel: Int): Boolean = synchronized(voices) { try {
+        voices.remove(channel)?.release()
+        val mp = MediaPlayer()
+        mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        // Clips in assets aren't compressed in the app (m4a is stored as is), so they open as a file.
+        assets.openFd(path).use { mp.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+        mp.setVolume(left, right)
+        mp.setOnCompletionListener { done -> synchronized(voices) { if (voices[channel] === done) voices.remove(channel); done.release() } }
+        mp.prepare()
+        mp.start()
+        voices[channel] = mp
+        true
+    } catch (_: Exception) { false } }
+
     override fun background(work: () -> Unit) { Thread(work).start() }
 
-    override fun release() = pool.release()
+    override fun release() {
+        synchronized(voices) { for (mp in voices.values) mp.release(); voices.clear() }
+        pool.release()
+    }
 }

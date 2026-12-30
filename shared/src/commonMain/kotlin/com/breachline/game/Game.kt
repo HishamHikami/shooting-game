@@ -56,7 +56,7 @@ class Game(private val platform: Platform, private val density: Float) {
     private var tipTime = 0f
     /** The mission-start tip has had its chance in this mission. */
     private var tipsStarted = false
-    private val audio = Audio(platform.sound)
+    private val audio = Audio(platform.sound) { platform.asset("voice/index.tsv")?.decodeToString() }
     val settings = Settings(platform.prefs)
     private val pictures = WeaponPictures { path -> platform.asset(path)?.let { BitmapFactory.decodeByteArray(it) } }
     private val loadoutPanel = LoadoutPanel(settings, density, pictures) { audio.ui(it) }
@@ -134,6 +134,7 @@ class Game(private val platform: Platform, private val density: Float) {
     private fun applyOptions() {
         audio.effects = settings.sound
         audio.voices = settings.voices
+        audio.realVoices = settings.realVoices
         renderer.viewScale = VIEW_SCALES[settings.viewZoom.coerceIn(0, VIEW_SCALES.size - 1)]
     }
 
@@ -228,7 +229,8 @@ class Game(private val platform: Platform, private val density: Float) {
         for (s in w.sounds) if (s.id == SoundId.HURT || s.id == SoundId.FLASH_BANG || s.id == SoundId.EXPLOSION) buzz = true
         if (buzz && settings.vibration) platform.haptic()
         audio.play(w.sounds, w.player)
-        audio.playVoices(w.voices, w.player, w.playerTeam)
+        audio.playVoices(w.voices, w.player, w.playerTeam, w.time)
+        renderer.caption = if (w.time < audio.captionUntil) audio.caption else ""
         w.sounds.clear()
         w.voices.clear()
         // A new checkpoint is kept on the phone, so CONTINUE works even after closing the app.
@@ -253,6 +255,7 @@ class Game(private val platform: Platform, private val density: Float) {
 
     private fun begin(w: World) {
         world = w
+        audio.resetVoices()
         tip = null
         tipsStarted = false
         savedVersion = w.saveVersion

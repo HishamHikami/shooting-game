@@ -40,6 +40,7 @@ import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSThread
+import platform.Foundation.NSURL
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.dataWithBytes
 import platform.UIKit.UIImpactFeedbackGenerator
@@ -291,6 +292,21 @@ class AvSound : SoundOut {
         if (p.play()) played++ else failed++
     }
 
+    /** The voice channels (0 the squad radio, then voices in the world): the player on each. */
+    private val voices = HashMap<Int, AVAudioPlayer>()
+
+    override fun playClip(path: String, left: Float, right: Float, channel: Int): Boolean {
+        val root = NSBundle.mainBundle.resourcePath ?: return false
+        voices.remove(channel)?.stop()
+        val p = AVAudioPlayer(contentsOfURL = NSURL.fileURLWithPath("$root/assets/$path"), error = null) ?: run { failed++; return false }
+        p.volume = maxOf(left, right).coerceIn(0f, 1f)
+        p.pan = if (left + right > 0f) ((right - left) / (left + right)).coerceIn(-1f, 1f) else 0f
+        if (!p.play()) { failed++; return false }
+        played++
+        voices[channel] = p
+        return true
+    }
+
     override fun background(work: () -> Unit) {
         dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT.toLong(), 0u)) { work() }
     }
@@ -298,6 +314,8 @@ class AvSound : SoundOut {
     override fun release() {
         for (pool in players.values) for (p in pool) p.stop()
         players.clear()
+        for (p in voices.values) p.stop()
+        voices.clear()
     }
 }
 

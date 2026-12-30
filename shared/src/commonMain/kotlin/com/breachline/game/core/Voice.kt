@@ -7,10 +7,11 @@ enum class Mood { CHAT, ALERT, QUESTION, HURT, URGENT, CHEER }
 enum class Emote { ALERT, QUESTION, TALK, GRENADE, DOWN, OK, ORDER, SURRENDER }
 
 /**
- * Things soldiers say. Nobody speaks real words: each line is a bubble over the speaker's head and a
- * burst of made-up babble in the right tone (see Audio).
+ * Things soldiers say. Each is a bubble over the speaker's head and a recorded line from that soldier's
+ * own voice for the [key] situation (voice/lines in the repo; see Audio), or, with real voices off, a
+ * burst of made-up babble in the right tone.
  */
-enum class VoiceLine(val text: String, val mood: Mood, val emote: Emote, val hostile: Boolean = false) {
+enum class VoiceLine(val text: String, val mood: Mood, val emote: Emote, val hostile: Boolean = false, key: String? = null) {
     CONTACT("Contact! Enemy spotted!", Mood.ALERT, Emote.ALERT),
     ROGER("Roger that, I'm with you.", Mood.CHAT, Emote.OK),
     /** You giving an order (the bubble shows the order itself). */
@@ -48,6 +49,35 @@ enum class VoiceLine(val text: String, val mood: Mood, val emote: Emote, val hos
     H_FLANKING("Flanking! Keep them busy!", Mood.URGENT, Emote.ORDER, true),
     H_SUPPRESS("Keep their heads down!", Mood.URGENT, Emote.TALK, true),
     H_MAN_DOWN("Man down!", Mood.ALERT, Emote.DOWN, true),
+
+    /** A squadmate taking someone out quietly (knife or suppressed) while the squad is silent. */
+    QUIET_KILL("Down.", Mood.CHAT, Emote.OK),
+    /** The lights go out and the squad is silent: good, they can't see. */
+    LIGHTS_OUT("Lights out.", Mood.CHAT, Emote.TALK),
+    /** Holding still while a guard goes by (the WAIT bubble). */
+    WHISPER_WAIT("Wait.", Mood.CHAT, Emote.QUESTION),
+    /** The base knows we're here. */
+    ALARM("They know. Get ready.", Mood.ALERT, Emote.ALERT),
+    /** Telling someone to give up. */
+    SURRENDER("Hands up!", Mood.URGENT, Emote.ORDER),
+    /** A civilian in the way. */
+    CIVILIAN("Get down! Stay down!", Mood.URGENT, Emote.TALK),
+    MISSION_START("Let's go.", Mood.CHAT, Emote.TALK),
+    EXTRACT("Way out. Let's go.", Mood.CHEER, Emote.OK),
+    MISSION_DONE("Done. Good work.", Mood.CHEER, Emote.OK),
+    /** A squadmate is gone for good. */
+    KIA("They're gone.", Mood.HURT, Emote.DOWN),
+    /** Talk in a quiet moment. */
+    IDLE("...", Mood.CHAT, Emote.TALK),
+    /** A guard talking to himself on patrol. */
+    H_IDLE("...", Mood.CHAT, Emote.TALK, true, "idle");
+
+    /** The situation in the voice sheets this line is recorded under. */
+    val key: String = key ?: name.removePrefix("H_").lowercase()
+
+    /** Whether it cuts in over a squad line that's still playing. */
+    val urgent get() = this == GRENADE || this == MAN_DOWN || this == HIT || this == CONTACT || this == KIA || this == ALARM
 }
 
-class VoiceEvent(val speaker: Actor, val line: VoiceLine)
+/** One thing said. [situation] is the sheet it comes from: the line's own, or an order's reply ("order_hold"). */
+class VoiceEvent(val speaker: Actor, val line: VoiceLine, val situation: String = line.key)

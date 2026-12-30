@@ -818,6 +818,8 @@ class TeammateBrain(private val slot: Int) : Brain() {
     private var holdY = 0f
     /** Seconds until answering an order. */
     private var replyIn = -1f
+    /** The order being answered (which reply they give). */
+    private var replyTo = Order.ON_ME
 
     override val alerted get() = target != null
     val engaged get() = target != null
@@ -919,6 +921,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
             resetNav()
             a.emote(Emote.ORDER, w.time)
             a.emoteText = "WAIT"
+            w.say(a, VoiceLine.WHISPER_WAIT, 0.7f, 6f)
         }
         // The clock stops while we wait (but not for ever).
         taskTime -= dt
@@ -951,6 +954,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
         resetNav()
         dropCover()
         replyIn = 0.35f + slot * 0.25f + w.rnd.nextFloat() * 0.3f
+        replyTo = o
     }
 
     /** Whether we may shoot [t]: always when loud; when silent, only once they know we're here. */
@@ -970,7 +974,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
         a.crouching = w.squadSilent && (target?.let { !mayShoot(w, a, it) } ?: true)
         if (replyIn >= 0f) {
             replyIn -= dt
-            if (replyIn < 0f && !w.say(a, VoiceLine.ROGER, 1f, 0f)) a.emote(Emote.OK, w.time)
+            if (replyIn < 0f && !w.say(a, VoiceLine.ROGER, 1f, 0f, replyTo.voiceKey)) a.emote(Emote.OK, w.time)
         }
         if (a.stunTimer > 0f) {
             stunnedWobble(w, a, dt)

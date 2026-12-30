@@ -270,16 +270,21 @@ signing and uploading the iPhone app to TestFlight.
   thing. Your squad's rifles are suppressed too.
   - A suppressed gun sounds suppressed: a dull cough and the clack of the
     action, not a crack. Rifles and shotguns cough deeper than pistols and SMGs.
-- **Bubbles and babble:** when anyone notices something or speaks, a small
+- **Bubbles and voices:** when anyone notices something or speaks, a small
   speech bubble pops up over their head, outlined in their team colour:
   - **!** they've spotted someone, with a ring pulsing out around them;
   - **?** they heard or saw something;
   - **…** chatter;
   - a grenade, a man down, or a ✓.
 
-  There are no recorded voices any more. Everyone babbles in made-up
-  Sims-style speech, synthesised in the game: chatty, alarmed, questioning,
-  hurt or cheerful, each soldier at their own pitch.
+  Everyone speaks with a real recorded voice (1,561 lines; see
+  [voice/README.md](voice/README.md)). Each squadmate has their own voice,
+  mixing English with their own language, and comes over the radio one at a
+  time with a subtitle. Each answers your orders with lines of their own and
+  chats in quiet moments. The enemies have 13 voices in several accents and
+  languages, are heard from where they stand, and mutter on patrol. You
+  don't speak. Options → Voices switches to the old made-up Sims-style
+  babble, or off.
 - **Your squad (the roster):** ten soldiers, each with a name, a country, a role
   and a look: KNOX, SABLE and ECHO (pointmen), VEGA and HAWK (snipers), NOVA and
   WREN (medics), ROOK and BISHOP (gunners) and DRAKE (breacher). Pick **3** on

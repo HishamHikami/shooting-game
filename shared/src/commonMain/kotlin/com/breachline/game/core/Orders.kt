@@ -20,6 +20,9 @@ enum class Order(val label: String) {
 
     /** Whether this sets how the squad moves from now on (SILENT and LOUD set how it shoots; the rest are jobs). */
     val movement get() = this == ON_ME || this == SPREAD || this == HOLD || this == PUSH || this == COVER || this == GO_THERE
+
+    /** The voice sheet a squadmate answers this order from. */
+    val voiceKey get() = "order_" + when (this) { ON_ME -> "follow"; GO_THERE -> "go"; else -> name.lowercase() }
 }
 
 /**

@@ -1,0 +1,1562 @@
+# speaker	situation	take	ms	caption
+bishop	contact	1	1984	Contact. Easy now.
+bishop	contact	2	1793	Here they come. Contact.
+bishop	contact	3	2261	Two of them. Taking their time.
+bishop	contact	4	2070	Contact, front. I see them.
+bishop	roger	1	685	Sure.
+bishop	roger	2	561	All right.
+bishop	roger	3	1518	Okay, okay.
+bishop	roger	4	1065	Yes, boss.
+bishop	on_it	1	643	On it.
+bishop	on_it	2	743	I'm going.
+bishop	on_it	3	1709	No hurry. I've got it.
+bishop	moving	1	754	Moving.
+bishop	moving	2	719	Let's go.
+bishop	moving	3	3132	I'm coming. Slowly, but I'm coming.
+bishop	moving	4	881	Moving up.
+bishop	clear	1	733	Clear.
+bishop	clear	2	2412	Nobody here. Nice and quiet.
+bishop	clear	3	1488	All good. Clear.
+bishop	clear	4	677	Clear.
+bishop	tango_down	1	927	He's down.
+bishop	tango_down	2	1838	Down. Rest easy.
+bishop	tango_down	3	780	Got him.
+bishop	tango_down	4	903	One down.
+bishop	nice_shot	1	1311	Nice shot, kid.
+bishop	nice_shot	2	809	Well done.
+bishop	nice_shot	3	1820	Good. Very good.
+bishop	reloading	1	733	Reloading.
+bishop	reloading	2	2076	Reloading. Hold them a moment.
+bishop	reloading	3	1705	Changing the belt. Cover me.
+bishop	reloading	4	1772	Empty. One second.
+bishop	covering	1	733	I have you.
+bishop	covering	2	1608	Go on. I'm here.
+bishop	covering	3	2672	Covering. Nobody comes down this hallway.
+bishop	frag_out	1	732	Frag out!
+bishop	frag_out	2	1467	Grenade. Out.
+bishop	frag_out	3	1650	Frag. Heads down.
+bishop	flash_out	1	841	Flash out.
+bishop	flash_out	2	2078	Flash. Close your eyes.
+bishop	breaching	1	2213	Charge set. Step back.
+bishop	breaching	2	2592	Charge set. Cover your ears, kids.
+bishop	grenade	1	1200	Grenade! Move!
+bishop	grenade	2	1528	Look out! Grenade!
+bishop	grenade	3	1896	Grenade. Away, away.
+bishop	hit	1	965	I'm hit.
+bishop	hit	2	2961	Ay. I'm hit. It's nothing.
+bishop	hit	3	2292	Hit. I'm still here.
+bishop	hit	4	2596	They got me. Not badly.
+bishop	man_down	1	925	Man down!
+bishop	man_down	2	2406	One down. Medic. I'll hold.
+bishop	man_down	3	2619	Down! Get to them, I've got the hallway.
+bishop	pulling	1	2700	I have you, kid. Come.
+bishop	pulling	2	2690	Up. Easy. I have you.
+bishop	patching	1	1976	Easy. Hold still.
+bishop	patching	2	3183	Breathe. You're okay. I'm here.
+bishop	cant_reach	1	2308	I can't reach. Too much fire.
+bishop	cant_reach	2	2476	Not from here. Someone closer.
+bishop	back_up	1	1935	Thanks. Back to work.
+bishop	back_up	2	1520	Thank you. I'm up.
+bishop	back_up	3	2027	Up. Like nothing happened.
+bishop	intel	1	2039	We have it. Now we go home.
+bishop	intel	2	1750	Got it. We're leaving.
+bishop	order_silent	1	819	Silent.
+bishop	order_silent	2	2488	Quiet. I like quiet.
+bishop	order_loud	1	1111	Weapons free.
+bishop	order_loud	2	1692	Loud. Okay. Here we go.
+bishop	order_follow	1	826	Following.
+bishop	order_follow	2	743	With you.
+bishop	order_spread	1	871	Spreading.
+bishop	order_spread	2	1175	Spreading out.
+bishop	order_hold	1	881	Holding.
+bishop	order_hold	2	2221	Holding. I'll be right here.
+bishop	order_push	1	599	Pushing.
+bishop	order_push	2	781	Forward.
+bishop	order_cover	1	779	Covering.
+bishop	order_cover	2	1493	I have you. Go.
+bishop	order_go	1	774	Going.
+bishop	order_go	2	1702	Okay. Going there.
+bishop	order_regroup	1	971	Regrouping.
+bishop	order_regroup	2	943	Coming back.
+bishop	order_flank	1	857	Side door.
+bishop	order_flank	2	887	Flanking.
+bishop	order_breach	1	838	Breaching.
+bishop	order_breach	2	904	On the door.
+bishop	quiet_kill	1	644	Down.
+bishop	quiet_kill	2	667	Sleep.
+bishop	quiet_kill	3	1144	He's resting.
+bishop	lights_out	1	1706	Lights out. Good.
+bishop	lights_out	2	2017	Dark. Take your time.
+bishop	whisper_wait	1	667	Wait.
+bishop	whisper_wait	2	1853	Wait. He's close.
+bishop	whisper_wait	3	2023	Still. Let him pass.
+bishop	alarm	1	1716	They know. Okay.
+bishop	alarm	2	2027	Alarm. Nobody panic.
+bishop	surrender	1	1726	Hands up. Slowly.
+bishop	surrender	2	672	On the ground!
+bishop	civilian	1	1882	Get down. Stay down.
+bishop	civilian	2	2605	Stay down. Nobody will hurt you.
+bishop	mission_start	1	3700	Slow is smooth. Smooth is fast.
+bishop	mission_start	2	3309	Okay, kids. Nobody does anything stupid.
+bishop	extract	1	1640	Way out. Let's go.
+bishop	extract	2	1008	Let's go home.
+bishop	mission_done	1	2041	Done. Good work, everyone.
+bishop	mission_done	2	3086	When we're home, I'm cooking. Everyone eats.
+bishop	kia	1	1760	Ay, no.
+bishop	kia	2	3421	We lost one. We'll remember them.
+bishop	kia	3	3006	Rest. Keep moving, kids.
+bishop	idle	1	2536	I'm not asleep. I'm listening.
+bishop	idle	2	4602	Rook. Don't. Whatever you're thinking. Don't.
+bishop	idle	3	5077	My mother made mole that took three days. This feels longer.
+bishop	idle	4	3103	Patience, kid. The door isn't going anywhere.
+bishop	idle	5	2441	Mm. Smells like rain.
+bishop	idle	6	4393	Everyone breathe. Nobody's shooting at us right now. Enjoy it.
+bishop	idle	7	3708	Drake, put the explosive away. Thank you.
+bishop	idle	8	3137	Somebody wake me when it's interesting.
+drake	contact	1	1605	Contact! Up front!
+drake	contact	2	1392	Lads, contact!
+drake	contact	3	3582	There's one. Two. Ah, there's loads.
+drake	contact	4	1760	Contact! Behind the crates!
+drake	roger	1	929	Grand.
+drake	roger	2	1226	Right you are.
+drake	roger	3	910	No bother.
+drake	roger	4	585	Got it.
+drake	on_it	1	534	On it.
+drake	on_it	2	1212	Leave it with me.
+drake	on_it	3	1936	Sound. Doing it now.
+drake	moving	1	810	Moving.
+drake	moving	2	1912	Right, let's go, lads.
+drake	moving	3	928	Coming through.
+drake	moving	4	930	Onwards.
+drake	clear	1	620	Clear.
+drake	clear	2	1709	Clear. Shame.
+drake	clear	3	1008	Nobody home.
+drake	clear	4	1933	Clear. Not a soul.
+drake	tango_down	1	879	Got him!
+drake	tango_down	2	2210	He's down. Deadly.
+drake	tango_down	3	685	Down.
+drake	tango_down	4	1251	And he's done.
+drake	nice_shot	1	1922	Ah, lovely shot.
+drake	nice_shot	2	2060	Deadly! Nice one.
+drake	nice_shot	3	783	Class.
+drake	reloading	1	831	Reloading!
+drake	reloading	2	1354	Reloading, cover me!
+drake	reloading	3	2357	Shells, shells. One sec.
+drake	reloading	4	1525	Empty. Reloading.
+drake	covering	1	708	Got you.
+drake	covering	2	1805	Go on, I've got you.
+drake	covering	3	1399	Covering. Move it.
+drake	frag_out	1	1048	Frag out!
+drake	frag_out	2	2067	Grenade! Mind yourselves!
+drake	frag_out	3	1719	Frag out. Down.
+drake	flash_out	1	913	Flash out!
+drake	flash_out	2	1547	Flash! Don't look!
+drake	breaching	1	2664	Charge set! Stand back, lads!
+drake	breaching	2	3104	Charge set. You'll want to cover your ears.
+drake	breaching	3	2805	Here we go. Back, back, back.
+drake	grenade	1	1230	Grenade! Move!
+drake	grenade	2	1543	Jesus! Grenade!
+drake	grenade	3	2225	Grenade! Not mine, that one!
+drake	hit	1	1576	Agh! I'm hit!
+drake	hit	2	2244	Ah, damn. I'm hit.
+drake	hit	3	3405	Hit! I'm grand. I'm grand.
+drake	hit	4	2622	Ow. That's going to leave a mark.
+drake	man_down	1	987	Man down!
+drake	man_down	2	1813	Someone's down! Medic!
+drake	man_down	3	1415	Down! Cover them!
+drake	pulling	1	2948	Got you, got you. Up you come.
+drake	pulling	2	1772	Come on, out of it!
+drake	patching	1	1184	Hold still now.
+drake	patching	2	2457	You're grand. You're grand.
+drake	cant_reach	1	1368	Can't get to them!
+drake	cant_reach	2	2968	Too hot. I could blow a way through?
+drake	back_up	1	1799	Cheers. Back in it.
+drake	back_up	2	1890	Thanks. I'm grand.
+drake	back_up	3	1452	Up! Where were we?
+drake	intel	1	3440	Got it! Now let's leave before I break something.
+drake	intel	2	1762	Sorted. Let's go.
+drake	order_silent	1	1566	Quiet. Right.
+drake	order_silent	2	3251	Silent. No explosions.
+drake	order_loud	1	2266	Loud? Ah, lovely.
+drake	order_loud	2	1386	Weapons free!
+drake	order_follow	1	769	With you.
+drake	order_follow	2	616	Following.
+drake	order_spread	1	1199	Spreading out.
+drake	order_spread	2	1780	Right, spreading.
+drake	order_hold	1	692	Holding.
+drake	order_hold	2	2597	Holding. Can I hold near a wall?
+drake	order_push	1	920	Pushing!
+drake	order_push	2	675	Forward!
+drake	order_cover	1	680	Covering.
+drake	order_cover	2	1680	Got you. Go.
+drake	order_go	1	773	Going.
+drake	order_go	2	1000	Off I go.
+drake	order_regroup	1	1080	Regrouping.
+drake	order_regroup	2	880	Coming back.
+drake	order_flank	1	2019	Side door. Lovely.
+drake	order_flank	2	774	Flanking.
+drake	order_breach	1	2371	Breaching! My favourite.
+drake	order_breach	2	3669	On the door. Ah, this is a nice door.
+drake	quiet_kill	1	704	Down.
+drake	quiet_kill	2	821	Night night.
+drake	quiet_kill	3	1502	Quiet as you like.
+drake	lights_out	1	2267	Lights out. Spooky.
+drake	lights_out	2	1800	Dark. Grand.
+drake	whisper_wait	1	590	Wait.
+drake	whisper_wait	2	1737	Hold on, hold on.
+drake	whisper_wait	3	2183	He's right there. Don't move.
+drake	alarm	1	2800	They know! Can I blow something up now?
+drake	alarm	2	2108	Alarm. Loud it is.
+drake	surrender	1	1446	Hands up! Go on!
+drake	surrender	2	2032	On the ground. Good man.
+drake	civilian	1	1796	Get down! Down!
+drake	civilian	2	2495	Stay down there now. You're grand.
+drake	mission_start	1	2137	Right, lads. Who wants a door?
+drake	mission_start	2	3692	Quiet, they said. Grand. Quiet.
+drake	extract	1	1956	Way out! Leg it!
+drake	extract	2	2374	Go on, go on! Out!
+drake	mission_done	1	3113	Done! And only a small bit of damage.
+drake	mission_done	2	1843	Grand job, everyone.
+drake	kia	1	1633	Ah, no.
+drake	kia	2	1940	No. Not them.
+drake	kia	3	3341	They're gone. Keep going, lads.
+drake	idle	1	4602	Knox, that wall. No? Didn't even let me finish.
+drake	idle	2	3766	Every wall's a door. Nobody's made it yet, that's all.
+drake	idle	3	4854	Is it just me or is it very quiet? I don't like it quiet.
+drake	idle	4	4610	Rook! High five! Ah, he's scared of the hand.
+drake	idle	5	4362	My mam thinks I work in construction. Sort of true.
+drake	idle	6	5235	Bishop, are you asleep? He is. He's actually asleep.
+drake	idle	7	3840	Vega, would you ever smile? Once? For me?
+drake	idle	8	3137	I've a small bit of C4 left. Just saying.
+e01-us-gravel	spotted	1	1640	There! Open fire!
+e01-us-gravel	spotted	2	1914	Got eyes on 'em! Light 'em up!
+e01-us-gravel	spotted	3	1618	Contact! Over there!
+e01-us-gravel	intruders	1	2312	Intruders! Wake everybody up!
+e01-us-gravel	intruders	2	2078	We got company! All units!
+e01-us-gravel	noise	1	833	You hear that?
+e01-us-gravel	noise	2	1257	Somethin' moved.
+e01-us-gravel	noise	3	1687	Hold up. Heard somethin'.
+e01-us-gravel	lights	1	1741	Hey! Who killed the lights?
+e01-us-gravel	lights	2	2238	Power's out. That ain't good.
+e01-us-gravel	search	1	1074	Where'd they go?
+e01-us-gravel	search	2	2123	Come on out. I know you're here.
+e01-us-gravel	search	3	2272	Check the corners. They're close.
+e01-us-gravel	reloading	1	884	Reloading!
+e01-us-gravel	reloading	2	865	Changin' mags!
+e01-us-gravel	cover_me	1	694	Cover me!
+e01-us-gravel	cover_me	2	1519	Keep 'em busy, I'm movin'!
+e01-us-gravel	grenade	1	1363	Grenade! Move!
+e01-us-gravel	grenade	2	1380	Grenade! Get down!
+e01-us-gravel	hit	1	1504	Agh! I'm hit!
+e01-us-gravel	hit	2	1963	Son of a— I'm hit!
+e01-us-gravel	flanking	1	1903	Flankin'! Keep 'em pinned!
+e01-us-gravel	flanking	2	1126	Goin' round the side!
+e01-us-gravel	suppress	1	1398	Keep their heads down!
+e01-us-gravel	suppress	2	1014	Pour it on!
+e01-us-gravel	man_down	1	1012	Man down!
+e01-us-gravel	man_down	2	1268	They got Miller!
+e01-us-gravel	surrender	1	2562	Don't shoot! I'm done! I'm done!
+e01-us-gravel	surrender	2	2072	Okay, okay! I give up!
+e01-us-gravel	idle	1	3397	Twelve-hour shift and they won't even fix the AC.
+e01-us-gravel	idle	2	2166	Nothin' ever happens out here.
+e01-us-gravel	idle	3	2191	Who's got coffee?
+e02-us-brooklyn	spotted	1	2005	Hey! There they are! Shoot 'em!
+e02-us-brooklyn	spotted	2	1482	Over there! Get 'em!
+e02-us-brooklyn	spotted	3	1834	I see ya! Open fire!
+e02-us-brooklyn	intruders	1	2092	We got intruders! Everybody up!
+e02-us-brooklyn	intruders	2	2572	Yo! We got guests! Alert everybody!
+e02-us-brooklyn	noise	1	1416	Ay, you hear that?
+e02-us-brooklyn	noise	2	801	What was that?
+e02-us-brooklyn	noise	3	1769	Somebody's walkin' around.
+e02-us-brooklyn	lights	1	1950	Ay! Who turned off the lights?
+e02-us-brooklyn	lights	2	1818	Somebody pay the electric bill!
+e02-us-brooklyn	search	1	1084	Where'd ya go, huh?
+e02-us-brooklyn	search	2	3072	Come out, come out. I ain't got all night.
+e02-us-brooklyn	search	3	1856	They gotta be around here somewheres.
+e02-us-brooklyn	reloading	1	863	Reloadin'!
+e02-us-brooklyn	reloading	2	1601	I'm out! Gimme a sec!
+e02-us-brooklyn	cover_me	1	664	Cover me!
+e02-us-brooklyn	cover_me	2	1103	Watch my back!
+e02-us-brooklyn	grenade	1	1395	Grenade! Move it!
+e02-us-brooklyn	grenade	2	1839	Grenade! Oh, come on!
+e02-us-brooklyn	hit	1	1368	Ah! I'm hit!
+e02-us-brooklyn	hit	2	1699	Ow! They got me!
+e02-us-brooklyn	flanking	1	2049	Goin' around! Keep 'em busy!
+e02-us-brooklyn	flanking	2	801	Flankin'!
+e02-us-brooklyn	suppress	1	1891	Keep shootin'! Don't let 'em up!
+e02-us-brooklyn	suppress	2	1523	Heads down! Pin 'em!
+e02-us-brooklyn	man_down	1	2105	Man down! Man down!
+e02-us-brooklyn	man_down	2	1203	They got Sal!
+e02-us-brooklyn	surrender	1	1636	Whoa whoa whoa! Don't shoot!
+e02-us-brooklyn	surrender	2	1627	I give! I give!
+e02-us-brooklyn	idle	1	4863	I told my cousin, I said, this job's easy. Easy, he says.
+e02-us-brooklyn	idle	2	2690	Who's on the late shift? Not me.
+e02-us-brooklyn	idle	3	2468	Sand in my sandwich. Again.
+e03-uk-gravel	spotted	1	1984	Contact! Open fire!
+e03-uk-gravel	spotted	2	1352	There! Take them!
+e03-uk-gravel	spotted	3	1859	Eyes on! Engage!
+e03-uk-gravel	intruders	1	2099	Intruders! Stand to!
+e03-uk-gravel	intruders	2	2680	We've been breached! All callsigns!
+e03-uk-gravel	noise	1	1094	Did you hear that?
+e03-uk-gravel	noise	2	1862	Something's not right.
+e03-uk-gravel	noise	3	1748	Quiet. Movement.
+e03-uk-gravel	lights	1	1310	Who's cut the power?
+e03-uk-gravel	lights	2	2401	Lights are out. Stay sharp.
+e03-uk-gravel	search	1	1307	Where've they gone?
+e03-uk-gravel	search	2	2436	They're here somewhere. Spread out.
+e03-uk-gravel	search	3	1249	Show yourself.
+e03-uk-gravel	reloading	1	902	Reloading!
+e03-uk-gravel	reloading	2	908	Changing mags!
+e03-uk-gravel	cover_me	1	696	Cover me!
+e03-uk-gravel	cover_me	2	1012	Covering fire!
+e03-uk-gravel	grenade	1	1711	Grenade! Get down!
+e03-uk-gravel	grenade	2	1587	Grenade! Move!
+e03-uk-gravel	hit	1	919	I'm hit!
+e03-uk-gravel	hit	2	1903	Ah! Bloody hell!
+e03-uk-gravel	flanking	1	1968	Flanking! Keep them busy!
+e03-uk-gravel	flanking	2	1292	Moving round the side!
+e03-uk-gravel	suppress	1	1642	Keep their heads down!
+e03-uk-gravel	suppress	2	2000	Suppress! Suppress!
+e03-uk-gravel	man_down	1	1230	Man down!
+e03-uk-gravel	man_down	2	1162	We've lost one!
+e03-uk-gravel	surrender	1	2500	Alright! Alright! I surrender!
+e03-uk-gravel	surrender	2	1711	Don't shoot! I'm out!
+e03-uk-gravel	idle	1	3177	Kettle's broken again. Unbelievable.
+e03-uk-gravel	idle	2	2480	Pay's good. Company's rubbish.
+e03-uk-gravel	idle	3	2206	Another night in paradise.
+e04-scot	spotted	1	1562	There they are! Get them!
+e04-scot	spotted	2	1922	Over there! Open fire!
+e04-scot	spotted	3	1635	I've got them! Shoot!
+e04-scot	intruders	1	2180	Intruders! Get everybody up!
+e04-scot	intruders	2	1532	We've got company, lads!
+e04-scot	noise	1	1108	Did ye hear that?
+e04-scot	noise	2	1254	What was that noise?
+e04-scot	noise	3	1799	Hold on. Something moved.
+e04-scot	lights	1	1436	Who's turned the lights off?
+e04-scot	lights	2	2011	Aw, for— the lights are out!
+e04-scot	search	1	1119	Where've they gone?
+e04-scot	search	2	3152	Come on out. I'll no' hurt ye. Much.
+e04-scot	search	3	2047	They're about. Keep yer eyes open.
+e04-scot	reloading	1	813	Reloading!
+e04-scot	reloading	2	1581	Empty! Reloading!
+e04-scot	cover_me	1	720	Cover me!
+e04-scot	cover_me	2	1122	Keep them busy!
+e04-scot	grenade	1	1370	Grenade! Move!
+e04-scot	grenade	2	1351	Grenade! Get back!
+e04-scot	hit	1	1518	Agh! I'm hit!
+e04-scot	hit	2	1748	Och! They got me!
+e04-scot	flanking	1	2154	Going round! Keep them pinned!
+e04-scot	flanking	2	833	Flanking!
+e04-scot	suppress	1	1439	Keep their heads down!
+e04-scot	suppress	2	1404	Don't let them up!
+e04-scot	man_down	1	1010	Man down!
+e04-scot	man_down	2	1223	They got Davie!
+e04-scot	surrender	1	1982	Right, right! Don't shoot!
+e04-scot	surrender	2	1747	I give up! I give up!
+e04-scot	idle	1	3130	It's roasting. I'd kill for a bit of rain.
+e04-scot	idle	2	3164	My maw thinks I'm in security. Well.
+e04-scot	idle	3	2676	Another twelve hours of sand.
+e05-aus	spotted	1	1871	There! Open fire!
+e05-aus	spotted	2	1881	Got 'em! Over there, mate!
+e05-aus	spotted	3	1497	Contact! Get 'em!
+e05-aus	intruders	1	1877	Intruders! Everyone up!
+e05-aus	intruders	2	1828	Oi! We've got visitors!
+e05-aus	noise	1	1347	Oi, you hear that?
+e05-aus	noise	2	808	What was that?
+e05-aus	noise	3	1704	Someone's mucking about.
+e05-aus	lights	1	1914	Oi! Who switched the lights off?
+e05-aus	lights	2	2352	Lights are out. Strewth.
+e05-aus	search	1	1238	Where'd they get to?
+e05-aus	search	2	2005	Come on, mate. Out you come.
+e05-aus	search	3	1476	They can't be far.
+e05-aus	reloading	1	884	Reloading!
+e05-aus	reloading	2	2103	Mag's empty! Reloading!
+e05-aus	cover_me	1	937	Cover me, mate!
+e05-aus	cover_me	2	1076	Keep 'em busy!
+e05-aus	grenade	1	1398	Grenade! Move!
+e05-aus	grenade	2	1981	Grenade! Get back, get back!
+e05-aus	hit	1	1502	Argh! I'm hit!
+e05-aus	hit	2	1526	Ah, they got me!
+e05-aus	flanking	1	2118	Going round! Keep 'em busy!
+e05-aus	flanking	2	999	Flanking, mate!
+e05-aus	suppress	1	1577	Keep their heads down!
+e05-aus	suppress	2	1492	Give 'em everything!
+e05-aus	man_down	1	1145	Man down!
+e05-aus	man_down	2	1315	They got Davo!
+e05-aus	surrender	1	2092	Alright, alright! Don't shoot!
+e05-aus	surrender	2	1678	I'm out! I give up!
+e05-aus	idle	1	1988	Hotter than a barbie out here.
+e05-aus	idle	2	1726	Reckon we'll get paid this month?
+e05-aus	idle	3	1665	Anyone up for cards after shift?
+e06-za	spotted	1	1401	There! Shoot!
+e06-za	spotted	2	1750	Got them! Open fire!
+e06-za	spotted	3	1871	There! Over there!
+e06-za	intruders	1	1931	Intruders! Everybody up!
+e06-za	intruders	2	2254	We've got company! Alert everyone!
+e06-za	noise	1	1541	Did you hear that, brother?
+e06-za	noise	2	1555	Something's moving.
+e06-za	noise	3	1334	Wait. Listen.
+e06-za	lights	1	2072	Ugh! Who switched off the lights?
+e06-za	lights	2	2258	Load shedding again? Now?
+e06-za	search	1	1348	Where did they go?
+e06-za	search	2	2285	Come out. I know you're here.
+e06-za	search	3	1620	Check behind the crates.
+e06-za	reloading	1	864	Reloading!
+e06-za	reloading	2	1519	Empty! Reloading!
+e06-za	cover_me	1	693	Cover me!
+e06-za	cover_me	2	1285	Keep them busy!
+e06-za	grenade	1	1384	Grenade! Move!
+e06-za	grenade	2	1367	Grenade! Get down!
+e06-za	hit	1	901	I'm hit!
+e06-za	hit	2	1923	Ouch! They got me!
+e06-za	flanking	1	1903	Flanking! Keep them pinned!
+e06-za	flanking	2	1175	Going around!
+e06-za	suppress	1	1453	Keep their heads down!
+e06-za	suppress	2	1859	Shoot! Don't stop!
+e06-za	man_down	1	1061	Man down!
+e06-za	man_down	2	1205	They got Pieter!
+e06-za	surrender	1	1990	Okay, okay! Don't shoot!
+e06-za	surrender	2	1331	I give up, man!
+e06-za	idle	1	1732	Ugh, this heat.
+e06-za	idle	2	2172	I could do with a barbecue right now.
+e06-za	idle	3	2743	Yeah, well. Another long night.
+e07-iraq	spotted	1	1809	There! Hit them!
+e07-iraq	spotted	2	1731	I see them! Open fire!
+e07-iraq	spotted	3	1412	There! Quick!
+e07-iraq	intruders	1	2256	Intruders! Alert everyone!
+e07-iraq	intruders	2	2172	We've got visitors! Everyone up!
+e07-iraq	noise	1	960	Did you hear something?
+e07-iraq	noise	2	1139	What was that sound?
+e07-iraq	noise	3	1527	Quiet. There's movement.
+e07-iraq	lights	1	1062	Who turned off the lights?
+e07-iraq	lights	2	2021	The power's gone. Watch out.
+e07-iraq	search	1	798	Where did they go?
+e07-iraq	search	2	1660	Come out! I know you're here.
+e07-iraq	search	3	1367	Search the corners.
+e07-iraq	reloading	1	1202	Reloading!
+e07-iraq	reloading	2	1131	I'm out of bullets!
+e07-iraq	cover_me	1	964	Cover me!
+e07-iraq	cover_me	2	780	Keep them busy!
+e07-iraq	grenade	1	1544	Grenade! Get away!
+e07-iraq	grenade	2	1473	Grenade! Get down!
+e07-iraq	hit	1	1016	I'm hit!
+e07-iraq	hit	2	1743	Agh! They hit me!
+e07-iraq	flanking	1	1450	I'm going round the side!
+e07-iraq	flanking	2	1977	Flanking! Keep them busy!
+e07-iraq	suppress	1	1403	Keep their heads down!
+e07-iraq	suppress	2	1386	Don't stop firing!
+e07-iraq	man_down	1	1468	One of ours is down!
+e07-iraq	man_down	2	963	They killed Ahmed!
+e07-iraq	surrender	1	1775	Don't shoot! I surrender!
+e07-iraq	surrender	2	1663	Enough! Enough!
+e07-iraq	idle	1	2068	The heat here is unbearable.
+e07-iraq	idle	2	1570	When does the shift end?
+e07-iraq	idle	3	1744	I want to go home.
+e08-russia	spotted	1	1658	There they are! Fire!
+e08-russia	spotted	2	1589	I see them! Shoot!
+e08-russia	spotted	3	1228	There! Fire!
+e08-russia	intruders	1	1937	Alarm! Strangers on the base!
+e08-russia	intruders	2	1976	We've got guests! Everyone up!
+e08-russia	noise	1	835	Did you hear that?
+e08-russia	noise	2	1162	What was that?
+e08-russia	noise	3	1400	Quiet. Someone's coming.
+e08-russia	lights	1	1314	Who turned off the lights?
+e08-russia	lights	2	2891	The lights went out. I don't like this.
+e08-russia	search	1	1255	Where did they go?
+e08-russia	search	2	2851	Come out. I know you're here.
+e08-russia	search	3	1096	Check the corners.
+e08-russia	reloading	1	1026	Reloading!
+e08-russia	reloading	2	1720	Empty! Changing mag!
+e08-russia	cover_me	1	1110	Cover me!
+e08-russia	cover_me	2	889	Keep them busy!
+e08-russia	grenade	1	1588	Grenade! Get down!
+e08-russia	grenade	2	1555	Grenade! Back!
+e08-russia	hit	1	1066	I'm hit!
+e08-russia	hit	2	1690	Agh! They got me!
+e08-russia	flanking	1	1362	Going round the flank!
+e08-russia	flanking	2	1876	Going round the side! Hold them!
+e08-russia	suppress	1	1706	Keep their heads down!
+e08-russia	suppress	2	2153	Fire! Don't stop!
+e08-russia	man_down	1	1311	Man down!
+e08-russia	man_down	2	1457	They killed Sasha!
+e08-russia	surrender	1	1637	Don't shoot! I surrender!
+e08-russia	surrender	2	2063	That's it! I give up!
+e08-russia	idle	1	2367	The heat. I'm so sick of it.
+e08-russia	idle	2	1640	When does the shift end?
+e08-russia	idle	3	1655	Anyone got tea?
+e09-spain	spotted	1	1754	There they are! Fire!
+e09-spain	spotted	2	1930	I see them! Shoot!
+e09-spain	spotted	3	1608	There! Get them!
+e09-spain	intruders	1	2272	Intruders! Warn everyone!
+e09-spain	intruders	2	2227	We've got visitors! Everyone up!
+e09-spain	noise	1	1078	Did you hear that?
+e09-spain	noise	2	1077	What was that?
+e09-spain	noise	3	2170	Quiet. Something's moving.
+e09-spain	lights	1	1906	Hey! Who turned off the lights?
+e09-spain	lights	2	2397	The power's out. Stay alert.
+e09-spain	search	1	1548	Where have they gone?
+e09-spain	search	2	2442	Come out. I know you're here.
+e09-spain	search	3	1602	Check the corners.
+e09-spain	reloading	1	1160	Reloading!
+e09-spain	reloading	2	1718	Out of ammo! Reloading!
+e09-spain	cover_me	1	829	Cover me!
+e09-spain	cover_me	2	1026	Keep them busy!
+e09-spain	grenade	1	2088	Grenade! Hit the ground!
+e09-spain	grenade	2	1522	Grenade! Back!
+e09-spain	hit	1	1197	I'm hit!
+e09-spain	hit	2	1535	Agh! Damn!
+e09-spain	flanking	1	2340	I'm going round the side! Hold them!
+e09-spain	flanking	2	914	Flanking!
+e09-spain	suppress	1	1709	Keep their heads down!
+e09-spain	suppress	2	1626	Fire, fire!
+e09-spain	man_down	1	1163	Man down!
+e09-spain	man_down	2	1497	They've killed Paco!
+e09-spain	surrender	1	2011	Don't shoot! I surrender!
+e09-spain	surrender	2	2105	Okay, okay! I give up!
+e09-spain	idle	1	2495	God, it's hot.
+e09-spain	idle	2	1663	When does the shift end?
+e09-spain	idle	3	1826	They don't pay enough for this.
+e10-india	spotted	1	1685	There they are! Open fire!
+e10-india	spotted	2	1646	Spotted them! Shoot!
+e10-india	spotted	3	1305	Over there! Quick!
+e10-india	intruders	1	2116	Intruders! Tell everyone!
+e10-india	intruders	2	2119	We've got guests! Everyone up!
+e10-india	noise	1	857	Did you hear that?
+e10-india	noise	2	1399	What was that sound?
+e10-india	noise	3	1434	Quiet. Someone's there.
+e10-india	lights	1	1601	Hey! Who turned off the lights?
+e10-india	lights	2	2033	The lights are out. Careful.
+e10-india	search	1	1032	Where did they go?
+e10-india	search	2	2579	Come out. I know you're here.
+e10-india	search	3	941	Check the corners.
+e10-india	reloading	1	1510	Reloading!
+e10-india	reloading	2	949	Out of bullets!
+e10-india	cover_me	1	1257	Cover me!
+e10-india	cover_me	2	1112	Keep them busy!
+e10-india	grenade	1	1346	Grenade! Move!
+e10-india	grenade	2	1388	Grenade! Get down!
+e10-india	hit	1	1322	I'm hit!
+e10-india	hit	2	2065	Agh! It got me!
+e10-india	flanking	1	1846	I'm going round the side!
+e10-india	flanking	2	815	Surround them!
+e10-india	suppress	1	1387	Keep their heads down!
+e10-india	suppress	2	2101	Don't stop! Keep firing!
+e10-india	man_down	1	1281	Man down!
+e10-india	man_down	2	1612	They killed Raju!
+e10-india	surrender	1	2003	Don't shoot! I give up!
+e10-india	surrender	2	1922	Enough! Enough! Stop!
+e10-india	idle	1	1814	It's so hot, man.
+e10-india	idle	2	1913	When does duty end?
+e10-india	idle	3	1912	Can I get tea somewhere?
+e11-brazil	spotted	1	1895	There they are! Fire!
+e11-brazil	spotted	2	1927	I see them! Shoot!
+e11-brazil	spotted	3	1352	There! Get them!
+e11-brazil	intruders	1	2225	Intruders! Warn everybody!
+e11-brazil	intruders	2	2064	We've got visitors! Everyone up!
+e11-brazil	noise	1	719	Did you hear that?
+e11-brazil	noise	2	1190	What was that noise?
+e11-brazil	noise	3	2025	Quiet. Someone's there.
+e11-brazil	lights	1	1588	Hey! Who turned off the lights?
+e11-brazil	lights	2	2041	The power's out. Stay sharp.
+e11-brazil	search	1	1270	Where did they go?
+e11-brazil	search	2	2537	Come out. I know you're here.
+e11-brazil	search	3	1131	Check the corners.
+e11-brazil	reloading	1	1067	Reloading!
+e11-brazil	reloading	2	1164	Out of ammo!
+e11-brazil	cover_me	1	886	Cover me!
+e11-brazil	cover_me	2	908	Hold them!
+e11-brazil	grenade	1	1358	Grenade! Move!
+e11-brazil	grenade	2	1376	Grenade! Get down!
+e11-brazil	hit	1	1299	I'm hit!
+e11-brazil	hit	2	1746	Ow! They got me!
+e11-brazil	flanking	1	2293	I'm going round the side! Hold them!
+e11-brazil	flanking	2	749	Flanking!
+e11-brazil	suppress	1	2217	Keep their heads down!
+e11-brazil	suppress	2	1676	Fire! Don't stop!
+e11-brazil	man_down	1	1084	Man down!
+e11-brazil	man_down	2	1066	They got Zé!
+e11-brazil	surrender	1	1783	Don't shoot! I surrender!
+e11-brazil	surrender	2	2179	Easy, easy! I give up!
+e11-brazil	idle	1	2302	God, it's hot.
+e11-brazil	idle	2	1397	When does the shift end?
+e11-brazil	idle	3	1215	Anyone got a coffee?
+e12-fr-woman	spotted	1	1395	There they are! Fire!
+e12-fr-woman	spotted	2	1555	I see them! Shoot!
+e12-fr-woman	spotted	3	1418	Over there! Quick!
+e12-fr-woman	intruders	1	1927	Intruders! Warn everyone!
+e12-fr-woman	intruders	2	2071	We've got visitors! Everyone up!
+e12-fr-woman	noise	1	857	Did you hear that?
+e12-fr-woman	noise	2	1410	What was that noise?
+e12-fr-woman	noise	3	1567	Shh. Someone's there.
+e12-fr-woman	lights	1	1742	Hey! Who turned off the lights?
+e12-fr-woman	lights	2	1989	The power's out. Stay alert.
+e12-fr-woman	search	1	1190	Where did they go?
+e12-fr-woman	search	2	2054	Come out. I know you're there.
+e12-fr-woman	search	3	1127	Check the corners.
+e12-fr-woman	reloading	1	991	Reloading!
+e12-fr-woman	reloading	2	971	Out of ammo!
+e12-fr-woman	cover_me	1	790	Cover me!
+e12-fr-woman	cover_me	2	713	Keep them busy!
+e12-fr-woman	grenade	1	1450	Grenade! Move!
+e12-fr-woman	grenade	2	1390	Grenade! Get down!
+e12-fr-woman	hit	1	1451	I'm hit!
+e12-fr-woman	hit	2	1780	Ow! They got me!
+e12-fr-woman	flanking	1	2385	I'm going round the side! Hold them!
+e12-fr-woman	flanking	2	1050	I'm going around them!
+e12-fr-woman	suppress	1	1279	Pin them down!
+e12-fr-woman	suppress	2	1701	Fire! Don't stop!
+e12-fr-woman	man_down	1	1018	Man down!
+e12-fr-woman	man_down	2	1236	They got Marc!
+e12-fr-woman	surrender	1	1734	Don't shoot! I surrender!
+e12-fr-woman	surrender	2	2143	Okay, okay! I'm done!
+e12-fr-woman	idle	1	2107	This heat is unbelievable.
+e12-fr-woman	idle	2	2482	Six more hours. Great.
+e12-fr-woman	idle	3	1715	Anyone got coffee?
+e13-us-woman	spotted	1	1569	There. Kill them.
+e13-us-woman	spotted	2	1855	Contact! Open fire!
+e13-us-woman	spotted	3	1035	I see you.
+e13-us-woman	intruders	1	2482	Intruders. Lock it down. Everyone.
+e13-us-woman	intruders	2	2867	We have intruders! All teams, now!
+e13-us-woman	noise	1	1150	Did you hear that?
+e13-us-woman	noise	2	1863	Something moved. Check it.
+e13-us-woman	noise	3	1413	Quiet. Listen.
+e13-us-woman	lights	1	1385	Who cut the power?
+e13-us-woman	lights	2	2491	The lights are out. They're here.
+e13-us-woman	search	1	1203	Where are you?
+e13-us-woman	search	2	1696	You can't hide forever.
+e13-us-woman	search	3	2442	Search everything. They're close.
+e13-us-woman	reloading	1	798	Reloading.
+e13-us-woman	reloading	2	1388	Changing mags. Cover.
+e13-us-woman	cover_me	1	600	Cover me.
+e13-us-woman	cover_me	2	1726	Keep them busy. Now.
+e13-us-woman	grenade	1	1479	Grenade! Move!
+e13-us-woman	grenade	2	1475	Grenade! Get down!
+e13-us-woman	hit	1	926	I'm hit!
+e13-us-woman	hit	2	1293	They got me.
+e13-us-woman	flanking	1	2081	I'm flanking. Keep them pinned.
+e13-us-woman	flanking	2	1936	Going round. Hold them there.
+e13-us-woman	suppress	1	1704	Keep their heads down!
+e13-us-woman	suppress	2	2124	Suppress. Don't let them move.
+e13-us-woman	man_down	1	1197	Man down!
+e13-us-woman	man_down	2	1617	They took one of ours.
+e13-us-woman	surrender	1	1638	Okay! Don't shoot!
+e13-us-woman	surrender	2	3228	Fine. I'm done. I'm done.
+e13-us-woman	idle	1	3185	If anyone falls asleep on watch, I'll know.
+e13-us-woman	idle	2	4413	Command says stay alert. Command isn't standing in the sand.
+e13-us-woman	idle	3	2156	Check your radios. All of them.
+echo	contact	1	2035	Contact. I heard them first.
+echo	contact	2	2814	Contact. Two, around the corner.
+echo	contact	3	1318	Come on, contact!
+echo	contact	4	2481	Footsteps. Contact, left.
+echo	roger	1	489	Sure.
+echo	roger	2	523	Okay.
+echo	roger	3	747	Copy that.
+echo	roger	4	1140	Of course.
+echo	on_it	1	561	On it.
+echo	on_it	2	780	Leave it to me.
+echo	on_it	3	1111	Already doing it.
+echo	moving	1	674	Moving.
+echo	moving	2	568	Let's go.
+echo	moving	3	847	On point.
+echo	moving	4	1667	Moving. Try to keep up.
+echo	clear	1	547	Clear.
+echo	clear	2	1790	Clear. Before Sable.
+echo	clear	3	1874	Nobody. I'd have heard them.
+echo	clear	4	1393	Done. Clear.
+echo	tango_down	1	656	Down.
+echo	tango_down	2	656	Got him.
+echo	tango_down	3	1620	That's mine. Tell Sable.
+echo	tango_down	4	819	He's down.
+echo	nice_shot	1	964	Nice.
+echo	nice_shot	2	1556	Ooh. Good one.
+echo	nice_shot	3	2490	Very nice. Who taught you that?
+echo	reloading	1	721	Reloading.
+echo	reloading	2	1303	Reloading, cover me.
+echo	reloading	3	1705	One moment. Reloading.
+echo	reloading	4	1468	Empty. Reloading.
+echo	covering	1	696	I have you.
+echo	covering	2	2125	Go. Nobody gets past me.
+echo	covering	3	567	Covering.
+echo	frag_out	1	796	Frag out!
+echo	frag_out	2	1323	Grenade. Out.
+echo	frag_out	3	1652	Frag. Heads down.
+echo	flash_out	1	802	Flash out!
+echo	flash_out	2	1526	Flash. Don't look.
+echo	breaching	1	2082	Charge set. Step back.
+echo	breaching	2	2883	Charge set. Drake would be proud.
+echo	grenade	1	1162	Grenade! Move!
+echo	grenade	2	1777	Grenade! Come on, back!
+echo	grenade	3	1282	Grenade, get clear!
+echo	hit	1	947	I'm hit.
+echo	hit	2	2363	Ah. Hit. I'm okay.
+echo	hit	3	1557	Ouch. I'm hit.
+echo	hit	4	2174	Hit. Don't make a fuss.
+echo	man_down	1	841	Man down!
+echo	man_down	2	1319	One down. Medic!
+echo	man_down	3	1529	Down. I'll cover.
+echo	pulling	1	2221	I have you. Come on.
+echo	pulling	2	2301	Up. Come on.
+echo	patching	1	1671	Hold still, dear.
+echo	patching	2	1905	Breathe. You're okay.
+echo	cant_reach	1	2213	Can't reach. Too much fire.
+echo	cant_reach	2	1029	Not from here.
+echo	back_up	1	1530	Thanks. Thank you.
+echo	back_up	2	1168	Up. Let's go.
+echo	back_up	3	2844	Thank you. I'll pretend that didn't happen.
+echo	intel	1	1229	Got it. Let's go.
+echo	intel	2	1520	We have it. Let's go.
+echo	order_silent	1	875	Silent.
+echo	order_silent	2	2090	Quiet. My favourite.
+echo	order_loud	1	955	Weapons free.
+echo	order_loud	2	1588	Loud. Fine by me.
+echo	order_follow	1	726	Following.
+echo	order_follow	2	528	With you.
+echo	order_spread	1	858	Spreading.
+echo	order_spread	2	1124	Taking the right.
+echo	order_hold	1	721	Holding.
+echo	order_hold	2	2098	Holding. I'll listen.
+echo	order_push	1	616	Pushing.
+echo	order_push	2	633	Forward.
+echo	order_cover	1	662	Covering.
+echo	order_cover	2	1279	I've got you. Go.
+echo	order_go	1	641	Going.
+echo	order_go	2	844	On my way.
+echo	order_regroup	1	863	Regrouping.
+echo	order_regroup	2	845	Coming back.
+echo	order_flank	1	1535	Side door. Mine.
+echo	order_flank	2	810	Flanking.
+echo	order_breach	1	741	Breaching.
+echo	order_breach	2	736	On the door.
+echo	quiet_kill	1	678	Down.
+echo	quiet_kill	2	888	Done.
+echo	quiet_kill	3	1127	He never heard me.
+echo	lights_out	1	888	Lights out.
+echo	lights_out	2	2657	Dark. Now I can hear everything.
+echo	whisper_wait	1	1553	Wait. Footsteps.
+echo	whisper_wait	2	2077	Shh. He's on the other side.
+echo	whisper_wait	3	1707	Wait. Wait.
+echo	alarm	1	1867	They know. I heard the radio.
+echo	alarm	2	1577	Alarm. Get ready.
+echo	surrender	1	1838	Hands up. Slowly.
+echo	surrender	2	1690	Down. On the floor.
+echo	civilian	1	1869	Get down! Stay down!
+echo	civilian	2	2887	Stay down. It's okay. Don't be afraid.
+echo	mission_start	1	1767	Quiet and smooth. I'll listen for them.
+echo	mission_start	2	1812	Sable, try to keep up.
+echo	extract	1	1460	Way out. Let's go.
+echo	extract	2	1340	Come on, come on!
+echo	mission_done	1	1430	Done. Smooth.
+echo	mission_done	2	1730	Good work. Everyone's here.
+echo	kia	1	1438	No.
+echo	kia	2	3529	I heard it happen. I couldn't stop it.
+echo	kia	3	2784	God rest them. Keep going.
+echo	idle	1	3136	Hawk. I can hear you breathing on the radio.
+echo	idle	2	3180	Sable's counting again. I'm ahead, by the way.
+echo	idle	3	3641	Someone's talking about me. I always know.
+echo	idle	4	3482	Three languages on their radio. I understand all of them.
+echo	idle	5	3302	Hawk, if you want to say something, say it.
+echo	idle	6	4407	Listen. Generator. Two voices. One's bored.
+echo	idle	7	4106	Rook, that's not quiet. That's you thinking loudly.
+echo	idle	8	3387	Command thinks I don't listen to their channel. Sweet.
+hawk	contact	1	2119	Contact. On the ridge.
+hawk	contact	2	2897	Enemy. Two of them, far side.
+hawk	contact	3	3224	Hey… wait. Contact. Window.
+hawk	contact	4	2346	I see one. Behind the truck.
+hawk	roger	1	652	Okay.
+hawk	roger	2	500	Okay.
+hawk	roger	3	1688	Yes. Understood.
+hawk	roger	4	396	Yes.
+hawk	on_it	1	730	On it.
+hawk	on_it	2	1216	I'll take care of it.
+hawk	on_it	3	838	Leave it to me.
+hawk	moving	1	648	Moving.
+hawk	moving	2	379	Let's go.
+hawk	moving	3	1606	Finding higher ground.
+hawk	moving	4	2005	Moving up. Quietly.
+hawk	clear	1	572	Clear.
+hawk	clear	2	1630	Nothing. All clear.
+hawk	clear	3	1502	Clear from up here.
+hawk	clear	4	1760	Empty. That's it.
+hawk	tango_down	1	918	He's down.
+hawk	tango_down	2	702	Got him.
+hawk	tango_down	3	2144	Down. He didn't see me.
+hawk	tango_down	4	849	One less.
+hawk	nice_shot	1	976	Nice shot.
+hawk	nice_shot	2	1921	Good. Very clean.
+hawk	nice_shot	3	1642	Wow. Beautiful.
+hawk	reloading	1	713	Reloading.
+hawk	reloading	2	1927	One moment. Reloading.
+hawk	reloading	3	1363	Reloading. Cover me.
+hawk	reloading	4	1248	Changing magazine.
+hawk	covering	1	776	I have you.
+hawk	covering	2	1956	Go. I'm watching from here.
+hawk	covering	3	2692	Covering. Nobody gets close to you.
+hawk	frag_out	1	717	Frag out!
+hawk	frag_out	2	1538	Grenade out. Get back.
+hawk	frag_out	3	1418	Frag. Down.
+hawk	flash_out	1	783	Flash out.
+hawk	flash_out	2	2095	Flash. Close your eyes.
+hawk	breaching	1	2418	Charge set. Please step back.
+hawk	breaching	2	1875	Charge set. Clear.
+hawk	grenade	1	1202	Grenade! Move!
+hawk	grenade	2	1357	Look out! Grenade!
+hawk	grenade	3	1346	Grenade, get clear!
+hawk	hit	1	916	I'm hit.
+hawk	hit	2	2739	Ah. I'm hit. I'm okay.
+hawk	hit	3	2388	Oh god. I'm hit.
+hawk	hit	4	2427	Hit. I can still shoot.
+hawk	man_down	1	842	Man down!
+hawk	man_down	2	1338	One down! Medic!
+hawk	man_down	3	1690	Down. I'll cover them.
+hawk	pulling	1	2242	I have you. Hold on.
+hawk	pulling	2	3381	Come. Slowly. I have you.
+hawk	patching	1	2055	Hold still. Slowly.
+hawk	patching	2	2255	You're okay. Breathe with me.
+hawk	cant_reach	1	2283	Can't reach. Too far.
+hawk	cant_reach	2	3003	I can't get there. I'll cover whoever can.
+hawk	back_up	1	1923	Thank you. I'm up.
+hawk	back_up	2	1669	Thank you. Back in it.
+hawk	back_up	3	1300	Up. Thank you.
+hawk	intel	1	1399	Got it. Let's go.
+hawk	intel	2	1769	We have it. Let's go.
+hawk	order_silent	1	898	Silent.
+hawk	order_silent	2	2136	Quiet. Quiet.
+hawk	order_loud	1	894	Weapons free.
+hawk	order_loud	2	1297	Loud. Okay.
+hawk	order_follow	1	665	Following.
+hawk	order_follow	2	708	With you.
+hawk	order_spread	1	741	Spreading.
+hawk	order_spread	2	1363	Taking the high side.
+hawk	order_hold	1	635	Holding.
+hawk	order_hold	2	2492	Holding. I'm comfortable here.
+hawk	order_push	1	541	Pushing.
+hawk	order_push	2	605	Forward.
+hawk	order_cover	1	840	Covering you.
+hawk	order_cover	2	1634	I have you. Go.
+hawk	order_go	1	713	Going.
+hawk	order_go	2	811	Moving there.
+hawk	order_regroup	1	810	Regrouping.
+hawk	order_regroup	2	976	Coming back.
+hawk	order_flank	1	1137	Taking the side.
+hawk	order_flank	2	742	Flanking.
+hawk	order_breach	1	1970	Breaching. Okay.
+hawk	order_breach	2	808	On the door.
+hawk	quiet_kill	1	718	Down.
+hawk	quiet_kill	2	848	Sorry, brother.
+hawk	quiet_kill	3	1301	He's asleep now.
+hawk	lights_out	1	921	Lights out.
+hawk	lights_out	2	2692	Dark. Good. They can't see.
+hawk	whisper_wait	1	571	Wait.
+hawk	whisper_wait	2	1984	Slowly… he's turning.
+hawk	whisper_wait	3	2027	Don't move. Not yet.
+hawk	alarm	1	1774	They know. Get ready.
+hawk	alarm	2	2875	Alarm. Okay. Okay.
+hawk	surrender	1	1718	Hands up. Slowly.
+hawk	surrender	2	1896	Down. On the floor.
+hawk	civilian	1	1765	Get down! Stay down!
+hawk	civilian	2	2602	Stay down. Nobody will hurt you.
+hawk	mission_start	1	2174	Quiet and careful. Like the mountains.
+hawk	mission_start	2	2461	I'll be up high. I'll watch you all.
+hawk	extract	1	1620	Way out. Let's go.
+hawk	extract	2	1502	Come, let's go home.
+hawk	mission_done	1	2599	Done. Everyone is here. Good.
+hawk	mission_done	2	2211	Good work. Quiet work.
+hawk	kia	1	3981	I was watching. I was watching.
+hawk	kia	2	2820	No. I should have seen it.
+hawk	kia	3	3027	They're gone. Keep going.
+hawk	idle	1	4284	Echo is— I mean, everyone is doing very well.
+hawk	idle	2	3861	Vega. Does she— Never mind.
+hawk	idle	3	5590	You can see the whole valley from here. It's beautiful. Also two guards.
+hawk	idle	4	4022	In the mountains, you wait for days. This is nothing.
+hawk	idle	5	3738	I wasn't looking at Echo. I was looking past Echo.
+hawk	idle	6	2061	My mother would not like this job.
+hawk	idle	7	1725	Wind is changing.
+hawk	idle	8	3293	Bishop is not asleep. He's listening. Watch.
+knox	contact	1	1675	Contact. Front.
+knox	contact	2	1439	Enemy. Eyes up.
+knox	contact	3	2373	Eyes open. Contact.
+knox	contact	4	1696	Two of them. Left.
+knox	roger	1	500	Copy.
+knox	roger	2	805	Understood.
+knox	roger	3	1611	Mm. Yes.
+knox	roger	4	686	That's how it is.
+knox	on_it	1	651	On it.
+knox	on_it	2	1055	Done soon.
+knox	on_it	3	915	Leave it with me.
+knox	moving	1	628	Moving.
+knox	moving	2	997	Come on, move.
+knox	moving	3	907	Stay on me.
+knox	moving	4	869	Next room.
+knox	clear	1	617	Clear.
+knox	clear	2	1059	Room clear.
+knox	clear	3	929	Nothing here.
+knox	clear	4	1568	Clear. Keep going.
+knox	tango_down	1	590	Down.
+knox	tango_down	2	907	He's finished.
+knox	tango_down	3	941	One less.
+knox	tango_down	4	946	Tango down.
+knox	nice_shot	1	550	Good.
+knox	nice_shot	2	867	Not bad.
+knox	nice_shot	3	862	Clean shot.
+knox	reloading	1	750	Reloading.
+knox	reloading	2	1740	Changing mag. Cover.
+knox	reloading	3	1358	Reloading. Hold them.
+knox	reloading	4	1481	Empty. Reloading.
+knox	covering	1	840	I have you.
+knox	covering	2	1613	Go. I'm covering.
+knox	covering	3	1828	Reload. I'm watching.
+knox	frag_out	1	790	Frag out!
+knox	frag_out	2	1596	Grenade. Out.
+knox	frag_out	3	1255	Frag! Down!
+knox	flash_out	1	898	Flash out!
+knox	flash_out	2	1676	Flash. Eyes away.
+knox	breaching	1	1878	Charge set. Back.
+knox	breaching	2	952	Stand clear.
+knox	grenade	1	1380	Grenade! Move!
+knox	grenade	2	1731	Grenade! Back, back!
+knox	grenade	3	1510	Damn! Grenade!
+knox	hit	1	1006	I'm hit.
+knox	hit	2	2113	Agh. Still here.
+knox	hit	3	2269	Took one. Keep going.
+knox	hit	4	1956	I'm hit. Don't stop.
+knox	man_down	1	862	Man down!
+knox	man_down	2	1818	We have one down. Get to them.
+knox	man_down	3	1652	Down! Cover the medic!
+knox	pulling	1	2711	I have you. Moving you.
+knox	pulling	2	2617	Up. Come. Out of here.
+knox	patching	1	893	Hold still.
+knox	patching	2	1977	Breathe. I have you.
+knox	cant_reach	1	1885	Can't reach. Too hot.
+knox	cant_reach	2	1445	Not from here.
+knox	back_up	1	1618	Thank you. Back in.
+knox	back_up	2	668	I'm up.
+knox	back_up	3	1831	Mm. I owe you.
+knox	intel	1	1685	Got it. Now we go.
+knox	intel	2	1916	Ledger's ours. Move.
+knox	order_silent	1	924	Quiet now.
+knox	order_silent	2	1138	Nobody shoots.
+knox	order_loud	1	1031	Weapons free.
+knox	order_loud	2	1929	Loud! Light them up!
+knox	order_follow	1	644	On me.
+knox	order_follow	2	574	Follow.
+knox	order_spread	1	965	Spread out.
+knox	order_spread	2	2104	Wide. Don't bunch.
+knox	order_hold	1	650	Holding.
+knox	order_hold	2	1078	We hold here.
+knox	order_push	1	556	Push.
+knox	order_push	2	1314	Forward. Now.
+knox	order_cover	1	749	Covering you.
+knox	order_cover	2	1363	Go. I'm on you.
+knox	order_go	1	863	Moving there.
+knox	order_go	2	1496	Copy. Going.
+knox	order_regroup	1	1704	On me. Regroup.
+knox	order_regroup	2	1103	Back together.
+knox	order_flank	1	1293	Taking the side door.
+knox	order_flank	2	715	Flanking.
+knox	order_breach	1	805	Breaching.
+knox	order_breach	2	1769	On the door. Ready.
+knox	quiet_kill	1	610	Done.
+knox	quiet_kill	2	748	Sleep.
+knox	quiet_kill	3	996	One less.
+knox	lights_out	1	1651	Lights out. Good.
+knox	lights_out	2	2048	Dark. Now we move.
+knox	whisper_wait	1	637	Wait.
+knox	whisper_wait	2	1027	Don't move.
+knox	whisper_wait	3	1221	Eyes open.
+knox	alarm	1	1964	They know. Go loud.
+knox	alarm	2	2298	Trouble. They heard.
+knox	surrender	1	2406	Hands. Down. Now.
+knox	surrender	2	1002	On the ground.
+knox	civilian	1	2425	Stay down. Stay down!
+knox	civilian	2	1839	Please, get down.
+knox	mission_start	1	2000	Okay. Quiet and quick.
+knox	mission_start	2	2737	Same as always. Nobody gets left.
+knox	extract	1	1541	Way out. Move.
+knox	extract	2	814	Let's go.
+knox	mission_done	1	1868	That's it. Good work.
+knox	mission_done	2	1921	Everyone out. Good.
+knox	kia	1	1653	We lost one.
+knox	kia	2	2267	No. Keep moving.
+knox	kia	3	3328	They're gone. Later. Not now.
+knox	idle	1	1077	Mm.
+knox	idle	2	3787	Command wants a report. I will tell them it was fine.
+knox	idle	3	3262	Rook. Put that down. I don't care what it is.
+knox	idle	4	2263	Don't ask me why. Just walk.
+knox	idle	5	4583	Drake. No. I didn't even hear the question. No.
+knox	idle	6	3703	Breathe. Drink water. Then complain.
+knox	idle	7	3759	It's quiet. I don't like quiet.
+knox	idle	8	2028	Please, nobody touch anything.
+nova	contact	1	1693	Contact. Front.
+nova	contact	2	2282	Contact. Of course.
+nova	contact	3	1471	Careful, contact!
+nova	contact	4	2498	Enemy. Two, maybe three.
+nova	roger	1	631	Roger.
+nova	roger	2	998	Fine.
+nova	roger	3	660	Okay.
+nova	roger	4	1649	Yes, yes.
+nova	on_it	1	967	On it.
+nova	on_it	2	932	I'll do it.
+nova	on_it	3	574	Right.
+nova	moving	1	688	Moving.
+nova	moving	2	2282	Moving. Again.
+nova	moving	3	465	Let's go.
+nova	moving	4	2195	Right behind you. Don't get shot.
+nova	clear	1	659	Clear.
+nova	clear	2	3612	Clear. Nobody to patch up. Nice.
+nova	clear	3	1096	Nothing here.
+nova	clear	4	577	Clear.
+nova	tango_down	1	1031	He's down.
+nova	tango_down	2	1894	One less to shoot at us.
+nova	tango_down	3	695	Down.
+nova	tango_down	4	2499	Target down. I'm not treating him.
+nova	nice_shot	1	923	Good shot.
+nova	nice_shot	2	2216	Nice. Keep doing that.
+nova	nice_shot	3	2011	Good. Fewer patients.
+nova	reloading	1	795	Reloading.
+nova	reloading	2	1394	Reloading, cover me.
+nova	reloading	3	3655	Changing magazine. Don't do anything stupid.
+nova	reloading	4	1668	Empty. One second.
+nova	covering	1	822	I have you.
+nova	covering	2	1751	Go. I'm watching.
+nova	covering	3	2488	Covering. Hurry up.
+nova	frag_out	1	719	Frag out!
+nova	frag_out	2	1110	Grenade! Out!
+nova	frag_out	3	1794	Frag. Get back.
+nova	flash_out	1	790	Flash out!
+nova	flash_out	2	1482	Flash. Eyes away.
+nova	breaching	1	2007	Charge set. Back off.
+nova	breaching	2	4569	Charge set. If you lose a finger, I'm not sewing it back.
+nova	grenade	1	1252	Grenade! Move!
+nova	grenade	2	1392	Look out! Grenade!
+nova	grenade	3	1711	Grenade, get away from it!
+nova	hit	1	1047	I'm hit.
+nova	hit	2	2049	Ow… I'm hit.
+nova	hit	3	2612	Ugh. Who's going to patch the medic?
+nova	hit	4	3285	Hit. I'm fine. I'm fine.
+nova	man_down	1	1717	Man down! I'm coming!
+nova	man_down	2	2162	Down! Hold on, I'm coming!
+nova	man_down	3	2369	One down. Cover me, I'm going in.
+nova	pulling	1	2214	Got you. Stay with me.
+nova	pulling	2	2557	Up. Come on, you're heavy.
+nova	patching	1	2391	Geez… hold still.
+nova	patching	2	1995	Breathe. I've got you.
+nova	patching	3	3702	Again? This is the third time this week.
+nova	patching	4	2226	It's okay. You'll live.
+nova	cant_reach	1	2568	I can't get to them! Clear the way!
+nova	cant_reach	2	2470	Too much fire. I need cover!
+nova	back_up	1	2502	Thanks. Don't make it a habit.
+nova	back_up	2	1994	Thank you. I'm up.
+nova	back_up	3	4037	Up. Somebody patched the medic. Remember this.
+nova	intel	1	2370	We have it. Now let's leave.
+nova	intel	2	3194	Got it. Can we go before someone bleeds?
+nova	order_silent	1	846	Silent.
+nova	order_silent	2	1627	Quiet. Good.
+nova	order_loud	1	991	Weapons free.
+nova	order_loud	2	2184	Loud. Great. More patients.
+nova	order_follow	1	731	Following.
+nova	order_follow	2	702	With you.
+nova	order_spread	1	929	Spreading.
+nova	order_spread	2	3565	Not too far. I can't run to everyone.
+nova	order_hold	1	749	Holding.
+nova	order_hold	2	1091	Holding here.
+nova	order_push	1	599	Pushing.
+nova	order_push	2	2755	Pushing. Carefully, please.
+nova	order_cover	1	661	Covering.
+nova	order_cover	2	1630	I've got you. Go.
+nova	order_go	1	704	Going.
+nova	order_go	2	1734	Copy. Moving.
+nova	order_regroup	1	989	Regrouping.
+nova	order_regroup	2	3294	Coming. Everyone stay where I can see you.
+nova	order_flank	1	1234	Taking the side.
+nova	order_flank	2	735	Flanking.
+nova	order_breach	1	844	Breaching.
+nova	order_breach	2	2353	On the door. Fine.
+nova	quiet_kill	1	707	Down.
+nova	quiet_kill	2	662	Sorry.
+nova	quiet_kill	3	1008	He's out.
+nova	lights_out	1	981	Lights out.
+nova	lights_out	2	1938	Dark. Watch your feet.
+nova	whisper_wait	1	663	Wait.
+nova	whisper_wait	2	1940	Don't move. He's close.
+nova	whisper_wait	3	822	Quiet.
+nova	alarm	1	2463	And they know. Wonderful.
+nova	alarm	2	1564	Alarm. Get ready.
+nova	surrender	1	1950	Hands up. Slowly.
+nova	surrender	2	1784	Down. On the floor.
+nova	civilian	1	1899	Get down! Stay down!
+nova	civilian	2	3138	Stay down. You're safe if you stay down.
+nova	mission_start	1	3379	Quiet and quick. And nobody gets shot.
+nova	mission_start	2	4160	Okay. Try to come back in one piece. All of you.
+nova	extract	1	1591	Way out. Move.
+nova	extract	2	1854	Let's go. Let's go home.
+nova	mission_done	1	3765	Done. Everyone still has all their parts. Good.
+nova	mission_done	2	2683	Good work. Now I'm sleeping.
+nova	kia	1	2184	I couldn't get to them.
+nova	kia	2	2846	No. I was too slow.
+nova	kia	3	3589	They're gone. Keep moving. Please.
+nova	idle	1	4776	Rook. Show me your hand. Why is it that colour?
+nova	idle	2	5084	Wren, how are you so calm? Don't answer. It's annoying.
+nova	idle	3	4337	I'm not tired. I'm always like this.
+nova	idle	4	4038	Drink some water. All of you. That's medical advice.
+nova	idle	5	4464	Drake, if you blow yourself up, I'm not picking up the pieces.
+nova	idle	6	2374	I miss my bed.
+nova	idle	7	3930	Somebody please get hurt somewhere convenient for once.
+nova	idle	8	4014	Everyone okay? Good. Don't tell anyone I asked.
+rook	contact	1	2083	Contact! Contact! There!
+rook	contact	2	1790	Watch out! Guys over there!
+rook	contact	3	3477	Okay, that's a guy. With a gun. Contact!
+rook	contact	4	1986	Enemy! Big one! Front!
+rook	roger	1	651	Okay!
+rook	roger	2	1818	Yes, yes, got it.
+rook	roger	3	1191	Sure, boss.
+rook	roger	4	2332	Okay! Roger. Roger that.
+rook	on_it	1	591	On it!
+rook	on_it	2	526	Going!
+rook	on_it	3	1847	I do it, no problem.
+rook	moving	1	836	Moving!
+rook	moving	2	1679	Big gun coming through!
+rook	moving	3	662	Let's go!
+rook	moving	4	2946	Right behind you. Very close behind you.
+rook	clear	1	647	Clear!
+rook	clear	2	1805	Nobody here. Just me.
+rook	clear	3	576	Clear!
+rook	clear	4	2569	Clear. Good. I like clear.
+rook	tango_down	1	890	Got him!
+rook	tango_down	2	2324	He's down! That was me, yes?
+rook	tango_down	3	654	He's down!
+rook	tango_down	4	1280	Ha! Down!
+rook	nice_shot	1	1846	Wow! Nice shot!
+rook	nice_shot	2	1812	Ooh, beautiful!
+rook	nice_shot	3	2120	Super! Very nice!
+rook	reloading	1	2134	Reloading! Big gun needs a minute!
+rook	reloading	2	1031	Reloading!
+rook	reloading	3	2661	Reloading, reloading, don't look at me!
+rook	reloading	4	1339	Empty! Reloading!
+rook	covering	1	1993	I got you, I got you!
+rook	covering	2	2163	Go! Nobody touches you!
+rook	covering	3	2021	Covering! Lots of bullets!
+rook	frag_out	1	804	Frag out!
+rook	frag_out	2	1453	Grenade! Run!
+rook	frag_out	3	1841	Grenade! Sorry!
+rook	flash_out	1	1795	Flash! Close eyes!
+rook	flash_out	2	2024	Flash out! Don't look, don't look!
+rook	breaching	1	2717	Charge set! I think! Back!
+rook	breaching	2	1851	Boom coming! Back!
+rook	grenade	1	1570	Grenade! Grenade!
+rook	grenade	2	1749	Oh damn! Grenade!
+rook	grenade	3	1801	Grenade! Not again!
+rook	hit	1	2300	Ow! Ow! I'm hit!
+rook	hit	2	1973	Damn it! I'm hit!
+rook	hit	3	4616	Ahh! Okay, okay. I'm okay. I'm not okay.
+rook	hit	4	2112	Hit! Don't tell Nova!
+rook	man_down	1	1933	Man down! Somebody down!
+rook	man_down	2	1496	They're down! Help!
+rook	man_down	3	1871	Down! Medic! Nova!
+rook	pulling	1	2322	I got you! Up you go!
+rook	pulling	2	3476	Come, come! Big strong Rook pulls you!
+rook	patching	1	3732	Okay. Hold still. I watched Nova do this.
+rook	patching	2	3164	It's okay. You're okay. I'm here.
+rook	cant_reach	1	2651	I can't get there! Too many bullets!
+rook	cant_reach	2	2283	Sorry! I can't reach!
+rook	back_up	1	2033	Thank you! Thanks!
+rook	back_up	2	2496	I'm up! I'm good! Mostly!
+rook	back_up	3	2116	Back! Don't worry about me!
+rook	intel	1	2239	We got it! We got the thing!
+rook	intel	2	2409	Ha! Got it! Can we go now?
+rook	order_silent	1	2325	Silent. Okay. Shh.
+rook	order_silent	2	2697	Quiet Rook. I can do quiet.
+rook	order_loud	1	1779	Loud? Finally!
+rook	order_loud	2	2516	Oh yes. Big gun time!
+rook	order_follow	1	678	Following!
+rook	order_follow	2	1192	Behind you, boss!
+rook	order_spread	1	948	Spreading!
+rook	order_spread	2	3106	Spread out. Okay. Where?
+rook	order_hold	1	855	Holding!
+rook	order_hold	2	2892	Okay. I stay. I am a wall.
+rook	order_push	1	942	Pushing!
+rook	order_push	2	1784	Forward! Go go go!
+rook	order_cover	1	1004	Covering you!
+rook	order_cover	2	1509	I got you! Go!
+rook	order_go	1	810	Going!
+rook	order_go	2	2235	There? Okay, there!
+rook	order_regroup	1	1012	Coming back!
+rook	order_regroup	2	1808	Regroup! Wait for me!
+rook	order_flank	1	1607	Side door! On it!
+rook	order_flank	2	1729	Flanking! Surprise!
+rook	order_breach	1	967	Breaching!
+rook	order_breach	2	3319	Door. Okay. I like doors.
+rook	quiet_kill	1	1872	Got him. Sorry, friend.
+rook	quiet_kill	2	1674	Shh. Sleep.
+rook	quiet_kill	3	2668	Done. Nobody saw. I think.
+rook	lights_out	1	1807	Lights out! Wow.
+rook	lights_out	2	2313	Who turned off— oh, us.
+rook	whisper_wait	1	1077	Wait wait wait.
+rook	whisper_wait	2	2237	He's right there. Don't sneeze.
+rook	whisper_wait	3	673	Quiet.
+rook	alarm	1	2291	They know! It wasn't me!
+rook	alarm	2	3720	Alarm! Okay. That was maybe me.
+rook	surrender	1	1602	Hands up! Up up up!
+rook	surrender	2	2209	Good choice, friend! On the floor!
+rook	civilian	1	2130	Get down! Down, please!
+rook	civilian	2	3041	Stay down. It's okay. We go soon.
+rook	mission_start	1	2916	Okay! Let's go! I have a good feeling.
+rook	mission_start	2	2172	Nobody worry. Rook is here.
+rook	extract	1	1548	Way out! Run!
+rook	extract	2	2493	Go go go! The helicopter won't wait!
+rook	mission_done	1	2902	We did it! Pierogi for everyone!
+rook	mission_done	2	3607	Done! And nobody can blame me. Probably.
+rook	kia	1	2216	No. No no no.
+rook	kia	2	3586	They were just here. They were just here.
+rook	kia	3	1920	I should have been closer.
+rook	idle	1	2901	Bishop? You awake? Bishop?
+rook	idle	2	4115	Vega, look! A snake! Oh. Rope.
+rook	idle	3	4592	Nova, small question. Is this colour normal for a hand?
+rook	idle	4	4024	When we're home, I make pierogi. Real ones. My babcia's.
+rook	idle	5	4858	I am very quiet. You hear? Nothing. Very quiet.
+rook	idle	6	4108	It wasn't me. Whatever it was. It wasn't me.
+rook	idle	7	4468	Knox, you're smiling. No? Inside, maybe.
+rook	idle	8	4163	Drake! High five! Not with the explosive hand!
+sable	contact	1	1361	Contact! Front!
+sable	contact	2	1532	Contact. Mine.
+sable	contact	3	1292	Watch out, contact!
+sable	contact	4	2150	Two. Corner. Fast.
+sable	roger	1	452	Copy.
+sable	roger	2	674	Okay.
+sable	roger	3	739	Got it.
+sable	roger	4	977	Already moving.
+sable	on_it	1	655	On it.
+sable	on_it	2	1045	Done in ten.
+sable	on_it	3	614	I'm going.
+sable	moving	1	743	Moving.
+sable	moving	2	590	Let's go.
+sable	moving	3	1404	Point. Follow me.
+sable	moving	4	1271	Faster, people.
+sable	clear	1	565	Clear.
+sable	clear	2	1796	Clear. Before Echo.
+sable	clear	3	515	All good.
+sable	clear	4	1576	Nothing. Next.
+sable	tango_down	1	707	Down.
+sable	tango_down	2	1447	Mine. That's one.
+sable	tango_down	3	1390	Got him. Count it.
+sable	tango_down	4	885	Neutralised.
+sable	nice_shot	1	752	Nice.
+sable	nice_shot	2	1645	Clean. Respect.
+sable	nice_shot	3	2261	Not bad. I'd have been faster.
+sable	reloading	1	772	Reloading.
+sable	reloading	2	1287	Reloading! Cover!
+sable	reloading	3	983	Reloading.
+sable	reloading	4	1755	Mag. Two seconds.
+sable	covering	1	913	I have you.
+sable	covering	2	1987	Go. Nobody passes me.
+sable	covering	3	1669	Covering. Move.
+sable	frag_out	1	1139	Frag out!
+sable	frag_out	2	1268	Grenade! Out!
+sable	frag_out	3	1677	Grenade. Down.
+sable	flash_out	1	838	Flash out!
+sable	flash_out	2	1675	Flash. Eyes.
+sable	breaching	1	1789	Charge set. Back.
+sable	breaching	2	2615	Charge set. Three, two—
+sable	grenade	1	1254	Grenade! Move!
+sable	grenade	2	1377	Grenade! Get out!
+sable	grenade	3	1152	Grenade, back!
+sable	hit	1	987	I'm hit!
+sable	hit	2	1838	Damn. Hit.
+sable	hit	3	2428	Hit. Still faster than you.
+sable	hit	4	2457	Agh. I'm okay. Go.
+sable	man_down	1	901	Man down!
+sable	man_down	2	1758	Down! Medic, now!
+sable	man_down	3	1782	One down. I'll hold them.
+sable	pulling	1	2146	Got you. Move with me.
+sable	pulling	2	2141	Come on, come on! Up!
+sable	patching	1	1369	Hold still. Quick.
+sable	patching	2	1803	Breathe. You're fine.
+sable	cant_reach	1	2163	Can't reach! Too hot!
+sable	cant_reach	2	2459	Not from here. Give me a path.
+sable	back_up	1	1469	Thanks. Back in.
+sable	back_up	2	1339	Thanks. Let's go.
+sable	back_up	3	1514	Up. Don't wait for me.
+sable	intel	1	1888	Got it. Out, fast.
+sable	intel	2	1880	Intel's ours. Come on.
+sable	order_silent	1	892	Silent.
+sable	order_silent	2	1644	Quiet. Fine.
+sable	order_loud	1	869	Weapons free.
+sable	order_loud	2	968	Loud. Finally.
+sable	order_follow	1	782	With you.
+sable	order_follow	2	743	Following.
+sable	order_spread	1	910	Spreading.
+sable	order_spread	2	1022	Taking the left.
+sable	order_hold	1	2393	Holding. I hate holding.
+sable	order_hold	2	700	Holding.
+sable	order_push	1	707	Pushing!
+sable	order_push	2	1554	Forward. Yes.
+sable	order_cover	1	705	Covering.
+sable	order_cover	2	1572	Go. I've got you.
+sable	order_go	1	746	Going.
+sable	order_go	2	956	Already there.
+sable	order_regroup	1	838	Regrouping.
+sable	order_regroup	2	885	Coming back.
+sable	order_flank	1	1696	Side door. Mine.
+sable	order_flank	2	769	Flanking.
+sable	order_breach	1	1736	Breaching. I go first.
+sable	order_breach	2	816	On the door.
+sable	quiet_kill	1	627	Down.
+sable	quiet_kill	2	629	Finished.
+sable	quiet_kill	3	1544	He never turned round.
+sable	lights_out	1	871	Lights out.
+sable	lights_out	2	1703	Dark. Move fast.
+sable	whisper_wait	1	588	Wait.
+sable	whisper_wait	2	1699	Wait… he's close.
+sable	whisper_wait	3	2075	Not yet. Not yet.
+sable	alarm	1	1660	They know. Move.
+sable	alarm	2	2480	Alarm. Too slow, people.
+sable	surrender	1	1375	Hands! Now!
+sable	surrender	2	589	On the ground!
+sable	civilian	1	1938	Get down! Stay down!
+sable	civilian	2	1613	Down. Stay there.
+sable	mission_start	1	2226	Fast and quiet. I'm on point.
+sable	mission_start	2	1449	Echo, keep up.
+sable	extract	1	1572	Way out. Run.
+sable	extract	2	1477	Let's go! Go go!
+sable	mission_done	1	1971	Done. Fastest one yet.
+sable	mission_done	2	1589	Good. Everyone out.
+sable	kia	1	1211	No.
+sable	kia	2	3222	I was right there. I was right there.
+sable	kia	3	2622	They're gone. Keep moving. Don't stop.
+sable	idle	1	4183	How long are we waiting? I'm asking how long.
+sable	idle	2	2537	Echo, I'm ahead. Seven to five.
+sable	idle	3	2839	Waiting is the worst part. Give me a door.
+sable	idle	4	3850	Hawk keeps looking at Echo. Everyone knows, Hawk.
+sable	idle	5	2292	Drake, stop tapping the wall.
+sable	idle	6	2823	I could clear this whole floor before Bishop wakes up.
+sable	idle	7	1453	All right? Everyone?
+sable	idle	8	2855	I don't worry. I just like to keep moving.
+vega	contact	1	2007	Contact. Rooftop.
+vega	contact	2	1633	Contact. Two.
+vega	contact	3	2395	There. Window, left.
+vega	contact	4	3100	Enemy, far side. He hasn't seen us.
+vega	roger	1	685	Fine.
+vega	roger	2	505	Okay.
+vega	roger	3	682	Copy.
+vega	roger	4	852	Understood.
+vega	on_it	1	705	On it.
+vega	on_it	2	814	Obviously.
+vega	on_it	3	623	On my way.
+vega	moving	1	749	Moving.
+vega	moving	2	1049	Repositioning.
+vega	moving	3	608	Let's go.
+vega	moving	4	1624	Finding a better angle.
+vega	clear	1	652	Clear.
+vega	clear	2	2117	Nothing. As expected.
+vega	clear	3	933	Clear.
+vega	clear	4	676	Empty.
+vega	tango_down	1	728	Down.
+vega	tango_down	2	1189	He won't get up.
+vega	tango_down	3	945	One less.
+vega	tango_down	4	941	Target down.
+vega	nice_shot	1	809	Acceptable.
+vega	nice_shot	2	2776	Good. Lucky, but good.
+vega	nice_shot	3	1823	Not bad. For you.
+vega	reloading	1	801	Reloading.
+vega	reloading	2	1036	Reloading.
+vega	reloading	3	1826	One moment. Reloading.
+vega	reloading	4	1368	Changing magazine.
+vega	covering	1	886	I have you.
+vega	covering	2	2135	Go. I'll take anyone who looks.
+vega	covering	3	666	I've got you.
+vega	frag_out	1	954	Frag out.
+vega	frag_out	2	1520	Grenade. Out.
+vega	frag_out	3	782	Grenade.
+vega	flash_out	1	983	Flash out.
+vega	flash_out	2	2003	Flash. Close your eyes.
+vega	breaching	1	2109	Charge set. Step back.
+vega	breaching	2	2711	Charge set. Try not to stand in front of it.
+vega	grenade	1	1179	Grenade. Move.
+vega	grenade	2	764	Grenade!
+vega	grenade	3	1932	Grenade. Away from the wall.
+vega	hit	1	1053	I'm hit.
+vega	hit	2	1922	Ow. That was rude.
+vega	hit	3	2349	Hit. I can still shoot.
+vega	hit	4	2052	Damn! I'm hit.
+vega	man_down	1	899	Man down.
+vega	man_down	2	1689	One down. Medic.
+vega	man_down	3	1724	Down. I'll cover the medic.
+vega	pulling	1	1977	Got you. Don't help.
+vega	pulling	2	2456	Moving you. Stay still.
+vega	patching	1	881	Hold still.
+vega	patching	2	2571	Stop moving. You're making it worse.
+vega	cant_reach	1	2241	Can't reach. Too exposed.
+vega	cant_reach	2	3046	Not from here. Not unless you want two of us down.
+vega	back_up	1	689	Thanks.
+vega	back_up	2	1504	Fine. I'm up.
+vega	back_up	3	785	Thank you.
+vega	intel	1	1328	Got it. Let's go.
+vega	intel	2	2129	There. The thing we came for.
+vega	order_silent	1	920	Silent.
+vega	order_silent	2	1978	Quiet. Finally.
+vega	order_loud	1	961	Weapons free.
+vega	order_loud	2	1827	Loud. Good, I was bored.
+vega	order_follow	1	843	With you.
+vega	order_follow	2	669	With you.
+vega	order_spread	1	837	Spreading.
+vega	order_spread	2	2581	Spreading. Rook, not that way.
+vega	order_hold	1	771	Holding.
+vega	order_hold	2	2149	Holding. I'm good at this.
+vega	order_push	1	712	Pushing.
+vega	order_push	2	752	Forward.
+vega	order_cover	1	942	I have you.
+vega	order_cover	2	2629	Covering. Don't do anything stupid.
+vega	order_go	1	689	Going.
+vega	order_go	2	1665	Copy. Moving there.
+vega	order_regroup	1	905	Regrouping.
+vega	order_regroup	2	938	Coming back.
+vega	order_flank	1	1149	Taking the side.
+vega	order_flank	2	1531	Other door. Fine.
+vega	order_breach	1	821	Breaching.
+vega	order_breach	2	2289	On the door. Everyone behind me.
+vega	quiet_kill	1	677	Down.
+vega	quiet_kill	2	986	Silence.
+vega	quiet_kill	3	1238	He didn't hear it.
+vega	lights_out	1	1755	Lights out. Better.
+vega	lights_out	2	1762	Dark. I like it.
+vega	whisper_wait	1	608	Wait.
+vega	whisper_wait	2	1772	Wait. He's turning.
+vega	whisper_wait	3	1984	Still. Don't breathe.
+vega	alarm	1	953	And they know.
+vega	alarm	2	2153	Alarm. Loud it is.
+vega	surrender	1	1876	Hands up. Slowly.
+vega	surrender	2	669	On the ground!
+vega	civilian	1	1088	Stay down.
+vega	civilian	2	1930	Get down. Don't move.
+vega	mission_start	1	2428	Quiet and clean. Like always.
+vega	mission_start	2	1850	Try not to wake everyone, Rook.
+vega	extract	1	1823	Way out. Move.
+vega	extract	2	804	Let's go.
+vega	mission_done	1	685	Done.
+vega	mission_done	2	1888	Nobody shot me. Good day.
+vega	kia	1	992	No.
+vega	kia	2	2548	They were good. Keep going.
+vega	kia	3	2215	I had them in my sights a minute ago.
+vega	idle	1	3222	Rook. That's not a snake. It's a rope.
+vega	idle	2	4302	I counted the windows. Eleven. Nobody asked.
+vega	idle	3	3343	Hawk. Breathe. She can't see you from here.
+vega	idle	4	3156	I can sit here for six hours. Can you?
+vega	idle	5	2449	Someone is humming. Stop.
+vega	idle	6	4323	Black hides dust. That's the only reason. Stop asking.
+vega	idle	7	3602	Bishop's asleep. Don't wake him, he's in a better mood.
+vega	idle	8	2597	Wind's from the east. That's all.
+wren	contact	1	2007	Contact. Just there.
+wren	contact	2	2996	Oh. Contact. Two of them.
+wren	contact	3	2219	Enemy. Front.
+wren	contact	4	2173	Someone's coming. Contact.
+wren	roger	1	694	Okay.
+wren	roger	2	1265	Yes, okay.
+wren	roger	3	1233	Of course.
+wren	roger	4	910	Understood.
+wren	on_it	1	666	On it.
+wren	on_it	2	1307	I'll take care of it.
+wren	on_it	3	838	No problem.
+wren	moving	1	802	Moving.
+wren	moving	2	1511	Come. Let's go.
+wren	moving	3	1141	Right behind you.
+wren	moving	4	2765	Moving up. Nice and easy.
+wren	clear	1	675	Clear.
+wren	clear	2	1800	All clear. Lovely.
+wren	clear	3	1033	Nothing here.
+wren	clear	4	1885	Empty. Empty.
+wren	tango_down	1	1020	He's down.
+wren	tango_down	2	2359	Down. He's resting now.
+wren	tango_down	3	1034	One down.
+wren	tango_down	4	998	Target down.
+wren	nice_shot	1	1243	Nice shot.
+wren	nice_shot	2	1736	Oh, very good.
+wren	nice_shot	3	1745	Good. Well done.
+wren	reloading	1	867	Reloading.
+wren	reloading	2	2086	Just reloading. One moment.
+wren	reloading	3	1285	Changing magazine.
+wren	reloading	4	2001	Reloading. No rush.
+wren	covering	1	869	I have you.
+wren	covering	2	1794	Go on. I'm watching.
+wren	covering	3	910	Covering you.
+wren	frag_out	1	948	Frag out.
+wren	frag_out	2	2749	Grenade. You might want to move.
+wren	frag_out	3	1565	Frag. Down.
+wren	flash_out	1	1051	Flash out.
+wren	flash_out	2	2484	Flash. Close your eyes, please.
+wren	breaching	1	2632	Charge set. Step back, everyone.
+wren	breaching	2	2542	Charge set. It will be loud.
+wren	grenade	1	1844	Grenade. Move, please.
+wren	grenade	2	1810	Oh. Grenade.
+wren	grenade	3	1725	Grenade! Away from it.
+wren	hit	1	1095	I'm hit.
+wren	hit	2	3200	Oh. I'm hit. That's fine.
+wren	hit	3	2715	Ow. Hit. I'm okay.
+wren	hit	4	2498	Hit. Don't worry about me.
+wren	man_down	1	1756	Man down. I'm coming.
+wren	man_down	2	2308	Someone's down. I'm on my way.
+wren	man_down	3	2150	Down. Cover me, I'll go.
+wren	pulling	1	2496	I have you. Easy now.
+wren	pulling	2	2433	Come with me. Slowly.
+wren	patching	1	2972	Shh. Hold still. You're okay.
+wren	patching	2	3566	Breathe in. Breathe out. Good.
+wren	patching	3	2058	It's all right. I've got you.
+wren	patching	4	2482	Little scratch. You'll be fine.
+wren	cant_reach	1	2716	I can't reach them. Too much fire.
+wren	cant_reach	2	2704	Not from here. Can someone help?
+wren	back_up	1	1887	Thank you. Thanks.
+wren	back_up	2	1548	I'm up. Thank you.
+wren	back_up	3	2297	Up again. That was kind.
+wren	intel	1	1872	We have it. Time to go.
+wren	intel	2	2551	Got it. Well done, everyone.
+wren	order_silent	1	1031	Silent.
+wren	order_silent	2	1812	Quiet. Nice.
+wren	order_loud	1	1037	Weapons free.
+wren	order_loud	2	1536	Loud. Okay.
+wren	order_follow	1	822	Following.
+wren	order_follow	2	960	With you.
+wren	order_spread	1	976	Spreading.
+wren	order_spread	2	1274	Spreading out.
+wren	order_hold	1	808	Holding.
+wren	order_hold	2	2678	Holding. It's peaceful here.
+wren	order_push	1	803	Pushing.
+wren	order_push	2	1182	Moving forward.
+wren	order_cover	1	908	Covering you.
+wren	order_cover	2	1027	I've got you.
+wren	order_go	1	751	Going.
+wren	order_go	2	891	On my way.
+wren	order_regroup	1	1014	Regrouping.
+wren	order_regroup	2	1236	Coming back to you.
+wren	order_flank	1	1197	Taking the side.
+wren	order_flank	2	855	Flanking.
+wren	order_breach	1	809	Breaching.
+wren	order_breach	2	867	On the door.
+wren	quiet_kill	1	1695	Shh. Sleep.
+wren	quiet_kill	2	1109	He's resting.
+wren	quiet_kill	3	1778	Down. Gently.
+wren	lights_out	1	2023	Lights out. Cosy.
+wren	lights_out	2	922	Dark now.
+wren	whisper_wait	1	644	Wait.
+wren	whisper_wait	2	1725	Wait. He's close.
+wren	whisper_wait	3	2421	Don't move. Breathe slowly.
+wren	alarm	1	2258	They know we're here. Okay.
+wren	alarm	2	2631	Alarm. Stay calm, everyone.
+wren	surrender	1	1224	Hands up, please.
+wren	surrender	2	2182	On the ground. Slowly.
+wren	civilian	1	2173	Get down! Stay down.
+wren	civilian	2	2643	Stay down. You're safe with us.
+wren	mission_start	1	2688	Quiet and calm. We'll be fine.
+wren	mission_start	2	2652	Everyone ready? Good. Let's go.
+wren	extract	1	1759	Way out. Let's go.
+wren	extract	2	1598	Come, let's go home now.
+wren	mission_done	1	3286	Done. Everyone is here. Lovely.
+wren	mission_done	2	2627	Good work. Coffee break when we're home.
+wren	kia	1	1836	Oh. No.
+wren	kia	2	3157	They're gone. I'm sorry.
+wren	kia	3	2962	I'll remember them. Keep going.
+wren	idle	1	4472	Nova, you should sit down. Okay. Don't.
+wren	idle	2	4118	In the north, it's dark for weeks. This is nothing.
+wren	idle	3	3214	Is everyone drinking water? Rook? Water?
+wren	idle	4	2923	I'm fine. Thank you for not asking.
+wren	idle	5	3660	This would be a nice place for a walk. Without the guards.
+wren	idle	6	4834	Drake, you're tapping again. It's okay. Breathe with me.
+wren	idle	7	3881	Listen. Birds. Then nothing.
+wren	idle	8	4054	Everyone tells me their problems. It's fine. I like it.

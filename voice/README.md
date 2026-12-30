@@ -1,10 +1,22 @@
-# Voices *(proposed: waiting for approval)*
+# Voices
 
 Real voices for the squad and the enemies, made once with ElevenLabs (`eleven_v4`, one take per line) and
 played in the game in place of the babble. The squad's voices are the ones in the content center
 (`siegeline-content-center/characters.md`); the enemies' are chosen here.
 
-**Nothing is generated until the user has approved these sheets.** Each line is generated once.
+Approved and generated: 1,561 lines, each made once. The masters are in `clips/<speaker>/<situation>_<n>.mp3`;
+the app has smaller copies (see below). **Don't generate a line again** unless its text changes: a new
+line costs credits, so add it to the sheet and run the tools, which only make what's missing.
+
+## Making and packing
+
+- `tools/generate.py` makes every line in the sheets that has no clip yet (direct ElevenLabs API, the key
+  injected by the session's network proxy; `HISTORY_SINCE=<unix time>` first reuses clips already made in
+  the account's history, so nothing is paid for twice).
+- `tools/pack.py` turns the masters into the app's clips: mono AAC, 40 kbps, silence trimmed, the squad's
+  with the radio sound baked in (thin, squeezed), in `app/src/main/assets/voice/<speaker>/` (Android and
+  iPhone share them), and writes `index.tsv` (speaker, situation, take, length, caption).
+- `VoiceTest` checks every line the game asks for is in every sheet and packed into the app.
 
 ## The files
 
@@ -62,13 +74,22 @@ Oya, two of them! || Come on, two of them!
 
 ## How they're played
 
-- Only one squad voice at a time. Urgent lines (man down, grenade, hit) cut in over chatter.
-- The squad comes over the radio, slightly filtered. Enemies are heard from where they stand.
-- Ordered SILENT, the squad uses its whispered lines.
-- An enemy gets one voice for the whole mission, so you can tell them apart.
-- Settings → Audio → Voices: Real, Babble or Off.
+(`Audio.speak`, `VoiceBank`.)
 
-## Enemy voices *(proposed)*
+- Only one squad voice at a time, on the radio: a line that comes while someone's still talking is dropped,
+  unless it's urgent (contact, grenade, hit, man down, KIA, alarm), which cuts in.
+- The squad comes over the radio, filtered, with a subtitle low in the middle ("VEGA: Copy that."; for a
+  line not in English, its meaning). Enemies are heard from where they stand, up to three at once, with no subtitle.
+- The silent moments (a quiet kill, lights out, waiting for a guard to pass, the SILENT order) have their
+  own whispered lines.
+- Each squadmate has their own voice. An enemy gets one voice for the whole mission (by who they are), so
+  you can tell them apart. You, the player, don't speak: your orders show over your head and the squad answers
+  each order with its own lines (HOLD gets "Holding", and so on).
+- The takes of a situation play in a shuffled order, with no repeats until all have played.
+- Quiet moments: now and then a squadmate talks (the idle lines), and a guard on patrol near you mutters.
+- Settings → Options → Voices: Real, Babble or Off.
+
+## Enemy voices
 
 | File | Voice | Speaks |
 |---|---|---|

@@ -45,6 +45,8 @@ class Settings(private val prefs: Prefs) {
     // Options.
     var sound = prefs.getBoolean("sound", true)
     var voices = prefs.getBoolean("voices", true)
+    /** Voices as recorded lines (true) or made-up babble. */
+    var realVoices = prefs.getBoolean("realVoices", true)
     var vibration = prefs.getBoolean("vibration", true)
     /** Aiming: fire single and burst shots by lifting the thumb; fine-aim speed; aim assist (0 off, 1 low, 2 high). */
     var releaseToFire = prefs.getBoolean("releaseFire", true)
@@ -147,7 +149,7 @@ class Settings(private val prefs: Prefs) {
             .putString("outcomes", outcomes.text())
             .putString("checkpoint", checkpoint)
             .putString("squad", squadPick.joinToString(",")).putString("fallen", fallen.text())
-            .putBoolean("sound", sound).putBoolean("voices", voices).putBoolean("vibration", vibration)
+            .putBoolean("sound", sound).putBoolean("voices", voices).putBoolean("realVoices", realVoices).putBoolean("vibration", vibration)
             .putBoolean("releaseFire", releaseToFire).putFloat("aimSens", aimSensitivity).putInt("aimAssist", aimAssist)
             .putBoolean("tips", tips).putString("seenTips", seenTips.joinToString(",")).putBoolean("hints", hints).putInt("viewZoom", viewZoom)
             .putInt("won", missionsWon).putInt("deaths", deaths).putInt("kills", kills)

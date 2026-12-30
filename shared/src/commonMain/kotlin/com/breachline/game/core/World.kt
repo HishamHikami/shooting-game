@@ -612,6 +612,10 @@ class World(
     private var lastSquadContact = -99f
     private var clearPending = false
     private var saidMoving = false
+    private var saidStart = false
+    /** When the squad or a guard last talked in a quiet moment. */
+    private var lastIdleTalk = 0f
+    private var lastGuardTalk = 0f
     private var nextId = 0
     private var triggerWas = false
     /** Where the aim stick was pointing before it was pushed out to fire. */
@@ -1014,7 +1018,7 @@ class World(
      * Speaks a voice line. Squad lines are radio calls (heard anywhere, shown as text);
      * hostile lines are heard from where they're standing.
      */
-    fun say(a: Actor, line: VoiceLine, chance: Float = 1f, minGap: Float = 3f): Boolean {
+    fun say(a: Actor, line: VoiceLine, chance: Float = 1f, minGap: Float = 3f, situation: String = line.key): Boolean {
         val okWhileDead = line == VoiceLine.HIT || line == VoiceLine.H_HIT
         if (!a.alive && !okWhileDead) return false
         if (time - a.lastSpoke < minGap) return false
@@ -1024,7 +1028,7 @@ class World(
         a.lastSpoke = time
         lastLine[line] = time
         if (!line.hostile) lastVoiceTime = time
-        voices.add(VoiceEvent(a, line))
+        voices.add(VoiceEvent(a, line, situation))
         // No words on screen either: a bubble over the speaker says what kind of thing it was.
         a.emote(line.emote, time)
         return true
@@ -1063,6 +1067,7 @@ class World(
     fun onPowerCut(box: Int, by: Actor?, smashed: Boolean) {
         val b = power.boxes[box]
         if (by === player) toast(if (smashed) "Fuse box smashed: the lights are out for good" else "Lights out")
+        if (by?.team == playerTeam && squadSilent) randomTeammate()?.let { say(it, VoiceLine.LIGHTS_OUT, 0.8f, 0f) }
         var fixer: Actor? = null
         var best = Float.MAX_VALUE
         for (a in actors) {
@@ -1215,12 +1220,15 @@ class World(
                 if (stats.alerts == 0) award(Merit.GHOST)
                 phaseTime = 0f
                 toast("Mission complete")
+                actors.firstOrNull { it.role == Role.TEAMMATE && it.alive && it.boarded }?.let { say(it, VoiceLine.MISSION_DONE, 1f, 0f) }
             }
         }
         updateCheckpoints()
     }
 
     private fun squadChatter() {
+        if (!saidStart && time > 1.2f) { saidStart = true; randomTeammate()?.let { say(it, VoiceLine.MISSION_START, 1f, 0f) } }
+        quietTalk()
         if (!saidMoving && dist(player.x, player.y, map.playerX, map.playerY) > 3f) {
             randomTeammate()?.let { if (say(it, VoiceLine.MOVING)) saidMoving = true }
         }
@@ -1228,6 +1236,26 @@ class World(
         if (clearPending && time - lastSquadContact > 4f) {
             val nobodyHunting = actors.none { it.alive && it.team != playerTeam && it.brain?.alerted == true && it.seen > 0.3f }
             if (nobodyHunting) randomTeammate()?.let { if (say(it, VoiceLine.CLEAR)) clearPending = false }
+        }
+    }
+
+    /**
+     * Talk in quiet moments: nobody hunting us and nothing said for a while, a squadmate says something
+     * (a joke, a worry, something about the others). Guards on patrol near you mutter to themselves.
+     */
+    private val TALKERS = setOf(Role.RIFLEMAN, Role.SHOTGUNNER, Role.HEAVY, Role.SNIPER, Role.HANDLER)
+
+    private fun quietTalk() {
+        val calm = actors.none { it.alive && it.team != playerTeam && it.brain?.alerted == true }
+        if (calm && time - lastVoiceTime > 22f && time - lastIdleTalk > 40f && time - lastSquadContact > 20f) {
+            lastIdleTalk = time
+            randomTeammate()?.let { say(it, VoiceLine.IDLE, 0.6f, 0f) }
+        }
+        if (time - lastGuardTalk > 14f) {
+            lastGuardTalk = time
+            actors.filter { it.alive && it.team != playerTeam && it.role in TALKERS && it.brain?.alerted == false && !it.surrendered &&
+                floors.same(it.x, it.y, player.x, player.y) && dist(it.x, it.y, player.x, player.y) < 16f }
+                .randomOrNull(rnd)?.let { say(it, VoiceLine.H_IDLE, 0.5f, 20f) }
         }
     }
 
@@ -2053,6 +2081,7 @@ class World(
         if (by === player) {
             player.emote(Emote.ORDER, time)
             player.emoteText = "HANDS UP!"
+            nearestTeammate(g.x, g.y)?.let { say(it, VoiceLine.SURRENDER, 0.7f, 0f) }
             toast("He's given up: walk up to him to tie him")
         }
     }
@@ -2120,6 +2149,7 @@ class World(
             }
             clearPending = true
             when {
+                src?.role == Role.TEAMMATE && squadSilent && v.brain?.alerted != true -> say(src, VoiceLine.QUIET_KILL, 0.8f)
                 src?.role == Role.TEAMMATE -> say(src, VoiceLine.TANGO_DOWN, 0.8f)
                 src === player -> randomTeammate()?.let { say(it, VoiceLine.NICE_SHOT, 0.35f, 6f) }
             }
@@ -2133,7 +2163,8 @@ class World(
             }
             if (hostilesLeft == 0) toast("Area clear")
         } else {
-            nearestTeammate(v.x, v.y)?.let { say(it, VoiceLine.MAN_DOWN, 1f, 0f) }
+            // A squadmate gone for good gets the serious line; anyone else, "man down".
+            nearestTeammate(v.x, v.y)?.takeIf { it !== v }?.let { say(it, if (v.role == Role.TEAMMATE) VoiceLine.KIA else VoiceLine.MAN_DOWN, 1f, 0f) }
             if (v.role == Role.TEAMMATE) {
                 toast("${v.callsign} is KIA")
                 award(Merit.SQUAD_KIA)
@@ -2720,7 +2751,7 @@ class World(
             val (lx, ly) = if (atHatch) level.hatchLz!!.let { (x, y) -> x + 0.5f to y + 0.5f } else map.extractX to map.extractY
             heli = Helicopter.inbound(map, lx, ly, boat = level.boatExfil)
             toast(if (level.boatExfil) "Boat inbound: hold the jetty" else "Helicopter inbound: hold the landing zone")
-            randomTeammate()?.let { say(it, VoiceLine.MOVING, 1f, 0f) }
+            randomTeammate()?.let { say(it, VoiceLine.EXTRACT, 1f, 0f) }
         }
     }
 
@@ -2750,6 +2781,7 @@ class World(
     fun noteFirstAlert(): Boolean {
         val first = !anyAlerted
         anyAlerted = true
+        if (first) randomTeammate()?.let { say(it, VoiceLine.ALARM, 1f, 0f) }
         return first
     }
 

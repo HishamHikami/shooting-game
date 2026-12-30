@@ -2359,6 +2359,8 @@ class Renderer(private val density: Float) {
     var hudHidden = false
     /** Extra room above the messages while the step banner is up. */
     var toastOffset = 0f
+    /** The squad's last radio line as a subtitle ("VEGA: Contact, front."), or "" for none. */
+    var caption = ""
     private var rightInset = 0f
     fun insets(left: Float, top: Float, right: Float) { leftInset = left; topInset = top; rightInset = right }
 
@@ -2544,6 +2546,14 @@ class Renderer(private val density: Float) {
             ty += 18f * d
         }
         hud.alpha = 255
+
+        // Subtitles: the squad's radio, low in the middle (the callsign in yellow).
+        if (caption.isNotEmpty()) {
+            hud.textAlign = Paint.Align.CENTER
+            hud.textSize = 11f * d
+            hud.color = 0xFFE8E2C8.toInt()
+            c.drawFitted(caption, view.centerX(), view.bottom - 132f * d, view.width() * 0.62f, hud, 1.3f * d)
+        }
 
         // Download progress under the objective.
         if (!w.intelTaken && w.intelProgress > 0f) {

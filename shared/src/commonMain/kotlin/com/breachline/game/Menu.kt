@@ -102,6 +102,9 @@ class Menu(
      * The operation to go on to when there's no mission in progress: the first main mission not yet
      * won, then any side mission earned and not yet won.
      */
+    /** The VOICES option: 0 real recorded voices, 1 babble, 2 off. */
+    private fun voiceMode() = if (!settings.voices) 2 else if (settings.realVoices) 0 else 1
+
     private fun nextOp(): com.breachline.game.core.Level? =
         Campaign.levels.firstOrNull { it.number !in settings.completed }
             ?: Campaign.sideMissions.firstOrNull { it.number !in settings.completed && Campaign.sideOpen(it, settings.earnedSide) }
@@ -197,7 +200,14 @@ class Menu(
         }
         Page.OPTIONS -> listOf(
             Row("SOUND EFFECTS", if (settings.sound) "[ON]  off" else " on  [OFF]", true) { settings.sound = !settings.sound; settings.save(); onOptionsChanged() },
-            Row("VOICES", if (settings.voices) "[ON]  off" else " on  [OFF]", true) { settings.voices = !settings.voices; settings.save(); onOptionsChanged() },
+            Row("VOICES", listOf("REAL", "BABBLE", "OFF").mapIndexed { i, n -> if (i == voiceMode()) "[$n]" else n.lowercase() }.joinToString("  "), true) {
+                when (voiceMode()) {
+                    0 -> settings.realVoices = false
+                    1 -> settings.voices = false
+                    else -> { settings.voices = true; settings.realVoices = true }
+                }
+                settings.save(); onOptionsChanged()
+            },
             Row("VIBRATION", if (settings.vibration) "[ON]  off" else " on  [OFF]", true) { settings.vibration = !settings.vibration; settings.save(); onOptionsChanged() },
             Row("FIRE", if (settings.releaseToFire) "[LIFT THUMB]  push out" else " lift thumb  [PUSH OUT]", true) {
                 settings.releaseToFire = !settings.releaseToFire; settings.save(); onOptionsChanged()
