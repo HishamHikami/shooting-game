@@ -92,7 +92,7 @@ def close_set(where):
 
 @lru_cache(4)
 def radio_set(on):
-    bg = place("home").crop((500, 1900, 1580, 3820)).resize((W, H)).filter(ImageFilter.GaussianBlur(16)); table(bg, W / 2 - 310, 1190, 3.1, on); return bg
+    bg = place(PLACE if PLACE.startswith("home") else "home").crop((500, 1900, 1580, 3820)).resize((W, H)).filter(ImageFilter.GaussianBlur(16)); table(bg, W / 2 - 310, 1190, 3.1, on); return bg
 
 SEATS = ["nova", "rook", "vega", "knox"]; WK, WG = 6.9, 2860; WX = lambda i: W + (i - 1.5) * 60 * WK
 @lru_cache(4)
@@ -186,6 +186,8 @@ def frame(sh, t):
         z0, z1 = sh.get("zoom", (1.22, 1.3)); im = zoomed(im, z0 + (z1 - z0) * q, sh.get("cx", .5), sh.get("cy", .72))
     else:
         im = game(sh["scene"], sh["from"] + t)
+        if sh.get("night"): im = Image.merge("RGB", [c.point(lambda v, q=q: int(v * q)) for c, q in zip(im.split(), (.58, .66, 1))])
+        if "over" in sh: im = sh["over"](im.copy(), sh, t)
         fr = round((sh["from"] + t) * FPS); f = font(44)
         for n, x, y in track(sh["scene"]).get(fr, ()):   # who's who, seen from above
             name = {"RIFLEMAN": "GUARD", "DOG": "GOOD BOY"}.get(n, n); foe = n in ("RIFLEMAN", "DOG")

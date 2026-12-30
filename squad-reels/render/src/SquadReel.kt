@@ -177,7 +177,7 @@ private class Scenes(private val out: File, private val only: Set<String>) {
             if (f >= first) ff.outputStream.write(bmp.b.readPixels()!!)
             if (f >= first && cam != null) { // Where everyone is on the picture, for name tags: frame, name, x, y.
                 val ppm = ppmOf.getFloat(renderer)
-                for (a in world.actors) if (a.role != Role.PLAYER && a.x > 6f) track.append("${f - first},${if (a.alive || a.downed) a.callsignOrRole() else "BODY"},${((a.x - renderer.camX) * ppm + w / 2f).toInt()},${((a.y - renderer.camY) * ppm + h / 2f).toInt()}\n")
+                for (a in world.actors) if (a.role != Role.PLAYER && a.x > 6f && !a.boarded) track.append("${f - first},${if (a.alive || a.downed) a.callsignOrRole() else "BODY"},${((a.x - renderer.camX) * ppm + w / 2f).toInt()},${((a.y - renderer.camY) * ppm + h / 2f).toInt()}\n")
             }
         }
         ff.outputStream.close()
@@ -226,6 +226,7 @@ private class Scenes(private val out: File, private val only: Set<String>) {
         episode2()
         episode3()
         episode4()
+        episode5()
 
         // Podcast episode "Very quiet": the squad creeps up on a post, and Rook opens up with the machine gun.
         scene("quiet", listOf(3, 2, 4), 6f, 3.4f, skip = 0.4f, lift = 0f,
@@ -611,6 +612,70 @@ private class Scenes(private val out: File, private val only: Set<String>) {
                 val dt = t - last; last = t; val e = mate(w, 10)
                 if (t < 7.6f) { if (e.x < 99.45f) { walk(w, e, 99.6f, 108.7f, 1.6f, dt); e.facing = 0f } else { walk(w, e, 99.6f, 101.5f, 2.1f, dt); e.facing = UP } }
                 else { walk(w, e, 99.4f, 107.6f, 3.4f, dt); e.facing = -UP }
+                w.actors.forEach { it.emote = null }
+            })
+    }
+
+    /** Episode 5, "Is that Command?": Rook and the wall, Drake holding his breath, ten of them climbing in, and who's singing. */
+    private fun episode5() {
+        var last = 0f; var bumps = 0; var back = 0f
+        // "Rook. Wrong way. Rook. That is a wall. Rook!" The voice starts 0.4 s in.
+        val wall = 26f
+        scene("ep5-wall", listOf(3, 7), 8f, 3f, skip = 0.4f, lift = 0f, cam = { t -> floatArrayOf(122.6f, wall + 2.2f, 5f + 0.08f * t) },
+            setup = { w -> stage(w, emptySet()); last = -0.4f; bumps = 0; back = 0f; put(mate(w, 3), 120.4f, wall + 3.4f, 0f); put(mate(w, 7), 4f, 6f, UP) },
+            drive = { w, _, t ->
+                val dt = t - last; last = t; val rook = mate(w, 3); healthy(w)
+                if (t < 1.75f) { walk(w, rook, 125.3f, wall + 3.4f, 2.6f, dt); rook.facing = 0f }          // off he goes
+                else if (t < 2.2f) rook.facing = 0f + (t - 1.75f) / 0.45f * -3.14f                          // oh
+                else if (t < 3.1f) { walk(w, rook, 122.6f, wall + 3.2f, 3f, dt); rook.facing = 3.14f }       // the other way
+                else {                                                                                   // and up, into a wall
+                    rook.facing = UP + 0.1f * sin(t * 5f)
+                    if (t < back) w.moveActor(rook, 0f, 1.7f * dt)
+                    else { val y = rook.y; w.moveActor(rook, 0f, -2.8f * dt); if (bumps < 5 && y - rook.y < 0.4f * 2.8f * dt) { bumps++; back = t + 0.38f; w.sound(SoundId.DOOR_KICK, rook.x, rook.y, 0.7f) } }
+                }
+                w.actors.forEach { it.emote = null }
+            })
+        // Drake behind two crates, a guard on the other side of them.
+        lateinit var guard: Actor
+        scene("ep5-breath", listOf(7, 3), 6f, 3f, skip = 0.4f, lift = 0f, cam = { t -> floatArrayOf(RX - 0.2f, 76.9f, 6.2f + 0.35f * t) },
+            setup = { w ->
+                guard = guards(w, RX, 70f).first { it.role == Role.RIFLEMAN }; stage(w, setOf(guard)); last = -0.4f
+                for (x in 62..63) w.map.setTile(x, 77, com.breachline.game.core.Tile.CRATE)
+                put(mate(w, 7), 63f, 78.5f, UP); mate(w, 7).crouching = true; put(mate(w, 3), 4f, 6f, UP); put(guard, 61.6f, 76.2f, 0f)
+            },
+            drive = { w, _, t ->
+                val dt = t - last; last = t
+                if (t < 2.2f) { walk(w, guard, 63.2f, 76.2f, 0.75f, dt); guard.facing = 0f } else guard.facing = -0.9f + 0.7f * sin(t * 1.6f)
+                w.actors.forEach { it.emote = null }
+            })
+        // Night, the helicopter, and ten of them, one by one.
+        val order = listOf(4, 8, 2, 10, 5, 6, 7, 3, 9, 1); var gone = -1f
+        scene("ep5-ten", order, 10f, 3f, skip = 0.4f, lift = 0f, cam = { t -> floatArrayOf(RX - 0.6f, 82.9f, 3.35f + 0.05f * t) },
+            setup = { w ->
+                order.drop(squadOf(w).size).forEachIndexed { i, id -> // a mission takes three: the other seven come along for this
+                    val r = Roster.byId(id)!!
+                    w.actors.add(Actor(9000 + i, Role.TEAMMATE, w.playerTeam, 4f, 4f, r.callsign, r.female, r.look).also { it.rosterId = r.id; it.squadRole = r.role; it.weapons.add(com.breachline.game.core.WeaponState(r.role.gun)) })
+                }
+                stage(w, emptySet()); last = -0.4f; gone = -1f
+                val h = com.breachline.game.core.Helicopter(RX, 80f, RX + 1f, 80f).also { it.alt = 0f; it.phase = com.breachline.game.core.HeliPhase.BOARDING }
+                World::class.java.getDeclaredField("heli").apply { isAccessible = true }.set(w, h)
+                order.forEachIndexed { i, id -> put(mate(w, id), RX + 0.35f * (if (i % 2 == 0) 1 else -1), 82.9f + i * 1.12f, UP) }
+            },
+            drive = { w, _, t ->
+                val dt = t - last; last = t; val h = w.heli!!
+                for (id in order) mate(w, id).let { if (!it.boarded) { val near = it.y < h.doorY + 1.6f; walk(w, it, if (near) h.doorX else it.x, if (near) h.doorY else h.doorY, 1.85f, dt); it.facing = UP } }
+                if (gone < 0f && order.all { mate(w, it).boarded }) { gone = t; println("  ten at %.2f".format(t)) }
+                if (gone > 0f && t > gone + 0.9f && h.phase == com.breachline.game.core.HeliPhase.BOARDING) { h.phase = com.breachline.game.core.HeliPhase.DEPART; h.timer = 0f }
+                w.toasts.clear(); w.actors.forEach { it.emote = null }
+            })
+        // The next mission. Somebody's humming.
+        val stop = 3.75f
+        scene("ep5-hum", listOf(3, 9, 1), 7f, 3f, skip = 0.4f, lift = 0f, cam = { t -> val q = min(t, stop); floatArrayOf(RX - 0.1f, 85.7f - 1.5f * q, 5.4f + 0.5f * ease(stop, 6f, t)) },
+            setup = { w -> stage(w, emptySet()); last = -0.4f; listOf(3 to 85.0f, 9 to 86.8f, 1 to 88.4f).forEachIndexed { i, (id, y) -> put(mate(w, id), RX + floatArrayOf(0.3f, -0.6f, -1.3f)[i], y, UP) } },
+            drive = { w, _, t ->
+                val dt = t - last; last = t; val rook = mate(w, 3); val rest = listOf(9, 1).map { mate(w, it) }
+                if (t < stop) { w.moveActor(rook, 0.55f * cos(t * 4.4f) * dt, -1.5f * dt); rook.facing = UP + 0.4f * sin(t * 4.4f); rest.forEach { w.moveActor(it, 0f, -1.5f * dt); it.facing = UP } }
+                else { if (t > stop + 1.6f) rook.facing = UP + 2.6f * ease(stop + 1.6f, stop + 2.3f, t); rest.forEachIndexed { i, a -> if (t > stop + 0.9f + i * 0.15f) face(a, rook) } }
                 w.actors.forEach { it.emote = null }
             })
     }

@@ -191,14 +191,15 @@ def plant(d, x, y, k, pot=(206, 112, 78)):
 @lru_cache(8)
 def place(name):
     w, h = W * Q, H * Q; im = Image.new("RGB", (w, h)); d = ImageDraw.Draw(im); F = 2360
-    if name == "home":     # a big, lived-in loft: brick, a wall of windows, books, plants, a bicycle nobody owns up to
+    if name in ("home", "home-night"):     # a big, lived-in loft: brick, a wall of windows, books, plants, a bicycle nobody owns up to
+        late = name == "home-night"   # dark outside, and only the lamps on
         d.rectangle((0, 0, w, h), fill=(236, 214, 184)); d.rectangle((0, 0, w, 620), fill=(214, 186, 152))
         for x in range(-100, w, 420): d.polygon([(x, 0), (x + 90, 0), (x + 90, 620), (x, 620)], fill=(168, 120, 82))
         d.rectangle((0, 560, w, 640), fill=(150, 104, 70))
-        d.rectangle((500, 820, 1660, 1960), fill=(122, 86, 62)); d.rectangle((530, 850, 1630, 1930), fill=(164, 214, 232))
+        d.rectangle((500, 820, 1660, 1960), fill=(122, 86, 62)); d.rectangle((530, 850, 1630, 1930), fill=(30, 34, 70) if late else (164, 214, 232))
         d.ellipse((1240, 960, 1400, 1120), fill=(255, 240, 190)); 
-        for x, y, r in ((620, 1760, 220), (900, 1820, 250), (1240, 1780, 240), (1540, 1810, 220)): d.ellipse((x - r, y - r * .8, x + r, y + r), fill=(128, 178, 122))
-        d.rectangle((530, 1900, 1630, 1930), fill=(110, 160, 106)); d.rectangle((380, 1500, 500, 2100), fill=(236, 214, 184)); d.rectangle((1660, 1500, 1800, 2100), fill=(236, 214, 184)); d.rectangle((500, 820, 530, 1960), fill=(122, 86, 62)); d.rectangle((1630, 820, 1660, 1960), fill=(122, 86, 62)); d.rectangle((500, 1930, 1660, 2200), fill=(236, 214, 184)); d.rectangle((470, 1930, 1690, 1974), fill=(150, 108, 78))
+        for x, y, r in ((620, 1760, 220), (900, 1820, 250), (1240, 1780, 240), (1540, 1810, 220)): d.ellipse((x - r, y - r * .8, x + r, y + r), fill=(28, 46, 58) if late else (128, 178, 122))
+        d.rectangle((530, 1900, 1630, 1930), fill=(24, 40, 50) if late else (110, 160, 106)); d.rectangle((380, 1500, 500, 2100), fill=(236, 214, 184)); d.rectangle((1660, 1500, 1800, 2100), fill=(236, 214, 184)); d.rectangle((500, 820, 530, 1960), fill=(122, 86, 62)); d.rectangle((1630, 820, 1660, 1960), fill=(122, 86, 62)); d.rectangle((500, 1930, 1660, 2200), fill=(236, 214, 184)); d.rectangle((470, 1930, 1690, 1974), fill=(150, 108, 78))
         for x in (890, 1260): d.rectangle((x, 850, x + 24, 1930), fill=(122, 86, 62))
         d.rectangle((530, 1360, 1630, 1384), fill=(122, 86, 62))
         for s, x in ((1, 440), (-1, 1620)): d.polygon([(x, 780), (x + 110, 780), (x + 110 + s * 20, 2060), (x - 10 * s, 2060)], fill=(222, 118, 88))
@@ -215,6 +216,9 @@ def place(name):
         d.ellipse((60, 2560, w - 60, 3420), fill=(60, 120, 124)); d.ellipse((120, 2595, w - 120, 3385), fill=(236, 220, 190)); d.ellipse((190, 2640, w - 190, 3340), fill=(74, 138, 140))
         plant(d, 190, 2480, 1.25); plant(d, 1990, 2500, 1.5, (232, 224, 208))
         sp = bulbs(d, 0, 640, w / 2, 660, 90, 8) + bulbs(d, w / 2, 660, w, 640, 90, 8)
+        if late:
+            im = Image.merge("RGB", [c.point(lambda v, q=q: int(v * q)) for c, q in zip(im.split(), (.66, .54, .58))])
+            return glow(im, [(x, y, r * .9, a + 20) for x, y, r, a in sp] + [(260, 1300, 420, 50), (1960, 1300, 420, 50)], (255, 206, 130), 9)
         return glow(glow(im, sp, (255, 232, 170), 9), [(w / 2, 1500, 900, 60)], (255, 246, 214), 40)
     if name == "beach":
         for y in range(0, 1700, 20): t = y / 1700; d.rectangle((0, y, w, y + 20), fill=(int(96 + 130 * t), int(188 + 44 * t), int(232 - 4 * t)))
