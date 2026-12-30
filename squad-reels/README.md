@@ -52,3 +52,9 @@ mission while the gameplay shows it.
 - `hall.py`: the great hall, "Command" (the unseen voice, a giant loudspeaker) and the couch, which fits however many
   are in the episode (up to five on one couch, more on two). The cast differs from video to video.
 - `storyboards/hall-*.png`: stills for approval. No video until they're approved.
+
+### Off duty (current; the formal hall and the uniforms were rejected)
+
+- `casual.py`: the squad in everyday clothes, with hair, in casual places (home, beach, rooftop). Clothes change with
+  the place; the mustard couch goes with them everywhere, and "Command" is the old radio on the table.
+- `storyboards/casual-*.png`: stills for approval. `acting.py` still supplies the expressions.
