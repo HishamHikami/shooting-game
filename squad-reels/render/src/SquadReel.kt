@@ -224,6 +224,7 @@ private class Scenes(private val out: File, private val only: Set<String>) {
     fun all() {
         episode1()
         episode2()
+        episode3()
 
         // Podcast episode "Very quiet": the squad creeps up on a post, and Rook opens up with the machine gun.
         scene("quiet", listOf(3, 2, 4), 6f, 3.4f, skip = 0.4f, lift = 0f,
@@ -527,6 +528,37 @@ private class Scenes(private val out: File, private val only: Set<String>) {
                 if (hits < 9 && t >= 0.35f + hits * 0.23f) { // Nine.
                     val a = ring[hits * 3 % 8]; val g = atan2(rook.y - a.y, rook.x - a.x); hits++; w.applyDamage(rook, 5f, a, cos(g), sin(g))
                 }
+                w.actors.forEach { it.emote = null }
+            })
+    }
+
+    /** Episode 3, "The door": Drake blows a hole in a wall, and the camera finds the door that was there all along. */
+    private fun episode3() {
+        val door = 117; val row = 25; val hole = 120 // the storeroom's south wall
+        var last = 0f; var boom = -1f; var set = false
+        scene("ep3-door", listOf(7, 1), 9f, 3f, skip = 0.6f, lift = 0f,
+            cam = { t -> val q = ease(5.2f, 6.6f, t); floatArrayOf(hole + 1.6f - 2.1f * q, row + 1.2f, 6.0f - 0.7f * q) },
+            setup = { w ->
+                stage(w, emptySet()); last = -0.6f; boom = -1f; set = false
+                for (x in hole..hole + 1) w.map.setTile(x, row, com.breachline.game.core.Tile.THIN_WALL)
+                w.map.door(door, row)!!.let { it.open = 1f; it.swing = -1f }
+                put(w.player, 107.5f, 22.5f, UP) // indoors, out of the picture: takes the roof off
+                put(mate(w, 7), hole + 0.9f, row + 2f, UP); put(mate(w, 1), door + 0.5f, row + 5.5f, UP)
+            },
+            drive = { w, _, t ->
+                val dt = t - last; last = t; healthy(w)
+                val drake = mate(w, 7); val knox = mate(w, 1)
+                if (!set && t > -0.3f) { set = w.plantCharge(drake); if (System.getenv("REEL_LOG") != null) println("  charge $set") }
+                if (set && boom < 0f && w.map.tile(hole, row) != com.breachline.game.core.Tile.THIN_WALL || boom < 0f && w.map.tile(hole + 1, row) != com.breachline.game.core.Tile.THIN_WALL) {
+                    boom = t; w.breakWall(hole, row); w.breakWall(hole + 1, row); println("  boom at %.2f".format(t))
+                }
+                if (boom < 0f) { if (t > 0.1f) { walk(w, drake, hole + 2.6f, row + 3.6f, 2.4f, dt); drake.facing = atan2(row + 0.5f - drake.y, hole + 1f - drake.x); drake.crouching = t > 1f } }
+                else {
+                    drake.crouching = false
+                    if (t < boom + 1.8f) drake.facing += 9f * dt // very pleased with himself
+                    else { walk(w, drake, hole + 1f, row + 2.2f, 1.5f, dt); drake.facing = if (t > 6.8f) 3.1416f else UP }
+                }
+                if (t > 6.3f) { walk(w, knox, door + 0.5f, row - 1.6f, 1.7f, dt); knox.facing = UP }
                 w.actors.forEach { it.emote = null }
             })
     }
