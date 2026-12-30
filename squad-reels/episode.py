@@ -7,7 +7,7 @@ import json, math, os, subprocess, sys
 from functools import lru_cache
 from multiprocessing import Pool
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import acting
 from acting import E, S, FEET, Y, HERE
 from casual import W, H, person, place, sofa, table, shade
@@ -92,6 +92,13 @@ SEATS = ["nova", "rook", "vega", "knox"]; WK, WG = 6.9, 2860; WX = lambda i: W +
 def wide_set(on):
     im = place("home").copy(); sofa(im, W - 120 * WK, W + 120 * WK, WG - 20 * WK, WK, 4); table(im, W, 3080, 1.25, on); return im
 
+@lru_cache(1)
+def end_card():
+    """The game's logo and one button. All there from the first frame, as it's up for a second."""
+    im = Image.new("RGB", (W, H), (6, 5, 4)); logo = Image.open(f"{HERE}/../shorts/logo.png").convert("RGB").resize((884, 510), Image.LANCZOS)
+    im.paste(ImageChops.lighter(logo, Image.new("RGB", logo.size, (6, 5, 4))), (98, 560)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((150, 1180, 930, 1370), 40, fill=GOLD); d.text((W / 2, 1275), "DOWNLOAD NOW", font=font(118), fill=DARK, anchor="mm"); return im
+
 SCENES = {}
 def game(scene, t):
     """Frames of a clip, decoded once in each process."""
@@ -150,6 +157,7 @@ def frame(sh, t):
         if "shake" in sh and sh["shake"][0] < t < sh["shake"][1]: shake = math.sin((t - sh["shake"][0]) * 19) * 1.7
         draw_person(im, sh["who"], key(sh["face"], t), sh.get("pose", "knees"), W / 2, g, k, t + sh["start"], loud, shake)
         tag(im, sh["who"].upper(), 1628); z0, z1 = sh.get("zoom", (1.0, 1.045)); im = zoomed(im, z0 + (z1 - z0) * q, .5, .55)
+    elif kind == "end": im = zoomed(end_card(), 1 + .05 * max(0, 1 - t / .15) + .02 * q)
     elif kind == "radio":
         im = radio_set(loud > .15).copy(); tag(im, "COMMAND", 1552); im = zoomed(im, 1.03 + .05 * q + .006 * loud, .5 + .1 * math.sin(t * 60) * (loud > .15), .5)
     elif kind == "wide":
@@ -219,6 +227,7 @@ def plan():
         dict(kind="wide", len=1.0, faces=dict(nova=[(0, "lookR")], rook=[(0, "guilty")], vega=[(0, "deadpan"), (.4, "sideeye")], knox=[(0, "stare")]), poses=dict(rook=[(0, "pizza")]), zoom=(1.2, 1.25)),
         C("knox", "14-knox-b", [(0, "stare")], pose="crossed", gold=("idea",), after=.6, at=.3, zoom=(1.02, 1.1)),
         dict(kind="wide", len=1.2, faces=dict(nova=[(0, "smile")], rook=[(0, "laugh")], vega=[(0, "deadpan"), (.5, "brow")], knox=[(0, "shut")]), poses=dict(rook=[(0, "pizza")], nova=[(0, "mug")]), zoom=(1.27, 1.18)),
+        dict(kind="end", len=1.0),
     ]
     t = 0
     for s in shots: s["n"] = max(1, round(s["len"] * FPS)); s["len"] = s["n"] / FPS; s["start"] = t; t += s["len"]
@@ -234,6 +243,8 @@ def mix(shots, total):
         if "voice" in s and not s.get("carry"): add(vo, voice(s["voice"])[0] * (.9 if s["kind"] == "game" else 1), s["start"] + s["at"])
         if s["kind"] == "game":
             a = load(f"{HERE}/assets/scenes/{s['scene']}.wav")[int(s["from"] * SR):][:int(s["len"] * SR)]; a[:300] *= np.linspace(0, 1, 300); a[-900:] *= np.linspace(1, 0, 900); add(gm, a, s["start"])
+        if s["kind"] == "end":     # one warm low note
+            x = np.arange(SR) / SR; add(fx, sum(np.sin(2 * np.pi * f * x) for f in (110, 220, 277.2, 329.6)) * np.exp(-3.5 * x) * np.minimum(1, x / .006) * .05, s["start"])
         if s["kind"] == "radio":   # squelch at both ends, and a little hiss
             for t, l in ((.0, .07), (s["len"] - .09, .08)): z = rng.normal(size=int(l * SR)) * .05; add(fx, z * np.hanning(len(z)), s["start"] + t)
             add(fx, rng.normal(size=int(s["len"] * SR)) * .0035, s["start"])
@@ -258,7 +269,7 @@ def render(job):
 def main():
     shots, total = plan(); print(f"{len(shots)} shots, {total:.1f} s"); os.makedirs(f"{HERE}/out", exist_ok=True)
     if "--sheet" in sys.argv:
-        tw, th = 270, 480; out = Image.new("RGB", (8 * tw, 3 * th))
+        tw, th = 270, 480; out = Image.new("RGB", (8 * tw, 4 * th))
         with Pool(4) as p: ims = p.starmap(frame, [(s, s["len"] * (.62 if s["kind"] != "game" else .35)) for s in shots])
         for i, im in enumerate(ims): out.paste(im.convert("RGB").resize((tw, th), Image.LANCZOS), (i % 8 * tw, i // 8 * th))
         out.save(f"{HERE}/out/sheet.png"); return

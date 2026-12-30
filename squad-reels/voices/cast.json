@@ -1,7 +1,7 @@
 {
   "status": "approved by the user",
   "model": "eleven_v4",
-  "command": {"voice_id": "exurTFaGNF2gnRcPNH8I", "voice": "Philip", "accent": "American", "status": "chosen by Claude, not approved yet"},
+  "command": {"voice_id": "exurTFaGNF2gnRcPNH8I", "voice": "Philip", "accent": "American"},
   "cast": {
     "KNOX":   {"voice_id": "1qi4kxTS7w8scQffJRCv", "voice": "John", "accent": "Nigerian"},
     "VEGA":   {"voice_id": "LudcwvHIZaqQOcQfVZSY", "voice": "Clara", "accent": "Spanish (Spain)", "other_option": "0gFFSUku72a4qCCxliVx"},
