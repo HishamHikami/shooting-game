@@ -375,3 +375,7 @@ Przeładowuję! || Reloading!
 ## warn_other
 [urgent] Hey! One coming to you!
 [excited] Look out! Coming your way!
+
+## order_other_way
+[cheerful] The long way! More walking!
+[cheerful] Okay! Around we go!

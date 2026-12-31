@@ -375,3 +375,7 @@ Make we go. || Let's go.
 ## warn_other
 [urgent] Heads up! One coming your way!
 [firm] Watch out, one coming to you!
+
+## order_other_way
+[firm] Copy. Going round.
+[low] Long way. No wahala.

@@ -371,3 +371,7 @@ Yokatta. Nobody's hurt. || Thank goodness. Nobody's hurt.
 ## warn_other
 [urgent] Heads up! One coming at you!
 [firm] Watch out, your side!
+
+## order_other_way
+[calm] Understood. The other way.
+[calm] Hai. Going round.

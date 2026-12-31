@@ -310,3 +310,10 @@
 ## order_regroup_all_whisper
 [whisper] Everyone. Back to me. Quietly.
 [whisper] All of you. Regroup on me.
+
+## order_other_way
+[firm] Go the other way round.
+[firm] Not that way. Take the long way in.
+## order_other_way_whisper
+[whisper] Other way. Go round.
+[whisper] Take the long way in.

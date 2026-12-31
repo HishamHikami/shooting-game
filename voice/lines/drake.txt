@@ -377,3 +377,7 @@
 ## warn_other
 [urgent] Heads up, lads! One coming your way!
 [firm] Watch yourselves, one coming!
+
+## order_other_way
+[cheerful] Long way round it is.
+[firm] Going round, boss.

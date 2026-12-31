@@ -383,3 +383,7 @@ Ja, okej. || Yes, okay.
 ## warn_other
 [firm] One coming your way.
 [calm] Heads up. Your side.
+
+## order_other_way
+[calm] Going round.
+[calm] Okej. The other way.

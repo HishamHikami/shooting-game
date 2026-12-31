@@ -381,3 +381,7 @@ Je recharge. || Reloading.
 ## warn_other
 [urgent] Heads up! Coming to you!
 [firm] One on your side, watch it!
+
+## order_other_way
+[frustrated] The long way. Of course.
+[firm] Going round.

@@ -381,3 +381,7 @@ Tayyib. Mine. || Okay. Mine.
 ## warn_other
 [urgent] Heads up! I hear one coming to you!
 [firm] One heading your way.
+
+## order_other_way
+[calm] Going round.
+[confident] The long way. Quieter, too.

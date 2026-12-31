@@ -381,3 +381,7 @@ Vale. Going. || Okay. Going.
 ## warn_other
 [firm] One heading your way.
 [calm] Heads up. Coming to you.
+
+## order_other_way
+[calm] Going round.
+[dry] The scenic route. Fine.

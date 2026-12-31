@@ -196,6 +196,8 @@ bishop	lead_relay	1	708	You heard him.
 bishop	lead_relay	2	1651	Ya oyeron. Let's go.
 bishop	warn_other	1	1904	Aguas! One coming your way!
 bishop	warn_other	2	1576	Watch out, your side.
+bishop	order_other_way	1	1628	Going round, jefe.
+bishop	order_other_way	2	1763	The long way. Sure.
 command	mission_start	1	2066	Ledger first. Then home.
 command	mission_start	2	3115	Quiet as long as we can. Loud when we must.
 command	mission_start	3	2559	Same as always. Everybody comes back.
@@ -361,6 +363,10 @@ command	order_regroup_all	2	2877	Everyone, wherever you are. Regroup on me.
 command	order_regroup_all	3	2351	Drop what you're doing. All of you, back to me.
 command	order_regroup_all_whisper	1	2787	Everyone. Back to me. Quietly.
 command	order_regroup_all_whisper	2	1982	All of you. Regroup on me.
+command	order_other_way	1	1497	Go the other way round.
+command	order_other_way	2	2406	Not that way. Take the long way in.
+command	order_other_way_whisper	1	1889	Other way. Go round.
+command	order_other_way_whisper	2	1419	Take the long way in.
 drake	contact	1	1605	Contact! Up front!
 drake	contact	2	1392	Lads, contact!
 drake	contact	3	3582	There's one. Two. Ah, there's loads.
@@ -559,6 +565,8 @@ drake	lead_relay	1	1480	You heard the man, lads.
 drake	lead_relay	2	814	You heard him.
 drake	warn_other	1	2215	Heads up, lads! One coming your way!
 drake	warn_other	2	1953	Watch yourselves, one coming!
+drake	order_other_way	1	1807	Long way round it is.
+drake	order_other_way	2	1432	Going round, boss.
 e01-us-gravel	spotted	1	1640	There! Open fire!
 e01-us-gravel	spotted	2	1914	Got eyes on 'em! Light 'em up!
 e01-us-gravel	spotted	3	1618	Contact! Over there!
@@ -1176,6 +1184,8 @@ echo	lead_relay	1	698	You heard him.
 echo	lead_relay	2	1404	Yalla. You heard.
 echo	warn_other	1	1944	Heads up! I hear one coming to you!
 echo	warn_other	2	1366	One heading your way.
+echo	order_other_way	1	968	Going round.
+echo	order_other_way	2	2382	The long way. Quieter, too.
 hawk	contact	1	2119	Contact. On the ridge.
 hawk	contact	2	2897	Enemy. Two of them, far side.
 hawk	contact	3	3224	Hey… wait. Contact. Window.
@@ -1373,6 +1383,8 @@ hawk	lead_relay	1	821	You heard him.
 hawk	lead_relay	2	1702	Chalo. You heard.
 hawk	warn_other	1	1278	One heading your way.
 hawk	warn_other	2	647	Heads up!
+hawk	order_other_way	1	993	Going round.
+hawk	order_other_way	2	1981	Theek hai. The other way.
 knox	contact	1	1675	Contact. Front.
 knox	contact	2	1439	Enemy. Eyes up.
 knox	contact	3	2373	Eyes open. Contact.
@@ -1570,6 +1582,8 @@ knox	lead_relay	1	1477	You heard him. Move.
 knox	lead_relay	2	1122	You heard the man.
 knox	warn_other	1	1764	Heads up! One coming your way!
 knox	warn_other	2	1775	Watch out, one coming to you!
+knox	order_other_way	1	1849	Copy. Going round.
+knox	order_other_way	2	2447	Long way. No wahala.
 nova	contact	1	1693	Contact. Front.
 nova	contact	2	2282	Contact. Of course.
 nova	contact	3	1471	Careful, contact!
@@ -1767,6 +1781,8 @@ nova	lead_relay	1	942	You heard him.
 nova	lead_relay	2	1580	You heard. Let's go.
 nova	warn_other	1	1867	Heads up! One coming at you!
 nova	warn_other	2	1683	Watch out, your side!
+nova	order_other_way	1	1953	Understood. The other way.
+nova	order_other_way	2	2079	Hai. Going round.
 rook	contact	1	2083	Contact! Contact! There!
 rook	contact	2	1790	Watch out! Guys over there!
 rook	contact	3	3477	Okay, that's a guy. With a gun. Contact!
@@ -1964,6 +1980,8 @@ rook	lead_relay	1	1522	You heard him! Go!
 rook	lead_relay	2	1668	Orders! You heard!
 rook	warn_other	1	1633	Hey! One coming to you!
 rook	warn_other	2	1871	Look out! Coming your way!
+rook	order_other_way	1	2530	The long way! More walking!
+rook	order_other_way	2	1888	Okay! Around we go!
 sable	contact	1	1361	Contact! Front!
 sable	contact	2	1532	Contact. Mine.
 sable	contact	3	1292	Watch out, contact!
@@ -2165,6 +2183,8 @@ sable	lead_relay	1	1431	You heard him. Allez.
 sable	lead_relay	2	1522	You heard. Move.
 sable	warn_other	1	1657	Heads up! Coming to you!
 sable	warn_other	2	1818	One on your side, watch it!
+sable	order_other_way	1	2416	The long way. Of course.
+sable	order_other_way	2	1154	Going round.
 vega	contact	1	2007	Contact. Rooftop.
 vega	contact	2	1633	Contact. Two.
 vega	contact	3	2395	There. Window, left.
@@ -2366,6 +2386,8 @@ vega	lead_relay	1	807	You heard him.
 vega	lead_relay	2	1831	You heard him. Let's do it.
 vega	warn_other	1	1276	One heading your way.
 vega	warn_other	2	1803	Heads up. Coming to you.
+vega	order_other_way	1	1060	Going round.
+vega	order_other_way	2	1920	The scenic route. Fine.
 wren	contact	1	2007	Contact. Just there.
 wren	contact	2	2996	Oh. Contact. Two of them.
 wren	contact	3	2219	Enemy. Front.
@@ -2569,6 +2591,8 @@ wren	lead_relay	1	931	You heard him.
 wren	lead_relay	2	1817	Okej. You heard.
 wren	warn_other	1	1472	One coming your way.
 wren	warn_other	2	1909	Heads up. Your side.
+wren	order_other_way	1	1078	Going round.
+wren	order_other_way	2	1802	Okej. The other way.
 vega	talk_knox_vega_1	1	2058	You haven't said anything in an hour.
 knox	talk_knox_vega_1	1	1133	Neither have you.
 vega	talk_knox_vega_2	1	1088	It was nice.

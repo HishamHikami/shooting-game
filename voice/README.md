@@ -4,7 +4,7 @@ Real voices for the squad and the enemies, made once with ElevenLabs (`eleven_v4
 played in the game in place of the babble. The squad's voices are the ones in the content center
 (`siegeline-content-center/characters.md`); the enemies' are chosen here.
 
-Approved and generated: 1,561 lines, each made once. The masters are in `clips/<speaker>/<situation>_<n>.mp3`;
+Approved and generated: 3,262 lines, each made once. The masters are in `clips/<speaker>/<situation>_<n>.mp3`;
 the app has smaller copies (see below). **Don't generate a line again** unless its text changes: a new
 line costs credits, so add it to the sheet and run the tools, which only make what's missing.
 
@@ -181,5 +181,5 @@ leader's `lead_follow` / `lead_hold` / `lead_down` / `lead_cover` / `lead_relay`
 A new line written for approval goes on a sheet in `proposed/` first: `VoiceTest` lets a line on a proposed
 sheet be missing until it's recorded.
 
-`proposed/other_way.txt` (waiting for approval, not recorded): Command's OTHER WAY order (`order_other_way` and
-its whisper) and each soldier's answer.
+No proposed sheets are waiting now (OTHER WAY, `order_other_way` and its whisper for Command and an answer
+for each soldier, was approved and recorded once on 31 Dec 2026).

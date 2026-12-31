@@ -375,3 +375,7 @@
 ## warn_other
 [urgent] Aguas! One coming your way!
 [firm] Watch out, your side.
+
+## order_other_way
+[calm] Going round, jefe.
+[warm] The long way. Sure.

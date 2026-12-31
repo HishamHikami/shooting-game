@@ -335,7 +335,7 @@ signing and uploading the iPhone app to TestFlight.
   - **…** chatter;
   - a grenade, a man down, or a ✓.
 
-  Everyone speaks with a real recorded voice (1,561 lines; see
+  Everyone speaks with a real recorded voice (3,262 lines; see
   [voice/README.md](voice/README.md)). Each squadmate has their own voice,
   mixing English with their own language, and comes over the radio one at a
   time with a subtitle. Each answers your orders with lines of their own and
@@ -428,6 +428,8 @@ signing and uploading the iPhone app to TestFlight.
     the spot you're looking at. The route avoids the direct one (another door of
     the building there, or out round the side); the point it goes round by shows
     on the map ("BRAVO · THIS WAY") until it's past. No other way there: it says so.
+    Command says it ("Bravo, go the other way round", whispered while silent) and
+    the team answers, each in their own voice.
   - The team tabs sit under the pictures, between the two columns of orders (just
     the letter and how many, "B 2", on a narrow screen).
   - A team you sent off counts as away: REGROUP (to everyone) leaves it be;

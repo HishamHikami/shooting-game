@@ -375,3 +375,7 @@ Achha hoon. Thanks for asking. || I'm good. Thanks for asking.
 ## warn_other
 [firm] One heading your way.
 [urgent] Heads up!
+
+## order_other_way
+[softly] Going round.
+[calm] Theek hai. The other way.
