@@ -335,7 +335,7 @@ signing and uploading the iPhone app to TestFlight.
   - **…** chatter;
   - a grenade, a man down, or a ✓.
 
-  Everyone speaks with a real recorded voice (3,262 lines; see
+  Everyone speaks with a real recorded voice (3,592 lines; see
   [voice/README.md](voice/README.md)). Each squadmate has their own voice,
   mixing English with their own language, and comes over the radio one at a
   time with a subtitle. Each answers your orders with lines of their own and

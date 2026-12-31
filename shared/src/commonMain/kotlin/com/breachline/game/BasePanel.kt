@@ -223,6 +223,7 @@ class BasePanel(
     }
 
     /** Is anyone still walking? (For the tests and screenshots.) */
+    val stillWalking get() = residents.filter { !it.value.boarded && (it.value.brain as? HomeBrain)?.arrived == false }.map { (k, v) -> val b = v.brain as HomeBrain; "$k at ${v.x},${v.y} to ${b.tx},${b.ty} ${sent[k]}" }
     val anyoneWalking get() = residents.values.any { !it.boarded && (it.brain as? HomeBrain)?.arrived == false }
 
     /** You've walked into [place]: the day moves on a little, people move, and anything said there plays. */

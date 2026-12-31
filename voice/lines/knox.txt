@@ -379,3 +379,53 @@ Make we go. || Let's go.
 ## order_other_way
 [firm] Copy. Going round.
 [low] Long way. No wahala.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[firm] That's one. Most by the end wins. Loser owes a game of pool.
+[dry] Count them. I'll have more. Pool table, after.
+## bet_kills_take
+[firm] Done. Count them.
+## bet_takedown_offer
+[low] One down, quiet. I'll do more. Pool on it.
+## bet_takedown_take
+[low] Done.
+## bet_command_unseen
+[dry] Command. Bet you can't get us out of here without one alarm.
+[firm] A game of pool says they never know we were here.
+## bet_command_kills
+[firm] Command. I'll have more than you by the end. Pool on it.
+[dry] Bet you a game I out-shoot you.
+## bet_command_yes
+[firm] Good. Count them.
+## bet_command_no
+[dry] Scared. Noted.
+## base_pool_yes
+[firm] One game. Then I'm done.
+[dry] Rack them, Command.
+## base_pool_pot
+[firm] In.
+[dry] Again.
+## base_pool_miss
+[annoyed] The cloth is uneven.
+[dry] Your turn.
+## base_pool_foul
+[annoyed] Foul. I know.
+## base_pool_nice
+[firm] Good shot.
+[dry] Not bad, Command.
+## base_pool_tease
+[dry] The white ball is not a target.
+[firm] Ball in hand. Thank you.
+## base_pool_win
+[firm] Good game. Mine.
+[dry] Again, if you want to lose twice.
+## base_pool_lose
+[dry] Again. Tomorrow.
+[firm] Good game, Command.
+## base_pool_owe
+[dry] I owe you one. I know. Rack them.
+[firm] A bet's a bet.
+## base_pool_collect
+[firm] You owe me a game, Command.
+[dry] The bet. Rack them.

@@ -375,3 +375,58 @@ Yokatta. Nobody's hurt. || Thank goodness. Nobody's hurt.
 ## order_other_way
 [calm] Understood. The other way.
 [calm] Hai. Going round.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[dry] Since we're keeping score. Most by the end. Pool, loser racks.
+[tired] Fine. I'll count too. Most by the end owes nothing. Least owes a game.
+## bet_kills_take
+[dry] Fine. Try not to get shot proving it.
+## bet_takedown_offer
+[dry] If we're doing it quietly, I'll do more. Pool on it.
+## bet_takedown_take
+[dry] Fine.
+## bet_revive_offer
+[firm] Wren. First one to get someone up wins.
+[urgent] Race you, Wren. First up wins a game.
+## bet_revive_take
+[firm] You'll lose. Go.
+## bet_command_unseen
+[dry] Command. Bet you a game they hear us before the end.
+[tired] Out without an alarm? I'll bet you a game you can't.
+## bet_command_kills
+[dry] I'm a medic and I'll still beat you. A game of pool.
+[tired] More than you by the end. Pool on it.
+## bet_command_yes
+[dry] Good. I'll remember.
+## bet_command_no
+[dry] Wise.
+## base_pool_yes
+[tired] One game. Then sleep.
+[dry] Fine. Don't miss on purpose.
+## base_pool_pot
+[dry] Like stitches. Neat.
+[calm] Next one.
+## base_pool_miss
+[tired] I'm off duty. That counts.
+[dry] Don't.
+## base_pool_foul
+[dry] Ball in hand. Enjoy it.
+## base_pool_nice
+[dry] Showing off.
+[calm] Nice.
+## base_pool_tease
+[dry] I'll stitch your pride later.
+[calm] My go. With the white wherever I want.
+## base_pool_win
+[dry] Good game. Drink water.
+[tired] I win. Now I sleep.
+## base_pool_lose
+[tired] Fine. Good game.
+[dry] Don't tell Wren.
+## base_pool_owe
+[tired] I owe you. Let's get it over with.
+[dry] A bet's a bet.
+## base_pool_collect
+[dry] You owe me a game. I remember.
+[tired] The bet. Rack them.

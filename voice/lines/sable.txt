@@ -385,3 +385,53 @@ Je recharge. || Reloading.
 ## order_other_way
 [frustrated] The long way. Of course.
 [firm] Going round.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[confident] One. Watch me double it. Loser owes a game of pool.
+[confident] Keep up, if you can. Most by the end. Pool table.
+## bet_kills_take
+[confident] Done. Start counting.
+## bet_takedown_offer
+[confident] Quiet work. Mine. Most by the end, loser owes a game.
+## bet_takedown_take
+[confident] You're on.
+## bet_command_unseen
+[confident] Command. A game says you can't keep this quiet.
+[confident] Out without one alarm. Bet you a game you can't.
+## bet_command_kills
+[confident] Command. Me or you, most by the end. Pool.
+[confident] I'll beat you, Command. A game of pool on it.
+## bet_command_yes
+[confident] Good. Start counting.
+## bet_command_no
+[annoyed] Coward.
+## base_pool_yes
+[confident] You're going to lose.
+[confident] Rack them. Watch closely.
+## base_pool_pot
+[confident] Too easy.
+[confident] Watch and learn.
+## base_pool_miss
+[annoyed] That should have dropped.
+[frustrated] Someone bumped the table.
+## base_pool_foul
+[frustrated] That doesn't count.
+## base_pool_nice
+[annoyed] Lucky.
+[confident] Fine. One good shot.
+## base_pool_tease
+[confident] Thank you, Command.
+[amused] Did you mean that?
+## base_pool_win
+[confident] Told you.
+[confident] Write it on the board.
+## base_pool_lose
+[frustrated] Again. Now.
+[annoyed] That doesn't count.
+## base_pool_owe
+[annoyed] I owe you. Don't make a big thing of it.
+[confident] Fine. I owe you. Watch me win anyway.
+## base_pool_collect
+[confident] You owe me. Pay up.
+[confident] The bet. Rack them.

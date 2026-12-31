@@ -4,7 +4,7 @@ Real voices for the squad and the enemies, made once with ElevenLabs (`eleven_v4
 played in the game in place of the babble. The squad's voices are the ones in the content center
 (`siegeline-content-center/characters.md`); the enemies' are chosen here.
 
-Approved and generated: 3,262 lines, each made once. The masters are in `clips/<speaker>/<situation>_<n>.mp3`;
+Approved and generated: 3,592 lines, each made once. The masters are in `clips/<speaker>/<situation>_<n>.mp3`;
 the app has smaller copies (see below). **Don't generate a line again** unless its text changes: a new
 line costs credits, so add it to the sheet and run the tools, which only make what's missing.
 
@@ -184,10 +184,9 @@ sheet be missing until it's recorded.
 OTHER WAY (`order_other_way` and its whisper for Command and an answer for each soldier) was approved and
 recorded once on 31 Dec 2026.
 
-**Waiting for approval: `proposed/pool_bets.txt`** (330 lines: 312 for the squad, 18 for Command). The bets
-on operations (`bet_*`, over the radio: a squadmate challenges another, or you, and the loser owes a game of
-pool) and the talk at the bar's pool table (`base_pool_*`, in the room, packed clean like the other `base_`
-lines). `tools/bets_kt.py` turns them into `core/BetLines.kt` (the words, so the game can babble them with
-subtitles till they're recorded, and knows take n is clip `<situation>_<n>`). Once approved, each soldier's
-lines move into their own sheet in `lines/` in the same order, Command's into `command.txt`, the proposed
-sheet goes, and `bets_kt.py` is run again.
+POOL AND BETS (330 lines: 312 for the squad, 18 for Command) was approved and recorded once on 31 Dec 2026:
+the bets on operations (`bet_*`, over the radio) and the talk at the bar's pool table (`base_pool_*`, in the
+room, packed clean like the other `base_` lines), in each speaker's own sheet. `tools/bets_kt.py` turns them
+into `core/BetLines.kt` (take n is clip `<situation>_<n>`); run it again after editing them.
+
+No proposed sheets are waiting now.

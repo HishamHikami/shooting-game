@@ -379,3 +379,53 @@
 ## order_other_way
 [calm] Going round, jefe.
 [warm] The long way. Sure.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[calm] Let's make it interesting. Most by the end. Loser owes a game.
+[warm] A small bet, amigo. Most by the end. Pool, after.
+## bet_kills_take
+[calm] You're on, amigo.
+## bet_takedown_offer
+[calm] Quiet hands. Most by the end, amigo.
+## bet_takedown_take
+[calm] You're on.
+## bet_command_unseen
+[calm] Jefe. A game of pool. No alarms, all the way out.
+[warm] Bet you a game they never know we were here.
+## bet_command_kills
+[calm] Jefe. More than you by the end. A game.
+[warm] A friendly bet. Most by the end.
+## bet_command_yes
+[warm] Good man.
+## bet_command_no
+[calm] Maybe next time, jefe.
+## base_pool_yes
+[warm] Of course, jefe.
+[calm] Slowly, like my father played.
+## base_pool_pot
+[calm] Slowly. Like that.
+[warm] Muy bien.
+## base_pool_miss
+[calm] The table is old. Like me.
+[warm] Your turn, jefe.
+## base_pool_foul
+[calm] Mistakes happen, little brother. Even to me.
+## base_pool_nice
+[warm] Bien hecho, jefe.
+[calm] Good hands.
+## base_pool_tease
+[warm] It happens, jefe.
+[calm] Thank you.
+## base_pool_win
+[warm] Good game, jefe. You'll get me next time.
+[calm] Slowly wins.
+## base_pool_lose
+[warm] Good game, jefe. Very good.
+[calm] The young ones win sometimes.
+## base_pool_owe
+[warm] I owe you, jefe. I pay my debts.
+[calm] A bet's a bet.
+## base_pool_collect
+[warm] You owe me a game, jefe.
+[calm] The bet.

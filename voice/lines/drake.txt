@@ -381,3 +381,53 @@
 ## order_other_way
 [cheerful] Long way round it is.
 [firm] Going round, boss.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[excited] Oh, we're counting? Most by the end, loser owes a game!
+[cheerful] Bet you a game of pool I finish ahead.
+## bet_kills_take
+[excited] You're on!
+## bet_takedown_offer
+[low] Quiet, eh? Not my style. Bet you I do more anyway.
+## bet_takedown_take
+[low] You're on.
+## bet_command_unseen
+[cheerful] Boss. Bet you a game something goes bang before we're out.
+[excited] A game of pool says this goes loud.
+## bet_command_kills
+[excited] Boss! More than you by the end! Loser racks!
+[cheerful] Bet you a game I get more.
+## bet_command_yes
+[excited] Brilliant!
+## bet_command_no
+[cheerful] Ah, go on. No? Fine.
+## base_pool_yes
+[excited] Oh, go on then!
+[cheerful] One game. Loser buys the next round!
+## base_pool_pot
+[excited] Boom!
+[cheerful] Get in there!
+## base_pool_miss
+[laughing] Too much power. Story of my life.
+[cheerful] Ah, sure, it nearly went.
+## base_pool_foul
+[laughing] Ah, it went in, at least!
+## base_pool_nice
+[excited] Oh, lovely!
+[cheerful] Fair play, boss.
+## base_pool_tease
+[laughing] Ah no! Brilliant!
+[cheerful] Cheers for that!
+## base_pool_win
+[excited] Yes! Get in!
+[laughing] Next round's on you, boss!
+## base_pool_lose
+[laughing] Ah, fair play. You earned that.
+[cheerful] I'll get the next one.
+## base_pool_owe
+[cheerful] I owe you, boss. Fair's fair.
+[laughing] A bet's a bet!
+## base_pool_collect
+[excited] You owe me a game, boss!
+[cheerful] Pay up!

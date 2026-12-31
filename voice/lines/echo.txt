@@ -385,3 +385,53 @@ Tayyib. Mine. || Okay. Mine.
 ## order_other_way
 [calm] Going round.
 [confident] The long way. Quieter, too.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[amused] One. I'll have more. Loser owes a game of pool.
+[confident] Most by the end. Pool table. I'll break.
+## bet_kills_take
+[amused] You're on. Try to keep up.
+## bet_takedown_offer
+[amused] Nobody heard that. I'll do more. Pool on it.
+## bet_takedown_take
+[amused] You're on.
+## bet_command_unseen
+[amused] Command. A game of pool says they hear us.
+[confident] Out without an alarm. Bet you a game.
+## bet_command_kills
+[amused] Command. Most by the end. I'll break.
+[confident] Me against you. A game of pool.
+## bet_command_yes
+[amused] Good. I'll break.
+## bet_command_no
+[amused] Next time, then.
+## base_pool_yes
+[amused] I learned this in Beirut. Be afraid.
+[confident] You break. I'll finish.
+## base_pool_pot
+[amused] Yalla. Another.
+[confident] Clean.
+## base_pool_miss
+[amused] I let you have that one.
+[dry] Hm. The light.
+## base_pool_foul
+[amused] Gift. For you.
+## base_pool_nice
+[amused] Not bad. For an officer.
+[confident] Nice. Don't get used to it.
+## base_pool_tease
+[amused] Shukran, Command.
+[dry] A gift. I'll use it.
+## base_pool_win
+[amused] I told you. Beirut.
+[confident] Good game. Rematch whenever you like.
+## base_pool_lose
+[amused] Don't get used to it.
+[dry] Good game. Lucky, but good.
+## base_pool_owe
+[amused] I owe you. I'll still win.
+[dry] A bet's a bet.
+## base_pool_collect
+[amused] You owe me. I'll break.
+[dry] The bet, Command.

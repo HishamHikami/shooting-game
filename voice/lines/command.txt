@@ -317,3 +317,29 @@
 ## order_other_way_whisper
 [whisper] Other way. Go round.
 [whisper] Take the long way in.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_command_accept
+[firm] You're on.
+[dry] Deal. Start counting.
+[firm] Done. Loser racks.
+## bet_command_decline
+[firm] Not today. Eyes on the job.
+[dry] Pass. Focus.
+[firm] No bets. Keep moving.
+## base_pool_offer
+[warm] Game of pool?
+[dry] Rack them. You break.
+[warm] One game. Loser buys.
+## base_pool_win
+[warm] Good game.
+[dry] Rack them again?
+[warm] Next round's yours.
+## base_pool_lose
+[dry] Good game. Again tomorrow.
+[warm] You earned that one.
+[dry] The table's crooked.
+## base_pool_good
+[warm] Good shot.
+[dry] Not bad.
+[warm] Nice one.

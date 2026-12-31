@@ -379,3 +379,58 @@ Achha hoon. Thanks for asking. || I'm good. Thanks for asking.
 ## order_other_way
 [softly] Going round.
 [calm] Theek hai. The other way.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[softly] I'm counting. Most by the end? Loser owes a game of pool.
+[nervous] Can we... make it a bet? Most by the end. Pool.
+## bet_kills_take
+[softly] Okay. You're on.
+## bet_long_offer
+[softly] Vega. Longest shot today? Loser owes a game.
+[calm] That was far. I'll go farther. Pool on it?
+## bet_long_take
+[softly] Okay. You're on.
+## bet_takedown_offer
+[whisper] Quiet ones. Most by the end? Pool.
+## bet_takedown_take
+[whisper] Okay.
+## bet_command_unseen
+[softly] Command. Out without an alarm? A game of pool says no.
+[nervous] Can I... bet you a game? They won't know we came.
+## bet_command_kills
+[softly] Command. More than you by the end? A game of pool.
+[nervous] I bet I can beat you. Today. A game?
+## bet_command_yes
+[softly] Okay. Good luck, Command.
+## bet_command_no
+[softly] Okay. Maybe next time.
+## base_pool_yes
+[softly] Sure. I'm not very good.
+[nervous] Okay. Be nice.
+## base_pool_pot
+[softly] Oh. It went in.
+[calm] Patience.
+## base_pool_miss
+[softly] Ah. Sorry.
+[nervous] Too soft.
+## base_pool_foul
+[nervous] Sorry. Sorry.
+## base_pool_nice
+[softly] That was really good.
+[calm] Clean. Nice.
+## base_pool_tease
+[softly] It's okay. It happens.
+[calm] Thank you.
+## base_pool_win
+[softly] Oh. I won? I won.
+[nervous] Sorry. Good game.
+## base_pool_lose
+[softly] Good game, Command.
+[calm] You're better than me. For now.
+## base_pool_owe
+[softly] I owe you a game. I remember.
+[calm] A bet's a bet.
+## base_pool_collect
+[softly] You owe me a game. If you want.
+[calm] The bet, Command.

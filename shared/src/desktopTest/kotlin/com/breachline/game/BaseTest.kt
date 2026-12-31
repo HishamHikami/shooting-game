@@ -290,8 +290,9 @@ class BaseTest {
         // Walk to the mess: people move as you go.
         b.jumpTo(Place.MESS)
         var n = 0
-        while (b.anyoneWalking && n++ < 600) g.frame(0.1f)
-        assertFalse(b.anyoneWalking, "everyone got where they were going")
+        // From a room in the fortress out of the gate to the market is the longest walk there is (over 100 m).
+        while (b.anyoneWalking && n++ < 1800) g.frame(0.1f)
+        assertFalse(b.anyoneWalking, "everyone got where they were going: ${b.stillWalking}")
         assertEquals(Place.MESS, b.here)
         // Sleep in your quarters: the day moves on.
         val before = g.settings.base.time

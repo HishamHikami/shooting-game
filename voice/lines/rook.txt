@@ -379,3 +379,53 @@ Przeładowuję! || Reloading!
 ## order_other_way
 [cheerful] The long way! More walking!
 [cheerful] Okay! Around we go!
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[cheerful] One! Bet you I get more! Loser owes me a game!
+[excited] Ooh, a contest. Most by the end, loser plays pool with the winner!
+## bet_kills_take
+[cheerful] You're on! Easy money!
+## bet_takedown_offer
+[whisper] Ooh. Bet I can do more of those. Pool!
+## bet_takedown_take
+[whisper] You're on!
+## bet_command_unseen
+[cheerful] Command! Bet you we get spotted! Loser plays pool!
+[excited] A game of pool says somebody sees us!
+## bet_command_kills
+[cheerful] Command! Bet I get more than you! Pool!
+[excited] Me against you, Command! Most by the end!
+## bet_command_yes
+[cheerful] Yes! Easy money!
+## bet_command_no
+[cheerful] Aw. Next time!
+## base_pool_yes
+[cheerful] Yes! I'm amazing at this!
+[excited] Ooh! Let's go!
+## base_pool_pot
+[excited] Did you see that? Did you see that?
+[cheerful] I meant that!
+## base_pool_miss
+[cheerful] Okay that was a warm-up.
+[nervous] I was setting you up. On purpose.
+## base_pool_foul
+[nervous] The white ball has a mind of its own!
+## base_pool_nice
+[excited] Woah! Teach me that!
+[cheerful] Okay, okay. Nice.
+## base_pool_tease
+[laughing] Ha! Even I don't do that!
+[cheerful] Thank you, Command!
+## base_pool_win
+[excited] I won! I actually won! Bishop! I won!
+[cheerful] Champion! Of the bar!
+## base_pool_lose
+[nervous] I let you win. Obviously.
+[cheerful] Next time! Next time for sure!
+## base_pool_owe
+[nervous] I owe you a game. I remember. Sadly.
+[cheerful] Okay! I pay my debts!
+## base_pool_collect
+[excited] You owe me a game! You owe me!
+[cheerful] Pay up, Command!

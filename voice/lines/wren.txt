@@ -387,3 +387,58 @@ Ja, okej. || Yes, okay.
 ## order_other_way
 [calm] Going round.
 [calm] Okej. The other way.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[calm] I'll count mine. Most by the end. A game of pool on it.
+[warm] Small bet? Most by the end. Loser owes a game.
+## bet_kills_take
+[calm] Okej. You're on.
+## bet_takedown_offer
+[softly] Quiet. Most by the end? A game of pool.
+## bet_takedown_take
+[softly] Okej.
+## bet_revive_offer
+[firm] Nova. First one up. Pool on it.
+[urgent] Race you, Nova. First one back up.
+## bet_revive_take
+[firm] Done. Go.
+## bet_command_unseen
+[calm] Command. Out without an alarm? A game says you can't.
+[warm] Small bet, Command. No alarm, all the way out.
+## bet_command_kills
+[calm] Command. Most by the end? A game of pool.
+[warm] I'll beat you today, Command. A game.
+## bet_command_yes
+[warm] Good. Okej.
+## bet_command_no
+[calm] Okej. Another time.
+## base_pool_yes
+[warm] Okej. I'll try.
+[calm] One game.
+## base_pool_pot
+[warm] Oh! Good.
+[calm] Okej. Next.
+## base_pool_miss
+[softly] Oh no.
+[calm] Your go.
+## base_pool_foul
+[softly] Oops.
+## base_pool_nice
+[warm] Oh, nice!
+[calm] Good one.
+## base_pool_tease
+[softly] Oh. Sorry. Thank you.
+[calm] My go.
+## base_pool_win
+[warm] Oh! I won! Good game.
+[calm] Okej. Good game.
+## base_pool_lose
+[warm] Good game. You're good.
+[calm] Okej. Next time.
+## base_pool_owe
+[warm] I owe you a game. Okej.
+[calm] A bet's a bet.
+## base_pool_collect
+[warm] You owe me a game.
+[calm] The bet, Command.

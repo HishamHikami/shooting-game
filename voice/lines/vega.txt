@@ -385,3 +385,58 @@ Vale. Going. || Okay. Going.
 ## order_other_way
 [calm] Going round.
 [dry] The scenic route. Fine.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[deadpan] One. You won't catch up. Pool, after.
+[dry] Most kills by the end. Loser racks the balls.
+## bet_kills_take
+[deadpan] Fine. You'll lose.
+## bet_long_offer
+[deadpan] Lucky shot. Longest one by the end wins, Hawk. Pool.
+[dry] Hawk. Longest shot today. Loser owes a game.
+## bet_long_take
+[deadpan] You'll lose. But fine.
+## bet_takedown_offer
+[dry] Quietly, then. Most by the end. Pool.
+## bet_takedown_take
+[deadpan] Fine.
+## bet_command_unseen
+[deadpan] Command. Out without an alarm. A game of pool says you can't.
+[dry] Bet you a game they hear us before we're out.
+## bet_command_kills
+[deadpan] Command. I'll have more than you. A game of pool.
+[dry] More than you by the end. Pool.
+## bet_command_yes
+[deadpan] Good. You'll lose.
+## bet_command_no
+[deadpan] Smart.
+## base_pool_yes
+[deadpan] Fine. Don't cry.
+[dry] I'll be quick.
+## base_pool_pot
+[deadpan] Obviously.
+[dry] Next.
+## base_pool_miss
+[deadpan] The table moved.
+[annoyed] Hm.
+## base_pool_foul
+[deadpan] Don't say anything.
+## base_pool_nice
+[deadpan] Fine. That was good.
+[dry] Lucky.
+## base_pool_tease
+[deadpan] I'll take that.
+[dry] Generous.
+## base_pool_win
+[deadpan] As expected.
+[dry] Again? No. I've proved it.
+## base_pool_lose
+[annoyed] The table's crooked.
+[deadpan] Rematch. Not now.
+## base_pool_owe
+[deadpan] I lost the bet. I didn't lose at pool.
+[dry] A bet's a bet. Fine.
+## base_pool_collect
+[deadpan] You owe me. Rack them.
+[dry] The bet, Command.
