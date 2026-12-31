@@ -334,6 +334,9 @@ signing and uploading the iPhone app to TestFlight.
   - **WATCH THERE:** they stay put watching the way you face, until the next
     squad order.
   - **YOU OKAY?:** an honest answer: fine, hurt, grieving, or pleased.
+  - **HUSH**, beside the pictures: the whole squad stops chatting (each nods;
+    no remarks or reactions either) until you tap **TALK FREELY**. They still
+    answer you, report back, call contacts and mourn a fallen mate.
 - **The squad talks among themselves:** in quiet moments (no fight, no
   guard close), two of them chat: about each other, a joke, where they are
   (snow, sand, the dark, the rain), or the story between some of them, which

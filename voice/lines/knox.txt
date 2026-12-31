@@ -198,3 +198,74 @@ Make we go. || Let's go.
 [calm] Breathe. Drink water. Then complain.
 [long pause] [low] It's quiet. I don't like quiet.
 [low] Abeg, nobody touch anything. || Please, nobody touch anything.
+
+# --- Talking (approved): asked by you, reacting, checking on you ---
+
+## ask_go
+[firm] I'll go. Stay here.
+[firm] Oya. Give me two minutes. || Come on. Give me two minutes.
+
+## ask_go_push
+[firm] I go first anyway. You know that.
+[dry] [pause] You're asking? Fine. Going.
+
+## scout_one
+[whispers] One. Ahead. Facing away.
+[whispers] One man. By the wall.
+
+## scout_few
+[whispers] Two, maybe three. Inside.
+[whispers] Group ahead. Count them yourself when you get here.
+
+## scout_clear
+[whispers] Nothing. Come up.
+[whispers] E clear. Move. || It's clear. Move.
+
+## scout_seen
+[urgent] They've seen me. Coming back.
+[urgent] Wahala! I'm spotted! || Trouble! I'm spotted!
+
+## scout_back
+[firm] Back. You heard everything.
+
+## ask_job
+[firm] That door is mine.
+[firm] Watching it.
+
+## ask_okay_fine
+[firm] I dey. || I'm fine.
+[dry] [pause] Yes.
+
+## ask_okay_hurt
+[pained] It's nothing. Keep moving.
+[pained] Abeg, don't tell Nova. || Please, don't tell Nova.
+
+## ask_okay_sad
+[quiet] [long pause] Later. Not here.
+[quiet] I'll tell their family myself.
+
+## ask_okay_good
+[dry] Good. Don't say it out loud.
+[dry] [small laugh] Na so. Keep going. || That's how it is. Keep going.
+
+## to_boss
+[firm] Boss. You okay? Nod.
+[firm] You're bleeding. Slow down.
+
+## react_headshot
+[dry] Clean.
+[dry] [pause] Again, if you can.
+
+## react_close
+[firm] Too close. Don't do that again.
+[dry] My heart is not for this.
+
+## react_boom
+[dry] Loud. Very loud.
+[firm] Everyone still have ears? Good.
+
+## react_dog
+[firm] Dog. Careful, it hears everything.
+
+## react_body
+[quiet] Hide him. Somebody will look.

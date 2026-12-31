@@ -46,6 +46,27 @@ def lines():
             if not l.strip() or l.startswith("#"): continue
             n += 1
             out.append((spk, voice, f"{sit}_{n}", l.split("||")[0].strip()))
+    out += [(spk, voice, key, full.split("||")[0].strip()) for spk, voice, key, full in talk_lines()]
+    return out
+
+def talk_lines():
+    """The conversations in talk/*.txt: (speaker, voice id, key, full sheet line). A speaker's n-th line in
+    exchange <id> is talk_<id>_<n>, take 1 (the game's TalkLine.clip is talk_<id>_<n>_1)."""
+    voices = {}
+    for f in glob.glob(os.path.join(ROOT, "lines", "*.txt")):
+        for l in open(f, encoding="utf-8"):
+            m = re.search(r"\b([A-Za-z0-9]{20})\b", l) if l.startswith("# ") else None
+            if m: voices[os.path.basename(f)[:-4]] = m.group(1); break
+    out = []
+    for f in sorted(glob.glob(os.path.join(ROOT, "talk", "*.txt"))):
+        tid = None; n = {}
+        for l in open(f, encoding="utf-8"):
+            l = l.rstrip("\n")
+            if l.startswith("## "): tid = l[3:].split("·")[0].strip(); n = {}; continue
+            m = re.match(r"^([A-Z]+): (.*)$", l)
+            if not m or not tid: continue
+            spk = m.group(1).lower(); n[spk] = n.get(spk, 0) + 1
+            out.append((spk, voices[spk], f"talk_{tid}_{n[spk]}_1", m.group(2)))
     return out
 
 def history():

@@ -1,6 +1,6 @@
 package com.breachline.game.core
 
-// Made by voice/tools/talk_kt.py from voice/proposed: edit the sheets and run it again, not this file.
+// Made by voice/tools/talk_kt.py from voice/lines and voice/talk: edit the sheets and run it again, not this file.
 
 /** What the squad says when you talk to them, and what they say to each other (see [SquadTalk]). */
 object TalkLines {

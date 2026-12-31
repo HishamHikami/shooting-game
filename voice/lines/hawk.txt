@@ -198,3 +198,74 @@
 [softly] My mother would not like this job.
 [calm] [long pause] Wind is changing.
 [softly] Bishop is not asleep. He's listening. Watch.
+
+# --- Talking (approved): asked by you, reacting, checking on you ---
+
+## ask_go
+[calm] I'll find high ground. Five minutes.
+Theek hai. Going. || Okay. Going.
+
+## ask_go_push
+[nervous] Alone? I'm better alone. That's not sad. That's sniping.
+[calm] I'll go. Don't follow, you're loud.
+
+## scout_one
+[whispers] One. On the left. Relaxed.
+[whispers] One man, near the light.
+
+## scout_few
+[whispers] Three. One on the roof, two below.
+[whispers] Group of four. I can see all of them.
+
+## scout_clear
+[whispers] Clear all the way. Chalo. || Clear all the way. Let's go.
+[whispers] Nothing moving. Come up.
+
+## scout_seen
+[urgent] Arre, they've seen me! Pulling back! || Oh no, they've seen me! Pulling back!
+[urgent] Spotted! Coming down!
+
+## scout_back
+[calm] Back. The valley's yours.
+
+## ask_job
+[calm] That window. Nobody gets past it.
+[calm] I'll watch. I'm good at watching.
+
+## ask_okay_fine
+[calm] I'm okay. It's peaceful, in a strange way.
+Achha hoon. Thanks for asking. || I'm good. Thanks for asking.
+
+## ask_okay_hurt
+[pained] It's fine. I can still see.
+[pained] Just a little... a little help, maybe.
+
+## ask_okay_sad
+[quiet] I keep looking where they used to be.
+[quiet] [long pause] I'll be quiet for a while.
+
+## ask_okay_good
+[softly] Good. Really good.
+[softly] Today I feel like we can't lose.
+
+## to_boss
+[worried] Boss, are you hurt? I saw you go down.
+[calm] Slow down, boss. I've got you.
+
+## react_headshot
+[softly] Shabash. Beautiful shot. || Well done. Beautiful shot.
+[calm] From there? Impressive.
+
+## react_close
+[nervous] That was too close. My hands are shaking.
+[nervous] Arre baap re. || Oh my god.
+
+## react_boom
+[calm] I felt that in my teeth.
+[calm] Everyone in the valley heard that.
+
+## react_dog
+[softly] A dog. He knows we're here.
+
+## react_body
+[whispers] There's a body in the light. Somebody will see.

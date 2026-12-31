@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from generate import lines  # noqa: E402
+from generate import lines, talk_lines  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(ROOT), "app", "src", "main", "assets", "voice")
 SQUAD = {"knox", "vega", "rook", "nova", "hawk", "sable", "drake", "wren", "bishop", "echo"}
@@ -39,6 +39,8 @@ def source_lines():
             if not l.strip() or l.startswith("#"): continue
             n += 1
             out[(spk, f"{sit}_{n}")] = l
+    for spk, _, key, full in talk_lines():
+        out[(spk, key)] = full
     return out
 
 

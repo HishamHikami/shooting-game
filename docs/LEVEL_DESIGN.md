@@ -24,6 +24,9 @@ A mission isn't finished until it meets every rule, or the exception is written 
 4. **The way out isn't only back the way you came.** Exfil must be reachable from the objective by at
    least two paths.
 
+4a. **Squad size:** how many go in is decided per mission with the owner (ask). Dust Gate: 4 (you
+    and 3). It isn't fixed: later chapters will differ.
+
 ### 2. Challenges
 
 5. **At least two different threats**, placed to cover routes rather than sit in a corner:

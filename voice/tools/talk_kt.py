@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds shared/.../core/TalkLines.kt from the talk sheets (voice/proposed/*.txt and voice/proposed/talk/*.txt).
+"""Builds shared/.../core/TalkLines.kt from the talk sheets (the talk situations in voice/lines/*.txt, and voice/talk/*.txt).
 
 The game shows these as subtitles (with babble) until they're recorded; once recorded, each line's clip is
 voice/<speaker>/<situation>_<take>.m4a, where a talk line's situation is "talk_<id>_<n>" (n counts that speaker's
@@ -10,7 +10,12 @@ Run from the repo root: python3 voice/tools/talk_kt.py
 import os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, "voice", "proposed")
+SRC = os.path.join(ROOT, "voice", "lines")
+TALK = os.path.join(ROOT, "voice", "talk")
+# The situations the game's talk uses (the rest of each sheet is played by situation, see VoiceBank).
+SOLO = {"ask_go", "ask_go_push", "scout_one", "scout_few", "scout_clear", "scout_seen", "scout_back", "ask_job",
+        "ask_okay_fine", "ask_okay_hurt", "ask_okay_sad", "ask_okay_good", "to_boss",
+        "react_headshot", "react_close", "react_boom", "react_dog", "react_body"}
 OUT = os.path.join(ROOT, "shared", "src", "commonMain", "kotlin", "com", "breachline", "game", "core", "TalkLines.kt")
 SQUAD = ["knox", "vega", "rook", "nova", "hawk", "sable", "drake", "wren", "bishop", "echo"]
 
@@ -48,7 +53,7 @@ def solo():
             l = l.rstrip("\n")
             if l.startswith("## "):
                 sit = l[3:].strip()
-            elif l.strip() and not l.startswith("#") and sit:
+            elif l.strip() and not l.startswith("#") and sit in SOLO:
                 out.setdefault(who, {}).setdefault(sit, []).append(split_line(l.strip()))
     return out
 
@@ -56,7 +61,7 @@ def talks():
     res = []
     for kind in ["calm", "stories", "places", "reactions", "grief"]:
         cur = None
-        for l in open(os.path.join(SRC, "talk", kind + ".txt"), encoding="utf-8"):
+        for l in open(os.path.join(TALK, kind + ".txt"), encoding="utf-8"):
             l = l.rstrip("\n")
             if l.startswith("## "):
                 parts = [p.strip() for p in l[3:].split("·")]
@@ -77,7 +82,7 @@ def main():
     s = solo()
     t = talks()
     o = ["package com.breachline.game.core", "",
-         "// Made by voice/tools/talk_kt.py from voice/proposed: edit the sheets and run it again, not this file.", "",
+         "// Made by voice/tools/talk_kt.py from voice/lines and voice/talk: edit the sheets and run it again, not this file.", "",
          "/** What the squad says when you talk to them, and what they say to each other (see [SquadTalk]). */",
          "object TalkLines {"]
     o.append("    /** Per squadmate (callsign, lower case) and situation (\"ask_go\", \"scout_one\"...): the lines. */")

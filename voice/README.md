@@ -107,20 +107,17 @@ Oya, two of them! || Come on, two of them!
 | e12-fr-woman | Elodie, `n9w8pJiXGGWBHpXrLmAm` | French (a woman) |
 | e13-us-woman | Juliet, `Zcmn5ok6KSaf2Tikziif` | American English (a woman), cold |
 
-## Waiting for approval: the squad talking *(proposed)*
+## The squad talking (approved, recorded)
 
-`proposed/`: 676 new lines for the next feature, not recorded yet. They move into `lines/` (and a new
-`talk/`) once approved, and each is recorded once.
-- `proposed/<speaker>.txt`: new situations for each squadmate: scouting ahead when you ask, a job of their
+676 lines, recorded once each. `tools/generate.py` and `tools/pack.py` read `talk/` as well as `lines/`.
+- In `lines/<speaker>.txt`, after "Talking (approved)": new situations for each squadmate: scouting ahead when you ask, a job of their
   own, answering "You okay?", checking on you, reacting to what they see.
-- `proposed/talk/`: conversations between two squadmates (`NAME: line` per line): chit-chat for every pair
+- `talk/`: conversations between two squadmates (`NAME: line` per line): chit-chat for every pair
   (`calm`), the relationship stories in three steps (`stories`), where they are (`places`), reacting to
   each other (`reactions`) and grief when someone dies for good (`grief`).
 
-**In the game already, as subtitles:** `tools/talk_kt.py` turns these sheets into
-`shared/.../core/TalkLines.kt` (run it again after editing a sheet). Until a line is recorded it plays as
-babble with its subtitle; once recorded it plays in the speaker's voice. The clip names are fixed now, so
-recording needs no code change:
+`tools/talk_kt.py` turns these sheets into `shared/.../core/TalkLines.kt` (run it again after editing a
+sheet). A line with no clip plays as babble with its subtitle. Clip names:
 - a solo line: `<speaker>/<situation>_<n>.m4a`, `n` its place under the heading (`knox/ask_go_2.m4a`);
 - a talk line: `<speaker>/talk_<id>_<n>_1.m4a`, `n` counting that speaker's lines in the exchange
   (`rook/talk_rook_nova_0_1_1.m4a`).

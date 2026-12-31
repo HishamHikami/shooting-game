@@ -63,6 +63,24 @@ class SquadTalkTest {
     }
 
     @Test
+    fun hushStopsTheChatterUntilYouSayTalkFreely() {
+        val w = quiet(1, 2, 4)
+        run(w, 0.1f, Input().apply { hush = true })
+        assertTrue(w.talk.hushed)
+        assertEquals("HUSH", w.player.emoteText)
+        val said = ArrayList<String>()
+        run(w, 150f) { x -> x.voices.filter { it.talk != null || it.line == VoiceLine.IDLE }.forEach { said += it.situation } }
+        assertTrue(said.isEmpty(), "quiet for two and a half minutes: $said")
+        // They still answer when you ask one of them.
+        val m = w.squadmates()[0]
+        run(w, 0.1f, Input().apply { ask = m.id to Ask.OKAY })
+        assertEquals(m, w.lastTalkBy)
+        run(w, 0.1f, Input().apply { hush = false })
+        run(w, 150f)
+        assertTrue(w.talk.played.isNotEmpty(), "and chat again once allowed")
+    }
+
+    @Test
     fun theStoryBetweenTwoMovesOnWithWhatTheyveBeenThrough() {
         val w = quiet(3, 4, 1)  // Rook, Nova, Knox
         assertEquals(0, w.talk.bondStep("rook", "nova"))

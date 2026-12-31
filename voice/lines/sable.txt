@@ -198,3 +198,74 @@ Je recharge. || Reloading.
 [confident] I could clear this whole floor before Bishop wakes up.
 [firm] Ça va? Everyone? || All right? Everyone?
 [low] I don't worry. [short pause] I just like to keep moving.
+
+# --- Talking (approved): asked by you, reacting, checking on you ---
+
+## ask_go
+[confident] Finally. Allez. || Finally. Let's go.
+[confident] Back in two minutes. Maybe one.
+
+## ask_go_push
+[confident] Alone is faster. You're all slow.
+[firm] Waiting is worse. Going.
+
+## scout_one
+[whispers] One. Easy.
+[whispers] One guard. He's half asleep.
+
+## scout_few
+[whispers] Three. Spread out. Bad for us.
+[whispers] A group. Corner room.
+
+## scout_clear
+[whispers] Clear. Vite. || Clear. Quick.
+[whispers] Nobody. Come on, faster.
+
+## scout_seen
+[urgent] Seen! Coming back, fast!
+[urgent] Mince, spotted! || Darn, spotted!
+
+## scout_back
+[confident] Back. Told you, two minutes.
+
+## ask_job
+[firm] Mine.
+[confident] That door won't know what hit it.
+
+## ask_okay_fine
+[confident] Better than you.
+[firm] Fine. Let's move.
+
+## ask_okay_hurt
+[pained] It's nothing. Don't slow down for me.
+[pained] Bon... maybe a bandage. || Well... maybe a bandage.
+
+## ask_okay_sad
+[quiet] Don't make me stop. If I stop, I think.
+[quiet] Keep moving. Please.
+
+## ask_okay_good
+[confident] Pas mal, today. || Not bad, today.
+[confident] We're fast today. I like it.
+
+## to_boss
+[firm] Boss, you're hit. Get behind me.
+[firm] Doucement, boss. You're slowing. || Easy, boss. You're slowing.
+
+## react_headshot
+[confident] Pas mal. Not as fast as me. || Not bad. Not as fast as me.
+[impressed] Okay. That one was good.
+
+## react_close
+[firm] Oh là là. No more of that.
+[firm] Too close. Much too close.
+
+## react_boom
+[dry] Very discreet.
+[dry] Well. They're awake now.
+
+## react_dog
+[firm] A dog. It's faster than me. I hate that.
+
+## react_body
+[whispers] Body. Hide it, quick.

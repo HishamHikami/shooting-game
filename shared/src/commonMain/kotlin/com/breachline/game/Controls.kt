@@ -136,7 +136,11 @@ class Controls(private val density: Float) {
     private var askingId = -1
     private val askChips = Ask.values().map { it to RectF() }
     private var wantAsk: Pair<Int, Ask>? = null
+    /** HUSH / TALK FREELY, beside the pictures: the whole squad stops chatting, or may again. */
+    private val hushChip = RectF()
+    private var wantHush: Boolean? = null
     private var clock = 0f
+    private var hushedNow = false
 
     private var width = 1f
     private var height = 1f
@@ -332,6 +336,7 @@ class Controls(private val density: Float) {
                 wantAsk = askingId to a; askingId = -1; squadOpen = false; return
             }
             mateCards.firstOrNull { it.second.contains(x, y) }?.let { (id, _) -> askingId = if (askingId == id) -1 else id; return }
+            if (!hushChip.isEmpty && hushChip.contains(x, y)) { wantHush = !hushedNow; askingId = -1; squadOpen = false; return }
             askingId = -1
             chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) -> wantOrder = o; squadOpen = false; return }
             // A thumb coming down on the move stick picks it up (the orders stay open); anywhere else closes them.
@@ -416,6 +421,8 @@ class Controls(private val density: Float) {
         wantOrder = null
         wantAsk?.let { input.ask = it }
         wantAsk = null
+        wantHush?.let { input.hush = it }
+        wantHush = null
         wantReload = false; wantSwitch = false; wantTac1 = false; wantTac2 = false; wantMode = false
     }
 
@@ -693,6 +700,8 @@ class Controls(private val density: Float) {
     /** The squadmates' pictures along the top while the squad panel is open, and what you can ask the one tapped. */
     private fun drawMates(c: Canvas, w: World) {
         mateCards.clear()
+        hushedNow = w.talk.hushed
+        hushChip.setEmpty()
         if (!squadOpen) { askingId = -1; return }
         val d = density
         val mates = w.squadmates()
@@ -721,6 +730,20 @@ class Controls(private val density: Float) {
                 text.color = 0xCCFFD27A.toInt()
                 c.drawText(if (e == com.breachline.game.core.TeammateBrain.Errand.WATCH) "WATCHING" else "AHEAD", r.centerX(), r.top + 11f * d, text)
             }
+        }
+        // HUSH (or TALK FREELY) to the right of the last picture.
+        mateCards.lastOrNull()?.second?.let { last ->
+            hushChip.set(last.right + gap, last.top + 10f * d, last.right + gap + 96f * d, last.bottom - 10f * d)
+            fill.color = if (hushedNow) 0xF26AB8FF.toInt() else 0xF20E141C.toInt()
+            c.drawRoundRect(hushChip, 8f * d, 8f * d, fill)
+            stroke.color = 0xAA6AB8FF.toInt()
+            c.drawRoundRect(hushChip, 8f * d, 8f * d, stroke)
+            text.textSize = chipText()
+            text.color = if (hushedNow) 0xFF0A1420.toInt() else 0xFFE6F0FF.toInt()
+            c.drawFitted(if (hushedNow) "TALK" else "HUSH", hushChip.centerX(), hushChip.centerY() - 1f * d, 88f * d, text)
+            text.textSize = 8.5f * d
+            text.color = if (hushedNow) 0xCC0A1420.toInt() else 0x99E6F0FF.toInt()
+            c.drawFitted(if (hushedNow) "FREELY" else "NO CHATTER", hushChip.centerX(), hushChip.centerY() + 12f * d, 88f * d, text)
         }
         val card = mateCards.firstOrNull { it.first == askingId }?.second
         if (card == null) { askingId = -1; askChips.forEach { it.second.setEmpty() }; return }

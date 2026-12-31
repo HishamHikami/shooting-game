@@ -64,6 +64,18 @@ class SquadTalk(private val w: World) {
     /** The exchanges played this mission, by id (for tests). */
     val played get() = used.toSet()
 
+    /**
+     * HUSH: you've told them to keep it down. No chit-chat, no remarks, no reactions until you say
+     * TALK FREELY. They still answer what you ask, report back, call contacts, and mourn a fallen mate.
+     */
+    var hushed = false
+        private set
+
+    fun hush(on: Boolean) {
+        hushed = on
+        if (on) queue.removeAll { !it.urgent }
+    }
+
     /** Whether an exchange is still being spoken. */
     val busy get() = queue.isNotEmpty()
 
@@ -92,7 +104,7 @@ class SquadTalk(private val w: World) {
                 nextLineAt = w.time + lineSeconds(q.line)
             }
         }
-        if (queue.isNotEmpty()) return
+        if (queue.isNotEmpty() || hushed) return
         soloRemarks()
         if (w.time < nextChat || !calm() || guardNear() || w.time - w.lastVoiceTime < 8f) return
         nextChat = w.time + CHAT_GAP + rnd.nextFloat() * 30f
@@ -166,7 +178,7 @@ class SquadTalk(private val w: World) {
 
     /** A pair's reaction to [how], if the two in it are both here (and for who's involved, when that matters). */
     fun react(how: Reaction, a: Actor?, b: Actor?): Talk? {
-        if (queue.isNotEmpty()) return null
+        if (queue.isNotEmpty() || hushed) return null
         val t = TalkLines.talks.firstOrNull { t ->
             t.kind == TalkKind.REACTION && t.reaction == how && t.id !in used && t.who.all { mate(it) != null } && when (how) {
                 // Who did it to whom is in the id: nova_patches_rook is Nova reviving Rook.
@@ -201,7 +213,7 @@ class SquadTalk(private val w: World) {
             }
             return
         }
-        if (src !== w.player || queue.isNotEmpty() || rnd.nextFloat() > 0.4f) return
+        if (src !== w.player || queue.isNotEmpty() || hushed || rnd.nextFloat() > 0.4f) return
         val near = w.squadmates().filter { !it.downed }.randomOrNull(rnd) ?: return
         val sit = when {
             w.blastActive || v.burning > 0f -> "react_boom"

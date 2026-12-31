@@ -60,6 +60,8 @@ class Input {
     var takeGun = false
     /** Something asked of one squadmate (by actor id): see [Ask]. */
     var ask: Pair<Int, Ask>? = null
+    /** HUSH / TALK FREELY: tell the squad to stop chatting, or that they can again (see [SquadTalk.hushed]). */
+    var hush: Boolean? = null
 
     fun clearEdges() {
         aimRelease = false
@@ -72,6 +74,7 @@ class Input {
         uniform = false
         takeGun = false
         ask = null
+        hush = null
         order = null
         zoomStep = false
         zoomScale = 1f
@@ -435,6 +438,14 @@ class World(
         private set
     var lastTalkAt = -99f
         private set
+
+    /** HUSH (true) or TALK FREELY (false): no words back, just a nod from each of them. */
+    fun hushSquad(on: Boolean) {
+        talk.hush(on)
+        player.emote(Emote.ORDER, time)
+        player.emoteText = if (on) "HUSH" else "TALK FREELY"
+        for (m in squadmates()) if (!m.downed) m.emote(Emote.OK, time)
+    }
 
     /** You ask [m] something: they answer, and go and do it. */
     fun ask(m: Actor, what: Ask) {
@@ -1348,7 +1359,7 @@ class World(
 
     private fun quietTalk() {
         val calm = actors.none { it.alive && it.team != playerTeam && it.brain?.alerted == true }
-        if (calm && !talk.busy && time - lastVoiceTime > 22f && time - lastIdleTalk > 40f && time - lastSquadContact > 20f) {
+        if (calm && !talk.busy && !talk.hushed && time - lastVoiceTime > 22f && time - lastIdleTalk > 40f && time - lastSquadContact > 20f) {
             lastIdleTalk = time
             randomTeammate()?.let { say(it, VoiceLine.IDLE, 0.6f, 0f) }
         }
@@ -1495,6 +1506,7 @@ class World(
 
         input.order?.let { command(it) }
         input.ask?.let { (id, what) -> actors.firstOrNull { it.id == id }?.let { ask(it, what) } }
+        input.hush?.let { hushSquad(it) }
         if (input.mark) mark()
         if (input.takedown) takedownTarget()?.let { takedown(p, it) }
         if (input.detonate) ops.detonate()
