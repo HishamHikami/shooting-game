@@ -240,6 +240,7 @@ private class Scenes(private val out: File, private val only: Set<String>) {
         episode6()
         episode7()
         episode8()
+        episode9()
 
         // Podcast episode "Very quiet": the squad creeps up on a post, and Rook opens up with the machine gun.
         scene("quiet", listOf(3, 2, 4), 6f, 3.4f, skip = 0.4f, lift = 0f,
@@ -991,6 +992,71 @@ private class Scenes(private val out: File, private val only: Set<String>) {
                     t < 3.2f -> drake.facing = UP
                     else -> { if (dist(drake.x, drake.y, 62.7f, 39.55f) > 0.1f) { drake.facing = 3.14f; walk(w, drake, 62.7f, 39.55f, 2.6f, dt) } else drake.facing = turn(drake.facing, -UP, dt * 6f) }
                 }
+            })
+    }
+
+    /** Episode 9, "Day off": what Nova's other days are like. */
+    private fun episode9() {
+        val villa = Campaign.ASH_TRAIL; var last = 0f; var n = 0; lateinit var foes: List<Actor>
+        fun down(w: World) { w.applyDamage(mate(w, 3), 101f, null, 0f, 1f); mate(w, 4).dragging = mate(w, 3); mate(w, 3).draggedBy = mate(w, 4) }
+        fun tick(w: World, t: Float): Float {
+            val dt = t - last; last = t; healthy(w); mate(w, 3).let { if (it.downed) { it.bleedOut = 28f; it.hp = 20f } }; w.actors.forEach { it.emote = null }; w.toasts.clear(); return dt
+        }
+        fun drag(w: World, dx: Float, dy: Float, dt: Float) {
+            val nova = mate(w, 4); val rook = mate(w, 3); if (nova.dragging == null) { nova.dragging = rook; rook.draggedBy = nova }
+            w.moveActor(nova, dx * dt, dy * dt); nova.facing = atan2(-dy, -dx)
+        }
+        fun burn(w: World, x: Float, y: Float) { if (w.chem.fireAt(x, y) < 0.3f) w.chem.igniteAt(x, y, 0.9f) }
+        // "It's fine."
+        scene("ep9-fine", listOf(3, 4), 6f, 3f, skip = 0.6f, lift = 0f, cam = { t -> floatArrayOf(RX - 0.1f, 76.4f, 4.6f + 0.12f * t) },
+            setup = { w ->
+                foes = guards(w, RX, 70f).filter { it.role == Role.RIFLEMAN }.take(5); stage(w, foes.toSet()); last = -0.6f
+                put(mate(w, 3), RX, 76.4f, UP); put(mate(w, 4), RX + 0.4f, 82.6f, UP); w.applyDamage(mate(w, 3), 101f, null, 0f, 1f); w.raiseAlarmAt(RX, 76f)
+                foes.forEachIndexed { i, a -> put(a, RX - 2.6f + i * 1.3f, 72.2f - (i % 2) * 0.8f, -UP) }
+            },
+            drive = { w, _, t ->
+                val dt = tick(w, t)
+                foes.forEachIndexed { i, a -> a.hp = a.maxHp; face(a, mate(w, 3), floatArrayOf(-0.42f, 0.36f, -0.34f, 0.4f, 0.46f)[i] + 0.06f * sin(t * 6f + i)); if (((t * fps).toInt() + i * 5) % 9 == 0) { a.weapon.mag = 30; a.cooldown = 0f; w.tryFire(a) } }
+                if (t > 2.6f) walk(w, mate(w, 4), RX + 0.3f, 77.7f, 3.6f, dt); face(mate(w, 4), mate(w, 3))
+            })
+        // "A river. A fire. A kitchen."
+        scene("ep9-river", listOf(3, 4), 4f, 3f, skip = 0.6f, lift = 0f, level = Campaign.NIGHT_TIDE, cam = { floatArrayOf(138.6f, 48f, 4.9f) },
+            setup = { w -> stage(w, emptySet()); last = -0.6f; w.setLight(true, quiet = true); put(mate(w, 4), 140.4f, 48f, 0f); put(mate(w, 3), 141.3f, 48f, 0f); down(w) },
+            drive = { w, _, t ->
+                tick(w, t); val x = 140.6f - 1.5f * (t + 0.6f); put(mate(w, 4), x, 48f + 0.05f * sin(t * 3f), 0f); put(mate(w, 3), x + 0.95f, 48f, 0f); w.decals.clear()
+                if (((t + 1f) * fps).toInt() % 3 == 0 && x > 137.6f) w.particles.add(com.breachline.game.core.Particle(x + 0.9f, 48f + 0.4f * sin(t * 40f), 0.5f, 0.8f * sin(t * 31f), 0.7f, com.breachline.game.core.PKind.SMOKE, 0.16f))
+            })
+        scene("ep9-fire", listOf(3, 4), 4f, 3f, skip = 0.9f, lift = 0f, level = villa, cam = { floatArrayOf(60f, 16.6f, 4.9f) },
+            setup = { w -> stage(w, emptySet()); last = -0.9f; put(mate(w, 4), 59.6f, 17f, 3.14f); put(mate(w, 3), 58.7f, 17f, 3.14f); down(w) },
+            drive = { w, _, t ->
+                for (x in 53..56) for (y in 11..23) if ((x * 7 + y * 5) % 3 != 0) burn(w, x + 0.5f, y + 0.5f); burn(w, 59.5f, 13.5f); burn(w, 60.5f, 21.5f)
+                drag(w, 1.15f, 0.1f * sin(t * 3f), tick(w, t)); w.actors.forEach { it.burning = 0f }
+            })
+        scene("ep9-kitchen", listOf(3, 4), 4f, 3f, skip = 0.6f, lift = 0f, level = villa, cam = { floatArrayOf(62.9f, 26.8f, 4.9f) },
+            setup = { w ->
+                stage(w, emptySet()); last = -0.6f; n = 0; put(w.player, 33f, 36f, UP); w.map.door(62, 26)!!.destroyed = true; for (x in 63..67) for (y in 25..29) { w.map.setTile(x, y, com.breachline.game.core.Tile.WOOD); w.chem.resetTile(y * w.map.w + x) }
+                put(mate(w, 4), 63.6f, 26.5f, 0f); put(mate(w, 3), 64.5f, 26.5f, 0f); down(w)
+            },
+            drive = { w, _, t ->
+                burn(w, 65.5f, 25.5f); burn(w, 64.5f, 25.5f); burn(w, 65.5f, 28.5f); w.actors.forEach { it.burning = 0f }; if (n == 0 && t > 0.55f) { n = 1; w.chem.explode(65.4f, 24.9f, 3f, 0f, null, fireRadius = 1.6f); w.sound(SoundId.EXPLOSION, 66.5f, 24.8f, 0.9f) }
+                drag(w, -0.9f, 0f, tick(w, t))
+            })
+        // "Nobody asks you." Everybody goes home, and she sits down for a moment.
+        val going = listOf(1, 8, 2, 3)
+        scene("ep9-alone", listOf(3, 4, 8), 9f, 3f, skip = 0.6f, lift = 0f, cam = { t -> val q = ease(2.4f, 7.5f, t); floatArrayOf(RX - 0.2f + 0.4f * q, 84.4f + 0.9f * q, 3.7f + 0.8f * q) },
+            setup = { w ->
+                bring(w, listOf(1, 2, 3, 4, 8)); stage(w, emptySet()); last = -0.6f
+                World::class.java.getDeclaredField("heli").apply { isAccessible = true }.set(w, com.breachline.game.core.Helicopter(RX, 80f, RX + 1f, 80f).also { it.alt = 0f; it.phase = com.breachline.game.core.HeliPhase.BOARDING })
+                going.forEachIndexed { i, id -> put(mate(w, id), RX + 0.4f * (if (i % 2 == 0) 1 else -1), 83.6f + i * 1.25f, UP) }; put(mate(w, 4), RX + 0.9f, 88.6f, UP)
+            },
+            drive = { w, _, t ->
+                val dt = tick(w, t); val h = w.heli!!; val nova = mate(w, 4)
+                for (id in going) mate(w, id).let { a ->
+                    if (a.boarded) return@let
+                    if (id == 3 && t > 2.1f) { a.facing = turn(a.facing, atan2(nova.y - a.y, nova.x - a.x), dt * 4f); return@let }   // Rook looks back
+                    val near = a.y < h.doorY + 1.6f; walk(w, a, if (near) h.doorX else a.x, h.doorY, 1.5f, dt); a.facing = UP
+                }
+                if (t < 1.1f) { w.moveActor(nova, 0f, -1.1f * dt); nova.facing = UP } else { nova.crouching = true; nova.facing = turn(nova.facing, -UP - 0.5f, dt * 2f) }
             })
     }
 

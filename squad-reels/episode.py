@@ -144,7 +144,7 @@ def caption_layer(words, shown, gold, size=102, y=236):
     for r, row in enumerate(rows):
         x = W / 2 - (sum(f.getlength(q) for q in row) + sp * (len(row) - 1)) / 2
         for w in row:
-            if i < shown: d.text((x, y + r * (size + 24)), w, font=f, fill=GOLD if w.strip(".,?!").lower() in gold else (255, 255, 255), stroke_width=10, stroke_fill=(12, 9, 7))
+            if i < shown: d.text((x, y + r * (size + 24)), w, font=f, fill=GOLD if w.strip('.,?!"').lower() in gold else (255, 255, 255), stroke_width=10, stroke_fill=(12, 9, 7))
             x += f.getlength(w) + sp; i += 1
     return im
 
@@ -211,7 +211,7 @@ def frame(sh, t):
         ws = voice(sh["voice"])[2]; ws = ws[sh.get("w0", 0):sh.get("w1", len(ws))]; sent, out = [], []
         for w in ws:
             sent.append(w)
-            if w[0][-1] in ".?!": out.append(sent); sent = []
+            if w[0].rstrip('"')[-1] in ".?!": out.append(sent); sent = []
         for n, s in enumerate(out):
             a = sh["at"] + s[0][1] - .05; z = sh["at"] + out[n + 1][0][1] - .05 if n + 1 < len(out) else sh["at"] + s[-1][2] + sh.get("hold", .5)
             if a <= t < z: lay = caption_layer(tuple(w[0] for w in s), sum(1 for w in s if sh["at"] + w[1] - .05 <= t), frozenset(sh.get("gold", ()))); im.paste(lay, (0, 0), lay)
@@ -288,6 +288,11 @@ def mix(shots, total, music):
             add(fx, (np.sin(2 * np.pi * f * x) + .25 * np.sin(4 * np.pi * f * x) * np.exp(-3 * x)) * np.exp(-1.5 * x) * np.minimum(1, x / .012) * np.minimum(1, (3.2 - x) / .2) * .017, t + j * .3)
         t += 2.4; i += 1
     if RAIN: x = rng.normal(size=n); x = np.convolve(x, [1, -.6], 'same'); x = np.convolve(x, np.hanning(9), 'same'); x[int(shots[-1]['start'] * SR):] = 0; fx += x / x.std() * RAIN * (1 + .25 * np.sin(np.arange(n) / SR * .7))
+    if any("sea" in s for s in shots):   # waves, wherever there's a beach
+        on = np.zeros(n)
+        for s in shots: on[int(s['start'] * SR):int((s['start'] + s['len']) * SR)] = s.get('sea', 0)
+        on = np.convolve(on, np.ones(4800) / 4800, 'same'); x = np.convolve(rng.normal(size=n), np.hanning(28), 'same'); u = np.arange(n) / SR; swell = .3 + .7 * np.clip(np.sin(u * 1.15) + .35 * np.sin(u * .47 + 1), 0, 2) ** 1.6
+        fx += x / x.std() * on * swell
     room = np.convolve(rng.normal(size=n), np.hanning(500), "same"); out = vo + gm + fx + room / room.std() * .0022
     out = out[:int(total * SR)]; out[-SR // 5:] *= np.linspace(1, 0, SR // 5); return out
 

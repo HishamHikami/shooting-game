@@ -12,6 +12,7 @@ WHITE, DENIM, NAVY = (240, 236, 228), (74, 104, 146), (44, 54, 84)
 ORDER = "knox vega rook nova hawk sable drake wren bishop echo".split()
 HAIR = dict(knox=(30, 26, 22), vega=(74, 50, 36), rook=(164, 82, 42), nova=(30, 27, 24), hawk=(30, 27, 24), sable=(30, 27, 24),
             drake=(216, 178, 104), wren=(222, 184, 108), bishop=(32, 28, 25), echo=(78, 52, 38))
+BANDAGED = set()   # on the shoulder
 HAIR["journalist"] = (44, 28, 24)
 BEARD = dict(knox=1, rook=2, hawk=2, drake=1, bishop=3)
 # top: (kind, colour, second colour, sleeves long?) | legs: (kind, colour) | shoes | extra
@@ -125,6 +126,9 @@ def arms(im, pose, skin, top):
         else: arm((23.6, -36), (15, -25)); arm((-23.6, -37), (-41, -47)); x, y = -43, -56
         rr(d, x - 4, y - 10.5, x + 4, y + 10.5, (26, 27, 32), 2); rr(d, x - 3.1, y - 8.8, x + 3.1, y + 8, (70, 78, 96) if pose == "phone" else (176, 224, 250), 1); el(d, x, y + 13 if pose == "phone" else y + 9.5, 4.2, skin)
     if pose == "wave": arm((23.6, -36), (15, -25)); arm((-23.6, -38), (-33, -58), (-29, -92))
+    if pose in ("finger", "bare"):   # one finger up, with or without the plaster
+        arm((-23.6, -36), (-15, -25)); arm((23.6, -36), (27, -50)); rr(d, 24.2, -73, 29.8, -50, skin, 2.8)
+        if pose == "finger": rr(d, 23.4, -68, 30.6, -63, (232, 176, 124), 1.2); rr(d, 25.4, -67.4, 28.6, -63.6, (246, 214, 176), .6)
     if pose == "chin": arm((-23.6, -36), (-15, -25)); arm((23.6, -38), (11, -57))
     if pose in ("mug", "drink", "pizza", "bread"):
         arm((-23.6, -36), (-15, -25)); arm((23.6, -36), (15, -44))
@@ -178,7 +182,9 @@ def person(who, wear="home", expr="neutral", pose="knees"):
     if who == "echo": [el(d, s * 23, -72, 1.5, GOLD) for s in (-1, 1)]
     if who == "drake" and wear != "beach": rr(d, -23, -99.4, 23, -96.4, (60, 62, 68), 1); [rr(d, a, -102, a + 11, -93.6, (111, 176, 216), 3) for a in (-14, 3)]
     if extra == "press": d.line((X(-7), Y(-58), X(0), Y(-46), X(7), Y(-58)), fill=(206, 74, 62), width=16); rr(d, -7, -47, 7, -36, WHITE, 1.4); d.text((X(0), Y(-41.5)), "PRESS", font=font(68), fill=DARK, anchor="mm")
-    arms(im, pose, skin, top); return im
+    arms(im, pose, skin, top)
+    if who in BANDAGED: d = ImageDraw.Draw(im); rr(d, -28.8, -53, -18.2, -44, WHITE, 1.6); d.line((X(-28.4), Y(-50), X(-18.6), Y(-50)), fill=(216, 212, 204), width=10); d.line((X(-28.4), Y(-47), X(-18.6), Y(-47)), fill=(216, 212, 204), width=10)
+    return im
 
 # ---------------------------------------------------------------- the places, twice the size
 
