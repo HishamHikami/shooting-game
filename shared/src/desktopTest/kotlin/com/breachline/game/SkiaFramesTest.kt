@@ -33,7 +33,7 @@ class SkiaFramesTest {
         override fun haptic() {}
     }
 
-    private fun game() = Game(TestPlatform(), 2.75f).apply { resize(w, h); settings.tips = false }
+    private fun game() = Game(TestPlatform(), 2.75f, saves = false).apply { resize(w, h); settings.tips = false }
 
     /** Draws [g] and saves it; true if anything but the background was drawn. */
     private fun shot(g: Game, name: String): Boolean {
@@ -94,7 +94,7 @@ class SkiaFramesTest {
         }
         // The first tip of a first mission: the game waits under it.
         run {
-            val g = Game(TestPlatform(), 2.75f).apply { resize(w, h) }
+            val g = Game(TestPlatform(), 2.75f, saves = false).apply { resize(w, h) }
             g.settings.level = Campaign.DUST_GATE.number
             g.startMission()
             g.frame(1f / 60f)

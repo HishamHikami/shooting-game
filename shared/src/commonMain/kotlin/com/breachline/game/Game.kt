@@ -38,10 +38,11 @@ interface Platform {
  * end screen. A platform host gives it a size, frames, touches and a canvas, and supplies storage, sound,
  * asset files and a buzz ([Platform]).
  */
-class Game(private val platform: Platform, private val density: Float) {
-    enum class Screen { TITLE, BRIEFING, LOADOUT, SQUAD, PLAYING, END }
+class Game(private val platform: Platform, private val density: Float, saves: Boolean = true) {
+    enum class Screen { TITLE, BRIEFING, LOADOUT, SQUAD, PLAYING, END, SAVES, BASE }
 
-    var screen = Screen.TITLE
+    /** The app opens on the master save (a career to play) unless [saves] is false (tests, screenshots). */
+    var screen = if (saves) Screen.SAVES else Screen.TITLE
         private set
     var world: World? = null
         private set
@@ -66,6 +67,8 @@ class Game(private val platform: Platform, private val density: Float) {
         onPlay = { openBriefing() },
         onLoadout = { openLoadout() },
         onSquad = { openSquad() },
+        onBase = { openBase() },
+        onSaves = { openSaves() },
         onOptionsChanged = { applyOptions() },
         onClick = { audio.ui(it) },
     )
@@ -73,9 +76,16 @@ class Game(private val platform: Platform, private val density: Float) {
         onDeploy = { audio.ui(SoundId.UI_CONFIRM); startMission() },
         onLoadout = { audio.ui(SoundId.UI_CONFIRM); openLoadout(fromBriefing = true) },
         onSquad = { audio.ui(SoundId.UI_CONFIRM); openSquad(fromBriefing = true) },
-        onBack = { audio.ui(SoundId.UI_BACK); goTitle() },
+        onBack = { audio.ui(SoundId.UI_BACK); if (briefingFromBase) openBase(fresh = false) else goTitle() },
         squad = { settings.squad() },
         outcomes = { settings.outcomes },
+    )
+    private val savesPanel = SavesPanel(settings, density) { audio.ui(it) }
+    private val basePanel = BasePanel(settings, density, { audio.ui(it) },
+        say = { audio.sayLine(it) },
+        onSquad = { openSquad(fromBase = true) },
+        onDeploy = { openBriefing() },
+        onMenu = { goTitle() },
     )
     /** Where the loadout goes back to when you're done with it. */
     private var loadoutReturn = Screen.TITLE
@@ -127,6 +137,7 @@ class Game(private val platform: Platform, private val density: Float) {
 
     init {
         applyOptions()
+        if (screen == Screen.SAVES) savesPanel.open()
     }
 
     private val level: Level get() = Campaign.level(settings.level)
@@ -150,7 +161,9 @@ class Game(private val platform: Platform, private val density: Float) {
         when (screen) {
             Screen.LOADOUT -> if (!loadoutPanel.back()) leaveLoadout()
             Screen.SQUAD -> leaveSquad()
-            Screen.BRIEFING -> goTitle()
+            Screen.BRIEFING -> if (briefingFromBase) openBase(fresh = false) else goTitle()
+            Screen.BASE -> goTitle()
+            Screen.SAVES -> return false
             Screen.PLAYING, Screen.END -> goTitle()
             Screen.TITLE -> return menu.back().also { if (it) audio.ui(SoundId.UI_BACK) }
         }
@@ -199,6 +212,8 @@ class Game(private val platform: Platform, private val density: Float) {
         screenTime += dt
         if (screen == Screen.BRIEFING) briefing.update(dt)
         if (screen == Screen.SQUAD) squadPanel.update(dt)
+        if (screen == Screen.SAVES) savesPanel.update(dt)
+        if (screen == Screen.BASE) basePanel.update(dt)
         if (screen != Screen.PLAYING && screen != Screen.END) return
         val w = world ?: return
         // A tutorial tip is up: the mission waits until it's read.
@@ -291,8 +306,36 @@ class Game(private val platform: Platform, private val density: Float) {
         begin(World.fromSave(s, settings.fallen.keys))
     }
 
+    /** The master save: pick a career (or start one). */
+    fun openSaves() {
+        savesPanel.open()
+        screen = Screen.SAVES
+        screenTime = 0f
+    }
+
+    /** Plays career [n] (from the master save): on to the menu. */
+    fun useSlot(n: Int) {
+        settings.useSlot(n)
+        goTitle()
+    }
+
+    /** The Base: where the squad lives between operations. [fresh] is a new visit (not back from the squad screen). */
+    fun openBase(fresh: Boolean = true) {
+        basePanel.open(fresh)
+        screen = Screen.BASE
+        screenTime = 0f
+        controls.reset()
+    }
+
+    /** The Base's screen (for tests and screenshots). */
+    val base get() = basePanel
+
+    /** The briefing was opened from the Base's ops room: back goes back there. */
+    private var briefingFromBase = false
+
     /** The briefing for the selected mission: orders, intel and the satellite map, then DEPLOY. */
     fun openBriefing(now: Boolean = false) {
+        briefingFromBase = screen == Screen.BASE || (briefingFromBase && screen != Screen.TITLE && screen != Screen.END)
         briefing.open(level, now)
         screen = Screen.BRIEFING
         screenTime = 0f
@@ -307,9 +350,9 @@ class Game(private val platform: Platform, private val density: Float) {
     }
 
     /** The squad screen: pick who comes on the next operation. */
-    fun openSquad(fromBriefing: Boolean = false) {
+    fun openSquad(fromBriefing: Boolean = false, fromBase: Boolean = false) {
         squadPanel.open()
-        squadReturn = if (fromBriefing) Screen.BRIEFING else Screen.TITLE
+        squadReturn = if (fromBriefing) Screen.BRIEFING else if (fromBase) Screen.BASE else Screen.TITLE
         screen = Screen.SQUAD
         screenTime = 0f
     }
@@ -317,7 +360,7 @@ class Game(private val platform: Platform, private val density: Float) {
     private var squadReturn = Screen.TITLE
 
     private fun leaveSquad() {
-        if (squadReturn == Screen.BRIEFING) openBriefing() else goTitle()
+        if (squadReturn == Screen.BRIEFING) openBriefing() else if (squadReturn == Screen.BASE) openBase(fresh = false) else goTitle()
     }
 
     private fun leaveLoadout() {
@@ -333,6 +376,8 @@ class Game(private val platform: Platform, private val density: Float) {
             Screen.BRIEFING -> briefing.onTouch(event)
             Screen.LOADOUT -> if (loadoutPanel.onTouch(event)) leaveLoadout()
             Screen.SQUAD -> if (screenTime > 0.2f && squadPanel.onTouch(event)) leaveSquad()
+            Screen.SAVES -> if (screenTime > 0.3f) savesPanel.onTouch(event).let { if (it > 0) useSlot(it) }
+            Screen.BASE -> if (screenTime > 0.2f) basePanel.onTouch(event)
             Screen.END -> if (up && screenTime > 1.2f) when {
                 nextOpBox.contains(x, y) -> {
                     audio.ui(SoundId.UI_CONFIRM)
@@ -342,7 +387,8 @@ class Game(private val platform: Platform, private val density: Float) {
                 }
                 checkpointBox.contains(x, y) -> { audio.ui(SoundId.UI_CONFIRM); continueMission() }
                 retryBox.contains(x, y) -> { audio.ui(SoundId.UI_CONFIRM); startMission() }
-                menuBox.contains(x, y) -> { audio.ui(SoundId.UI_BACK); goTitle() }
+                // After an operation, home to the Base, where they'll talk about it.
+                menuBox.contains(x, y) -> { audio.ui(SoundId.UI_BACK); openBase() }
             }
             Screen.PLAYING -> {
                 val t = tip
@@ -367,6 +413,8 @@ class Game(private val platform: Platform, private val density: Float) {
             Screen.BRIEFING -> briefing.draw(canvas, width.toFloat(), height.toFloat(), safe())
             Screen.LOADOUT -> loadoutPanel.draw(canvas, width.toFloat(), height.toFloat(), safe())
             Screen.SQUAD -> squadPanel.draw(canvas, width.toFloat(), height.toFloat(), safe())
+            Screen.SAVES -> savesPanel.draw(canvas, width.toFloat(), height.toFloat(), safe())
+            Screen.BASE -> basePanel.draw(canvas, width.toFloat(), height.toFloat(), safe())
             Screen.PLAYING, Screen.END -> {
                 val w = world ?: return
                 renderer.hudHidden = screen == Screen.PLAYING && controls.mapOpen
@@ -595,7 +643,7 @@ class Game(private val platform: Platform, private val density: Float) {
             retryBox.set(rx, by, rx + half, by + 44f * d)
             menuBox.set(retryBox.right + 12f * d, by, retryBox.right + 12f * d + half, by + 44f * d)
             button(c, retryBox, if (won) "PLAY AGAIN" else "RESTART", won && next == null)
-            button(c, menuBox, "MENU", false)
+            button(c, menuBox, "BASE", false)
         }
     }
 }

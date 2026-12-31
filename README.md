@@ -7,10 +7,29 @@ signing and uploading the iPhone app to TestFlight.
 
 ## What's in it
 
+- **Careers (the master save)**, before the menu: three slots, each a whole game of its own (the
+  campaign, the squad and the fallen, the Base and everyone's trust, the mission checkpoint, the service
+  record). Options and the loadout are shared. A save from before slots becomes career 1. ERASE wipes a
+  career after a second tap. CAREERS on the menu comes back here.
+- **The Base**, where all ten soldiers live between operations, and where you (Command) get to know them:
+  - **Places:** ops room, barracks, mess hall, gym, range, garage, med bay, rooftop, and in town a bar, the
+    market and the riverbank. Each is open at some times of day (day, evening, night); every third place
+    you go to, the time moves on.
+  - **Nobody is fixed to a place.** Each one has tastes, friends pull friends along, couples go off
+    together, the last operation sets the mood (Bishop cooks after a bad one, people go up to the roof or
+    into the bar), and some are away. A third of them move each time you go somewhere.
+  - **Walking in on people** plays what they're saying to each other. **Tap someone** to talk: you pick
+    Command's reply, and Command speaks it. Trust grows from operations won together, a word once a visit,
+    and the talks; at 3 and 7 points a soldier opens up, and the truth they've kept from Command comes out.
+  - **Romance with Command** (a man): only with the women, one at a time, never two of the same sex; it
+    fades to black. Hawk and Echo are the squad's own couple.
+  - **The ops room** is where operations start: pick the operation and the squad (the squad screen moved
+    here from the menu), then DEPLOY. After an operation, BASE on the end screen goes home.
+  - The words are on proposed sheets in `voice/base` (not recorded yet: babble with the words on screen).
 - **Home screen** in an old arcade/console style (amber CRT text, scanlines, a
   framed menu of numbered orders, and a dispatch ticker):
   1. **CONTINUE** goes back to the last checkpoint.
-  2. **NEW MISSION** opens the **briefing** for the selected mission (only if
+  2. **THE BASE** (above). Its ops room opens the **briefing** for the selected mission (only if
      it's unlocked, see below):
      - the orders (optional ones marked OPT) and the intel;
      - a satellite map with roofs on and no guards. It marks the insertion

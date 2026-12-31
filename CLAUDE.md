@@ -20,5 +20,10 @@
   player gives is spoken in Command's voice, from chapter 1 on. Don't build a feature that has the player give
   orders or talk without writing Command's lines for it: the lines go on a sheet for approval, then get
   recorded once. Command's voice is not chosen yet (characters.md in the content center: deep, slow).
+- **The master save** (`Settings.slot`, 3 careers): every career value is stored under `s<slot>.<key>`; options
+  and the loadout are shared. Anything new a career should remember goes in a slot key (or `BaseState`).
+- **The Base** (`core/Base.kt`, `core/Scenes.kt`, `BasePanel`): all 10 soldiers live there and move between
+  places; operations and the squad pick start from its ops room. Romance is only between a man and a woman
+  (owner's rule), Command is a man; `BaseTest` checks it.
 - **Saved enums are stored by ordinal:** `HvtState`, `Merit`. Add new values at the end only.
 - Tests: `./gradlew :shared:desktopTest :app:testDebugUnitTest --offline`.

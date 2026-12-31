@@ -31,6 +31,10 @@ class Menu(
     private val onPlay: () -> Unit,
     private val onLoadout: () -> Unit,
     private val onSquad: () -> Unit,
+    /** Into the Base: where the squad lives, and where operations start. */
+    private val onBase: () -> Unit = {},
+    /** Back to the master save, to play another career. */
+    private val onSaves: () -> Unit = {},
     private val onOptionsChanged: () -> Unit,
     private val onClick: (SoundId) -> Unit,
 ) {
@@ -144,15 +148,17 @@ class Menu(
                         save != null -> Row("CONTINUE", "OP ${Campaign.level(save.level).operation} · ${save.name}", true) {
                             if (open(Campaign.level(save.level))) onContinue()
                         }
-                        next != null -> Row("CONTINUE", "NEXT: OP ${next.operation}" + if (next.side) " · SIDE MISSION" else " · LEVEL ${next.number}", true) {
+                        // Nothing in progress: the next operation starts from the Base's ops room.
+                        next != null -> Row("CONTINUE", "TO THE BASE · NEXT: OP ${next.operation}", true) {
                             settings.level = next.number
                             settings.save()
-                            if (open(next)) onPlay()
+                            onBase()
                         }
                         else -> Row("CONTINUE", "EVERY OPERATION COMPLETE", false) {}
                     }
                 },
-                Row("NEW MISSION", "OP ${lv.operation} · " + if (lv.side) "SIDE MISSION" else "LEVEL ${lv.number}", true) { if (open(lv)) onPlay() },
+                // The squad lives at the Base; every operation is picked and manned there.
+                Row("THE BASE", "THE SQUAD · OPERATIONS START HERE", true) { onBase() },
                 // Online 1 vs 1 isn't built yet: the order is on the list so players know it's coming.
                 Row("PLAY ONLINE", "1 VS 1 · SQUAD AGAINST SQUAD", true, stamp = "SOON") {
                     notice = "ONLINE 1 VS 1 IS COMING SOON. STAND BY, SOLDIER."
@@ -173,14 +179,11 @@ class Menu(
                     noticeAt = time
                 },
             ) + listOf(
-                Row("SQUAD", settings.squad().let { sq ->
-                    val standing = com.breachline.game.core.Roster.ALL.count { it.id !in settings.fallen }
-                    (if (sq.isEmpty()) "NO ONE" else sq.joinToString(" · ") { it.callsign }) + " · $standing STANDING"
-                }, true) { onSquad() },
                 Row("LOADOUT", "${lo.primary.weapon.name} · ${lo.secondary.weapon.name}", true) { onLoadout() },
                 Row("SERVICE RECORD", "${settings.missionsWon} WON · ${settings.kills} KILLS", true) { go(Page.RECORD) },
                 Row("FIELD MANUAL", "CONTROLS · FIRE · WATER · BLASTS", true) { go(Page.MANUAL) },
                 Row("OPTIONS", "SOUND · AIM · TIPS AND HINTS", true) { go(Page.OPTIONS) },
+                Row("CAREERS", "CAREER ${settings.slot} OF ${Settings.SLOTS} · SWITCH OR START ANOTHER", true) { onSaves() },
             )
         }
         Page.MISSIONS -> Campaign.levels.map { lv ->

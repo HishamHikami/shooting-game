@@ -1,0 +1,94 @@
+# The Base: what you overhear (proposed, not approved yet). Plays when you walk into a place and everyone
+# in the exchange is there. Nobody is fixed to a place: these happen wherever the people end up.
+# Format: "## id · overhear · places (or any) · times (or any) · needs ..." then "NAME: [tags] words || meaning".
+
+## bar_drinking_contest · overhear · bar · evening night
+DRAKE: [excited] Three more and I'm the champion of this whole country.
+ROOK: [cheerful] You said that last week. You were sick in the river.
+DRAKE: [laughing] And the river forgave me. That's what champions do.
+ROOK: [curious] Who's paying?
+DRAKE: [cheerful] [pause] You are. You lost at cards.
+
+## mess_cards · overhear · mess · evening night
+SABLE: [confident] Rook. You owe me two weeks of pay.
+ROOK: [nervous] One more hand. Double or nothing.
+BISHOP: [calm] Little brother. Nobody in history has won "double or nothing."
+ROOK: [cheerful] Then I'll be the first.
+SABLE: [dry] [pause] Three weeks.
+
+## roof_two_snipers · overhear · roof · evening night
+HAWK: [softly] [pause] Vega. How do you tell someone something?
+VEGA: [deadpan] You say it.
+HAWK: [nervous] What if she laughs?
+VEGA: [deadpan] [pause] Then she laughs, and you're still alive. Same as on the ridge.
+
+## gym_who_is_faster · overhear · gym range · day night
+SABLE: [confident] Seven seconds. Door to the far wall.
+ECHO: [amused] Six. I counted.
+SABLE: [annoyed] You counted out loud to make me slower.
+ECHO: [amused] [pause] Then you heard it. And you were still slower.
+
+## medbay_two_medics · overhear · medbay · any
+NOVA: [annoyed] He came in with half his arm open and said "it's only a scratch."
+WREN: [warm] And you said?
+NOVA: [tired] I said things a doctor shouldn't say.
+WREN: [softly] You stitched him anyway.
+NOVA: [tired] [sigh] I always stitch him anyway.
+
+## garage_asking_nicely · overhear · garage · day evening
+KNOX: [firm] Drake. That wall in the north yard. I need it gone.
+DRAKE: [excited] Gone gone? Or a little bit gone?
+KNOX: [dry] [pause] Please.
+DRAKE: [laughing] He said please! Write it down, somebody write it down!
+
+## river_the_walk · overhear · river · evening · needs bond hawk+echo 7
+ECHO: [amused] You've walked me up and down this river four times.
+HAWK: [nervous] It's a nice river.
+ECHO: [softly] Arjun. You can hold my hand. I won't tell the others.
+HAWK: [softly] [pause] They already know, don't they.
+ECHO: [amused] Everyone knows.
+
+## barracks_real_advice · overhear · barracks · night
+ROOK: [quiet] Bishop. You awake?
+BISHOP: [calm] Always.
+ROOK: [hesitant] My mother's sick. I send her everything. What do I do when there's nothing left to send?
+BISHOP: [softly] [pause] You go home, and you sit with her. Money's not what she's waiting for.
+ROOK: [quiet] [pause] Thanks, big brother.
+
+## market_calls_home · overhear · market · day
+WREN: [warm] Echo, what's he saying? He keeps pointing at me.
+ECHO: [amused] He says you have the face of someone who needs bread.
+WREN: [laughing] That's very kind. Tell him yes.
+ECHO: [softly] [pause] He also says you look like you've been crying.
+WREN: [softly] [pause] Tell him just the bread.
+
+## barracks_the_gossip · overhear · barracks · day evening
+SABLE: [whispering] He walked her home again. Third time.
+ECHO: [amused] Who walked who?
+SABLE: [confident] Don't. I'm faster than you at this too.
+ECHO: [amused] [pause] Fine. Yes. Now stop counting.
+
+## range_almost_a_laugh · overhear · range · day
+ROOK: [cheerful] Vega. Why did the sniper bring a ladder?
+VEGA: [deadpan] Don't.
+ROOK: [cheerful] Because she wanted to reach a higher position.
+VEGA: [deadpan] [pause] That's not even wrong. That's just true.
+ROOK: [excited] Was that a smile? Hawk, did you see that?
+
+## mess_after_a_loss · overhear · mess bar · any · needs mood lost
+DRAKE: [quiet] Nobody's said anything for an hour. I can't stand it.
+BISHOP: [calm] Then eat. I made enough for an army.
+DRAKE: [quiet] We are an army.
+BISHOP: [softly] [pause] Then it's the right amount.
+
+## barracks_empty_bunk · overhear · barracks mess · any · needs fallen
+NOVA: [quiet] Their bunk's still made. Nobody wants to touch it.
+WREN: [softly] We'll do it together. Tomorrow.
+NOVA: [tired] [pause] I keep thinking I should have been faster.
+WREN: [softly] You were as fast as anyone could be. That's the worst part.
+
+## bar_after_a_win · overhear · bar · evening night · needs mood good
+DRAKE: [excited] Everyone came home! Drinks are on Rook!
+ROOK: [nervous] Why is it always me?
+SABLE: [confident] Because you lost at cards.
+ROOK: [cheerful] [pause] Fair. Fair, fair, fair.

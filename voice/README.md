@@ -139,3 +139,10 @@ sheet). A line with no clip plays as babble with its subtitle. Clip names:
 
 **Bonds** (`Settings.bonds`): a point for every mission won side by side, two for picking the other up
 when they're down. Step 1 of a story at 3 points, step 2 at 7.
+
+## The Base (proposed, not recorded)
+
+`voice/base/*.txt`: what the squad says at the Base and Command's replies (overheard.txt, talks.txt,
+romance.txt, idle.txt). `python3 voice/tools/base_kt.py` turns them into `core/BaseLines.kt`. A line's clip
+is `voice/<speaker>/base_<id>_<n>_1.m4a`; Command's are under `voice/command/`, once Command's voice is
+chosen. Until then the game babbles with the words on screen.

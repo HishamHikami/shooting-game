@@ -1,0 +1,262 @@
+# The Base: one-on-ones with Command (proposed, not approved yet). You go up to someone; they talk; you
+# pick what Command says (COMMAND lines are spoken in Command's voice); they answer.
+# Trust: 3 points opens a soldier's second talk, 7 their third, where the truth comes out.
+# Format: "## id · talk · places · times · needs ... · seeks", lines "NAME: [tags] words || meaning",
+# a reply to pick "> COMMAND: [tags] words || meaning", then what comes back ("| effects" at the end of either), then "--" and
+# lines that follow whatever was picked. Effects: trust NAME +n, secret ID, bond A+B +n.
+
+## knox_1 · talk · any · any
+KNOX: [firm] Command. Squad's fed, rested, ready.
+> COMMAND: [calm] And you?
+KNOX: [dry] [pause] I'm the squad.
+> COMMAND: [firm] Good. Keep them that way. | trust knox +1
+KNOX: [firm] Always.
+--
+KNOX: [dry] Don't stay up on that radio all night.
+
+## knox_2 · talk · roof ops range · any · needs trust knox 3
+KNOX: [quiet] On the border, I walked the same twelve kilometres every night for six years.
+KNOX: [quiet] You learn every stone. Then one night, one stone is different.
+> COMMAND: [calm] What did you do?
+KNOX: [quiet] [pause] I went home. Everyone else in my unit kept walking. | trust knox +2
+> COMMAND: [low] You still walk it in your sleep.
+KNOX: [quiet] [pause] Every night. | trust knox +2
+--
+KNOX: [dry] That's more than I've said in a year. Don't get used to it.
+
+## knox_3 · talk · roof ops · evening night · needs trust knox 7 · seeks
+KNOX: [quiet] Command. Something you should know. They lie to you.
+KNOX: [quiet] Small things. Who was where. Who fired first. I let them. I sign the reports.
+> COMMAND: [calm] I know.
+KNOX: [surprised] [pause] You know?
+KNOX: [quiet] Then why let it go on?
+> COMMAND: [warm] Because they protect each other. And you protect them. | trust knox +2, secret knox_covers
+KNOX: [quiet] [pause] Then we understand each other.
+> COMMAND: [firm] No more lies in the reports. | trust knox -1
+KNOX: [firm] [pause] Understood. They won't like it.
+
+## vega_1 · talk · any · any
+VEGA: [deadpan] You came all the way over here to stand next to me.
+> COMMAND: [calm] Good shooting today.
+VEGA: [deadpan] It's always good. | trust vega +1
+> COMMAND: [dry] Just checking you're human.
+VEGA: [deadpan] [pause] Inconclusive.
+--
+
+## vega_2 · talk · range roof · any · needs trust vega 3
+VEGA: [low] People ask why I left the Olympic team. I tell them I got bored.
+> COMMAND: [calm] What's the real answer?
+VEGA: [low] [pause] Paper targets don't need you. I wanted to be needed. | trust vega +2
+> COMMAND: [calm] You don't have to tell me.
+VEGA: [deadpan] [pause] That's why I will. Another time. | trust vega +1
+--
+
+## vega_3 · talk · roof · evening night · needs trust vega 7 · seeks
+VEGA: [low] I see everything through the scope, Command. Everything.
+VEGA: [low] Dust Gate. The shot that saved Nova. That wasn't me. It was Rook. He fired without orders.
+> COMMAND: [calm] Why tell me now?
+VEGA: [low] Because he won't. And he deserves for someone to know. | trust vega +2, secret rook_fired
+> COMMAND: [firm] He broke an order.
+VEGA: [cold] [pause] He saved a life. Pick which one you write down. | trust vega -1, secret rook_fired
+--
+
+## rook_1 · talk · any · any
+ROOK: [cheerful] Command! Is this about the truck? Because that wasn't me. Mostly.
+> COMMAND: [dry] What truck?
+ROOK: [nervous] [pause] No truck. There is no truck. Good talk!
+> COMMAND: [calm] I just came to say hello.
+ROOK: [cheerful] Oh! Hello! Nobody does that. | trust rook +1
+--
+
+## rook_2 · talk · mess bar barracks · any · needs trust rook 3
+ROOK: [quiet] Can I tell you something? Not a joke.
+ROOK: [quiet] My mother's in hospital in Kraków. All my pay goes there. That's why I lose at cards. I play to win it back.
+> COMMAND: [calm] How much do you need?
+ROOK: [surprised] [pause] I'm not asking for money. I just wanted somebody to know. | trust rook +2
+> COMMAND: [firm] Stop playing cards.
+ROOK: [nervous] [pause] Yes, Command. Probably. | trust rook +1
+--
+ROOK: [cheerful] Okay! Back to being funny now.
+
+## rook_3 · talk · roof barracks · night · needs trust rook 7 · seeks
+ROOK: [nervous] I did something at Dust Gate. I fired without orders. Nova was in the open, and I didn't wait.
+ROOK: [nervous] Everybody said it was Vega. I let them.
+> COMMAND: [warm] You saved her.
+ROOK: [quiet] [pause] Don't tell her. Please. She'd only worry. | trust rook +2, secret rook_fired
+> COMMAND: [firm] Next time, you wait for my word.
+ROOK: [quiet] [pause] And if she's in the open again? | trust rook +1, secret rook_fired
+--
+
+## nova_1 · talk · any · any
+NOVA: [tired] If you're here because you're hurt, sit. If not, I'm on a break.
+> COMMAND: [calm] I'll bring you a coffee.
+NOVA: [surprised] [pause] Black. No sugar. Thank you. | trust nova +1
+> COMMAND: [dry] I'm never hurt.
+NOVA: [annoyed] Everyone's hurt. You just don't come in.
+--
+
+## nova_2 · talk · medbay mess · any · needs trust nova 3
+NOVA: [tired] I was married once. A surgeon. He said I loved the job more than him.
+> COMMAND: [calm] Did you?
+NOVA: [quiet] [pause] I loved being needed more than being loved. It's not the same thing. I found out late. | trust nova +2
+> COMMAND: [warm] He was wrong.
+NOVA: [tired] [pause] No. He was right. But it's kind of you. | trust nova +1
+--
+
+## nova_3 · talk · medbay roof · night · needs trust nova 7 · seeks
+NOVA: [quiet] I don't sleep before a mission. I lie there and count everyone I'll have to put back together.
+NOVA: [quiet] And then I count the ones I can't.
+> COMMAND: [warm] Then come and count them with me. On the radio. Out loud.
+NOVA: [quiet] [pause] That's a strange thing to offer. I'll take it. | trust nova +2
+> COMMAND: [calm] You've never lost one on my watch.
+NOVA: [tired] [pause] Yet. | trust nova +1
+--
+
+## hawk_1 · talk · any · any
+HAWK: [nervous] Oh. Command. Hello. I'm just... looking at the ridge.
+> COMMAND: [calm] What do you see?
+HAWK: [softly] Two shepherds, a dog, and a man who thinks no one can see him smoking. | trust hawk +1
+> COMMAND: [dry] You're looking at the market.
+HAWK: [nervous] [pause] The market's on the way to the ridge.
+--
+
+## hawk_2 · talk · roof range river · any · needs trust hawk 3
+HAWK: [nervous] Can I ask you something? Not about work. About Echo.
+> COMMAND: [warm] Ask her to dinner. Tonight.
+HAWK: [nervous] Tonight? [pause] Tonight. Yes. Okay. | trust hawk +2, bond hawk+echo +2
+> COMMAND: [calm] Take your time.
+HAWK: [softly] [pause] I've taken two years. | trust hawk +1
+--
+
+## hawk_3 · talk · roof · night · needs trust hawk 7 · seeks
+HAWK: [softly] On the ridge, I'm not afraid of anything. Down here, I'm afraid of everything.
+HAWK: [softly] Is that strange, for a soldier?
+> COMMAND: [warm] It's honest. That's rarer.
+HAWK: [softly] [pause] Thank you, Command. | trust hawk +2
+> COMMAND: [calm] The ridge is quieter than people.
+HAWK: [softly] [pause] Yes. Exactly that. | trust hawk +2
+--
+
+## sable_1 · talk · any · any
+SABLE: [confident] Command. Time me. Door to door.
+> COMMAND: [calm] Five point two seconds.
+SABLE: [annoyed] Five point two? I did five flat last week. | trust sable +1
+> COMMAND: [dry] I've got better things to do.
+SABLE: [confident] [pause] Nobody has better things to do than watch me.
+--
+
+## sable_2 · talk · gym bar · any · needs trust sable 3
+SABLE: [quiet] People think I hate waiting because I'm impatient.
+SABLE: [quiet] It's because when I wait, I think. And when I think, I think about everyone I'm waiting for.
+> COMMAND: [calm] Then think about me. I'm always waiting for you.
+SABLE: [surprised] [pause] That's... a good answer. | trust sable +2
+> COMMAND: [firm] Waiting is part of the job.
+SABLE: [annoyed] [pause] I know. I hate it anyway. | trust sable +1
+--
+
+## sable_3 · talk · gym roof · night · needs trust sable 7 · seeks
+SABLE: [quiet] I had a little brother. Faster than me. He went first through a door in Mali and didn't come back.
+SABLE: [quiet] So now I go first. Always. Before anyone.
+> COMMAND: [warm] He'd be proud.
+SABLE: [quiet] [pause] He'd be furious. He hated losing. | trust sable +2
+> COMMAND: [firm] You don't have to go first to keep them safe.
+SABLE: [quiet] [pause] Then teach me another way. | trust sable +2
+--
+
+## drake_1 · talk · any · any
+DRAKE: [excited] Command! Want to see something? It's mostly safe.
+> COMMAND: [calm] Mostly?
+DRAKE: [laughing] Mostly is a big word. It covers a lot. | trust drake +1
+> COMMAND: [firm] No.
+DRAKE: [cheerful] [pause] I'll show you anyway when you're not looking.
+--
+
+## drake_2 · talk · garage bar · any · needs trust drake 3
+DRAKE: [quiet] You ever notice I'm loud?
+> COMMAND: [dry] Everyone's noticed.
+DRAKE: [laughing] [pause] Fair. My house was quiet. Me da didn't talk. Ten years, not a word at dinner. So I talk. | trust drake +2
+> COMMAND: [calm] Why?
+DRAKE: [quiet] [pause] Quiet rooms are where bad news waits. | trust drake +2
+--
+
+## drake_3 · talk · bar barracks · night · needs trust drake 7 · seeks
+DRAKE: [quiet] I can't sleep without a drink, Command. Haven't for a year. Nova doesn't know. Nobody does.
+> COMMAND: [calm] Thank you for telling me.
+DRAKE: [quiet] [pause] What happens now? | trust drake +2, secret drake_drinks
+> COMMAND: [firm] You'll see Nova. Tomorrow. Together.
+DRAKE: [quiet] [pause] Yeah. Okay. Tomorrow. | trust drake +1, secret drake_drinks
+--
+
+## wren_1 · talk · any · any
+WREN: [warm] Command. You look tired. Sit down for a minute.
+> COMMAND: [calm] A minute.
+WREN: [warm] [pause] That's all anyone ever gives me. It's enough. | trust wren +1
+> COMMAND: [dry] I'm fine.
+WREN: [softly] [pause] That's what they all say. Then they come back at three in the morning.
+--
+
+## wren_2 · talk · medbay river mess · any · needs trust wren 3
+WREN: [softly] Everyone brings me their problems. I like it. It's what I'm for.
+> COMMAND: [warm] And who do you bring yours to?
+WREN: [softly] [pause] Nobody's asked that before. | trust wren +2
+> COMMAND: [calm] You're good at it.
+WREN: [warm] Thank you. [pause] Sometimes I wish I weren't. | trust wren +1
+--
+
+## wren_3 · talk · roof river · evening night · needs trust wren 7 · seeks
+WREN: [softly] In Kiruna, before this, a boy came in from the ice. Eight years old. I did everything right.
+WREN: [softly] I still smile. Every day. Because if I stop, I don't know if I'll start again.
+> COMMAND: [warm] You don't have to smile for me.
+WREN: [softly] [pause] Then just for tonight, I won't. | trust wren +2
+> COMMAND: [calm] You did everything right.
+WREN: [softly] [pause] I know. That's what I can't forgive. | trust wren +2
+--
+
+## bishop_1 · talk · any · any
+BISHOP: [calm] Command. You ate? You didn't eat. Sit.
+> COMMAND: [warm] What is it?
+BISHOP: [warm] My grandmother's mole. Twenty-six ingredients. Twenty-four, out here. | trust bishop +1
+> COMMAND: [calm] Later.
+BISHOP: [calm] [pause] Later it's cold. Cold is a crime.
+--
+
+## bishop_2 · talk · mess barracks · any · needs trust bishop 3
+BISHOP: [quiet] I have a daughter. Sofía. She's six. I've seen her four times.
+> COMMAND: [calm] Tell me about her.
+BISHOP: [warm] [pause] She draws me with a big moustache. I don't have one. She says I will. | trust bishop +2
+> COMMAND: [warm] You'll see her more.
+BISHOP: [quiet] [pause] Your mouth to God's ear. | trust bishop +1
+--
+
+## bishop_3 · talk · roof mess · night · needs trust bishop 7 · seeks
+BISHOP: [quiet] After this deployment, I want out. I've given enough years. She needs a father, not a photo.
+> COMMAND: [warm] Then go home, Mateo. When this is done.
+BISHOP: [quiet] [pause] You'd sign it? | trust bishop +2, secret bishop_out
+> COMMAND: [firm] They need you here.
+BISHOP: [quiet] [pause] Everyone needs someone somewhere. That's the problem. | trust bishop +1, secret bishop_out
+--
+
+## echo_1 · talk · any · any
+ECHO: [amused] Command. I know your voice. I listen to the radio more than you think.
+> COMMAND: [calm] Then you know when I'm angry.
+ECHO: [amused] [pause] You're never angry. You go quiet. That's worse. | trust echo +1
+> COMMAND: [dry] Stop listening.
+ECHO: [amused] [pause] Never.
+--
+
+## echo_2 · talk · bar market river · any · needs trust echo 3
+ECHO: [softly] He thinks I haven't noticed, you know. Hawk. On the ridge, always on me.
+> COMMAND: [calm] Have you?
+ECHO: [amused] [pause] From the first day. I'm waiting for him to be brave. | trust echo +2, bond hawk+echo +1
+> COMMAND: [warm] Be brave first.
+ECHO: [amused] [pause] Maybe I will. | trust echo +1, bond hawk+echo +2
+--
+
+## echo_3 · talk · roof ops · night · needs trust echo 7 · seeks
+ECHO: [quiet] I hear things on the radio. Other channels. Things about us.
+ECHO: [quiet] Someone up the chain asked if this squad can be spared. You said no. I heard you.
+> COMMAND: [calm] You weren't meant to.
+ECHO: [softly] [pause] I'm glad I did. I haven't told the others. | trust echo +2, secret echo_heard
+> COMMAND: [firm] Tell no one.
+ECHO: [quiet] [pause] I never do. | trust echo +1, secret echo_heard
+--

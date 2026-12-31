@@ -40,7 +40,7 @@ class MenuFlowTest {
 
     @Test
     fun continueGoesOnToTheNextOperationWhenNothingIsInProgress() {
-        val g = Game(P(), 2.75f).apply { resize(w, h); settings.tips = false }
+        val g = Game(P(), 2.75f, saves = false).apply { resize(w, h); settings.tips = false }
         g.settings.completed.add(1)
         g.settings.bestScore[1] = 99999
         g.settings.checkpoint = ""
@@ -48,21 +48,18 @@ class MenuFlowTest {
         g.frame(0.5f)
         shot(g, "25_menu_continue_next")
         // The first row of the main menu is CONTINUE: tap the middle of the top of the right-hand list.
-        var opened = false
         for (y in listOf(150f, 175f, 200f)) {
-            if (g.screen == Game.Screen.BRIEFING) break
+            if (g.screen == Game.Screen.BASE) break
             tap(g, 1250f, y); g.frame(0.1f)
-            opened = g.screen == Game.Screen.BRIEFING
         }
         assertEquals(Campaign.levels[1].number, g.settings.level, "CONTINUE picked the next operation")
-        // While it's being improved (Campaign.OPEN_CHAPTERS) it stays shut: you stay on the title, told why.
-        if (Campaign.inTheWorks(Campaign.levels[1])) assertEquals(Game.Screen.TITLE, g.screen)
-        else assertEquals(Game.Screen.BRIEFING, g.screen, "CONTINUE opened the next operation's briefing")
+        // Operations start from the Base: CONTINUE takes you there, to the ops room.
+        assertEquals(Game.Screen.BASE, g.screen, "CONTINUE went to the Base")
     }
 
     @Test
     fun missionPagesHaveBackAndDeployUnderTheList() {
-        val g = Game(P(), 2.75f).apply { resize(w, h); settings.tips = false }
+        val g = Game(P(), 2.75f, saves = false).apply { resize(w, h); settings.tips = false }
         g.frame(0.5f)
         g.showMenu(Menu.Page.MISSIONS); g.frame(0.3f)
         shot(g, "26_select_mission")

@@ -137,6 +137,28 @@ class Audio(private val out: SoundOut, private val voiceIndex: () -> String? = {
         return out.playClip(clip.path, vol * min(1f, 1f - pan), vol * min(1f, 1f + pan), ch)
     }
 
+    /**
+     * Says a line at the Base: in the speaker's recorded voice if the clip is in the app (Command's under
+     * voice/command), otherwise babble in their pitch, with the words on screen. Returns how long the line
+     * takes to say, in seconds, so the scene can move on.
+     */
+    fun sayLine(l: com.breachline.game.core.SceneLine): Float {
+        val words = 0.9f + l.subtitle.length * 0.055f
+        if (!ready) return words
+        val bank = bank?.takeIf { realVoices && !it.empty }
+        val clip = bank?.exact(l.who, l.clip)
+        if (voices && clip != null && out.playClip(clip.path, 0.9f, 0.9f, 0)) return clip.ms / 1000f
+        if (!voices) return words
+        val r = com.breachline.game.core.Roster.ALL.firstOrNull { it.callsign.lowercase() == l.who }
+        val female = r?.female ?: false
+        val mood = com.breachline.game.core.moodOf(l.tag)
+        val id = babbleIds[key(female, mood, rnd.nextInt(BABBLE_VARIANTS))] ?: return words
+        // Command is deeper and slower than anyone.
+        val pitch = if (r == null) 0.78f else 0.9f + (r.id % 5) * 0.05f
+        out.play(id, 0.8f, 0.8f, 3, pitch)
+        return words
+    }
+
     fun play(events: List<SoundEvent>, listener: Actor) {
         if (!ready || !effects) return
         for (e in events) {

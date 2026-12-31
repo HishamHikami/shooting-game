@@ -117,7 +117,7 @@ class IphoneDuoTest {
 
     @Test
     fun openingOrClosingMidMissionPausesUntilATap() {
-        val g = Game(P(), 1f).apply { resize(890, 626); settings.tips = false }
+        val g = Game(P(), 1f, saves = false).apply { resize(890, 626); settings.tips = false }
         g.startMission()
         g.frame(0.5f)
         assertEquals(Game.Screen.PLAYING, g.screen)
@@ -138,7 +138,7 @@ class IphoneDuoTest {
 
     @Test
     fun theFirstSizeAndAResizeOnTheMenusDontPause() {
-        val g = Game(P(), 1f)
+        val g = Game(P(), 1f, saves = false)
         g.resize(890, 626)
         g.resize(678, 466)
         assertNull(g.tip)
@@ -150,7 +150,7 @@ class IphoneDuoTest {
     fun picturesOnEachScreen() {
         val dir = File(System.getenv("SCREENSHOT_DIR")?.let { "$it/skia" } ?: "build/screenshots/skia").apply { mkdirs() }
         for ((name, size) in listOf("duo_outer" to (2034 to 1398), "duo_inner" to (2670 to 1878), "duo_inner_upright" to (1878 to 2670))) {
-            val g = Game(P(), 3f).apply { resize(size.first, size.second); settings.tips = false }
+            val g = Game(P(), 3f, saves = false).apply { resize(size.first, size.second); settings.tips = false }
             if (name == "duo_inner") g.fold = RectF(1290f, 0f, 1380f, 1878f)
             g.startMission()
             g.frame(0.5f)

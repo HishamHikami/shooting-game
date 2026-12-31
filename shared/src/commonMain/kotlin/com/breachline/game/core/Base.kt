@@ -1,0 +1,274 @@
+package com.breachline.game.core
+
+import kotlin.random.Random
+
+/**
+ * The Base: where the squad lives between operations, and where you (Command) get to know them. All ten
+ * soldiers still standing are here, moving between the places on their own: friends go together, rivals
+ * end up in the ring, the last mission sets the mood, and some go into town. Operations start from the
+ * ops room.
+ */
+enum class TimeOfDay(val label: String) { DAY("DAY"), EVENING("EVENING"), NIGHT("NIGHT") }
+
+enum class Place(val label: String, val blurb: String, val town: Boolean, vararg val open: TimeOfDay) {
+    OPS("OPS ROOM", "The radio, the map table and your desk. Operations start here.", false, TimeOfDay.DAY, TimeOfDay.EVENING, TimeOfDay.NIGHT),
+    BARRACKS("BARRACKS", "Bunks, lockers, photos taped inside the doors.", false, TimeOfDay.DAY, TimeOfDay.EVENING, TimeOfDay.NIGHT),
+    MESS("MESS HALL", "Long tables, bad coffee, the card game that never ends.", false, TimeOfDay.DAY, TimeOfDay.EVENING, TimeOfDay.NIGHT),
+    GYM("GYM", "Weights, a sparring ring, the smell of old canvas.", false, TimeOfDay.DAY, TimeOfDay.NIGHT),
+    RANGE("RANGE", "Paper targets and empty brass.", false, TimeOfDay.DAY),
+    GARAGE("GARAGE", "Trucks, tools, and whatever Drake is building.", false, TimeOfDay.DAY, TimeOfDay.EVENING),
+    MEDBAY("MED BAY", "Clean, bright, and too quiet.", false, TimeOfDay.DAY, TimeOfDay.EVENING, TimeOfDay.NIGHT),
+    ROOF("ROOFTOP", "The water tank, two plastic chairs, the whole sky.", false, TimeOfDay.EVENING, TimeOfDay.NIGHT),
+    BAR("THE BAR", "In town. Cheap beer, loud music, a pool table.", true, TimeOfDay.EVENING, TimeOfDay.NIGHT),
+    MARKET("MARKET", "In town. Stalls, spices, a café with a phone line home.", true, TimeOfDay.DAY),
+    RIVER("RIVERBANK", "In town. Where people go to walk, or not to be found.", true, TimeOfDay.EVENING);
+
+    fun openAt(t: TimeOfDay) = t in open
+}
+
+/** How the last operation went, which sets the mood at the Base. */
+enum class BaseMood { NONE, GOOD, ROUGH, LOST, GRIEF }
+
+/**
+ * What the Base remembers, saved with the career: Command's trust with each soldier (by callsign, lower
+ * case), romance with Command (by callsign: 0 none, 1 something there, 2 together, -1 over), the scenes
+ * already played, the secrets told to you, how many visits, the mood from the last operation, and the
+ * time of day.
+ */
+class BaseState(
+    val trust: HashMap<String, Int> = HashMap(),
+    val romance: HashMap<String, Int> = HashMap(),
+    val seen: HashSet<String> = HashSet(),
+    val secrets: HashSet<String> = HashSet(),
+    var visits: Int = 0,
+    var mood: BaseMood = BaseMood.NONE,
+    /** Who fell on the last operation (callsign), for the grief scenes; empty if no one. */
+    var lastFallen: String = "",
+    var time: TimeOfDay = TimeOfDay.DAY,
+    /** Moves made since the time of day last changed. */
+    var beats: Int = 0,
+    /** Who you've passed the time with this visit (a word with someone builds a little trust, once a visit). */
+    val today: HashSet<String> = HashSet(),
+) {
+    fun trustOf(who: String) = trust[who] ?: 0
+    fun trustStep(who: String) = trustStepFor(trustOf(who))
+    fun romanceOf(who: String) = romance[who] ?: 0
+
+    /** A soldier Command can be with: at most one at a time. */
+    fun partner(): String? = romance.entries.firstOrNull { it.value >= 2 }?.key
+
+    fun encode(): String = listOf(
+        trust.entries.joinToString(";") { "${it.key}:${it.value}" },
+        romance.entries.joinToString(";") { "${it.key}:${it.value}" },
+        seen.joinToString(";"),
+        secrets.joinToString(";"),
+        visits.toString(), mood.name, lastFallen, time.name, beats.toString(),
+        today.joinToString(";"),
+    ).joinToString("|")
+
+    /** A new visit to the Base: nobody's been talked to yet. */
+    fun newVisit() { visits++; today.clear() }
+
+    companion object {
+        /** Trust points to steps: 0 strangers, 1 at 3 points, 2 at 7 (the same steps as the pairs' bonds). */
+        fun trustStepFor(points: Int) = when { points >= 7 -> 2; points >= 3 -> 1; else -> 0 }
+
+        fun decode(s: String): BaseState {
+            val st = BaseState()
+            if (s.isBlank()) return st
+            val f = s.split('|')
+            fun map(i: Int, into: HashMap<String, Int>) = f.getOrNull(i)?.split(';')?.filter { ':' in it }?.forEach {
+                val (k, v) = it.split(':'); v.toIntOrNull()?.let { n -> into[k] = n }
+            }
+            map(0, st.trust); map(1, st.romance)
+            f.getOrNull(2)?.split(';')?.filter { it.isNotEmpty() }?.forEach { st.seen.add(it) }
+            f.getOrNull(3)?.split(';')?.filter { it.isNotEmpty() }?.forEach { st.secrets.add(it) }
+            st.visits = f.getOrNull(4)?.toIntOrNull() ?: 0
+            st.mood = BaseMood.entries.firstOrNull { it.name == f.getOrNull(5) } ?: BaseMood.NONE
+            st.lastFallen = f.getOrNull(6) ?: ""
+            st.time = TimeOfDay.entries.firstOrNull { it.name == f.getOrNull(7) } ?: TimeOfDay.DAY
+            st.beats = f.getOrNull(8)?.toIntOrNull() ?: 0
+            f.getOrNull(9)?.split(';')?.filter { it.isNotEmpty() }?.forEach { st.today.add(it) }
+            return st
+        }
+    }
+}
+
+/** A few soldiers in one place, together: what they're doing there. */
+class Group(val place: Place, val who: List<String>, val doing: String)
+
+/**
+ * Who's where right now. Rolled on arrival and moved on as you go from place to place: nobody is fixed to
+ * a spot. Tastes say where each one likes to be at each time of day; bonds pull friends together; the
+ * last operation's mood sends people to the roof, the bar or the kitchen; some are away.
+ */
+class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>, standing: List<String>, seed: Long) {
+    private val rnd = Random(seed)
+    /** Everyone at the Base (the fallen aren't). */
+    val people: List<String> = standing
+    /** Where each one is; null means away (calling home, asleep, out of reach). */
+    val where = HashMap<String, Place?>()
+    val time get() = state.time
+
+    init { roll(everyone = true) }
+
+    fun at(place: Place): List<String> = people.filter { where[it] == place }
+
+    fun away(): List<String> = people.filter { where[it] == null }
+
+    /** The groups in [place], by who's closest to whom. */
+    fun groups(place: Place): List<Group> {
+        val here = at(place).toMutableList()
+        val out = ArrayList<Group>()
+        while (here.isNotEmpty()) {
+            val a = here.removeAt(0)
+            val mates = here.filter { b -> bond(a, b) >= 3 || couple(a, b) }.take(2)
+            here.removeAll(mates)
+            val who = listOf(a) + mates
+            out += Group(place, who, doing(place, who))
+        }
+        return out
+    }
+
+    /**
+     * You go to [place]: the clock moves on a little, and people move (about a third of them each time).
+     * Every third move the time of day changes. Returns true if it did.
+     */
+    fun move(place: Place): Boolean {
+        state.beats++
+        var changed = false
+        if (state.beats >= BEATS_PER_TIME) {
+            state.beats = 0
+            state.time = TimeOfDay.entries[(state.time.ordinal + 1) % TimeOfDay.entries.size]
+            changed = true
+        }
+        roll(everyone = changed)
+        // Someone who has something to say to you comes looking (see [seeker]).
+        seeker?.let { s -> if (rnd.nextFloat() < 0.5f && place.openAt(state.time)) where[s] = place }
+        return changed
+    }
+
+    /** A soldier the conversations say is waiting to talk to Command; set by the screen each move. */
+    var seeker: String? = null
+
+    private fun roll(everyone: Boolean) {
+        val t = state.time
+        val order = people.shuffled(rnd)
+        for (p in order) {
+            if (!everyone && where.containsKey(p) && rnd.nextFloat() > MOVE_CHANCE) {
+                // Staying put, unless the place has closed.
+                if (where[p]?.openAt(t) != false) continue
+            }
+            where[p] = pick(p, t)
+        }
+    }
+
+    /** Where [who] goes: their tastes, pulled towards friends already somewhere, pushed by the mood. */
+    private fun pick(who: String, t: TimeOfDay): Place? {
+        if (rnd.nextFloat() < AWAY_CHANCE) return null
+        // Bishop cooks for everyone when it gets bad.
+        if (who == "bishop" && (state.mood == BaseMood.LOST || state.mood == BaseMood.GRIEF) && Place.MESS.openAt(t) && rnd.nextFloat() < 0.8f) return Place.MESS
+        val w = HashMap<Place, Float>()
+        for (pl in Place.entries) if (pl.openAt(t) && pl != Place.OPS) w[pl] = 0.3f
+        TASTES[who]?.get(t)?.forEach { (pl, n) -> if (pl.openAt(t)) w[pl] = (w[pl] ?: 0f) + n }
+        for ((other, pl) in where) if (pl != null && other != who && pl.openAt(t)) {
+            val pull = when { couple(who, other) -> 3f; bond(who, other) >= 7 -> 1.6f; bond(who, other) >= 3 -> 0.8f; else -> 0f }
+            w[pl] = (w[pl] ?: 0f) + pull
+        }
+        when (state.mood) {
+            BaseMood.GOOD -> listOf(Place.BAR, Place.MESS).forEach { if (it.openAt(t)) w[it] = (w[it] ?: 0f) + 1.2f }
+            BaseMood.ROUGH -> listOf(Place.MEDBAY, Place.GYM).forEach { if (it.openAt(t)) w[it] = (w[it] ?: 0f) + 1f }
+            BaseMood.LOST, BaseMood.GRIEF -> {
+                listOf(Place.ROOF, Place.BARRACKS).forEach { if (it.openAt(t)) w[it] = (w[it] ?: 0f) + 1.2f }
+                if (Place.BAR.openAt(t)) w[Place.BAR] = (w[Place.BAR] ?: 0f) + 0.8f
+            }
+            BaseMood.NONE -> {}
+        }
+        val total = w.values.sum()
+        var r = rnd.nextFloat() * total
+        for ((pl, n) in w) { r -= n; if (r <= 0f) return pl }
+        return w.keys.firstOrNull()
+    }
+
+    private fun bond(a: String, b: String) = bonds[SquadTalk.pairKey(a, b)] ?: 0
+
+    /** A couple among the squad (never two of the same sex: see [Base.COUPLES]). */
+    private fun couple(a: String, b: String) = Base.COUPLES.any { (x, y) -> (x == a && y == b || x == b && y == a) && bond(a, b) >= Base.COUPLE_BOND }
+
+    private fun doing(place: Place, who: List<String>): String {
+        val alone = who.size == 1
+        val t = state.time
+        return when (place) {
+            Place.OPS -> "waiting for you"
+            Place.BARRACKS -> if (t == TimeOfDay.NIGHT) (if (alone) "can't sleep" else "talking in whispers") else if (alone) "writing a letter" else "playing music off a phone"
+            Place.MESS -> if (who.contains("bishop") && (state.mood == BaseMood.LOST || state.mood == BaseMood.GRIEF)) "cooking for everyone"
+                else if (alone) "a coffee, alone" else if (t == TimeOfDay.DAY) "eating, arguing" else "playing cards for base pay"
+            Place.GYM -> if (alone) "working off the last mission" else "sparring"
+            Place.RANGE -> if (alone) "shooting alone" else "a contest, money on it"
+            Place.GARAGE -> if (who.contains("drake")) "building something that might explode" else "fixing a truck"
+            Place.MEDBAY -> if (alone) "getting stitched up" else "the medics talking shop"
+            Place.ROOF -> if (alone) "smoking, looking at nothing" else if (t == TimeOfDay.NIGHT) "under the stars" else "watching the sunset"
+            Place.BAR -> if (alone) "drinking alone" else if (t == TimeOfDay.NIGHT) "the last round" else "drinks and pool"
+            Place.MARKET -> if (alone) "calling home" else "shopping"
+            Place.RIVER -> if (alone) "walking" else "a walk, just the two of them"
+        }
+    }
+
+    companion object {
+        const val BEATS_PER_TIME = 3
+        const val MOVE_CHANCE = 0.35f
+        const val AWAY_CHANCE = 0.08f
+
+        private val D = TimeOfDay.DAY
+        private val E = TimeOfDay.EVENING
+        private val N = TimeOfDay.NIGHT
+
+        /** Where each one likes to be, by time of day: tastes, not fixed spots. */
+        val TASTES: Map<String, Map<TimeOfDay, List<Pair<Place, Float>>>> = mapOf(
+            "knox" to mapOf(D to listOf(Place.RANGE to 1.5f, Place.GYM to 1f), E to listOf(Place.ROOF to 1f, Place.MESS to 0.8f), N to listOf(Place.ROOF to 1.2f, Place.BARRACKS to 1f)),
+            "vega" to mapOf(D to listOf(Place.RANGE to 2f), E to listOf(Place.ROOF to 1.5f, Place.BAR to 0.6f), N to listOf(Place.ROOF to 1.5f)),
+            "rook" to mapOf(D to listOf(Place.MESS to 1.5f, Place.GARAGE to 1f), E to listOf(Place.BAR to 1.8f, Place.MESS to 1f), N to listOf(Place.BAR to 1.2f, Place.MESS to 0.8f)),
+            "nova" to mapOf(D to listOf(Place.MEDBAY to 2f), E to listOf(Place.MEDBAY to 1f, Place.MESS to 1f), N to listOf(Place.MEDBAY to 1f, Place.BARRACKS to 1f)),
+            "hawk" to mapOf(D to listOf(Place.RANGE to 1.5f, Place.MARKET to 0.8f), E to listOf(Place.ROOF to 1.5f, Place.RIVER to 0.8f), N to listOf(Place.ROOF to 1.5f)),
+            "sable" to mapOf(D to listOf(Place.GYM to 2f, Place.RANGE to 0.8f), E to listOf(Place.BAR to 1.2f, Place.GYM to 0.8f), N to listOf(Place.GYM to 1f, Place.BAR to 1f)),
+            "drake" to mapOf(D to listOf(Place.GARAGE to 2.5f), E to listOf(Place.GARAGE to 1.2f, Place.BAR to 1.5f), N to listOf(Place.BAR to 1.5f, Place.GYM to 0.6f)),
+            "wren" to mapOf(D to listOf(Place.MEDBAY to 1.5f, Place.MARKET to 1f), E to listOf(Place.RIVER to 1f, Place.MESS to 1f), N to listOf(Place.BARRACKS to 1.2f, Place.ROOF to 0.6f)),
+            "bishop" to mapOf(D to listOf(Place.MESS to 2f, Place.BARRACKS to 1f), E to listOf(Place.MESS to 1.5f, Place.BAR to 0.8f), N to listOf(Place.BARRACKS to 1.5f, Place.MESS to 0.6f)),
+            "echo" to mapOf(D to listOf(Place.MARKET to 1.5f), E to listOf(Place.BAR to 1.5f, Place.RIVER to 0.8f), N to listOf(Place.ROOF to 1f, Place.BAR to 1f)),
+        )
+    }
+}
+
+object Base {
+    /**
+     * Couples within the squad: man and woman only (the owner's rule: no romance between two of the same
+     * sex, Command included). [COUPLE_BOND] points of bond and they start going places together.
+     */
+    val COUPLES = listOf("hawk" to "echo")
+    const val COUPLE_BOND = 7
+
+    /** Command is a man, so only the women can be romanced, and only those not taken. */
+    fun canRomance(who: String): Boolean {
+        val r = Roster.ALL.firstOrNull { it.callsign.lowercase() == who } ?: return false
+        return r.female && COUPLES.none { (a, b) -> a == who || b == who }
+    }
+
+    /**
+     * Trust with Command grows from time together: every operation won and come home from (a point each
+     * for those who went), and a word at the Base (a point, once a visit). The talks themselves add more.
+     */
+    fun afterMissionTrust(state: BaseState, cameHome: List<String>) { for (c in cameHome) state.trust[c] = state.trustOf(c) + 1 }
+
+    /** Sets the Base's mood from how an operation ended (called when it's recorded). */
+    fun afterMission(state: BaseState, won: Boolean, fellCallsign: String?, hurt: Boolean) {
+        state.mood = when {
+            fellCallsign != null -> BaseMood.GRIEF
+            !won -> BaseMood.LOST
+            hurt -> BaseMood.ROUGH
+            else -> BaseMood.GOOD
+        }
+        state.lastFallen = fellCallsign ?: ""
+        state.time = TimeOfDay.EVENING
+        state.beats = 0
+    }
+}
