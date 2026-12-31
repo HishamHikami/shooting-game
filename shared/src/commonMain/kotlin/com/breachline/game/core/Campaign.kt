@@ -1888,6 +1888,16 @@ object Campaign {
      */
     const val ALL_OPEN = false
 
+    /**
+     * Chapters open to play while the rest are being improved: main missions up to this number. Every
+     * other chapter, and every side mission, shows as IN THE WORKS whatever your points or outcomes
+     * (the unlock rules below still apply once they open again). Raise it as chapters are finished.
+     */
+    const val OPEN_CHAPTERS = 1
+
+    /** Is [lv] closed while it's being improved (see [OPEN_CHAPTERS])? */
+    fun inTheWorks(lv: Level, allOpen: Boolean = ALL_OPEN) = !allOpen && (lv.side || lv.number > OPEN_CHAPTERS)
+
     fun careerScore(best: Map<Int, Int>) = best.values.sumOf { it.coerceAtLeast(0) }
 
     fun unlocked(lv: Level, career: Int, allOpen: Boolean = ALL_OPEN) = allOpen || career >= lv.unlockScore

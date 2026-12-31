@@ -577,7 +577,7 @@ class Game(private val platform: Platform, private val density: Float) {
             var by = buttonsTop
             val next = if (w.level.side) null else Campaign.levels.firstOrNull { it.number == w.level.number + 1 }
             val save = w.lastSave
-            if (won && next != null && Campaign.unlocked(next, settings.career)) {
+            if (won && next != null && !Campaign.inTheWorks(next) && Campaign.unlocked(next, settings.career)) {
                 nextOpBox.set(rx, by, rx + bw, by + 46f * d)
                 button(c, nextOpBox, "NEXT: OPERATION ${next.operation}", true)
             } else if (won && next != null) {

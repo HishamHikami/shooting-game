@@ -86,6 +86,11 @@ class Menu(
 
     /** Is [lv] open to play? If not, says how many career points it takes. */
     private fun open(lv: com.breachline.game.core.Level): Boolean {
+        if (Campaign.inTheWorks(lv)) {
+            notice = "OP ${lv.operation} IS BEING IMPROVED. ONLY OP ${Campaign.level(1).operation} IS OPEN FOR NOW."
+            noticeAt = time
+            return false
+        }
         if (lv.side) {
             if (Campaign.sideMissionsVisible(settings.completed) && Campaign.sideOpen(lv, settings.earnedSide)) return true
             notice = "THAT SIDE MISSION ISN'T OPEN TO YOU YET."
@@ -136,7 +141,9 @@ class Menu(
                 // operation not yet done.
                 nextOp().let { next ->
                     when {
-                        save != null -> Row("CONTINUE", "OP ${Campaign.level(save.level).operation} · ${save.name}", true) { onContinue() }
+                        save != null -> Row("CONTINUE", "OP ${Campaign.level(save.level).operation} · ${save.name}", true) {
+                            if (open(Campaign.level(save.level))) onContinue()
+                        }
                         next != null -> Row("CONTINUE", "NEXT: OP ${next.operation}" + if (next.side) " · SIDE MISSION" else " · LEVEL ${next.number}", true) {
                             settings.level = next.number
                             settings.save()
@@ -154,7 +161,12 @@ class Menu(
                 Row("SELECT MISSION", "${settings.completed.count { n -> Campaign.levels.any { it.number == n } }} OF ${Campaign.levels.size} COMPLETE", true) { go(Page.MISSIONS) },
             ) + listOf(
                 // Always on the list, so you know they're there: locked, and how they open, until then.
-                if (Campaign.sideMissionsVisible(settings.completed))
+                if (Campaign.OPEN_CHAPTERS < Campaign.SIDE_AFTER && !Campaign.ALL_OPEN)
+                    Row("SIDE MISSIONS", "BEING IMPROVED · BACK SOON", true, stamp = "IN THE WORKS") {
+                        notice = "SIDE MISSIONS ARE BEING IMPROVED. ONLY OP ${Campaign.level(1).operation} IS OPEN FOR NOW."
+                        noticeAt = time
+                    }
+                else if (Campaign.sideMissionsVisible(settings.completed))
                     Row("SIDE MISSIONS", "${Campaign.sideMissions.count { Campaign.sideOpen(it, settings.earnedSide) }} OPEN · EARNED BY HOW THINGS WENT", true) { go(Page.SIDE) }
                 else Row("SIDE MISSIONS", "AFTER OP ${Campaign.level(Campaign.SIDE_AFTER).operation} · EARNED BY HOW YOUR OPERATIONS END", true, stamp = "LOCKED") {
                     notice = "SIDE MISSIONS OPEN ONCE YOU'VE WON OP ${Campaign.level(Campaign.SIDE_AFTER).operation}. WHICH ONES DEPENDS ON WHAT BECOMES OF YOUR TARGETS."
@@ -175,7 +187,9 @@ class Menu(
             val done = lv.number in settings.completed
             val st = settings.stars[lv.number] ?: 0
             val best = settings.bestScore[lv.number]?.let { " · BEST %,d".format(it) } ?: ""
-            if (!Campaign.unlocked(lv, settings.career)) {
+            if (Campaign.inTheWorks(lv)) {
+                Row("OP ${lv.operation}", "BEING IMPROVED · BACK SOON", true, stamp = "IN THE WORKS") { open(lv) }
+            } else if (!Campaign.unlocked(lv, settings.career)) {
                 Row("OP ${lv.operation}", "NEEDS %,d CAREER PTS · YOU HAVE %,d".format(lv.unlockScore, settings.career), true, stamp = "LOCKED") { open(lv) }
             } else Row("OP ${lv.operation}" + if (done) " ✓" else "",
                 (if (done) "★".repeat(st) + "☆".repeat(3 - st) + " · " else "") + lv.location.uppercase() + best, true) {

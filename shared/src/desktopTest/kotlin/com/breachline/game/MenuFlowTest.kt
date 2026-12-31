@@ -54,8 +54,10 @@ class MenuFlowTest {
             tap(g, 1250f, y); g.frame(0.1f)
             opened = g.screen == Game.Screen.BRIEFING
         }
-        assertEquals(Game.Screen.BRIEFING, g.screen, "CONTINUE opened the next operation's briefing")
-        assertEquals(Campaign.levels[1].number, g.settings.level)
+        assertEquals(Campaign.levels[1].number, g.settings.level, "CONTINUE picked the next operation")
+        // While it's being improved (Campaign.OPEN_CHAPTERS) it stays shut: you stay on the title, told why.
+        if (Campaign.inTheWorks(Campaign.levels[1])) assertEquals(Game.Screen.TITLE, g.screen)
+        else assertEquals(Game.Screen.BRIEFING, g.screen, "CONTINUE opened the next operation's briefing")
     }
 
     @Test
