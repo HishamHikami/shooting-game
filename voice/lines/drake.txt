@@ -271,3 +271,53 @@
 
 ## react_body
 [whispers] Lad's taking a long nap. Let's tuck him away.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[cheerful] You see that? Textbook. Gorgeous. The breach, I mean. Also you.
+
+## love_notice_reply
+[amused] [pause] Smooth. Really smooth.
+
+## love_ask_open
+[cheerful] Right. After this, you and me, a pint. No walls involved.
+
+## love_ask_reply
+[cheerful] Go on then. Yeah. I'd like that.
+
+## love_together_open
+[softly] Stay behind me on this one, love. I'll make the door.
+
+## love_together_reply
+[warm] I'll be right there. Don't blow yourself up.
+
+## love_tease
+[laughing] Would you look at the two of yous. Grand. Lovely. Disgusting.
+
+## love_teased
+[cheerful] Ah, you're only jealous.
+
+## love_partner_hit
+[urgent] No, no! Stay with me! Medic, now!
+
+## love_partner_grief
+[quiet] [long pause] I make doors in everything. [pause] Can't make one back to you.
+
+## love_walk_open
+[cheerful] Nice night for it.
+
+## love_walk_reply
+[amused] For what?
+
+## love_walk_close
+[softly] [pause] For this. Just this.
+
+## love_crush
+[cheerful] Command. Can I have a word? It's a bit... personal, like.
+
+## love_crush_go
+[cheerful] Tonight! Right. Grand. [pause] Oh no. Tonight.
+
+## love_crush_wait
+[calm] [pause] Fair. Slow and steady. Not my style, but fair.

@@ -146,6 +146,22 @@ bishop	react_boom	1	3325	Okay, now I'm awake.
 bishop	react_boom	2	2149	Hm. Somebody's having fun.
 bishop	react_dog	1	3226	Ay, a dog. I miss my dog.
 bishop	react_body	1	2497	Cover him up. Somebody loved him.
+bishop	love_notice_open	1	3724	You fight like someone with somewhere to go after. I like that.
+bishop	love_notice_reply	1	1232	Maybe I do.
+bishop	love_ask_open	1	5258	After this, I cook. For you. Only for you. Don't tell the others.
+bishop	love_ask_reply	1	2410	I won't tell. Make it spicy.
+bishop	love_together_open	1	1967	Easy, my dear. I've got you.
+bishop	love_together_reply	1	2263	I know. I've got you too.
+bishop	love_tease	1	4845	Ay, you two. Look at that. Good. Life is short.
+bishop	love_teased	1	3165	Shh. Old man, go back to sleep.
+bishop	love_partner_hit	1	2396	¡No! Hold on. Hold on to me!
+bishop	love_partner_grief	1	3064	I'll cook for you anyway. Every night.
+bishop	love_walk_open	1	5144	My grandmother walked like this with my grandfather. Every night, fifty years.
+bishop	love_walk_reply	1	3046	Fifty years. That's a lot of walking.
+bishop	love_walk_close	1	1319	We'd better start, then.
+bishop	love_crush	1	4790	Command. Sit with me. I want to tell you something. About someone.
+bishop	love_crush_go	1	4246	Tonight. Okay. I'm too old to be this nervous.
+bishop	love_crush_wait	1	4235	Slowly. The good things take time. Like beans.
 command	mission_start	1	2066	Ledger first. Then home.
 command	mission_start	2	3115	Quiet as long as we can. Loud when we must.
 command	mission_start	3	2559	Same as always. Everybody comes back.
@@ -265,6 +281,9 @@ command	kia_drake	1	2211	Drake. Not like this.
 command	kia_wren	1	2132	Wren. I'm sorry.
 command	kia_bishop	1	2332	Bishop. Rest now.
 command	kia_echo	1	1682	Echo. No.
+command	love_crush_her	1	1671	Ask her to dinner. Tonight.
+command	love_crush_him	1	1648	Ask him to dinner. Tonight.
+command	love_crush_wait	1	857	Take your time.
 drake	contact	1	1605	Contact! Up front!
 drake	contact	2	1392	Lads, contact!
 drake	contact	3	3582	There's one. Two. Ah, there's loads.
@@ -413,6 +432,22 @@ drake	react_boom	1	2393	Ohh, that was a good one.
 drake	react_boom	2	2239	Now THAT is a door.
 drake	react_dog	1	5883	Ah, a dog. Who's a good boy? Not you, you're a guard dog.
 drake	react_body	1	3041	Lad's taking a long nap. Let's tuck him away.
+drake	love_notice_open	1	5897	You see that? Textbook. Gorgeous. The breach, I mean. Also you.
+drake	love_notice_reply	1	2771	Smooth. Really smooth.
+drake	love_ask_open	1	5194	Right. After this, you and me, a pint. No walls involved.
+drake	love_ask_reply	1	2658	Go on then. Yeah. I'd like that.
+drake	love_together_open	1	3115	Stay behind me on this one, love. I'll make the door.
+drake	love_together_reply	1	2776	I'll be right there. Don't blow yourself up.
+drake	love_tease	1	6874	Would you look at the two of yous. Grand. Lovely. Disgusting.
+drake	love_teased	1	2205	Ah, you're only jealous.
+drake	love_partner_hit	1	3116	No, no! Stay with me! Medic, now!
+drake	love_partner_grief	1	4608	I make doors in everything. Can't make one back to you.
+drake	love_walk_open	1	1239	Nice night for it.
+drake	love_walk_reply	1	1095	For what?
+drake	love_walk_close	1	2348	For this. Just this.
+drake	love_crush	1	4343	Command. Can I have a word? It's a bit... personal, like.
+drake	love_crush_go	1	5432	Tonight! Right. Grand. Oh no. Tonight.
+drake	love_crush_wait	1	4614	Fair. Slow and steady. Not my style, but fair.
 e01-us-gravel	spotted	1	1640	There! Open fire!
 e01-us-gravel	spotted	2	1914	Got eyes on 'em! Light 'em up!
 e01-us-gravel	spotted	3	1618	Contact! Over there!
@@ -976,6 +1011,22 @@ echo	react_boom	1	2139	Well, so much for listening.
 echo	react_boom	2	2738	I can't hear anything now. Thanks.
 echo	react_dog	1	3778	A dog. He hears better than me. I'm jealous.
 echo	react_body	1	2756	Body in the open. Someone will find him.
+echo	love_notice_open	1	3673	You're always close to me. Don't think I haven't noticed.
+echo	love_notice_reply	1	1952	I noticed you noticing.
+echo	love_ask_open	1	5320	After this. You, me, coffee. I hear yes in your voice already.
+echo	love_ask_reply	1	2298	Yes. Took you long enough.
+echo	love_together_open	1	3820	I hear everything out here. I always listen for you first.
+echo	love_together_reply	1	1232	Then I'll keep talking.
+echo	love_tease	1	3771	You two. I heard that whisper. Everybody did.
+echo	love_teased	1	1560	Then stop listening.
+echo	love_partner_hit	1	2989	No! My love, stay with me! I'm here!
+echo	love_partner_grief	1	3456	Answer me. Please. Answer me.
+echo	love_walk_open	1	3291	You've walked me up and down this river four times.
+echo	love_walk_reply	1	1127	It's a nice river.
+echo	love_walk_close	1	1996	Everyone knows, you know.
+echo	love_crush	1	5870	Command. I hear a lot of things. Tonight I want to say one. About someone.
+echo	love_crush_go	1	3701	Tonight. Let's go. Before I hear myself think.
+echo	love_crush_wait	1	2458	Maybe I'll wait for them to be brave first.
 hawk	contact	1	2119	Contact. On the ridge.
 hawk	contact	2	2897	Enemy. Two of them, far side.
 hawk	contact	3	3224	Hey… wait. Contact. Window.
@@ -1123,6 +1174,22 @@ hawk	react_boom	1	1696	I felt that in my teeth.
 hawk	react_boom	2	2125	Everyone in the valley heard that.
 hawk	react_dog	1	2240	A dog. He knows we're here.
 hawk	react_body	1	3045	There's a body in the light. Somebody will see.
+hawk	love_notice_open	1	5786	I was— I was covering your side. Only your side. For tactical reasons.
+hawk	love_notice_reply	1	1979	I know. I liked it.
+hawk	love_ask_open	1	7632	After this. Would you— coffee? Or tea. Or nothing. Just sitting.
+hawk	love_ask_reply	1	2270	Yes. Yes, please.
+hawk	love_together_open	1	3688	I'm right behind you. I'm always right behind you.
+hawk	love_together_reply	1	2478	I know. That's why I'm not afraid.
+hawk	love_tease	1	5082	You two look happy. It's nice. Sorry. I'll stop looking.
+hawk	love_teased	1	3053	We're— we're scanning. For threats.
+hawk	love_partner_hit	1	3298	No! I've got eyes on him. He won't get another shot!
+hawk	love_partner_grief	1	3633	I was watching. I was watching the whole time.
+hawk	love_walk_open	1	3193	The sky's clear tonight. You can see everything.
+hawk	love_walk_reply	1	1695	I'm only looking at one thing.
+hawk	love_walk_close	1	705	Me too.
+hawk	love_crush	1	4644	Can I ask you something? Not about work. About someone.
+hawk	love_crush_go	1	4411	Tonight? Tonight. Yes. Okay.
+hawk	love_crush_wait	1	3260	I've taken two years. A little longer is fine.
 knox	contact	1	1675	Contact. Front.
 knox	contact	2	1439	Enemy. Eyes up.
 knox	contact	3	2373	Eyes open. Contact.
@@ -1270,6 +1337,22 @@ knox	react_boom	1	2246	Loud. Very loud.
 knox	react_boom	2	2317	Everyone still have ears? Good.
 knox	react_dog	1	2986	Dog. Careful, it hears everything.
 knox	react_body	1	2028	Hide him. Somebody will look.
+knox	love_notice_open	1	4449	You moved well back there. I was watching. For the team.
+knox	love_notice_reply	1	950	I noticed.
+knox	love_ask_open	1	5266	After this. Food. You and me. Only if you want.
+knox	love_ask_reply	1	2254	Yes. Don't make it a big thing.
+knox	love_together_open	1	1620	Stay where I can see you.
+knox	love_together_reply	1	1882	Always. You too.
+knox	love_tease	1	2541	You two. Please, focus.
+knox	love_teased	1	776	Eyes front.
+knox	love_partner_hit	1	2510	No. No. Stay down, I'm coming!
+knox	love_partner_grief	1	3008	I told you to stay where I could see you.
+knox	love_walk_open	1	1181	Quiet tonight.
+knox	love_walk_reply	1	2226	I like quiet. With you.
+knox	love_walk_close	1	1249	Me too.
+knox	love_crush	1	5012	Command. A question. Not about work. About someone here.
+knox	love_crush_go	1	2751	Tonight. Okay. I'll do it.
+knox	love_crush_wait	1	2390	I'm good at waiting. Too good.
 nova	contact	1	1693	Contact. Front.
 nova	contact	2	2282	Contact. Of course.
 nova	contact	3	1471	Careful, contact!
@@ -1419,6 +1502,22 @@ nova	react_boom	1	2067	Too loud! My ears!
 nova	react_boom	2	2911	Who was that. I need names.
 nova	react_dog	1	3103	A dog. Don't hurt him. Please.
 nova	react_body	1	2658	Nothing I can do for him. Move him.
+nova	love_notice_open	1	6331	You got scratched again. Sit. No, sit closer. The light's bad.
+nova	love_notice_reply	1	1057	The light's fine.
+nova	love_ask_open	1	4903	I'm off after this. If you were going to ask me something, that's when.
+nova	love_ask_reply	1	3154	Oh. Yes. Fine. Yes.
+nova	love_together_open	1	3832	Don't get shot. I'm not patching you up twice in one day.
+nova	love_together_reply	1	1696	Once a day. Got it.
+nova	love_tease	1	3990	You two. Get a room. A safe one, with walls.
+nova	love_teased	1	1963	Mind your own bandages.
+nova	love_partner_hit	1	3466	Don't you dare. Don't you dare. I've got you!
+nova	love_partner_grief	1	3602	I could fix everyone. Why not you.
+nova	love_walk_open	1	1641	My feet hurt.
+nova	love_walk_reply	1	1429	Then lean on me.
+nova	love_walk_close	1	2306	Just for a bit. Don't tell anyone.
+nova	love_crush	1	3834	Command. Don't laugh. I need to ask about someone.
+nova	love_crush_go	1	3831	Tonight? Okay. Okay. I'll... okay.
+nova	love_crush_wait	1	3234	Good. I've had enough surprises this year.
 rook	contact	1	2083	Contact! Contact! There!
 rook	contact	2	1790	Watch out! Guys over there!
 rook	contact	3	3477	Okay, that's a guy. With a gun. Contact!
@@ -1566,6 +1665,22 @@ rook	react_boom	1	1555	Again! Again!
 rook	react_boom	2	1020	Fireworks!
 rook	react_dog	1	4545	Doggy! Bad doggy. Bad. But cute.
 rook	react_body	1	5143	Somebody should hide him. Not me. Okay, me.
+rook	love_notice_open	1	5289	You know, you are very good at this. And very, uh. Also good.
+rook	love_notice_reply	1	3238	Oh! Thank you! You too! Also good!
+rook	love_ask_open	1	6241	After this, maybe we eat? Together? I cook pierogi. Very romantic.
+rook	love_ask_reply	1	4252	Yes! Yes. I mean, okay. Cool. Yes.
+rook	love_together_open	1	3815	Hey. You are okay? Good. I just like to ask.
+rook	love_together_reply	1	2136	I'm okay. Ask me again later.
+rook	love_tease	1	4407	Oho! You two! Everybody knows! I'm very happy!
+rook	love_teased	1	2914	Shh! The guards can hear you being happy.
+rook	love_partner_hit	1	2690	No no no! Hey! Look at me! Medic!
+rook	love_partner_grief	1	3484	You promised me dinner. You promised.
+rook	love_walk_open	1	5148	This river is beautiful. Like you. That was too much?
+rook	love_walk_reply	1	2200	A little. Say it again.
+rook	love_walk_close	1	1770	Okay. Beautiful.
+rook	love_crush	1	4674	Command. I have problem. Big problem. Is a person.
+rook	love_crush_go	1	4959	Tonight! Okay! I'm doing it! Where do I find flowers here?
+rook	love_crush_wait	1	5639	Okay. Slowly. Like a tank. Tanks are slow and they get there.
 sable	contact	1	1361	Contact! Front!
 sable	contact	2	1532	Contact. Mine.
 sable	contact	3	1292	Watch out, contact!
@@ -1713,6 +1828,22 @@ sable	react_boom	1	1273	Very discreet.
 sable	react_boom	2	1925	Well. They're awake now.
 sable	react_dog	1	3420	A dog. It's faster than me. I hate that.
 sable	react_body	1	1787	Body. Hide it, quick.
+sable	love_notice_open	1	5502	You were faster than me back there. Nobody is faster than me. I'm watching you.
+sable	love_notice_reply	1	2144	Good. Keep watching.
+sable	love_ask_open	1	5050	After this, you and me, dinner. I'm asking first. I'm always first.
+sable	love_ask_reply	1	2111	Yes. And I'm paying.
+sable	love_together_open	1	3334	If you go down, I'm coming for you. Before anyone.
+sable	love_together_reply	1	1806	I know. Same for you.
+sable	love_tease	1	4193	You two. I saw. I'm fast, I see everything.
+sable	love_teased	1	1845	See the corner. Not us.
+sable	love_partner_hit	1	3457	Non! Hold on! I'm coming, I'm faster, hold on!
+sable	love_partner_grief	1	3093	Forget the count. Forget it. Just get up.
+sable	love_walk_open	1	3818	I race everyone. Not you. You I walk with.
+sable	love_walk_reply	1	1339	Lucky me.
+sable	love_walk_close	1	1779	Yes. Lucky you.
+sable	love_crush	1	3610	Command. Quick question. Very quick. About someone.
+sable	love_crush_go	1	3389	Tonight. Bon. I'm faster than my nerves.
+sable	love_crush_wait	1	4499	Waiting. I hate waiting. Okay. A little.
 vega	contact	1	2007	Contact. Rooftop.
 vega	contact	2	1633	Contact. Two.
 vega	contact	3	2395	There. Window, left.
@@ -1860,6 +1991,22 @@ vega	react_boom	1	701	Subtle.
 vega	react_boom	2	2083	So much for quiet.
 vega	react_dog	1	2853	A dog. I like him more than the guards.
 vega	react_body	1	2296	Body in the open. Move it.
+vega	love_notice_open	1	3198	You keep ending up in my scope. It's distracting.
+vega	love_notice_reply	1	3095	Then aim somewhere else. Or don't.
+vega	love_ask_open	1	3414	Dinner. After this. I won't ask twice.
+vega	love_ask_reply	1	1763	Yes. Don't be late.
+vega	love_together_open	1	2237	Keep your head down. I want it later.
+vega	love_together_reply	1	1860	Mine too. Careful.
+vega	love_tease	1	3688	You two are very bad at hiding it. I see everything.
+vega	love_teased	1	2364	You see nothing. Look at your sector.
+vega	love_partner_hit	1	2819	¡No! Stay down. I've got the one who did it.
+vega	love_partner_grief	1	4397	I didn't see him. I always see them. Not him.
+vega	love_walk_open	1	1591	You walk too slowly.
+vega	love_walk_reply	1	1814	So it lasts longer.
+vega	love_walk_close	1	1900	Fine. Slowly.
+vega	love_crush	1	3911	Command. I need advice. I never need advice.
+vega	love_crush_go	1	3082	Tonight. One shot. I don't miss.
+vega	love_crush_wait	1	2079	Patience. That I have.
 wren	contact	1	2007	Contact. Just there.
 wren	contact	2	2996	Oh. Contact. Two of them.
 wren	contact	3	2219	Enemy. Front.
@@ -2009,6 +2156,22 @@ wren	react_boom	1	1843	Well, that's one way.
 wren	react_boom	2	3701	My ears are ringing. Pleasantly, almost.
 wren	react_dog	1	2468	Oh, hello, dog. Shh.
 wren	react_body	1	2972	Poor man. Let's move him somewhere quiet.
+wren	love_notice_open	1	3874	Your heart's going very fast. Is that the fighting?
+wren	love_notice_reply	1	1668	Not only the fighting.
+wren	love_ask_open	1	4295	Would you like to walk with me after this? There's a quiet place by the water.
+wren	love_ask_reply	1	2622	Yes. I'd like that very much.
+wren	love_together_open	1	4241	I'll keep you alive. It's what I do. Especially you.
+wren	love_together_reply	1	2168	Then I'll keep you safe. Deal.
+wren	love_tease	1	5521	You two are very sweet. It's lovely. Also, there's a sniper.
+wren	love_teased	1	1758	We know. Thank you.
+wren	love_partner_hit	1	4101	I'm here. I'm here. Look at me. You're going to be fine.
+wren	love_partner_grief	1	3875	I'm a medic. I was supposed to be enough.
+wren	love_walk_open	1	2388	Listen. You can hear the water.
+wren	love_walk_reply	1	1486	I can hear you breathing.
+wren	love_walk_close	1	1828	That's all right. Stay.
+wren	love_crush	1	4798	Command. May I ask you something? Nobody asks me things.
+wren	love_crush_go	1	5246	Tonight. Okay. I'll be brave. It's only like a field dressing.
+wren	love_crush_wait	1	3704	Slowly. Yes. I'm good at slowly.
 vega	talk_knox_vega_1	1	2058	You haven't said anything in an hour.
 knox	talk_knox_vega_1	1	1133	Neither have you.
 vega	talk_knox_vega_2	1	1088	It was nice.
@@ -2642,6 +2805,21 @@ wren	base_wren_r2_3	1	3937	That's honest. Thank you. It still hurts a little.
 wren	base_wren_r3_1	1	3721	Bishop asked why I'm humming. I told him it's the weather.
 command	base_wren_r3_1	1	944	It's raining.
 wren	base_wren_r3_2	1	4282	I know. I love the rain now.
+echo	base_echo_r1_1	1	5385	You talk to everyone on the radio the same way. Not to me. I hear the difference.
+command	base_echo_r1_1	1	1754	Maybe you hear what you want to.
+echo	base_echo_r1_2	1	4304	Maybe I do. Say something else, and I'll listen closer.
+command	base_echo_r1_2	1	2569	Same voice for everyone. Always.
+echo	base_echo_r1_3	1	3550	Liar. A good one, but a liar.
+echo	base_echo_r2_1	1	5186	Up here I can't hear anything. No radios, no guards. Just you.
+echo	base_echo_r2_2	1	2008	I don't know what to do with quiet.
+command	base_echo_r2_1	1	2140	Then don't do anything. Stay.
+echo	base_echo_r2_3	1	2507	Okay. Until the radio wakes up.
+command	base_echo_r2_2	1	1125	Not tonight, Layla.
+echo	base_echo_r2_4	1	3056	Fine. I'll be listening for tomorrow, then.
+echo	base_echo_r3_1	1	4415	When it goes bad on the radio, I don't listen to the guards. I listen to you.
+echo	base_echo_r3_2	1	2649	So keep talking, Command. Always.
+command	base_echo_r3_1	1	1564	I'm not going anywhere.
+echo	base_echo_r3_3	1	2421	Good. I'd hear it if you tried.
 knox	base_knox_idle_1_1	1	805	Command.
 knox	base_knox_idle_2_1	1	1037	All quiet.
 vega	base_vega_idle_1_1	1	1257	Nothing to report.

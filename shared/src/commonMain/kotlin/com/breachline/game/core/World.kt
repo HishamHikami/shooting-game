@@ -416,6 +416,8 @@ class World(
     var bonds: Map<String, Int> = emptyMap()
     /** This career's chemistry (see [BaseState.sparks]): the talk between a pair who could fall for each other. */
     var sparks: Set<String> = emptySet()
+    /** This career's couples (see [BaseState.couples]). */
+    var couples: Set<String> = emptySet()
     val bondGains = HashMap<String, Int>()
 
     fun bondUp(a: String, b: String, n: Int) {

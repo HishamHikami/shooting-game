@@ -228,3 +228,14 @@
 [low] [pause] Bishop. [pause] Rest now.
 ## kia_echo
 [low] [pause] Echo. [pause] No.
+
+# Love in the squad: your half of a soldier's crush talk at the Base (approved 31 Dec 2026).
+
+## love_crush_her
+[warm] Ask her to dinner. Tonight.
+
+## love_crush_him
+[warm] Ask him to dinner. Tonight.
+
+## love_crush_wait
+[calm] Take your time.

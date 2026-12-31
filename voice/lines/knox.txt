@@ -269,3 +269,53 @@ Make we go. || Let's go.
 
 ## react_body
 [quiet] Hide him. Somebody will look.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[low] You moved well back there. I was watching. [pause] For the team.
+
+## love_notice_reply
+[low] [pause] I noticed.
+
+## love_ask_open
+[low] After this. Food. You and me. [pause] Only if you want.
+
+## love_ask_reply
+[low] [pause] Yes. Don't make it a big thing.
+
+## love_together_open
+[low] Stay where I can see you.
+
+## love_together_reply
+[low] Always. You too.
+
+## love_tease
+[dry] You two. Abeg, focus. || You two. Please, focus.
+
+## love_teased
+[low] [pause] Eyes front.
+
+## love_partner_hit
+[urgent] No. No. Stay down, I'm coming!
+
+## love_partner_grief
+[low] [long pause] I told you to stay where I could see you.
+
+## love_walk_open
+[low] Quiet tonight.
+
+## love_walk_reply
+[low] I like quiet. With you.
+
+## love_walk_close
+[low] [pause] Me too.
+
+## love_crush
+[low] Command. A question. Not about work. [pause] About someone here.
+
+## love_crush_go
+[low] [pause] Tonight. Okay. I go do am. || Tonight. Okay. I'll do it.
+
+## love_crush_wait
+[low] [pause] I'm good at waiting. Too good.

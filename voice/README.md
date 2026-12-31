@@ -155,3 +155,12 @@ the squad answers from), the three asks, HUSH / TALK FREELY, marking, the charge
 radio, the ledger and the way out (Dust Gate only), the end, and a line by name for each of the ten if they're
 killed. `<moment>_whisper` is used instead while the squad is SILENT and no alarm is up. In the game
 `World.commandSays(moment)` says it; the squad's answer waits until you've finished (Audio).
+
+## Love, for whoever it turns out to be (approved and recorded, 31 Dec 2026)
+
+No couple is scripted (see `Base.rollSparks`). Each soldier's sheet has the same `love_<moment>` sections
+(notice, ask, together, tease/teased, partner_hit, partner_grief, walk, crush), none naming the other one;
+`core/Love.kt` puts one soldier's half next to their partner's: the mission exchanges, the walks at the Base for
+every possible couple, and each soldier's talk with Command about the one they like (Command's half:
+`love_crush_her` / `love_crush_him` / `love_crush_wait` in `lines/command.txt`). The walks and crush talks are
+packed clean (in the room); the rest over the radio. Echo's romance with Command is in `base/romance.txt`.

@@ -47,13 +47,14 @@ def split_line(body):
 
 def solo():
     out = {}
-    for who in SQUAD:
+    # (Command too, for his half of the love scenes.)
+    for who in list(SQUAD) + ["command"]:
         sit = None
         for l in open(os.path.join(SRC, who + ".txt"), encoding="utf-8"):
             l = l.rstrip("\n")
             if l.startswith("## "):
                 sit = l[3:].strip()
-            elif l.strip() and not l.startswith("#") and sit in SOLO:
+            elif l.strip() and not l.startswith("#") and sit and (sit in SOLO or sit.startswith("love_")):
                 out.setdefault(who, {}).setdefault(sit, []).append(split_line(l.strip()))
     return out
 

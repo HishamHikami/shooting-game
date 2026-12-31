@@ -269,3 +269,53 @@ Je recharge. || Reloading.
 
 ## react_body
 [whispers] Body. Hide it, quick.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[confident] You were faster than me back there. Nobody is faster than me. [pause] I'm watching you.
+
+## love_notice_reply
+[amused] [pause] Good. Keep watching.
+
+## love_ask_open
+[confident] After this, you and me, dinner. I'm asking first. I'm always first.
+
+## love_ask_reply
+[confident] [pause] Yes. And I'm paying.
+
+## love_together_open
+[quiet] If you go down, I'm coming for you. Before anyone.
+
+## love_together_reply
+[softly] I know. Same for you.
+
+## love_tease
+[teasing] You two. I saw. I'm fast, I see everything.
+
+## love_teased
+[confident] See the corner. Not us.
+
+## love_partner_hit
+[urgent] Non! Hold on! I'm coming, I'm faster, hold on!
+
+## love_partner_grief
+[quiet] [long pause] Forget the count. Forget it. Just get up.
+
+## love_walk_open
+[confident] I race everyone. Not you. You I walk with.
+
+## love_walk_reply
+[amused] Lucky me.
+
+## love_walk_close
+[softly] [pause] Yes. Lucky you.
+
+## love_crush
+[confident] Command. Quick question. Very quick. About someone.
+
+## love_crush_go
+[confident] Tonight. Bon. I'm faster than my nerves.
+
+## love_crush_wait
+[annoyed] [pause] Waiting. I hate waiting. [pause] Okay. A little.

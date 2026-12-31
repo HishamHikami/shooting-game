@@ -269,3 +269,53 @@ Tayyib. Mine. || Okay. Mine.
 
 ## react_body
 [whispers] Body in the open. Someone will find him.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[amused] You're always close to me. Don't think I haven't noticed.
+
+## love_notice_reply
+[amused] [pause] I noticed you noticing.
+
+## love_ask_open
+[amused] After this. You, me, coffee. I hear yes in your voice already.
+
+## love_ask_reply
+[softly] [pause] Yes. Took you long enough.
+
+## love_together_open
+[softly] I hear everything out here. I always listen for you first.
+
+## love_together_reply
+[softly] Then I'll keep talking.
+
+## love_tease
+[amused] You two. I heard that whisper. Everybody did.
+
+## love_teased
+[amused] Then stop listening.
+
+## love_partner_hit
+[urgent] No! Habibi, stay with me! I'm here! || No! My love, stay with me! I'm here!
+
+## love_partner_grief
+[quiet] [breaking] Answer me. [pause] Please. [long pause] Answer me.
+
+## love_walk_open
+[amused] You've walked me up and down this river four times.
+
+## love_walk_reply
+[softly] It's a nice river.
+
+## love_walk_close
+[amused] [pause] Everyone knows, you know.
+
+## love_crush
+[amused] Command. I hear a lot of things. Tonight I want to say one. About someone.
+
+## love_crush_go
+[amused] [pause] Tonight. Yalla. Before I hear myself think. || Tonight. Let's go. Before I hear myself think.
+
+## love_crush_wait
+[softly] [pause] Maybe I'll wait for them to be brave first.

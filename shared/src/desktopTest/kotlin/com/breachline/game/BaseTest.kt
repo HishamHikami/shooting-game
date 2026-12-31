@@ -168,6 +168,50 @@ class BaseTest {
     }
 
     @Test
+    fun loveIsForWhoeverItTurnsOutToBe() {
+        val bank = VoiceBank(java.io.File(System.getProperty("user.dir")).let { d -> listOf(d, d.parentFile).first { java.io.File(it, "app").exists() } }
+            .resolve("app/src/main/assets/voice/index.tsv").readText())
+        // Every soldier has every moment, recorded; Command has his three.
+        val moments = listOf("notice_open", "notice_reply", "ask_open", "ask_reply", "together_open", "together_reply", "tease", "teased",
+            "partner_hit", "partner_grief", "walk_open", "walk_reply", "walk_close", "crush", "crush_go", "crush_wait")
+        for (r in Roster.ALL) for (m in moments) {
+            val l = com.breachline.game.core.Love.line(r.callsign.lowercase(), m)
+            assertTrue(l != null && bank.exact(l.who, l.clip) != null, "${r.callsign} love_$m")
+        }
+        for (m in listOf("crush_her", "crush_him", "crush_wait")) assertTrue(com.breachline.game.core.Love.line("command", m) != null, m)
+        // A walk for every possible couple (man and woman), only once they're one; a crush talk for everyone with a spark.
+        val walks = Scenes.ALL.filter { it.id.startsWith("love_walk_") }
+        assertEquals(25, walks.size)
+        val st = BaseState(sparks = hashSetOf("drake+wren"))
+        st.trust["wren"] = 3; st.trust["drake"] = 3
+        val walk = walks.first { it.id == "love_walk_drake+wren" }
+        assertFalse(Scenes.ready(walk, st, emptyMap(), emptyMap(), all))
+        val crush = Scenes.ALL.first { it.id == "love_crush_wren" }
+        assertTrue(Scenes.ready(crush, st, emptyMap(), emptyMap(), all))
+        assertFalse(Scenes.ready(Scenes.ALL.first { it.id == "love_crush_vega" }, st.also { it.trust["vega"] = 9 }, emptyMap(), emptyMap(), all), "no spark, no crush")
+        // Command says "ask him" to her; it pushes the two of them closer.
+        assertEquals("Ask him to dinner. Tonight.", crush.choices[0].line.words)
+        val bonds = HashMap<String, Int>()
+        Scenes.apply(crush.choices[0].effects, st, bonds)
+        assertEquals(2, bonds["drake+wren"])
+        st.couples.add("drake+wren")
+        assertFalse(Scenes.ready(walk, st, emptyMap(), emptyMap(), all), "they walk in the evening")
+        st.time = com.breachline.game.core.TimeOfDay.EVENING
+        assertTrue(Scenes.ready(walk, st, emptyMap(), emptyMap(), all))
+        assertFalse(Scenes.ready(crush, st, emptyMap(), emptyMap(), all), "together now")
+        // In a mission: the first look between a pair with the spark, then once they're a couple, them together or a tease.
+        val rnd = kotlin.random.Random(1)
+        val here = setOf("drake", "wren", "rook")
+        val first = com.breachline.game.core.Love.exchange(here, setOf("drake+wren"), emptySet(), { _, _ -> 0 }, emptySet(), rnd)!!
+        assertEquals("love_notice_drake+wren", first.id)
+        assertEquals(setOf("drake", "wren"), first.who.toSet())
+        assertEquals(null, com.breachline.game.core.Love.exchange(here, emptySet(), emptySet(), { _, _ -> 0 }, emptySet(), rnd), "no spark, nothing")
+        val later = (1..20).mapNotNull { com.breachline.game.core.Love.exchange(here, setOf("drake+wren"), setOf("drake+wren"), { _, _ -> 2 }, emptySet(), kotlin.random.Random(it))?.id }.toSet()
+        assertEquals(setOf("love_together_drake+wren", "love_tease_drake+wren"), later)
+        assertEquals("wren", com.breachline.game.core.Love.partnerOf(setOf("drake+wren"), "drake"))
+    }
+
+    @Test
     fun romanceIsOnlyBetweenAManAndAWoman() {
         // Command is a man: only the women, and not one who's with someone in the squad.
         val fresh = BaseState()
@@ -214,7 +258,7 @@ class BaseTest {
             assertTrue(s.who.isNotEmpty() && s.who.all { it in all }, "${s.id}: ${s.who}")
             if (s.kind == SceneKind.OVERHEAR) assertTrue(s.choices.isEmpty() && s.who.size >= 2, "${s.id} is between them")
             for (c in s.choices) assertEquals("command", c.line.who, "${s.id}: Command speaks every reply")
-            for (l in s.allLines()) assertTrue(l.clip.startsWith("base_${s.id}_") && l.subtitle.isNotBlank(), "${s.id}: ${l.clip}")
+            for (l in s.allLines()) assertTrue((l.clip.startsWith("base_${s.id}_") || s.id.startsWith("love_") && l.clip.startsWith("love_")) && l.subtitle.isNotBlank(), "${s.id}: ${l.clip}")
         }
         // Every soldier has a first talk, a second, a third, and something to say any time.
         for (p in all) {

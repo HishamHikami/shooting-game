@@ -271,3 +271,53 @@ Ja, okej. || Yes, okay.
 
 ## react_body
 [quiet] Poor man. Let's move him somewhere quiet.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[calm] Your heart's going very fast. [pause] Is that the fighting?
+
+## love_notice_reply
+[softly] [pause] Not only the fighting.
+
+## love_ask_open
+[calm] Would you like to walk with me after this? There's a quiet place by the water.
+
+## love_ask_reply
+[softly] [pause] Yes. I'd like that very much.
+
+## love_together_open
+[calm] I'll keep you alive. It's what I do. Especially you.
+
+## love_together_reply
+[warm] Then I'll keep you safe. Deal.
+
+## love_tease
+[calm] You two are very sweet. It's lovely. Also, there's a sniper.
+
+## love_teased
+[calm] [pause] We know. Thank you.
+
+## love_partner_hit
+[urgent] I'm here. I'm here. Look at me. You're going to be fine.
+
+## love_partner_grief
+[quiet] [long pause] I'm a medic. [pause] I was supposed to be enough.
+
+## love_walk_open
+[calm] Listen. You can hear the water.
+
+## love_walk_reply
+[softly] I can hear you breathing.
+
+## love_walk_close
+[softly] [pause] That's all right. Stay.
+
+## love_crush
+[calm] Command. May I ask you something? Nobody asks me things.
+
+## love_crush_go
+[softly] [pause] Tonight. Okay. I'll be brave. It's only like a field dressing.
+
+## love_crush_wait
+[calm] [pause] Slowly. Yes. I'm good at slowly.

@@ -54,7 +54,7 @@ def pack(job):
     if not os.path.exists(dst):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         tmp = dst + ".part.m4a"
-        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", (RADIO if spk in SQUAD and not key.startswith("base_") else CLEAN) +
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", (RADIO if spk in SQUAD and not key.startswith(("base_", "love_walk", "love_crush")) else CLEAN) +
                             ",silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse",
                             "-ac", "1", "-ar", "24000", "-c:a", "aac", "-b:a", "40k", "-movflags", "+faststart", tmp],
                            capture_output=True, text=True)

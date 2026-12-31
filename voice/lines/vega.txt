@@ -269,3 +269,53 @@ Vale. Going. || Okay. Going.
 
 ## react_body
 [whispers] Body in the open. Move it.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[deadpan] You keep ending up in my scope. It's distracting.
+
+## love_notice_reply
+[deadpan] [pause] Then aim somewhere else. [pause] Or don't.
+
+## love_ask_open
+[low] Dinner. After this. I won't ask twice.
+
+## love_ask_reply
+[low] [pause] Yes. Don't be late.
+
+## love_together_open
+[low] Keep your head down. I want it later.
+
+## love_together_reply
+[softly] [pause] Mine too. Careful.
+
+## love_tease
+[deadpan] You two are very bad at hiding it. I see everything.
+
+## love_teased
+[deadpan] You see nothing. Look at your sector.
+
+## love_partner_hit
+[urgent] ¡No! Stay down. I've got the one who did it.
+
+## love_partner_grief
+[quiet] [long pause] I didn't see him. I always see them. [pause] Not him.
+
+## love_walk_open
+[low] You walk too slowly.
+
+## love_walk_reply
+[softly] So it lasts longer.
+
+## love_walk_close
+[low] [pause] Fine. Slowly.
+
+## love_crush
+[low] Command. I need advice. I never need advice.
+
+## love_crush_go
+[low] [pause] Tonight. One shot. I don't miss.
+
+## love_crush_wait
+[deadpan] [pause] Patience. That I have.

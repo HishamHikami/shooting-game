@@ -269,3 +269,53 @@ Achha hoon. Thanks for asking. || I'm good. Thanks for asking.
 
 ## react_body
 [whispers] There's a body in the light. Somebody will see.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[nervous] I was— I was covering your side. Only your side. For tactical reasons.
+
+## love_notice_reply
+[softly] [pause] I know. I liked it.
+
+## love_ask_open
+[nervous] After this. Would you— coffee? Or tea. Or nothing. Just sitting.
+
+## love_ask_reply
+[softly] [pause] Yes. Yes, please.
+
+## love_together_open
+[softly] I'm right behind you. I'm always right behind you.
+
+## love_together_reply
+[softly] I know. That's why I'm not afraid.
+
+## love_tease
+[softly] You two look happy. [pause] It's nice. Sorry. I'll stop looking.
+
+## love_teased
+[nervous] We're— we're scanning. For threats.
+
+## love_partner_hit
+[urgent] No! I've got eyes on him. He won't get another shot!
+
+## love_partner_grief
+[quiet] [long pause] I was watching. I was watching the whole time.
+
+## love_walk_open
+[softly] The sky's clear tonight. You can see everything.
+
+## love_walk_reply
+[softly] I'm only looking at one thing.
+
+## love_walk_close
+[softly] [pause] Me too.
+
+## love_crush
+[nervous] Can I ask you something? Not about work. About someone.
+
+## love_crush_go
+[nervous] Tonight? [pause] Tonight. Yes. Okay.
+
+## love_crush_wait
+[softly] [pause] I've taken two years. A little longer is fine.

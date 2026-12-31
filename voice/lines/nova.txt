@@ -271,3 +271,53 @@ Yokatta. Nobody's hurt. || Thank goodness. Nobody's hurt.
 
 ## react_body
 [quiet] Nothing I can do for him. Move him.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[tired] You got scratched again. Sit. [pause] No, sit closer. The light's bad.
+
+## love_notice_reply
+[softly] [pause] The light's fine.
+
+## love_ask_open
+[tired] I'm off after this. If you were going to ask me something, that's when.
+
+## love_ask_reply
+[surprised] [pause] Oh. Yes. Fine. Yes.
+
+## love_together_open
+[tired] Don't get shot. I'm not patching you up twice in one day.
+
+## love_together_reply
+[warm] Once a day. Got it.
+
+## love_tease
+[dry] You two. Get a room. A safe one, with walls.
+
+## love_teased
+[tired] Mind your own bandages.
+
+## love_partner_hit
+[urgent] Don't you dare. Don't you dare. I've got you!
+
+## love_partner_grief
+[quiet] [breaking] I could fix everyone. [long pause] Why not you.
+
+## love_walk_open
+[tired] My feet hurt.
+
+## love_walk_reply
+[softly] Then lean on me.
+
+## love_walk_close
+[softly] [pause] Just for a bit. Don't tell anyone.
+
+## love_crush
+[tired] Command. Don't laugh. I need to ask about someone.
+
+## love_crush_go
+[surprised] [pause] Tonight? Okay. Okay. I'll... okay.
+
+## love_crush_wait
+[tired] [pause] Good. I've had enough surprises this year.

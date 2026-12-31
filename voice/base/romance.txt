@@ -96,3 +96,27 @@ WREN: [warm] Bishop asked why I'm humming. I told him it's the weather.
 > COMMAND: [warm] It's raining.
 WREN: [laughing] [pause] I know. I love the rain now.
 --
+
+
+## echo_r1 · talk · bar market river · evening night · needs trust echo 3; romance echo <1; single echo
+ECHO: [amused] You talk to everyone on the radio the same way. Not to me. I hear the difference.
+> COMMAND: [low] Maybe you hear what you want to.
+ECHO: [amused] [pause] Maybe I do. Say something else, and I'll listen closer. | romance echo +1, trust echo +1
+> COMMAND: [calm] Same voice for everyone. Always.
+ECHO: [amused] [pause] Liar. A good one, but a liar.
+--
+
+## echo_r2 · talk · roof · night · needs romance echo 1; trust echo 5; single echo · seeks
+ECHO: [softly] Up here I can't hear anything. No radios, no guards. Just you.
+ECHO: [softly] I don't know what to do with quiet.
+> COMMAND: [low] [pause] Then don't do anything. Stay.
+ECHO: [softly] [pause] Okay. Until the radio wakes up. | romance echo +1, trust echo +1, fade
+> COMMAND: [calm] Not tonight, Layla.
+ECHO: [amused] [pause] Fine. I'll be listening for tomorrow, then. | romance echo -1
+--
+
+## echo_r3 · talk · ops river · any · needs romance echo 2 · seeks
+ECHO: [softly] When it goes bad on the radio, I don't listen to the guards. I listen to you.
+ECHO: [softly] So keep talking, Command. Always.
+> COMMAND: [warm] I'm not going anywhere.
+ECHO: [softly] [pause] Good. I'd hear it if you tried.

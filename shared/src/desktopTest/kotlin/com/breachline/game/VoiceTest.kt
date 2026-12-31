@@ -83,7 +83,7 @@ class VoiceTest {
         val talkLines = File(repo("voice/talk/calm.txt").parentFile.path).listFiles()!!.filter { it.name.endsWith(".txt") }
             .sumOf { f -> f.readLines().count { Regex("^[A-Z]+: ").containsMatchIn(it) } }
         // And the Base's (voice/base), Command's included (Damyen).
-        val baseLines = com.breachline.game.core.Scenes.ALL.sumOf { sc -> sc.allLines().size }
+        val baseLines = com.breachline.game.core.BaseLines.SCENES.sumOf { sc -> sc.allLines().size }
         assertEquals(sheetLines + talkLines + baseLines, rows.size, "one clip per line in the sheets")
         for (sc in com.breachline.game.core.Scenes.ALL) for (l in sc.allLines()) assertNotNull(bank.exact(l.who, l.clip), "${l.who}/${l.clip}")
         // Every line the game's talk can say has its clip.

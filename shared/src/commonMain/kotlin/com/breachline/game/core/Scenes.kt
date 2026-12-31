@@ -13,12 +13,12 @@ class SceneLine(val who: String, val words: String, val subtitle: String, val ta
 
 /** What a choice changes. */
 class Effect(val kind: Kind, val who: String, val n: Int = 0) {
-    enum class Kind { TRUST, ROMANCE, SECRET, BOND, FADE }
+    enum class Kind { TRUST, ROMANCE, SECRET, BOND, FADE, SPARK_BOND }
 }
 
 /** What a scene needs before it can play. */
 class Need(val kind: Kind, val who: String = "", val n: Int = 0) {
-    enum class Kind { TRUST, TRUST_BELOW, BOND, SEEN, MOOD, FALLEN, ROMANCE, ROMANCE_BELOW, OUTCOME, SECRET, SINGLE, SPARK, COUPLE }
+    enum class Kind { TRUST, TRUST_BELOW, BOND, SEEN, MOOD, FALLEN, ROMANCE, ROMANCE_BELOW, OUTCOME, SECRET, SINGLE, SPARK, COUPLE, SPARKED }
 }
 
 /** One of Command's replies: what you say, what it changes, and what comes back. */
@@ -44,7 +44,7 @@ class BaseScene(
 }
 
 object Scenes {
-    val ALL: List<BaseScene> get() = BaseLines.SCENES
+    val ALL: List<BaseScene> by lazy { BaseLines.SCENES + Love.SCENES }
 
     /** Can [s] play now? [outcomes] is the saved story (mission to a bit per [HvtState]). */
     fun ready(s: BaseScene, st: BaseState, bonds: Map<String, Int>, outcomes: Map<Int, Int>, standing: Collection<String>): Boolean {
@@ -71,6 +71,8 @@ object Scenes {
                 // This career's chemistry (who could fall for whom), and the couples it has made.
                 Need.Kind.SPARK -> n.who.split('+').let { (a, b) -> SquadTalk.pairKey(a, b) in st.sparks }
                 Need.Kind.COUPLE -> n.who.split('+').let { (a, b) -> SquadTalk.pairKey(a, b) in st.couples }
+                // Someone with a spark for someone, and not with anyone yet (in the squad or with Command).
+                Need.Kind.SPARKED -> st.sparks.any { n.who in it.split('+') } && !Base.inCouple(st, n.who) && st.romanceOf(n.who) < 1
             }
         }
     }
@@ -124,6 +126,8 @@ object Scenes {
                 bonds[k] = (bonds[k] ?: 0) + e.n
             }
             Effect.Kind.FADE -> {}
+            // A push towards the one they like: whoever [who] has a spark with (this career).
+            Effect.Kind.SPARK_BOND -> for (k in st.sparks) if (e.who in k.split('+') && k !in st.couples) bonds[k] = (bonds[k] ?: 0) + e.n
         }
     }
 }

@@ -269,3 +269,53 @@
 
 ## react_body
 [quiet] Cover him up. Somebody loved him.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[warm] You fight like someone with somewhere to go after. I like that.
+
+## love_notice_reply
+[softly] [pause] Maybe I do.
+
+## love_ask_open
+[warm] After this, I cook. For you. Only for you. Don't tell the others.
+
+## love_ask_reply
+[warm] I won't tell. Make it spicy.
+
+## love_together_open
+[calm] Easy, mija. I've got you. || Easy, my dear. I've got you.
+
+## love_together_reply
+[warm] I know. I've got you too.
+
+## love_tease
+[warm] Ay, you two. Look at that. Good. Life is short.
+
+## love_teased
+[calm] Shh. Old man, go back to sleep.
+
+## love_partner_hit
+[urgent] ¡No! Hold on. Hold on to me!
+
+## love_partner_grief
+[quiet] [long pause] I'll cook for you anyway. [pause] Every night.
+
+## love_walk_open
+[calm] My grandmother walked like this with my grandfather. Every night, fifty years.
+
+## love_walk_reply
+[softly] Fifty years. That's a lot of walking.
+
+## love_walk_close
+[warm] [pause] We'd better start, then.
+
+## love_crush
+[calm] Command. Sit with me. I want to tell you something. About someone.
+
+## love_crush_go
+[warm] [pause] Tonight. Okay. I'm too old to be this nervous.
+
+## love_crush_wait
+[calm] [pause] Slowly. The good things take time. Like beans.

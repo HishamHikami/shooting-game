@@ -134,6 +134,9 @@ class SquadTalk(private val w: World) {
         val story = all.filter { it.kind == TalkKind.STORY && it.bond == bondStep(it.who[0], it.who[1]) && ok(it) }
             .filter { s -> used.none { u -> u.startsWith(s.id.dropLast(1)) } }
         val chat = all.filter { it.kind == TalkKind.CALM && ok(it) }
+        // Love, for whoever it is this career (two of them close enough to talk).
+        val close = here.filter { n -> mate(n)?.let { m -> w.squadmates().any { o -> o !== m && dist(o.x, o.y, m.x, m.y) < TALK_RANGE } } == true }.toSet()
+        Love.exchange(close, w.sparks, w.couples, ::bondStep, used, rnd)?.let { if (rnd.nextFloat() < 0.5f) return it }
         return when {
             place.isNotEmpty() && rnd.nextFloat() < 0.5f -> place.random(rnd)
             story.isNotEmpty() && rnd.nextFloat() < 0.6f -> story.random(rnd)
@@ -202,7 +205,14 @@ class SquadTalk(private val w: World) {
         react(Reaction.REVIVE, by, downed)
     }
 
-    fun onHit(v: Actor) { if (v.role == Role.TEAMMATE && rnd.nextFloat() < 0.5f) react(Reaction.HIT, v, null) }
+    fun onHit(v: Actor) {
+        if (v.role != Role.TEAMMATE) return
+        // Their partner, close by: that comes first.
+        Love.partnerOf(w.couples, nameOf(v))?.let { mate(it) }?.takeIf { dist(it.x, it.y, v.x, v.y) < 15f && w.time - it.lastSpoke > 6f }?.let { p ->
+            Love.line(nameOf(p), "partner_hit")?.let { queue.addFirst(Queued(p, it, true)); nextLineAt = min(nextLineAt, w.time + 0.3f); return }
+        }
+        if (rnd.nextFloat() < 0.5f) react(Reaction.HIT, v, null)
+    }
 
     fun onBreach() { react(Reaction.BREACH, null, null) }
 
@@ -231,6 +241,10 @@ class SquadTalk(private val w: World) {
     fun onKia(v: Actor) {
         if (v.role != Role.TEAMMATE) return
         val name = nameOf(v)
+        // Their partner says it, before anyone.
+        Love.partnerOf(w.couples, name)?.let { mate(it) }?.let { p ->
+            Love.line(nameOf(p), "partner_grief")?.let { queue.clear(); nextLineAt = w.time + 2.5f; queue.addLast(Queued(p, it, true)); return }
+        }
         val g = TalkLines.talks.firstOrNull { it.kind == TalkKind.GRIEF && it.place == name && it.who.all { s -> mate(s) != null } }
         queue.clear()
         nextLineAt = w.time + 2.5f

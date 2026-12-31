@@ -27,6 +27,10 @@ signing and uploading the iPhone app to TestFlight.
     who could fall for each other); a pair with it becomes a couple once they've been through enough
     together (missions, saving each other). So it's different for every player. Hawk and Echo's love story
     (the Instagram content's) plays only in a career where they happen to have it.
+  - **Love lines for any couple:** each of the ten has their own way of noticing someone, asking them out,
+    being together, being teased, a partner hit or killed, a walk at the Base, and asking Command for advice
+    (Command answers "ask her (him) to dinner" or "take your time"). None names the other, so they fit
+    whoever the career pairs up. Echo, now free, has her own romance with Command.
   - **The ops room** is where operations start: pick the operation and the squad (the squad screen moved
     here from the menu), then DEPLOY. After an operation, BASE on the end screen goes home.
   - **The map** is the Base drawn from above: the compound inside its wall (ops room, mess hall, range,
