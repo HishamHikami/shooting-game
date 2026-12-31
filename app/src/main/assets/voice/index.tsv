@@ -113,6 +113,39 @@ bishop	idle	5	2441	Mm. Smells like rain.
 bishop	idle	6	4393	Everyone breathe. Nobody's shooting at us right now. Enjoy it.
 bishop	idle	7	3708	Drake, put the explosive away. Thank you.
 bishop	idle	8	3137	Somebody wake me when it's interesting.
+bishop	ask_go	1	1747	Okay. I'll take a walk.
+bishop	ask_go	2	1536	All right. Don't wait up.
+bishop	ask_go_push	1	6194	Me? I'm the slow one. Fine, I'll go slow.
+bishop	ask_go_push	2	3816	You want the big gun to sneak. Okay. I'll sneak big.
+bishop	scout_one	1	3169	One. Doing nothing. Respect.
+bishop	scout_one	2	3764	One guard. He's falling asleep. I know the look.
+bishop	scout_few	1	3934	Three. Talking about football. Wrong opinions.
+bishop	scout_few	2	2187	A group. Bring the noise.
+bishop	scout_clear	1	1727	Nobody. Relax.
+bishop	scout_clear	2	2669	Empty. Come on up, take your time.
+bishop	scout_seen	1	1594	Oh boy, they saw me.
+bishop	scout_seen	2	3473	Spotted. Coming back. Not running. Fast walking.
+bishop	scout_back	1	3305	Back. Nice place. Bad people.
+bishop	ask_job	1	1990	That corridor is mine now.
+bishop	ask_job	2	2359	I'll sit here. Nobody gets by.
+bishop	ask_okay_fine	1	2491	Fine, kid. Always fine.
+bishop	ask_okay_fine	2	2410	I was resting my eyes. I'm fine.
+bishop	ask_okay_hurt	1	3153	Just a hole. I've had holes before.
+bishop	ask_okay_hurt	2	2428	Ay. That one I felt.
+bishop	ask_okay_sad	1	4236	When we get home, I cook. For all of us. For them too.
+bishop	ask_okay_sad	2	2519	I'm thinking of their mother. Give me a minute.
+bishop	ask_okay_good	1	2780	Good day. I could almost nap.
+bishop	ask_okay_good	2	2707	Everybody's alive. That's a good day.
+bishop	to_boss	1	2809	Easy, boss. Sit. I'll hold it.
+bishop	to_boss	2	3109	Boss, you okay? You move like me now.
+bishop	react_headshot	1	1853	Wow. Nice.
+bishop	react_headshot	2	2678	Very good. Now I can rest.
+bishop	react_close	1	2673	Oh, kid. My old heart.
+bishop	react_close	2	2872	Too close. I'm too old for this.
+bishop	react_boom	1	3325	Okay, now I'm awake.
+bishop	react_boom	2	2149	Hm. Somebody's having fun.
+bishop	react_dog	1	3226	Ay, a dog. I miss my dog.
+bishop	react_body	1	2497	Cover him up. Somebody loved him.
 drake	contact	1	1605	Contact! Up front!
 drake	contact	2	1392	Lads, contact!
 drake	contact	3	3582	There's one. Two. Ah, there's loads.
@@ -228,6 +261,39 @@ drake	idle	5	4362	My mam thinks I work in construction. Sort of true.
 drake	idle	6	5235	Bishop, are you asleep? He is. He's actually asleep.
 drake	idle	7	3840	Vega, would you ever smile? Once? For me?
 drake	idle	8	3137	I've a small bit of C4 left. Just saying.
+drake	ask_go	1	3474	Ah, brilliant. Alone with my toys.
+drake	ask_go	2	3419	Scout? Me? Grand! Grand.
+drake	ask_go_push	1	4852	Can I blow anything up on the way? No? Grand, going anyway.
+drake	ask_go_push	2	3907	Quiet scouting. Me. You're brave, boss.
+drake	scout_one	1	3991	One fella. Wall behind him. Lovely wall.
+drake	scout_one	2	3566	One. Standing next to a door I could improve.
+drake	scout_few	1	4075	Three lads. Very close together. Very tempting.
+drake	scout_few	2	2283	A group. Like a little party.
+drake	scout_clear	1	2305	Nobody. Not even a door.
+drake	scout_clear	2	2166	Clear! Grand. Come on.
+drake	scout_seen	1	1740	Ah here, he's seen me!
+drake	scout_seen	2	2556	Spotted! Making a very fast exit!
+drake	scout_back	1	3520	I'm back! I didn't blow anything up. Proud of me?
+drake	ask_job	1	3290	That door? Oh, I'll take care of that door.
+drake	ask_job	2	2306	Watching it. Lovingly.
+drake	ask_okay_fine	1	968	Great!
+drake	ask_okay_fine	2	2726	Never better. Bit bored.
+drake	ask_okay_hurt	1	4344	Ha. Ow. Ha. Ow.
+drake	ask_okay_hurt	2	4783	I'm grand. Mostly grand. Some of me is grand.
+drake	ask_okay_sad	1	3342	It's too quiet without them. I hate quiet.
+drake	ask_okay_sad	2	2872	Don't. I'll start talking and not stop.
+drake	ask_okay_good	1	3035	This is the most fun I've had all year!
+drake	ask_okay_good	2	2386	Good day. Lots of noise.
+drake	to_boss	1	2056	Boss! You're leaking a bit!
+drake	to_boss	2	4212	Sit down, boss. I'll make you a wall. Out of nothing.
+drake	react_headshot	1	2447	Wow, what a shot!
+drake	react_headshot	2	2068	Do it again, I wasn't looking!
+drake	react_close	1	3435	I nearly had a heart attack. Brilliant!
+drake	react_close	2	2922	Ah, no, no, no. Never again.
+drake	react_boom	1	2393	Ohh, that was a good one.
+drake	react_boom	2	2239	Now THAT is a door.
+drake	react_dog	1	5883	Ah, a dog. Who's a good boy? Not you, you're a guard dog.
+drake	react_body	1	3041	Lad's taking a long nap. Let's tuck him away.
 e01-us-gravel	spotted	1	1640	There! Open fire!
 e01-us-gravel	spotted	2	1914	Got eyes on 'em! Light 'em up!
 e01-us-gravel	spotted	3	1618	Contact! Over there!
@@ -758,6 +824,39 @@ echo	idle	5	3302	Hawk, if you want to say something, say it.
 echo	idle	6	4407	Listen. Generator. Two voices. One's bored.
 echo	idle	7	4106	Rook, that's not quiet. That's you thinking loudly.
 echo	idle	8	3387	Command thinks I don't listen to their channel. Sweet.
+echo	ask_go	1	1620	I'll listen ahead. Let's go.
+echo	ask_go	2	2291	Give me a minute. I'll hear everything.
+echo	ask_go_push	1	3520	Alone? Finally, some peace from you lot.
+echo	ask_go_push	2	3395	You just want me to tell you what they're saying. Fine.
+echo	scout_one	1	3305	One. Singing to himself. Badly.
+echo	scout_one	2	2654	One guard. On the phone with his mother.
+echo	scout_few	1	3080	Three. Two are complaining about the third.
+echo	scout_few	2	3008	A group. They're bored. Good for us.
+echo	scout_clear	1	2636	Quiet. Nobody. Come on.
+echo	scout_clear	2	3074	Clear. I can hear the wind and that's it.
+echo	scout_seen	1	3138	They heard me. That never happens. Coming back!
+echo	scout_seen	2	1462	Oh God, spotted!
+echo	scout_back	1	2080	I'm back. Did you miss me?
+echo	ask_job	1	2670	I've got it. Nobody comes through quietly.
+echo	ask_job	2	1433	Okay. Mine.
+echo	ask_okay_fine	1	1537	Always. You?
+echo	ask_okay_fine	2	3361	I'm great. Why, did someone say something?
+echo	ask_okay_hurt	1	3134	Enough, I'm fine. It's a little hole.
+echo	ask_okay_hurt	2	2418	Don't tell Hawk. He'll worry.
+echo	ask_okay_sad	1	3267	I keep hearing their voice on the radio. It isn't there.
+echo	ask_okay_sad	2	3360	I'll be fine. Just don't be kind to me right now.
+echo	ask_okay_good	1	3076	Today I like everyone. Even Drake.
+echo	ask_okay_good	2	2498	Good day. Don't jinx it.
+echo	to_boss	1	2823	Boss, I heard that hit. You okay?
+echo	to_boss	2	1704	Stay behind me for a bit, boss.
+echo	react_headshot	1	1147	Show-off.
+echo	react_headshot	2	2425	Okay, that was beautiful.
+echo	react_close	1	2117	Oh God. My heart.
+echo	react_close	2	3485	Okay. Okay. That was close.
+echo	react_boom	1	2139	Well, so much for listening.
+echo	react_boom	2	2738	I can't hear anything now. Thanks.
+echo	react_dog	1	3778	A dog. He hears better than me. I'm jealous.
+echo	react_body	1	2756	Body in the open. Someone will find him.
 hawk	contact	1	2119	Contact. On the ridge.
 hawk	contact	2	2897	Enemy. Two of them, far side.
 hawk	contact	3	3224	Hey… wait. Contact. Window.
@@ -872,6 +971,39 @@ hawk	idle	5	3738	I wasn't looking at Echo. I was looking past Echo.
 hawk	idle	6	2061	My mother would not like this job.
 hawk	idle	7	1725	Wind is changing.
 hawk	idle	8	3293	Bishop is not asleep. He's listening. Watch.
+hawk	ask_go	1	2527	I'll find high ground. Five minutes.
+hawk	ask_go	2	1432	Okay. Going.
+hawk	ask_go_push	1	5078	Alone? I'm better alone. That's not sad. That's sniping.
+hawk	ask_go_push	2	2808	I'll go. Don't follow, you're loud.
+hawk	scout_one	1	2925	One. On the left. Relaxed.
+hawk	scout_one	2	2072	One man, near the light.
+hawk	scout_few	1	2978	Three. One on the roof, two below.
+hawk	scout_few	2	2842	Group of four. I can see all of them.
+hawk	scout_clear	1	2247	Clear all the way. Let's go.
+hawk	scout_clear	2	2016	Nothing moving. Come up.
+hawk	scout_seen	1	2169	Oh no, they've seen me! Pulling back!
+hawk	scout_seen	2	1567	Spotted! Coming down!
+hawk	scout_back	1	2076	Back. The valley's yours.
+hawk	ask_job	1	2678	That window. Nobody gets past it.
+hawk	ask_job	2	2306	I'll watch. I'm good at watching.
+hawk	ask_okay_fine	1	3716	I'm okay. It's peaceful, in a strange way.
+hawk	ask_okay_fine	2	2005	I'm good. Thanks for asking.
+hawk	ask_okay_hurt	1	2485	It's fine. I can still see.
+hawk	ask_okay_hurt	2	3070	Just a little... a little help, maybe.
+hawk	ask_okay_sad	1	2025	I keep looking where they used to be.
+hawk	ask_okay_sad	2	1625	I'll be quiet for a while.
+hawk	ask_okay_good	1	1798	Good. Really good.
+hawk	ask_okay_good	2	2704	Today I feel like we can't lose.
+hawk	to_boss	1	3095	Boss, are you hurt? I saw you go down.
+hawk	to_boss	2	2198	Slow down, boss. I've got you.
+hawk	react_headshot	1	2335	Well done. Beautiful shot.
+hawk	react_headshot	2	2138	From there? Impressive.
+hawk	react_close	1	3394	That was too close. My hands are shaking.
+hawk	react_close	2	1342	Oh my god.
+hawk	react_boom	1	1696	I felt that in my teeth.
+hawk	react_boom	2	2125	Everyone in the valley heard that.
+hawk	react_dog	1	2240	A dog. He knows we're here.
+hawk	react_body	1	3045	There's a body in the light. Somebody will see.
 knox	contact	1	1675	Contact. Front.
 knox	contact	2	1439	Enemy. Eyes up.
 knox	contact	3	2373	Eyes open. Contact.
@@ -986,6 +1118,39 @@ knox	idle	5	4583	Drake. No. I didn't even hear the question. No.
 knox	idle	6	3703	Breathe. Drink water. Then complain.
 knox	idle	7	3759	It's quiet. I don't like quiet.
 knox	idle	8	2028	Please, nobody touch anything.
+knox	ask_go	1	1610	I'll go. Stay here.
+knox	ask_go	2	1810	Come on. Give me two minutes.
+knox	ask_go_push	1	2567	I go first anyway. You know that.
+knox	ask_go_push	2	2519	You're asking? Fine. Going.
+knox	scout_one	1	2695	One. Ahead. Facing away.
+knox	scout_one	2	2025	One man. By the wall.
+knox	scout_few	1	2681	Two, maybe three. Inside.
+knox	scout_few	2	2988	Group ahead. Count them yourself when you get here.
+knox	scout_clear	1	1623	Nothing. Come up.
+knox	scout_clear	2	1853	It's clear. Move.
+knox	scout_seen	1	1776	They've seen me. Coming back.
+knox	scout_seen	2	1617	Trouble! I'm spotted!
+knox	scout_back	1	2136	Back. You heard everything.
+knox	ask_job	1	1612	That door is mine.
+knox	ask_job	2	871	Watching it.
+knox	ask_okay_fine	1	693	I'm fine.
+knox	ask_okay_fine	2	652	Yes.
+knox	ask_okay_hurt	1	2292	It's nothing. Keep moving.
+knox	ask_okay_hurt	2	2136	Please, don't tell Nova.
+knox	ask_okay_sad	1	2041	Later. Not here.
+knox	ask_okay_sad	2	1850	I'll tell their family myself.
+knox	ask_okay_good	1	2260	Good. Don't say it out loud.
+knox	ask_okay_good	2	3256	That's how it is. Keep going.
+knox	to_boss	1	2531	Boss. You okay? Nod.
+knox	to_boss	2	2056	You're bleeding. Slow down.
+knox	react_headshot	1	754	Clean.
+knox	react_headshot	2	1622	Again, if you can.
+knox	react_close	1	2261	Too close. Don't do that again.
+knox	react_close	2	1780	My heart is not for this.
+knox	react_boom	1	2246	Loud. Very loud.
+knox	react_boom	2	2317	Everyone still have ears? Good.
+knox	react_dog	1	2986	Dog. Careful, it hears everything.
+knox	react_body	1	2028	Hide him. Somebody will look.
 nova	contact	1	1693	Contact. Front.
 nova	contact	2	2282	Contact. Of course.
 nova	contact	3	1471	Careful, contact!
@@ -1102,6 +1267,39 @@ nova	idle	5	4464	Drake, if you blow yourself up, I'm not picking up the pieces.
 nova	idle	6	2374	I miss my bed.
 nova	idle	7	3930	Somebody please get hurt somewhere convenient for once.
 nova	idle	8	4014	Everyone okay? Good. Don't tell anyone I asked.
+nova	ask_go	1	3557	Fine. If I get shot, I fix myself.
+nova	ask_go	2	1741	Yes, yes. Going.
+nova	ask_go_push	1	3846	Send the medic ahead. Smart. Very smart.
+nova	ask_go_push	2	3964	Geez... okay. Watch my back.
+nova	scout_one	1	2317	One. He looks unhealthy.
+nova	scout_one	2	3515	One guard. Coughing. Not my problem.
+nova	scout_few	1	3085	Three of them. Too many for my patience.
+nova	scout_few	2	2100	A group. Bring everyone.
+nova	scout_clear	1	2714	Clear. Come before I change my mind.
+nova	scout_clear	2	1918	It's okay. Nobody.
+nova	scout_seen	1	2170	They saw me. Of course they did.
+nova	scout_seen	2	2224	Spotted! Somebody shoot something!
+nova	scout_back	1	2483	I'm back. I want tea.
+nova	ask_job	1	2515	Yes, yes, I'll watch it.
+nova	ask_job	2	3182	Door. Mine. Fine.
+nova	ask_okay_fine	1	2635	I'm tired. That's normal.
+nova	ask_okay_fine	2	3695	I'm fine. Everyone else is the problem.
+nova	ask_okay_hurt	1	3103	I'm the medic. Who fixes the medic?
+nova	ask_okay_hurt	2	3328	Don't look. It's fine. I'll stitch it later.
+nova	ask_okay_sad	1	3227	I couldn't fix it. Don't talk to me yet.
+nova	ask_okay_sad	2	2037	I'll be okay. Not today.
+nova	ask_okay_good	1	3563	Nobody's bleeding. Strange. Nice.
+nova	ask_okay_good	2	2192	Thank goodness. Nobody's hurt.
+nova	to_boss	1	3247	Stop. Let me look. Stop moving.
+nova	to_boss	2	2858	Boss, you're pale. Drink something.
+nova	react_headshot	1	2318	Good. Less work for me.
+nova	react_headshot	2	1605	Hm. Not bad.
+nova	react_close	1	2208	Do that again and I won't patch you.
+nova	react_close	2	2514	My blood pressure. Thank you.
+nova	react_boom	1	2067	Too loud! My ears!
+nova	react_boom	2	2911	Who was that. I need names.
+nova	react_dog	1	3103	A dog. Don't hurt him. Please.
+nova	react_body	1	2658	Nothing I can do for him. Move him.
 rook	contact	1	2083	Contact! Contact! There!
 rook	contact	2	1790	Watch out! Guys over there!
 rook	contact	3	3477	Okay, that's a guy. With a gun. Contact!
@@ -1216,6 +1414,39 @@ rook	idle	5	4858	I am very quiet. You hear? Nothing. Very quiet.
 rook	idle	6	4108	It wasn't me. Whatever it was. It wasn't me.
 rook	idle	7	4468	Knox, you're smiling. No? Inside, maybe.
 rook	idle	8	4163	Drake! High five! Not with the explosive hand!
+rook	ask_go	1	3392	Me? Alone? Okay! Okay. I go.
+rook	ask_go	2	2459	Okay! Rook scout! New job!
+rook	ask_go_push	1	5035	With the big gun? Quietly? Okay, I try.
+rook	ask_go_push	2	4167	Why always me? No, it's fine, I go.
+rook	scout_one	1	3512	One guy. Big guy. Not so big as me.
+rook	scout_one	2	3619	One. He is eating. Now I'm hungry.
+rook	scout_few	1	2501	Many guys. Like, many.
+rook	scout_few	2	4033	Three! Or four. One is maybe a coat.
+rook	scout_clear	1	1927	Nobody! Super!
+rook	scout_clear	2	2017	Clear. Come, come.
+rook	scout_seen	1	1983	He saw me! He saw me!
+rook	scout_seen	2	2187	Dang! Spotted! Running!
+rook	scout_back	1	2736	I'm back! Nobody shoot me, please.
+rook	ask_job	1	2726	My door! Nobody touch my door.
+rook	ask_job	2	2937	I watch it. I'm very good at watching.
+rook	ask_okay_fine	1	1602	Me? Always!
+rook	ask_okay_fine	2	3325	Super! Little bit cold. Super.
+rook	ask_okay_hurt	1	2589	It's okay, I have lots more blood.
+rook	ask_okay_hurt	2	2661	Don't tell Nova. She will shout.
+rook	ask_okay_sad	1	3708	I'm okay. I keep the jokes for later, yes?
+rook	ask_okay_sad	2	1446	I miss them already.
+rook	ask_okay_good	1	2358	Best day! Nobody shot me!
+rook	ask_okay_good	2	2969	Good! I think. Is good, yes?
+rook	to_boss	1	3193	Boss! You okay? You have red on you.
+rook	to_boss	2	3746	Boss, sit. I stand in front. I'm big.
+rook	react_headshot	1	1550	Wow! Teach me!
+rook	react_headshot	2	1749	Ha! Like the movies!
+rook	react_close	1	3884	Oh no. My heart. My actual heart.
+rook	react_close	2	3723	I didn't see. I didn't see anything.
+rook	react_boom	1	1555	Again! Again!
+rook	react_boom	2	1020	Fireworks!
+rook	react_dog	1	4545	Doggy! Bad doggy. Bad. But cute.
+rook	react_body	1	5143	Somebody should hide him. Not me. Okay, me.
 sable	contact	1	1361	Contact! Front!
 sable	contact	2	1532	Contact. Mine.
 sable	contact	3	1292	Watch out, contact!
@@ -1330,6 +1561,39 @@ sable	idle	5	2292	Drake, stop tapping the wall.
 sable	idle	6	2823	I could clear this whole floor before Bishop wakes up.
 sable	idle	7	1453	All right? Everyone?
 sable	idle	8	2855	I don't worry. I just like to keep moving.
+sable	ask_go	1	1587	Finally. Let's go.
+sable	ask_go	2	2226	Back in two minutes. Maybe one.
+sable	ask_go_push	1	2492	Alone is faster. You're all slow.
+sable	ask_go_push	2	2322	Waiting is worse. Going.
+sable	scout_one	1	1438	One. Easy.
+sable	scout_one	2	2193	One guard. He's half asleep.
+sable	scout_few	1	2885	Three. Spread out. Bad for us.
+sable	scout_few	2	2028	A group. Corner room.
+sable	scout_clear	1	1471	Clear. Quick.
+sable	scout_clear	2	2284	Nobody. Come on, faster.
+sable	scout_seen	1	2086	Seen! Coming back, fast!
+sable	scout_seen	2	1289	Darn, spotted!
+sable	scout_back	1	2133	Back. Told you, two minutes.
+sable	ask_job	1	685	Mine.
+sable	ask_job	2	1910	That door won't know what hit it.
+sable	ask_okay_fine	1	1025	Better than you.
+sable	ask_okay_fine	2	1596	Fine. Let's move.
+sable	ask_okay_hurt	1	2661	It's nothing. Don't slow down for me.
+sable	ask_okay_hurt	2	2487	Well... maybe a bandage.
+sable	ask_okay_sad	1	3234	Don't make me stop. If I stop, I think.
+sable	ask_okay_sad	2	1694	Keep moving. Please.
+sable	ask_okay_good	1	1465	Not bad, today.
+sable	ask_okay_good	2	1959	We're fast today. I like it.
+sable	to_boss	1	2294	Boss, you're hit. Get behind me.
+sable	to_boss	2	2447	Easy, boss. You're slowing.
+sable	react_headshot	1	2102	Not bad. Not as fast as me.
+sable	react_headshot	2	2133	Okay. That one was good.
+sable	react_close	1	2098	Oh là là. No more of that.
+sable	react_close	2	2377	Too close. Much too close.
+sable	react_boom	1	1273	Very discreet.
+sable	react_boom	2	1925	Well. They're awake now.
+sable	react_dog	1	3420	A dog. It's faster than me. I hate that.
+sable	react_body	1	1787	Body. Hide it, quick.
 vega	contact	1	2007	Contact. Rooftop.
 vega	contact	2	1633	Contact. Two.
 vega	contact	3	2395	There. Window, left.
@@ -1444,6 +1708,39 @@ vega	idle	5	2449	Someone is humming. Stop.
 vega	idle	6	4323	Black hides dust. That's the only reason. Stop asking.
 vega	idle	7	3602	Bishop's asleep. Don't wake him, he's in a better mood.
 vega	idle	8	2597	Wind's from the east. That's all.
+vega	ask_go	1	2147	I'll find a high spot. Wait.
+vega	ask_go	2	1453	Okay. Going.
+vega	ask_go_push	1	2485	Alone is how I like it. Thank you.
+vega	ask_go_push	2	2610	I was going anyway. Now it's your idea.
+vega	scout_one	1	1745	One. I have him.
+vega	scout_one	2	2299	Single guard. Bored.
+vega	scout_few	1	2900	Three. Two smoking, one thinking.
+vega	scout_few	2	2301	A group. Bad angles for you.
+vega	scout_clear	1	1524	Empty. Come.
+vega	scout_clear	2	1727	Nothing. Move up.
+vega	scout_seen	1	3614	I've been seen. Unusual. Coming back.
+vega	scout_seen	2	1834	Spotted. Cover me, please.
+vega	scout_back	1	2237	Back. You owe me a coffee.
+vega	ask_job	1	1554	Window. Got it.
+vega	ask_job	2	2092	Of course. Nobody passes.
+vega	ask_okay_fine	1	1231	I'm always okay.
+vega	ask_okay_fine	2	2866	Yes. Why. What did Rook say?
+vega	ask_okay_hurt	1	2901	A scratch. A big scratch.
+vega	ask_okay_hurt	2	2820	Get Nova. Quietly.
+vega	ask_okay_sad	1	2813	I'm fine. I'm not fine.
+vega	ask_okay_sad	2	1143	Ask me tomorrow.
+vega	ask_okay_good	1	2646	Today is a good day. Don't ruin it.
+vega	ask_okay_good	2	1921	I almost smiled.
+vega	to_boss	1	2582	Boss. You're limping. Stop.
+vega	to_boss	2	2806	You're doing the brave thing again. Don't.
+vega	react_headshot	1	1014	Not bad.
+vega	react_headshot	2	2946	I would have waited one more second. Still good.
+vega	react_close	1	2888	My God. Again, no.
+vega	react_close	2	1620	That was centimetres.
+vega	react_boom	1	701	Subtle.
+vega	react_boom	2	2083	So much for quiet.
+vega	react_dog	1	2853	A dog. I like him more than the guards.
+vega	react_body	1	2296	Body in the open. Move it.
 wren	contact	1	2007	Contact. Just there.
 wren	contact	2	2996	Oh. Contact. Two of them.
 wren	contact	3	2219	Enemy. Front.
@@ -1560,3 +1857,382 @@ wren	idle	5	3660	This would be a nice place for a walk. Without the guards.
 wren	idle	6	4834	Drake, you're tapping again. It's okay. Breathe with me.
 wren	idle	7	3881	Listen. Birds. Then nothing.
 wren	idle	8	4054	Everyone tells me their problems. It's fine. I like it.
+wren	ask_go	1	3049	Sure. I'll walk ahead. Slowly.
+wren	ask_go	2	1985	Yes, okay. I'll be back.
+wren	ask_go_push	1	3739	A medic scouting. Interesting choice. I'll go.
+wren	ask_go_push	2	3737	If I don't come back, the bandages are in my left pocket.
+wren	scout_one	1	2400	One. He seems sad.
+wren	scout_one	2	3540	One guard. Very relaxed. Like me.
+wren	scout_few	1	2760	Three. They're arguing about something.
+wren	scout_few	2	3871	A small group. No hurry. They're not going anywhere.
+wren	scout_clear	1	2788	Nobody. It's quite nice, actually.
+wren	scout_clear	2	1789	All calm. Come up.
+wren	scout_seen	1	3176	Oh. They've seen me. I'll come back now.
+wren	scout_seen	2	2873	Spotted. Maybe hurry a little.
+wren	scout_back	1	2298	I'm back. It was lovely.
+wren	ask_job	1	2049	I'll watch it. Take your time.
+wren	ask_job	2	2275	Fine. Nobody comes through.
+wren	ask_okay_fine	1	1759	I'm okay. Are you?
+wren	ask_okay_fine	2	3484	Yes. Thank you for asking. Nobody does.
+wren	ask_okay_hurt	1	3883	It hurts a bit. I'll be okay. Breathe.
+wren	ask_okay_hurt	2	3036	Bleeding a little. It's fine. Really.
+wren	ask_okay_sad	1	3333	I'm sad. That's allowed. Let's keep going.
+wren	ask_okay_sad	2	2983	I'll cry later. I'm good at scheduling.
+wren	ask_okay_good	1	2700	Everyone's here. That's all I need.
+wren	ask_okay_good	2	3402	It's a nice day for this. Strange thing to say.
+wren	to_boss	1	4617	Boss. Breathe with me. In. Out.
+wren	to_boss	2	4905	You're hurt. Sit for a moment. Nothing's on fire. Yet.
+wren	react_headshot	1	1368	Very tidy.
+wren	react_headshot	2	1543	Oh. Nice.
+wren	react_close	1	2412	That was close. Breathe.
+wren	react_close	2	2907	Hm. Let's not do that one again.
+wren	react_boom	1	1843	Well, that's one way.
+wren	react_boom	2	3701	My ears are ringing. Pleasantly, almost.
+wren	react_dog	1	2468	Oh, hello, dog. Shh.
+wren	react_body	1	2972	Poor man. Let's move him somewhere quiet.
+vega	talk_knox_vega_1	1	2058	You haven't said anything in an hour.
+knox	talk_knox_vega_1	1	1133	Neither have you.
+vega	talk_knox_vega_2	1	1088	It was nice.
+rook	talk_knox_rook_1	1	1986	Boss, you ever smile?
+knox	talk_knox_rook_1	1	858	Once.
+rook	talk_knox_rook_2	1	973	What happened?
+knox	talk_knox_rook_2	1	1256	Somebody saw.
+nova	talk_knox_nova_1	1	2735	Knox. When did you last sleep?
+knox	talk_knox_nova_1	1	640	Tuesday.
+nova	talk_knox_nova_2	1	1241	It's Sunday.
+hawk	talk_knox_hawk_1	1	3154	Knox, how do you always know which way to go?
+knox	talk_knox_hawk_1	1	833	I don't.
+hawk	talk_knox_hawk_2	1	1644	Please don't say that again.
+sable	talk_knox_sable_1	1	2625	I'd make a better leader than you. Faster.
+knox	talk_knox_sable_1	1	1912	You'd leave everyone behind.
+sable	talk_knox_sable_2	1	1208	Faster, though.
+wren	talk_knox_wren_1	1	3669	Knox, you carry a lot. You can put some down.
+knox	talk_knox_wren_1	1	737	Later.
+wren	talk_knox_wren_2	1	1045	I'll remind you.
+bishop	talk_knox_bishop_1	1	3187	Knox. When this is over, come eat at my mother's.
+knox	talk_knox_bishop_1	1	1621	Will she ask questions?
+bishop	talk_knox_bishop_2	1	2266	So many questions.
+knox	talk_knox_bishop_2	1	642	I'll come.
+echo	talk_knox_echo_1	1	2650	I heard what Command said about you on the radio.
+knox	talk_knox_echo_1	1	705	Don't.
+echo	talk_knox_echo_2	1	1772	It was nice, actually.
+knox	talk_knox_echo_2	1	1228	Still don't.
+nova	talk_vega_nova_1	1	4003	Vega, you never get hurt. It's suspicious.
+vega	talk_vega_nova_1	1	1923	I stay far away from Rook.
+nova	talk_vega_nova_2	1	1667	Smart.
+sable	talk_vega_sable_1	1	1182	I got there first.
+vega	talk_vega_sable_1	1	4249	I watched you get there first. Through a scope. For ten minutes.
+sable	talk_vega_sable_2	1	1387	That doesn't count.
+drake	talk_vega_drake_1	1	3299	Vega, what's the loudest thing you've ever shot?
+vega	talk_vega_drake_1	1	2028	Nothing. That's the point.
+drake	talk_vega_drake_2	1	2640	That's the saddest thing I've ever heard.
+wren	talk_vega_wren_1	1	2150	Vega, you look tense.
+vega	talk_vega_wren_1	1	1311	This is my face.
+wren	talk_vega_wren_2	1	2364	I know. It's a nice face.
+vega	talk_vega_wren_2	1	676	Thank you.
+vega	talk_vega_bishop_1	1	1990	Bishop. Are you asleep?
+bishop	talk_vega_bishop_1	1	713	No.
+vega	talk_vega_bishop_2	1	1429	Your eyes are closed.
+bishop	talk_vega_bishop_2	1	2366	I'm listening with my whole face.
+echo	talk_vega_echo_1	1	2426	You know everyone's secrets, don't you?
+vega	talk_vega_echo_1	1	714	Yes.
+echo	talk_vega_echo_2	1	1048	Mine too?
+vega	talk_vega_echo_2	1	1331	Especially yours.
+rook	talk_rook_hawk_1	1	2792	Hawk, from up there, what do I look like?
+hawk	talk_rook_hawk_1	1	2141	Like a very big target.
+rook	talk_rook_hawk_2	1	916	Thank you!
+sable	talk_rook_sable_1	1	1691	Rook, try to keep up.
+rook	talk_rook_sable_1	1	3587	I carry the biggest gun. And the snacks!
+sable	talk_rook_sable_2	1	1018	What snacks?
+drake	talk_rook_drake_1	1	3170	Rook! When we get back, fireworks on the roof?
+rook	talk_rook_drake_1	1	3713	Yes! Yes! Knox will be angry.
+drake	talk_rook_drake_2	1	3476	Knox is always angry. That's just his face.
+rook	talk_rook_wren_1	1	2672	Wren, why are you never scared?
+wren	talk_rook_wren_1	1	2660	I am. I just do it quietly.
+rook	talk_rook_wren_2	1	3109	Oh. Can I be scared next to you?
+wren	talk_rook_wren_2	1	1113	Of course.
+echo	talk_rook_echo_1	1	2194	Rook, what are you humming?
+rook	talk_rook_echo_1	1	2581	My grandmother's song! For good luck!
+echo	talk_rook_echo_2	1	2260	The guards can hear your grandmother.
+nova	talk_nova_hawk_1	1	4151	Hawk. You've been staring at Echo for ten minutes.
+hawk	talk_nova_hawk_1	1	3040	I'm— I'm scanning. For threats.
+nova	talk_nova_hawk_2	1	3519	She's not a threat. Well. Maybe to you.
+sable	talk_nova_sable_1	1	4040	Nova, if I'm hit, fix me fast. I don't want to lose time.
+nova	talk_nova_sable_1	1	3487	If you're hit, you lie down and wait like everybody else.
+sable	talk_nova_sable_2	1	849	Never.
+nova	talk_nova_drake_1	1	2231	Drake. Your eyebrows.
+drake	talk_nova_drake_1	1	1171	They'll grow back!
+nova	talk_nova_drake_2	1	2226	That's what you said last time.
+bishop	talk_nova_bishop_1	1	2574	Nova. You worry too much.
+nova	talk_nova_bishop_1	1	3154	Somebody has to. You're asleep.
+bishop	talk_nova_bishop_2	1	2336	I'm worrying with my eyes closed.
+echo	talk_nova_echo_1	1	4675	Nova, you complain about all of us, but you know everyone's blood type.
+nova	talk_nova_echo_1	1	1631	That's my job.
+echo	talk_nova_echo_2	1	2245	You know Rook's favourite food too.
+nova	talk_nova_echo_2	1	1106	Be quiet.
+sable	talk_hawk_sable_1	1	1940	Hawk, race you to the next building.
+hawk	talk_hawk_sable_1	1	3162	I'm already there. Through the scope.
+sable	talk_hawk_sable_2	1	2071	Why does everyone keep saying that?
+drake	talk_hawk_drake_1	1	2481	Hawk, you ever get bored up there?
+hawk	talk_hawk_drake_1	1	2807	Never. There's always something to see.
+drake	talk_hawk_drake_2	1	3086	I'd go mad. I'd blow up the mountain.
+hawk	talk_hawk_drake_2	1	2323	I know. That's why you're down here.
+wren	talk_hawk_wren_1	1	2387	Hawk, you're breathing fast.
+hawk	talk_hawk_wren_1	1	2754	Am I? It's the altitude.
+wren	talk_hawk_wren_2	1	1991	We're standing on flat ground.
+bishop	talk_hawk_bishop_1	1	3046	Hawk, you ever just sit and do nothing?
+hawk	talk_hawk_bishop_1	1	1493	That's my whole job.
+bishop	talk_hawk_bishop_2	1	1735	Then we understand each other.
+sable	talk_sable_drake_1	1	2783	Drake, I could get through that door faster than you.
+drake	talk_sable_drake_1	1	3436	You'd open it. I'd remove it. Different art.
+sable	talk_sable_drake_2	1	1769	Yours takes the wall too.
+drake	talk_sable_drake_2	1	974	Bonus!
+sable	talk_sable_wren_1	1	2758	Why are we waiting? We're always waiting.
+wren	talk_sable_wren_1	1	3225	Because waiting is better than running into things.
+sable	talk_sable_wren_2	1	2673	I don't like waiting. It makes me think.
+wren	talk_sable_wren_2	1	2789	I know. Think about something nice.
+bishop	talk_sable_bishop_1	1	3650	Sable, slow down. The war will still be there.
+sable	talk_sable_bishop_1	1	1247	That's the problem.
+bishop	talk_sable_bishop_2	1	2359	Ay. True.
+drake	talk_drake_wren_1	1	2827	Wren, I'm going to put a charge on that wall.
+wren	talk_drake_wren_1	1	2304	Okay. I'll get the bandages ready.
+drake	talk_drake_wren_2	1	1764	You're not going to stop me?
+wren	talk_drake_wren_2	1	2700	No. I'm going to get the bandages ready.
+drake	talk_drake_bishop_1	1	2278	Bishop! Bishop! You awake?
+bishop	talk_drake_bishop_1	1	968	Now I am.
+drake	talk_drake_bishop_2	1	2390	Grand. I was bored.
+echo	talk_drake_echo_1	1	2945	Drake, the guards say you're very loud.
+drake	talk_drake_echo_1	1	1255	They've heard of me?
+echo	talk_drake_echo_2	1	3066	They've heard you. From two buildings away.
+wren	talk_wren_bishop_1	1	3778	Bishop, what do you think about when your eyes are closed?
+bishop	talk_wren_bishop_1	1	2831	Home. My mother's kitchen. You?
+wren	talk_wren_bishop_2	1	2671	Snow. Very quiet snow.
+bishop	talk_wren_bishop_2	1	2557	Good. We both go somewhere nice.
+echo	talk_wren_echo_1	1	2741	Wren, everyone tells you their problems.
+wren	talk_wren_echo_1	1	802	They do.
+echo	talk_wren_echo_2	1	1456	Who do you tell yours to?
+wren	talk_wren_echo_2	1	1746	The snow, mostly.
+echo	talk_wren_echo_3	1	1825	Now you tell me. Okay?
+echo	talk_bishop_echo_1	1	3772	Bishop, the guard back there said your gun is beautiful.
+bishop	talk_bishop_echo_1	1	2408	It is. Her name is Lupita.
+echo	talk_bishop_echo_2	1	1415	Of course it is.
+echo	talk_grief_echo_for_hawk_1	1	4180	Hawk? Hawk, answer me. Please.
+hawk	talk_grief_hawk_for_echo_1	1	3071	I was watching. I was watching the whole time.
+nova	talk_grief_nova_for_rook_1	1	3919	You idiot. You stupid, brave idiot.
+rook	talk_grief_rook_for_nova_1	1	1755	Who will shout at me now?
+vega	talk_grief_vega_for_rook_1	1	5455	I'll tell them. Everything. I promised I wouldn't. But I'll tell them.
+rook	talk_grief_rook_for_vega_1	1	2860	She never laughed. I was so close.
+bishop	talk_grief_bishop_for_rook_1	1	3691	Kid. I'll cook for you anyway.
+rook	talk_grief_rook_for_bishop_1	1	4470	Bishop? Wake up. You're only resting your eyes. Yes?
+knox	talk_grief_knox_for_drake_1	1	2800	Make the door, Drake. Just once more.
+drake	talk_grief_drake_for_knox_1	1	4080	It's too quiet, boss. Say something. Say door.
+wren	talk_grief_wren_for_nova_1	1	3700	It's okay to not be calm. I'm not calm.
+nova	talk_grief_nova_for_wren_1	1	3916	She'd tell me to breathe. I'm breathing.
+sable	talk_grief_sable_for_echo_1	1	2813	Forget the count. Forget it. Just get up.
+echo	talk_grief_echo_for_sable_1	1	3058	You win, Sable. You win. Come back.
+vega	talk_grief_vega_for_hawk_1	1	2852	The wind's changing, Hawk. You'd know.
+hawk	talk_grief_hawk_for_vega_1	1	2293	It's so quiet up here without you.
+sable	talk_snow_toes_1	1	2597	My toes stopped talking to me an hour ago.
+echo	talk_snow_toes_1	1	1923	Lucky toes.
+wren	talk_snow_home_1	1	1505	This is like home.
+nova	talk_snow_home_1	1	1961	Your home is terrible.
+wren	talk_snow_home_2	1	2888	It's beautiful. You're just cold.
+drake	talk_snow_angels_1	1	3093	After this, snow angels. All of us.
+knox	talk_snow_angels_1	1	672	No.
+drake	talk_snow_angels_2	1	2680	Knox is doing one. I'll make him.
+hawk	talk_snow_tracks_1	1	3070	Careful. The snow shows every step.
+rook	talk_snow_tracks_1	1	2547	So they know where I went?
+hawk	talk_snow_tracks_2	1	2362	They know where everyone went, Rook.
+rook	talk_snow_tracks_2	1	1682	I walk in your steps now.
+bishop	talk_snow_bishop_1	1	4816	In Mexico, this is not weather. This is a punishment.
+vega	talk_snow_bishop_1	1	1152	In Spain too.
+bishop	talk_snow_bishop_2	1	3800	Finally, someone who understands.
+rook	talk_desert_hot_1	1	5443	So hot. I'm melting. Polish people are not made for this.
+bishop	talk_desert_hot_1	1	2605	This? This is a nice spring day.
+rook	talk_desert_hot_2	1	2340	I hate you a little.
+nova	talk_desert_sand_1	1	4419	There's sand in my kit. In the bandages. In my ears.
+drake	talk_desert_sand_1	1	1236	In your heart too?
+nova	talk_desert_sand_2	1	1081	Go away.
+hawk	talk_desert_mirage_1	1	4275	In this heat, things far away move. Like water.
+sable	talk_desert_mirage_1	1	1650	So you can't shoot?
+hawk	talk_desert_mirage_2	1	2862	I can. It's just more beautiful.
+echo	talk_desert_home_1	1	3946	It smells like summer at my grandmother's. Dust and jasmine.
+knox	talk_desert_home_1	1	1903	Mine was dust and diesel.
+echo	talk_desert_home_2	1	1207	Romantic.
+wren	talk_desert_water_1	1	1529	Everyone drink some water.
+vega	talk_desert_water_1	1	812	I'm fine.
+wren	talk_desert_water_2	1	1730	Vega. Drink.
+vega	talk_desert_water_2	1	790	Fine.
+bishop	talk_city_food_1	1	2630	Smell that? Somebody's cooking onions.
+rook	talk_city_food_1	1	3438	Ohh. After this, we find that place.
+bishop	talk_city_food_2	1	2452	After this, I cook. Better.
+hawk	talk_city_windows_1	1	3397	Too many windows. Anyone could be in any of them.
+vega	talk_city_windows_1	1	1492	I count forty-two.
+hawk	talk_city_windows_2	1	2081	Forty-three. One's open.
+drake	talk_city_shop_1	1	2058	Look! A fireworks shop!
+knox	talk_city_shop_1	1	822	Keep walking.
+drake	talk_city_shop_2	1	2067	I'll come back for you, little shop.
+wren	talk_city_people_1	1	3608	People live here. Somebody's laundry is still out.
+nova	talk_city_people_1	1	1703	Then let's be careful.
+wren	talk_city_people_2	1	2053	Yes. Very careful.
+hawk	talk_night_stars_1	1	2423	You can see so many stars tonight.
+echo	talk_night_stars_1	1	2113	You're supposed to be watching the guards.
+hawk	talk_night_stars_2	1	2150	I— I can do both.
+rook	talk_night_dark_1	1	1455	I don't like the dark.
+sable	talk_night_dark_1	1	1431	It's our friend tonight.
+rook	talk_night_dark_2	1	1820	Then it's a scary friend.
+vega	talk_night_moon_1	1	2193	Full moon. Bad for us.
+bishop	talk_night_moon_1	1	1368	Good for werewolves.
+vega	talk_night_moon_2	1	1258	Go back to sleep.
+nova	talk_night_late_1	1	1709	What time is it?
+knox	talk_night_late_1	1	608	Late.
+nova	talk_night_late_2	1	2733	Thank you, Knox. Very helpful.
+sable	talk_rain_wet_1	1	4067	I'm wet. Everything is wet. My soul is wet.
+drake	talk_rain_wet_1	1	2204	Proper Irish summer, this!
+sable	talk_rain_wet_2	1	1802	Your country sounds terrible.
+echo	talk_rain_sound_1	1	2085	I can't hear anything in this rain.
+hawk	talk_rain_sound_1	1	1062	Neither can they.
+echo	talk_rain_sound_2	1	2090	Okay. I'll allow it.
+wren	talk_rain_quiet_1	1	3672	I love rain. It makes everything quiet.
+rook	talk_rain_quiet_1	1	2249	It makes everything cold.
+wren	talk_rain_quiet_2	1	2974	Quiet and cold. Perfect.
+bishop	talk_rain_chocolate_1	1	3973	In the rain, my grandmother made hot chocolate. With chilli.
+nova	talk_rain_chocolate_1	1	2482	Stop. Now I want some.
+bishop	talk_rain_chocolate_2	1	1047	When we get home.
+drake	talk_water_swim_1	1	1356	Fancy a swim after?
+nova	talk_water_swim_1	1	3105	In that? You'd come out a different colour.
+drake	talk_water_swim_2	1	1893	Ooh, which colour?
+rook	talk_water_boat_1	1	2633	One day, I buy a boat. Small one.
+bishop	talk_water_boat_1	1	920	And you fish?
+rook	talk_water_boat_2	1	2494	No. I sleep on it. Like you.
+echo	talk_water_sea_1	1	3369	The sea sounds the same everywhere. Like Beirut.
+sable	talk_water_sea_1	1	1215	Like Dakar.
+echo	talk_water_sea_2	1	2298	Nice. We have the same sea.
+nova	talk_under_air_1	1	3464	This air is terrible. Breathe less, everyone.
+drake	talk_under_air_1	1	1727	I'll breathe for two, then!
+nova	talk_under_air_2	1	1354	Please don't.
+hawk	talk_under_sky_1	1	2625	I don't like places with no sky.
+wren	talk_under_sky_1	1	3125	Think of it as a very big cave.
+hawk	talk_under_sky_2	1	2193	I don't like caves either.
+echo	talk_under_signs_1	1	3135	These signs say authorised personnel only.
+knox	talk_under_signs_1	1	1151	We're authorised.
+echo	talk_under_signs_2	1	1049	By who?
+knox	talk_under_signs_2	1	465	Me.
+drake	talk_dark_lights_1	1	1437	Who turned off the lights?
+vega	talk_dark_lights_1	1	845	We did.
+drake	talk_dark_lights_2	1	2482	Oh. Good job, us.
+rook	talk_dark_hand_1	1	1587	Who's holding my hand?
+nova	talk_dark_hand_1	1	1380	Nobody, Rook.
+rook	talk_dark_hand_2	1	1089	Then who is this?
+wren	talk_dark_peace_1	1	2120	It's so peaceful in the dark.
+sable	talk_dark_peace_1	1	1363	It's full of guards.
+wren	talk_dark_peace_2	1	1408	Peaceful guards.
+nova	talk_nova_patches_rook_1	1	2469	Again, Rook? Again?
+rook	talk_nova_patches_rook_1	1	2000	Hi, Nova. Missed me?
+wren	talk_wren_patches_nova_1	1	2997	Hello. You're okay. I'm here.
+nova	talk_wren_patches_nova_1	1	1754	Don't be calm at me.
+wren	talk_wren_patches_nova_2	1	1094	Too late.
+bishop	talk_bishop_lifts_rook_1	1	1881	Up, kid. I've got you.
+rook	talk_bishop_lifts_rook_1	1	2013	Bishop. You came.
+bishop	talk_bishop_lifts_rook_2	1	3224	I always come. Now get up, you're heavy.
+echo	talk_hawk_covers_echo_1	1	1798	I know you're there, Hawk.
+hawk	talk_hawk_covers_echo_1	1	1978	I'm— I'm not here.
+vega	talk_vega_rook_hit_1	1	2864	Rook. Duck. It's a simple word.
+rook	talk_vega_rook_hit_1	1	3059	I ducked! Late, but I ducked!
+drake	talk_drake_door_1	1	651	Can I?
+knox	talk_drake_door_1	1	1375	There's a handle, Drake.
+drake	talk_drake_door_2	1	1831	Handles are for quitters.
+sable	talk_sable_echo_count_1	1	665	Seven.
+echo	talk_sable_echo_count_1	1	1848	Eight. Keep up.
+rook	talk_bishop_asleep_rook_1	1	1255	Bishop is asleep.
+bishop	talk_bishop_asleep_rook_1	1	828	I'm not.
+rook	talk_bishop_asleep_rook_2	1	1789	Now he's talking in his sleep.
+vega	talk_bishop_asleep_vega_1	1	1025	He's asleep.
+bishop	talk_bishop_asleep_vega_1	1	1454	Resting my eyes.
+vega	talk_bishop_asleep_vega_2	1	1730	You're snoring with your eyes.
+nova	talk_rook_nova_0_1	1	2183	Rook, you got shot again.
+rook	talk_rook_nova_0_1	1	1116	Only a little!
+nova	talk_rook_nova_0_2	1	4054	There is no little. There's shot and not shot.
+nova	talk_rook_nova_1_1	1	3160	Rook. Why did you step in front of that bullet?
+rook	talk_rook_nova_1_1	1	2944	I tripped! I'm clumsy!
+nova	talk_rook_nova_1_2	1	1773	You don't trip, Rook.
+nova	talk_rook_nova_2_1	1	2544	Rook. Please stop getting hurt.
+rook	talk_rook_nova_2_1	1	1193	You're not angry?
+nova	talk_rook_nova_2_2	1	2162	I'm scared. It's worse.
+rook	talk_rook_vega_0_1	1	3058	Vega! Why didn't the skeleton go to the party?
+vega	talk_rook_vega_0_1	1	4377	No body to go with. You told me yesterday. And the day before.
+rook	talk_rook_vega_0_2	1	1595	It's still funny.
+rook	talk_rook_vega_1_1	1	3537	Vega. You won't tell anyone? About, you know.
+vega	talk_rook_vega_1_1	1	2185	I never tell anyone anything.
+rook	talk_rook_vega_1_2	1	1382	You're the best.
+vega	talk_rook_vega_1_2	1	834	I know.
+rook	talk_rook_vega_2_1	1	2657	Vega, why did the sniper bring a ladder?
+vega	talk_rook_vega_2_1	1	701	Why.
+rook	talk_rook_vega_2_2	1	1764	To reach new heights!
+vega	talk_rook_vega_2_2	1	1693	Stop it.
+rook	talk_rook_vega_2_3	1	4155	You laughed! She laughed! Everybody, she laughed!
+echo	talk_hawk_echo_0_1	1	2650	Hawk, thanks for covering me back there.
+hawk	talk_hawk_echo_0_1	1	3607	What? I wasn't— I was covering everyone.
+echo	talk_hawk_echo_0_2	1	2425	Only me. For an hour.
+echo	talk_hawk_echo_1_1	1	2526	Hawk. Are you free after this?
+hawk	talk_hawk_echo_1_1	1	2871	Free? Like— like free free?
+echo	talk_hawk_echo_1_2	1	1568	Like coffee free.
+hawk	talk_hawk_echo_1_2	1	1940	Yes. Very free.
+hawk	talk_hawk_echo_2_1	1	2031	Echo, be careful in there.
+echo	talk_hawk_echo_2_1	1	1379	I'm always careful.
+hawk	talk_hawk_echo_2_2	1	2918	I know. Be more careful. For me.
+echo	talk_hawk_echo_2_2	1	1465	Okay. For you.
+drake	talk_drake_knox_0_1	1	2070	Knox! Wall or door?
+knox	talk_drake_knox_0_1	1	686	Door.
+drake	talk_drake_knox_0_2	1	1984	You always say door.
+knox	talk_drake_knox_1_1	1	683	Drake.
+drake	talk_drake_knox_1_1	1	737	Yes?
+knox	talk_drake_knox_1_2	1	901	That wall.
+drake	talk_drake_knox_1_2	1	3469	Are you asking me? Is the boss asking me?
+knox	talk_drake_knox_1_3	1	1458	Don't make it a thing.
+knox	talk_drake_knox_2_1	1	3386	Drake. Please. Blow it up.
+drake	talk_drake_knox_2_1	1	2873	I've waited my whole life to hear that word.
+knox	talk_drake_knox_2_2	1	1481	Now, Drake.
+nova	talk_nova_wren_0_1	1	3688	Wren, how are you so calm? Everyone's bleeding.
+wren	talk_nova_wren_0_1	1	2338	Panicking doesn't stop bleeding.
+nova	talk_nova_wren_0_2	1	2565	I know. It's still annoying.
+nova	talk_nova_wren_1_1	1	2333	I'm so tired, Wren.
+wren	talk_nova_wren_1_1	1	2698	Then rest your hands. I'll do the next one.
+nova	talk_nova_wren_1_2	1	613	Thanks.
+nova	talk_nova_wren_2_1	1	3210	Wren. On the bad day, you were there.
+wren	talk_nova_wren_2_1	1	1514	Of course I was.
+nova	talk_nova_wren_2_2	1	1523	I never said thank you.
+wren	talk_nova_wren_2_2	1	1326	You just did.
+sable	talk_sable_echo_0_1	1	664	Five.
+echo	talk_sable_echo_0_1	1	1333	Six.
+sable	talk_sable_echo_0_2	1	2453	The last one doesn't count, he gave up.
+echo	talk_sable_echo_0_2	1	958	Six.
+sable	talk_sable_echo_1_1	1	1869	So. Hawk.
+echo	talk_sable_echo_1_1	1	1375	What about Hawk?
+sable	talk_sable_echo_1_2	1	3269	Don't. I'm fast. I see everything.
+echo	talk_sable_echo_1_2	1	2180	Don't tell anyone.
+sable	talk_sable_echo_2_1	1	3530	If you go down, I'm coming for you. Before anyone.
+echo	talk_sable_echo_2_1	1	1733	Even if it costs you the count?
+sable	talk_sable_echo_2_2	1	1012	Forget the count.
+bishop	talk_rook_bishop_0_1	1	1998	Rook. Hold the gun lower.
+rook	talk_rook_bishop_0_1	1	2640	Okay! Higher, got it.
+bishop	talk_rook_bishop_0_2	1	1959	Every time.
+rook	talk_rook_bishop_1_1	1	4147	Bishop. How do you hold a corridor so long without being scared?
+bishop	talk_rook_bishop_1_1	1	1400	Who said I'm not scared?
+rook	talk_rook_bishop_1_2	1	1098	You're scared?
+bishop	talk_rook_bishop_1_2	1	2433	Always. I just breathe slower.
+rook	talk_rook_bishop_2_1	1	3568	Bishop. I need real advice. For real this time.
+bishop	talk_rook_bishop_2_1	1	2049	Finally. Sit down, kid.
+rook	talk_rook_bishop_2_2	1	2303	How do you tell people the truth?
+bishop	talk_rook_bishop_2_2	1	2166	Slowly. Over food.
+hawk	talk_vega_hawk_0_1	1	1306	Nice wind.
+vega	talk_vega_hawk_0_1	1	875	Yes.
+hawk	talk_vega_hawk_0_2	1	1793	Good talk.
+hawk	talk_vega_hawk_1_1	1	2935	Vega, how do you tell someone something?
+vega	talk_vega_hawk_1_1	1	1008	With words.
+hawk	talk_vega_hawk_1_2	1	1368	Which words?
+vega	talk_vega_hawk_1_2	1	2744	Not yours. Yours are terrible.
+vega	talk_vega_hawk_2_1	1	1972	Hawk. About Echo.
+hawk	talk_vega_hawk_2_1	1	1855	What about Echo?
+vega	talk_vega_hawk_2_2	1	2343	Stop aiming. Take the shot.
+hawk	talk_vega_hawk_2_2	1	1931	That's actually good advice.

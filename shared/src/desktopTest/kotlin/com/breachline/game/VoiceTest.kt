@@ -55,7 +55,13 @@ class VoiceTest {
         val rows = index.readLines().filter { !it.startsWith("#") && it.isNotBlank() }
         val sheetLines = File(repo("voice/lines/knox.txt").parentFile.path).listFiles()!!.filter { it.name.endsWith(".txt") }
             .sumOf { f -> f.readLines().count { it.isNotBlank() && !it.startsWith("#") } }
-        assertEquals(sheetLines, rows.size, "one clip per line in the sheets")
+        // And each line of the conversations (voice/talk: "NAME: words").
+        val talkLines = File(repo("voice/talk/calm.txt").parentFile.path).listFiles()!!.filter { it.name.endsWith(".txt") }
+            .sumOf { f -> f.readLines().count { Regex("^[A-Z]+: ").containsMatchIn(it) } }
+        assertEquals(sheetLines + talkLines, rows.size, "one clip per line in the sheets")
+        // Every line the game's talk can say has its clip.
+        for ((who, sits) in com.breachline.game.core.TalkLines.solo) for (l in sits.values.flatten()) assertNotNull(bank.exact(who, l.clip), "$who/${l.clip}")
+        for (t in com.breachline.game.core.TalkLines.talks) for (l in t.lines) assertNotNull(bank.exact(l.who, l.clip), "${l.who}/${l.clip}")
         for (r in rows) {
             val f = r.split('\t')
             val clip = repo("app/src/main/assets/voice/${f[0]}/${f[1]}_${f[2]}.m4a")
