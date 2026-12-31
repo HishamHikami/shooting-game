@@ -120,7 +120,7 @@ HAWK: [softly] Two shepherds, a dog, and a man who thinks no one can see him smo
 HAWK: [nervous] [pause] The market's on the way to the ridge.
 --
 
-## hawk_2 · talk · roof range river · any · needs trust hawk 3
+## hawk_2 · talk · roof range river · any · needs trust hawk 3; spark hawk+echo
 HAWK: [nervous] Can I ask you something? Not about work. About Echo.
 > COMMAND: [warm] Ask her to dinner. Tonight.
 HAWK: [nervous] Tonight? [pause] Tonight. Yes. Okay. | trust hawk +2, bond hawk+echo +2
@@ -244,7 +244,7 @@ ECHO: [amused] [pause] You're never angry. You go quiet. That's worse. | trust e
 ECHO: [amused] [pause] Never.
 --
 
-## echo_2 · talk · bar market river · any · needs trust echo 3
+## echo_2 · talk · bar market river · any · needs trust echo 3; spark hawk+echo
 ECHO: [softly] He thinks I haven't noticed, you know. Hawk. On the ridge, always on me.
 > COMMAND: [calm] Have you?
 ECHO: [amused] [pause] From the first day. I'm waiting for him to be brave. | trust echo +2, bond hawk+echo +1

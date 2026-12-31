@@ -49,6 +49,14 @@ class BaseState(
     var beats: Int = 0,
     /** Who you've passed the time with this visit (a word with someone builds a little trust, once a visit). */
     val today: HashSet<String> = HashSet(),
+    /**
+     * This career's chemistry: the pairs (a man and a woman of the squad, [SquadTalk.pairKey]) who could fall
+     * for each other. Rolled when the career starts, different every time: nothing about who loves whom is
+     * scripted. A pair with a spark becomes a couple once they've been through enough together ([couples]).
+     */
+    val sparks: HashSet<String> = Base.rollSparks(),
+    /** The couples so far this career (pair keys). */
+    val couples: HashSet<String> = HashSet(),
 ) {
     fun trustOf(who: String) = trust[who] ?: 0
     fun trustStep(who: String) = trustStepFor(trustOf(who))
@@ -64,6 +72,7 @@ class BaseState(
         secrets.joinToString(";"),
         visits.toString(), mood.name, lastFallen, time.name, beats.toString(),
         today.joinToString(";"),
+        sparks.joinToString(";"), couples.joinToString(";"),
     ).joinToString("|")
 
     /** A new visit to the Base: nobody's been talked to yet. */
@@ -89,6 +98,9 @@ class BaseState(
             st.time = TimeOfDay.entries.firstOrNull { it.name == f.getOrNull(7) } ?: TimeOfDay.DAY
             st.beats = f.getOrNull(8)?.toIntOrNull() ?: 0
             f.getOrNull(9)?.split(';')?.filter { it.isNotEmpty() }?.forEach { st.today.add(it) }
+            // (A save from before careers had chemistry keeps the sparks just rolled for it.)
+            f.getOrNull(10)?.let { v -> st.sparks.clear(); v.split(';').filter { '+' in it }.forEach { st.sparks.add(it) } }
+            f.getOrNull(11)?.split(';')?.filter { '+' in it }?.forEach { st.couples.add(it) }
             return st
         }
     }
@@ -192,8 +204,8 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
 
     private fun bond(a: String, b: String) = bonds[SquadTalk.pairKey(a, b)] ?: 0
 
-    /** A couple among the squad (never two of the same sex: see [Base.COUPLES]). */
-    private fun couple(a: String, b: String) = Base.COUPLES.any { (x, y) -> (x == a && y == b || x == b && y == a) && bond(a, b) >= Base.COUPLE_BOND }
+    /** A couple among the squad, this career (see [Base.updateCouples]). */
+    private fun couple(a: String, b: String) = SquadTalk.pairKey(a, b) in state.couples
 
     private fun doing(place: Place, who: List<String>): String {
         val alone = who.size == 1
@@ -241,16 +253,42 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
 
 object Base {
     /**
-     * Couples within the squad: man and woman only (the owner's rule: no romance between two of the same
-     * sex, Command included). [COUPLE_BOND] points of bond and they start going places together.
+     * Couples within the squad are never scripted: each career rolls its own chemistry ([rollSparks]), and a
+     * pair with a spark becomes a couple at [COUPLE_BOND] points of bond (missions together, saving each
+     * other), if neither is with anyone yet. Man and woman only (the owner's rule: no romance between two of
+     * the same sex, Command included).
      */
-    val COUPLES = listOf("hawk" to "echo")
     const val COUPLE_BOND = 7
+    /** The chance that a given man and woman of the squad have a spark, in a career. */
+    const val SPARK_CHANCE = 0.15f
 
-    /** Command is a man, so only the women can be romanced, and only those not taken. */
-    fun canRomance(who: String): Boolean {
+    private fun callsigns(female: Boolean) = Roster.ALL.filter { it.female == female }.map { it.callsign.lowercase() }
+
+    /** A new career's chemistry: each man-woman pair by chance, and always at least one. */
+    fun rollSparks(rnd: kotlin.random.Random = kotlin.random.Random.Default): HashSet<String> {
+        val pairs = callsigns(false).flatMap { m -> callsigns(true).map { f -> SquadTalk.pairKey(m, f) } }
+        val out = pairs.filter { rnd.nextFloat() < SPARK_CHANCE }.toHashSet()
+        if (out.isEmpty()) out.add(pairs[rnd.nextInt(pairs.size)])
+        return out
+    }
+
+    fun inCouple(st: BaseState, who: String) = st.couples.any { who in it.split('+') }
+
+    /** After an operation: pairs with a spark who've been through enough together become couples. */
+    fun updateCouples(st: BaseState, bonds: Map<String, Int>) {
+        for (k in st.sparks.sortedByDescending { bonds[it] ?: 0 }) {
+            if ((bonds[k] ?: 0) < COUPLE_BOND || k in st.couples) continue
+            val (a, b) = k.split('+')
+            // Not someone already with another, or with Command.
+            if (inCouple(st, a) || inCouple(st, b) || st.romanceOf(a) >= 1 || st.romanceOf(b) >= 1) continue
+            st.couples.add(k)
+        }
+    }
+
+    /** Command is a man, so only the women can be romanced, and only those not with someone in the squad. */
+    fun canRomance(who: String, st: BaseState): Boolean {
         val r = Roster.ALL.firstOrNull { it.callsign.lowercase() == who } ?: return false
-        return r.female && COUPLES.none { (a, b) -> a == who || b == who }
+        return r.female && !inCouple(st, who)
     }
 
     /**

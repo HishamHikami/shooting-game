@@ -14,7 +14,7 @@ BISHOP: [calm] Up, mijo. I've got you. || Up, kid. I've got you.
 ROOK: [weak] Bishop. You came.
 BISHOP: [warm] I always come. Now get up, you're heavy.
 
-## hawk_covers_echo · Hawk shoots someone close to Echo
+## hawk_covers_echo · Hawk shoots someone close to Echo · spark hawk+echo
 ECHO: [amused] I know you're there, Hawk.
 HAWK: [nervous] I'm— I'm not here.
 

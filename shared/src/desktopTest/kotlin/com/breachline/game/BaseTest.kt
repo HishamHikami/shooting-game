@@ -4,6 +4,7 @@ import com.breachline.game.core.Base
 import com.breachline.game.core.BaseDay
 import com.breachline.game.core.BaseMood
 import com.breachline.game.core.BaseState
+import com.breachline.game.core.TalkLines
 import com.breachline.game.core.Conversation
 import com.breachline.game.core.Effect
 import com.breachline.game.core.Place
@@ -137,16 +138,42 @@ class BaseTest {
     }
 
     @Test
+    fun couplesAreNotScriptedButComeFromEachCareersChemistry() {
+        // Every career rolls its own sparks: always a man and a woman, and not the same pairs every time.
+        val rolls = (1..40).map { Base.rollSparks(kotlin.random.Random(it)) }
+        for (sp in rolls) {
+            assertTrue(sp.isNotEmpty())
+            for (k in sp) {
+                val (a, b) = k.split('+').map { c -> Roster.ALL.first { it.callsign.lowercase() == c } }
+                assertTrue(a.female != b.female, k)
+            }
+        }
+        assertTrue(rolls.flatten().toSet().size > 10, "different chemistry in different careers")
+        assertTrue(rolls.count { "echo+hawk" in it } < 20, "Hawk and Echo aren't a given")
+        // A couple only once a pair with a spark has been through enough; then she's not Command's to romance.
+        val st = BaseState(sparks = hashSetOf("drake+wren"))
+        Base.updateCouples(st, mapOf("drake+wren" to 6, "echo+hawk" to 9))
+        assertTrue(st.couples.isEmpty())
+        Base.updateCouples(st, mapOf("drake+wren" to 7, "echo+hawk" to 9))
+        assertEquals(setOf("drake+wren"), st.couples)
+        assertFalse(Base.canRomance("wren", st))
+        assertTrue(Base.canRomance("echo", st))
+        // Saved and loaded with the career.
+        val back = BaseState.decode(st.encode())
+        assertEquals(st.sparks, back.sparks); assertEquals(st.couples, back.couples)
+        // Hawk and Echo's own lines only play in a career where they have the spark.
+        assertTrue(TalkLines.talks.filter { it.id.startsWith("hawk_echo") }.all { it.spark == "echo+hawk" })
+        val walk = Scenes.ALL.first { it.id == "river_the_walk" }
+        assertFalse(Scenes.ready(walk, st, mapOf("echo+hawk" to 9), emptyMap(), all))
+    }
+
+    @Test
     fun romanceIsOnlyBetweenAManAndAWoman() {
         // Command is a man: only the women, and not one who's with someone in the squad.
-        for (r in Roster.ALL) assertEquals(r.female && r.callsign != "ECHO", Base.canRomance(r.callsign.lowercase()), r.callsign)
-        for ((a, b) in Base.COUPLES) {
-            val ra = Roster.ALL.first { it.callsign.lowercase() == a }
-            val rb = Roster.ALL.first { it.callsign.lowercase() == b }
-            assertTrue(ra.female != rb.female, "$a and $b")
-        }
+        val fresh = BaseState()
+        for (r in Roster.ALL) assertEquals(r.female, Base.canRomance(r.callsign.lowercase(), fresh), r.callsign)
         for (s in Scenes.ALL) for (c in s.choices) for (e in c.effects) if (e.kind == Effect.Kind.ROMANCE)
-            assertTrue(Base.canRomance(e.who), "${s.id} romances ${e.who}")
+            assertTrue(Base.canRomance(e.who, fresh), "${s.id} romances ${e.who}")
         // Together with one means not with another.
         val st = BaseState()
         Scenes.apply(listOf(Effect(Effect.Kind.ROMANCE, "vega", 2)), st, HashMap())

@@ -41,6 +41,8 @@ def need(n):
         return f"Need(Need.Kind.FALLEN, {kstr(w[1] if len(w) > 1 else '')})"
     if k == "single":
         return f"Need(Need.Kind.SINGLE, {kstr(w[1])})"
+    if k in ("spark", "couple"):
+        return f"Need(Need.Kind.{k.upper()}, {kstr(w[1])})"
     if k == "outcome":
         return f"Need(Need.Kind.OUTCOME, {kstr(w[2])}, {int(w[1])})"
     sys.exit(f"unknown need: {n}")

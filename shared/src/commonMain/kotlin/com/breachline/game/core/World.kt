@@ -414,6 +414,8 @@ class World(
      * [SquadTalk.stepFor]), as saved, and what this mission adds ([bondGains]: kept when it's over).
      */
     var bonds: Map<String, Int> = emptyMap()
+    /** This career's chemistry (see [BaseState.sparks]): the talk between a pair who could fall for each other. */
+    var sparks: Set<String> = emptySet()
     val bondGains = HashMap<String, Int>()
 
     fun bondUp(a: String, b: String, n: Int) {

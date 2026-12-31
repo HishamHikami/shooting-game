@@ -1,6 +1,6 @@
 # The Base: romance with Command (approved 31 Dec 2026). The owner's rules: Command is a man, and
-# no romance between two of the same sex, so only the women can be romanced; Echo is with Hawk, so not
-# her. One at a time. Grown-up, never explicit: when it goes further, the scene fades to black.
+# no romance between two of the same sex, so only the women can be romanced, and not one who is with
+# someone in the squad (couples come from each career's own chemistry: nothing is scripted; see Base.kt). One at a time. Grown-up, never explicit: when it goes further, the scene fades to black.
 # Romance: 0 nothing, 1 something there, 2 together. Effects as in talks.txt, plus "romance NAME +n" and
 # "fade" (the screen fades out on the reply).
 

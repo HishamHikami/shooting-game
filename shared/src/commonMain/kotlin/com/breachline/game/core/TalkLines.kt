@@ -316,7 +316,7 @@ object TalkLines {
             TalkLine("talk_nova_hawk_1_1", "Hawk. You've been staring at Echo for ten minutes.", "Hawk. You've been staring at Echo for ten minutes.", "tired", "nova"),
             TalkLine("talk_nova_hawk_1_1", "I'm— I'm scanning. For threats.", "I'm— I'm scanning. For threats.", "nervous", "hawk"),
             TalkLine("talk_nova_hawk_2_1", "She's not a threat. Well. Maybe to you.", "She's not a threat. Well. Maybe to you.", "dry", "nova"),
-        )),
+        ), spark = "echo+hawk"),
         Talk("nova_sable", TalkKind.CALM, "", 0, null, listOf(
             TalkLine("talk_nova_sable_1_1", "Nova, if I'm hit, fix me fast. I don't want to lose time.", "Nova, if I'm hit, fix me fast. I don't want to lose time.", "confident", "sable"),
             TalkLine("talk_nova_sable_1_1", "If you're hit, you lie down and wait like everybody else.", "If you're hit, you lie down and wait like everybody else.", "annoyed", "nova"),
@@ -447,19 +447,19 @@ object TalkLines {
             TalkLine("talk_hawk_echo_0_1_1", "Hawk, thanks for covering me back there.", "Hawk, thanks for covering me back there.", "amused", "echo"),
             TalkLine("talk_hawk_echo_0_1_1", "What? I wasn't— I was covering everyone.", "What? I wasn't— I was covering everyone.", "nervous", "hawk"),
             TalkLine("talk_hawk_echo_0_2_1", "Only me. For an hour.", "Only me. For an hour.", "amused", "echo"),
-        )),
+        ), spark = "echo+hawk"),
         Talk("hawk_echo_1", TalkKind.STORY, "", 1, null, listOf(
             TalkLine("talk_hawk_echo_1_1_1", "Hawk. Are you free after this?", "Hawk. Are you free after this?", "amused", "echo"),
             TalkLine("talk_hawk_echo_1_1_1", "Free? Like— like free free?", "Free? Like— like free free?", "nervous", "hawk"),
             TalkLine("talk_hawk_echo_1_2_1", "Like coffee free.", "Like coffee free.", "amused", "echo"),
             TalkLine("talk_hawk_echo_1_2_1", "Yes. Very free.", "Yes. Very free.", "softly", "hawk"),
-        )),
+        ), spark = "echo+hawk"),
         Talk("hawk_echo_2", TalkKind.STORY, "", 2, null, listOf(
             TalkLine("talk_hawk_echo_2_1_1", "Echo, be careful in there.", "Echo, be careful in there.", "softly", "hawk"),
             TalkLine("talk_hawk_echo_2_1_1", "I'm always careful.", "I'm always careful.", "softly", "echo"),
             TalkLine("talk_hawk_echo_2_2_1", "I know. Be more careful. For me.", "I know. Be more careful. For me.", "quiet", "hawk"),
             TalkLine("talk_hawk_echo_2_2_1", "Okay. For you.", "Okay. For you.", "softly", "echo"),
-        )),
+        ), spark = "echo+hawk"),
         Talk("drake_knox_0", TalkKind.STORY, "", 0, null, listOf(
             TalkLine("talk_drake_knox_0_1_1", "Knox! Wall or door?", "Knox! Wall or door?", "excited", "drake"),
             TalkLine("talk_drake_knox_0_1_1", "Door.", "Door.", "firm", "knox"),
@@ -504,7 +504,7 @@ object TalkLines {
             TalkLine("talk_sable_echo_1_1_1", "What about Hawk?", "What about Hawk?", "amused", "echo"),
             TalkLine("talk_sable_echo_1_2_1", "Don't. I'm fast. I see everything.", "Don't. I'm fast. I see everything.", "teasing", "sable"),
             TalkLine("talk_sable_echo_1_2_1", "Don't tell anyone.", "Don't tell anyone.", "amused", "echo"),
-        )),
+        ), spark = "echo+hawk"),
         Talk("sable_echo_2", TalkKind.STORY, "", 2, null, listOf(
             TalkLine("talk_sable_echo_2_1_1", "If you go down, I'm coming for you. Before anyone.", "If you go down, I'm coming for you. Before anyone.", "quiet", "sable"),
             TalkLine("talk_sable_echo_2_1_1", "Even if it costs you the count?", "Even if it costs you the count?", "softly", "echo"),
@@ -543,7 +543,7 @@ object TalkLines {
             TalkLine("talk_vega_hawk_2_1_1", "What about Echo?", "What about Echo?", "nervous", "hawk"),
             TalkLine("talk_vega_hawk_2_2_1", "Stop aiming. Take the shot.", "Stop aiming. Take the shot.", "calm", "vega"),
             TalkLine("talk_vega_hawk_2_2_1", "That's actually good advice.", "That's actually good advice.", "softly", "hawk"),
-        )),
+        ), spark = "echo+hawk"),
         Talk("snow_toes", TalkKind.PLACE, "snow", 0, null, listOf(
             TalkLine("talk_snow_toes_1_1", "My toes stopped talking to me an hour ago.", "My toes stopped talking to me an hour ago.", "dry", "sable"),
             TalkLine("talk_snow_toes_1_1", "Lucky toes.", "Lucky toes.", "amused", "echo"),
@@ -718,7 +718,7 @@ object TalkLines {
         Talk("hawk_covers_echo", TalkKind.REACTION, "", 0, Reaction.COVER, listOf(
             TalkLine("talk_hawk_covers_echo_1_1", "I know you're there, Hawk.", "I know you're there, Hawk.", "amused", "echo"),
             TalkLine("talk_hawk_covers_echo_1_1", "I'm— I'm not here.", "I'm— I'm not here.", "nervous", "hawk"),
-        )),
+        ), spark = "echo+hawk"),
         Talk("vega_rook_hit", TalkKind.REACTION, "", 0, Reaction.HIT, listOf(
             TalkLine("talk_vega_rook_hit_1_1", "Rook. Duck. It's a simple word.", "Rook. Duck. It's a simple word.", "deadpan", "vega"),
             TalkLine("talk_vega_rook_hit_1_1", "I ducked! Late, but I ducked!", "I ducked! Late, but I ducked!", "pained", "rook"),

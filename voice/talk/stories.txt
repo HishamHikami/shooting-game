@@ -36,18 +36,18 @@ ROOK: [proud] To reach new heights!
 VEGA: [pause] [small laugh] Stop it.
 ROOK: [amazed] You laughed! She laughed! Everybody, she laughed!
 
-## hawk_echo_0 · calm · bond 0
+## hawk_echo_0 · calm · bond 0 · spark hawk+echo
 ECHO: [amused] Hawk, thanks for covering me back there.
 HAWK: [nervous] What? I wasn't— I was covering everyone.
 ECHO: [amused] Only me. For an hour.
 
-## hawk_echo_1 · calm · bond 1
+## hawk_echo_1 · calm · bond 1 · spark hawk+echo
 ECHO: [amused] Hawk. Are you free after this?
 HAWK: [nervous] Free? Like— like free free?
 ECHO: [amused] Like coffee free.
 HAWK: [softly] [pause] Yes. Very free.
 
-## hawk_echo_2 · calm · bond 2
+## hawk_echo_2 · calm · bond 2 · spark hawk+echo
 HAWK: [softly] Echo, be careful in there.
 ECHO: [softly] I'm always careful.
 HAWK: [quiet] I know. Be more careful. For me.
@@ -92,7 +92,7 @@ ECHO: [amused] Six.
 SABLE: [annoyed] The last one doesn't count, he gave up.
 ECHO: [amused] Six.
 
-## sable_echo_1 · calm · bond 1
+## sable_echo_1 · calm · bond 1 · spark hawk+echo
 SABLE: [teasing] So. Hawk.
 ECHO: [amused] What about Hawk?
 SABLE: [teasing] Don't. I'm fast. I see everything.
@@ -131,7 +131,7 @@ VEGA: [deadpan] With words.
 HAWK: [nervous] Which words?
 VEGA: [deadpan] Not yours. Yours are terrible.
 
-## vega_hawk_2 · calm · bond 2
+## vega_hawk_2 · calm · bond 2 · spark hawk+echo
 VEGA: [calm] Hawk. About Echo.
 HAWK: [nervous] What about Echo?
 VEGA: [calm] Stop aiming. Take the shot.

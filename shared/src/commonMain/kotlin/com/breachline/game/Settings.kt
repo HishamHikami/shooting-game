@@ -212,6 +212,7 @@ class Settings(private val prefs: Prefs) {
             for (i in home.indices) for (j in i + 1 until home.size) SquadTalk.pairKey(home[i], home[j]).let { bonds[it] = (bonds[it] ?: 0) + 1 }
             missionsWon++
             com.breachline.game.core.Base.afterMissionTrust(base, home)
+            com.breachline.game.core.Base.updateCouples(base, bonds)
             completed.add(w.level.number)
             addOutcome(w.level.number, w.ops.hvtState)
             for (sm in Campaign.earnedFrom(outcomes)) earnedSide.add(sm.number)

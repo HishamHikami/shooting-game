@@ -25,5 +25,9 @@
 - **The Base** (`core/Base.kt`, `core/Scenes.kt`, `BasePanel`): all 10 soldiers live there and move between
   places; operations and the squad pick start from its ops room. Romance is only between a man and a woman
   (owner's rule), Command is a man; `BaseTest` checks it.
+- **No scripted couples in the game** (owner's decision, 31 Dec 2026): who falls for whom comes from each career's
+  own chemistry (`BaseState.sparks`, rolled per career) and what the pair goes through. Hawk + Echo is the Instagram
+  content's story, not the game's: their lines carry `spark hawk+echo` and play only when a career rolls it. Any line
+  about a pair's romance needs that pair's spark (`· spark a+b` on a talk, `spark a+b` / `couple a+b` in a Base scene).
 - **Saved enums are stored by ordinal:** `HvtState`, `Merit`. Add new values at the end only.
 - Tests: `./gradlew :shared:desktopTest :app:testDebugUnitTest --offline`.

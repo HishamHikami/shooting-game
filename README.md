@@ -22,7 +22,11 @@ signing and uploading the iPhone app to TestFlight.
     Command's reply, and Command speaks it. Trust grows from operations won together, a word once a visit,
     and the talks; at 3 and 7 points a soldier opens up, and the truth they've kept from Command comes out.
   - **Romance with Command** (a man): only with the women, one at a time, never two of the same sex; it
-    fades to black. Hawk and Echo are the squad's own couple.
+    fades to black.
+  - **Couples in the squad are never scripted.** Each career rolls its own chemistry (a few man-woman pairs
+    who could fall for each other); a pair with it becomes a couple once they've been through enough
+    together (missions, saving each other). So it's different for every player. Hawk and Echo's love story
+    (the Instagram content's) plays only in a career where they happen to have it.
   - **The ops room** is where operations start: pick the operation and the squad (the squad screen moved
     here from the menu), then DEPLOY. After an operation, BASE on the end screen goes home.
   - **The map** is the Base drawn from above: the compound inside its wall (ops room, mess hall, range,

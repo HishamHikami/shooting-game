@@ -104,7 +104,7 @@ ECHO: [amused] Rook, what are you humming?
 ROOK: [cheerful] My grandmother's song! For good luck!
 ECHO: [amused] The guards can hear your grandmother.
 
-## nova_hawk · calm
+## nova_hawk · calm · spark hawk+echo
 NOVA: [tired] Hawk. You've been staring at Echo for ten minutes.
 HAWK: [nervous] I'm— I'm scanning. For threats.
 NOVA: [dry] She's not a threat. Well. Maybe to you.

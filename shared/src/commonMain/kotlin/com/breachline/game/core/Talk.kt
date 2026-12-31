@@ -20,7 +20,9 @@ enum class Reaction { REVIVE, COVER, HIT, BREACH, COUNT, STILL }
  * An exchange between two squadmates. [place] is the kind of place for [TalkKind.PLACE] ("snow", "night"...),
  * or whose death for [TalkKind.GRIEF]; [bond] is the step of the pair's story for [TalkKind.STORY].
  */
-class Talk(val id: String, val kind: TalkKind, val place: String, val bond: Int, val reaction: Reaction?, val lines: List<TalkLine>) {
+class Talk(val id: String, val kind: TalkKind, val place: String, val bond: Int, val reaction: Reaction?, val lines: List<TalkLine>,
+           /** A pair (pair key) whose spark this needs: only in a career where they could fall for each other. */
+           val spark: String = "") {
     /** Who's in it, in the order they first speak. */
     val who: List<String> = lines.map { it.who }.distinct()
 }
@@ -125,7 +127,7 @@ class SquadTalk(private val w: World) {
         val here = w.squadmates().filter { !it.downed }.map { nameOf(it) }.toSet()
         if (here.size < 2) return null
         val places = placeTags()
-        fun ok(t: Talk) = t.id !in used && t.who.all { it in here } && t.who.size >= 2 &&
+        fun ok(t: Talk) = t.id !in used && (t.spark.isEmpty() || t.spark in w.sparks) && t.who.all { it in here } && t.who.size >= 2 &&
             t.who.mapNotNull { mate(it) }.let { m -> m.size == t.who.size && m.zipWithNext().all { (a, b) -> dist(a.x, a.y, b.x, b.y) < TALK_RANGE } }
         val all = TalkLines.talks
         val place = all.filter { it.kind == TalkKind.PLACE && it.place in places && ok(it) }
@@ -180,7 +182,7 @@ class SquadTalk(private val w: World) {
     fun react(how: Reaction, a: Actor?, b: Actor?): Talk? {
         if (queue.isNotEmpty() || hushed) return null
         val t = TalkLines.talks.firstOrNull { t ->
-            t.kind == TalkKind.REACTION && t.reaction == how && t.id !in used && t.who.all { mate(it) != null } && when (how) {
+            t.kind == TalkKind.REACTION && t.reaction == how && t.id !in used && (t.spark.isEmpty() || t.spark in w.sparks) && t.who.all { mate(it) != null } && when (how) {
                 // Who did it to whom is in the id: nova_patches_rook is Nova reviving Rook.
                 Reaction.REVIVE -> a != null && b != null && t.id.startsWith(nameOf(a) + "_") && t.id.endsWith("_" + nameOf(b))
                 Reaction.COVER -> a != null && b != null && t.id.startsWith(nameOf(a) + "_") && t.id.endsWith("_" + nameOf(b))

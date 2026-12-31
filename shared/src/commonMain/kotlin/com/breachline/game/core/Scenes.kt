@@ -18,7 +18,7 @@ class Effect(val kind: Kind, val who: String, val n: Int = 0) {
 
 /** What a scene needs before it can play. */
 class Need(val kind: Kind, val who: String = "", val n: Int = 0) {
-    enum class Kind { TRUST, TRUST_BELOW, BOND, SEEN, MOOD, FALLEN, ROMANCE, ROMANCE_BELOW, OUTCOME, SECRET, SINGLE }
+    enum class Kind { TRUST, TRUST_BELOW, BOND, SEEN, MOOD, FALLEN, ROMANCE, ROMANCE_BELOW, OUTCOME, SECRET, SINGLE, SPARK, COUPLE }
 }
 
 /** One of Command's replies: what you say, what it changes, and what comes back. */
@@ -62,12 +62,15 @@ object Scenes {
                 Need.Kind.SEEN -> n.who in st.seen
                 Need.Kind.MOOD -> st.mood.name.equals(n.who, ignoreCase = true)
                 Need.Kind.FALLEN -> st.lastFallen.isNotEmpty() && (n.who.isEmpty() || n.who == st.lastFallen)
-                Need.Kind.ROMANCE -> Base.canRomance(n.who) && st.romanceOf(n.who) >= n.n
-                Need.Kind.ROMANCE_BELOW -> Base.canRomance(n.who) && st.romanceOf(n.who) < n.n
+                Need.Kind.ROMANCE -> Base.canRomance(n.who, st) && st.romanceOf(n.who) >= n.n
+                Need.Kind.ROMANCE_BELOW -> Base.canRomance(n.who, st) && st.romanceOf(n.who) < n.n
                 Need.Kind.OUTCOME -> (outcomes[n.n] ?: 0) and (1 shl (HvtState.entries.firstOrNull { it.name.equals(n.who, true) }?.ordinal ?: 31)) != 0
                 Need.Kind.SECRET -> n.who in st.secrets
                 // Free to start something: not with anyone else.
                 Need.Kind.SINGLE -> st.partner().let { it == null || it == n.who }
+                // This career's chemistry (who could fall for whom), and the couples it has made.
+                Need.Kind.SPARK -> n.who.split('+').let { (a, b) -> SquadTalk.pairKey(a, b) in st.sparks }
+                Need.Kind.COUPLE -> n.who.split('+').let { (a, b) -> SquadTalk.pairKey(a, b) in st.couples }
             }
         }
     }
@@ -108,7 +111,7 @@ object Scenes {
     fun apply(effects: List<Effect>, st: BaseState, bonds: MutableMap<String, Int>) {
         for (e in effects) when (e.kind) {
             Effect.Kind.TRUST -> st.trust[e.who] = st.trustOf(e.who) + e.n
-            Effect.Kind.ROMANCE -> if (Base.canRomance(e.who)) {
+            Effect.Kind.ROMANCE -> if (Base.canRomance(e.who, st)) {
                 val now = st.romanceOf(e.who) + e.n
                 st.romance[e.who] = now.coerceIn(-1, 2)
                 // Together with one means not with anyone else.

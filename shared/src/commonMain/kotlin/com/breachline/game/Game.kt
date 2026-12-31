@@ -271,6 +271,7 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
     private fun begin(w: World) {
         world = w
         w.bonds = settings.bonds
+        w.sparks = settings.base.sparks
         audio.resetVoices()
         tip = null
         tipsStarted = false

@@ -67,11 +67,13 @@ def talks():
                 parts = [p.strip() for p in l[3:].split("·")]
                 tid = parts[0]
                 when = parts[1] if len(parts) > 1 else ""
-                bond = 0
+                bond = 0; spark = ""
                 for p in parts[2:]:
                     m = re.match(r"bond (\d)", p)
                     if m: bond = int(m.group(1))
-                cur = {"id": tid, "kind": kind, "when": when, "bond": bond, "lines": []}
+                    m = re.match(r"spark (\w+)\+(\w+)", p)
+                    if m: spark = "+".join(sorted([m.group(1), m.group(2)]))
+                cur = {"id": tid, "kind": kind, "when": when, "bond": bond, "spark": spark, "lines": []}
                 res.append(cur)
             elif cur and re.match(r"^[A-Z]+: ", l):
                 name, body = l.split(": ", 1)
@@ -120,7 +122,7 @@ def main():
         o.append(f"        Talk({kstr(c['id'])}, TalkKind.{kind}, {kstr(when)}, {c['bond']}, {trig}, listOf(")
         for l in lines:
             o.append(f"            {l},")
-        o.append("        )),")
+        o.append(f"        ), spark = {kstr(c['spark'])})," if c["spark"] else "        )),")
     o.append("    )")
     o.append("}")
     open(OUT, "w", encoding="utf-8").write("\n".join(o) + "\n")
