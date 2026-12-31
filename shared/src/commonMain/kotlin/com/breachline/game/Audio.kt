@@ -60,6 +60,8 @@ class Audio(private val out: SoundOut, private val voiceIndex: () -> String? = {
     /** Until when you (Command) are speaking, and the squad line that waits for you to finish. */
     private var commandUntil = -99f
     private var waiting: VoiceEvent? = null
+    /** Your next lines, while you're still saying one ("Bravo," then the order). */
+    private val commandNext = ArrayDeque<VoiceEvent>()
     private var nextWorld = 0
 
     /** What was last said over the radio, for the subtitle ("VEGA: Contact, front."), and until when. */
@@ -80,7 +82,7 @@ class Audio(private val out: SoundOut, private val voiceIndex: () -> String? = {
     }
 
     /** A new mission: nothing is still being said. */
-    fun resetVoices() { radioFreeAt = -99f; captionUntil = -99f; commandUntil = -99f; waiting = null }
+    fun resetVoices() { radioFreeAt = -99f; captionUntil = -99f; commandUntil = -99f; waiting = null; commandNext.clear() }
 
     private fun key(female: Boolean, m: Mood, n: Int) = (if (female) 100 else 0) + m.ordinal * 10 + n
 
@@ -92,6 +94,7 @@ class Audio(private val out: SoundOut, private val voiceIndex: () -> String? = {
     fun playVoices(events: List<VoiceEvent>, listener: Actor, playerTeam: Team, now: Float = 0f) {
         if (!ready || !voices) return
         val bank = bank?.takeIf { realVoices && !it.empty }
+        if (bank != null && now >= commandUntil && commandNext.isNotEmpty()) sayCommand(bank, commandNext.removeFirst(), now)
         if (bank != null && now >= commandUntil) waiting?.let { waiting = null; speak(bank, it, listener, playerTeam, now) }
         for (e in events) {
             // You, Command, in your own voice (with real voices off, the order bubble is enough).
@@ -121,6 +124,8 @@ class Audio(private val out: SoundOut, private val voiceIndex: () -> String? = {
 
     /** You say [e]: Command's line for the moment (its whisper if asked for and there is one), over anything on the radio. */
     private fun sayCommand(bank: VoiceBank, e: VoiceEvent, now: Float) {
+        // Still speaking: it follows on (one or two behind at most).
+        if (now < commandUntil) { if (commandNext.size < 2) commandNext.addLast(e); return }
         // A line still waiting to be recorded falls back to the one it builds on (REGROUP ALL: "regroup").
         val s = e.situation
         val clip = bank.pick(COMMAND, s) ?: bank.pick(COMMAND, s.removeSuffix("_whisper"))

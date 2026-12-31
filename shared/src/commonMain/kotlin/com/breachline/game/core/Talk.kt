@@ -35,6 +35,10 @@ enum class Ask(val label: String) {
     WATCH("WATCH THERE"),
     /** "You okay?" */
     OKAY("YOU OKAY?"),
+    /** Stay at the door by you, watching it, so nobody comes through behind us. */
+    DOOR("HOLD DOOR"),
+    /** Take the body lying by you somewhere out of sight, then come back. */
+    BODY("HIDE BODY"),
 }
 
 /**
@@ -371,7 +375,7 @@ class SquadTalk(private val w: World) {
     fun answer(m: Actor, ask: Ask) {
         when (ask) {
             Ask.SCOUT -> sayOwn(m, if (asked++ == 0) "ask_go" else "ask_go_push")
-            Ask.WATCH -> sayOwn(m, "ask_job")
+            Ask.WATCH, Ask.DOOR, Ask.BODY -> sayOwn(m, "ask_job")
             Ask.OKAY -> sayOwn(m, "ask_okay_" + mood(m))
         }
     }

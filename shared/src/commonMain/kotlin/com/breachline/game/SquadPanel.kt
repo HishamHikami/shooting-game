@@ -2,6 +2,7 @@ package com.breachline.game
 
 import com.breachline.game.core.Campaign
 import com.breachline.game.core.Recruit
+import com.breachline.game.core.FireTeam
 import com.breachline.game.core.Roster
 import com.siegeline.gfx.Canvas
 import com.siegeline.gfx.MotionEvent
@@ -28,6 +29,10 @@ class SquadPanel(
 
     private val cards = Roster.ALL.map { it to RectF() }
     private val doneBox = RectF()
+    /** SPLIT FOR ME / ONE TEAM, above DONE. */
+    private val splitBox = RectF()
+    /** The team badge in the corner of each picked card (tap: the next team). */
+    private val badges = Roster.ALL.map { it to RectF() }
     private val mono = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
     private val monoPlain = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = mono }
@@ -48,6 +53,20 @@ class SquadPanel(
     fun onTouch(e: MotionEvent): Boolean {
         if (e.actionMasked != MotionEvent.ACTION_UP) return false
         if (doneBox.contains(e.x, e.y)) { onClick(com.breachline.game.core.SoundId.UI_CONFIRM); return true }
+        if (splitBox.contains(e.x, e.y)) {
+            val squad = settings.squad()
+            if (squad.any { settings.teamOf(it.id) != FireTeam.ALPHA }) squad.forEach { settings.teamPlan.remove(it.id) }
+            else settings.teamPlan.putAll(FireTeam.suggest(squad))
+            onClick(com.breachline.game.core.SoundId.UI_CONFIRM)
+            settings.save()
+            return false
+        }
+        badges.firstOrNull { (r, b) -> picked(r) && b.contains(e.x, e.y) }?.let { (r, _) ->
+            settings.teamPlan[r.id] = settings.teamOf(r.id).next
+            onClick(com.breachline.game.core.SoundId.UI_CONFIRM)
+            settings.save()
+            return false
+        }
         val (r, _) = cards.firstOrNull { it.second.contains(e.x, e.y) } ?: return false
         focus = r.id
         if (!alive(r)) {
@@ -91,10 +110,12 @@ class SquadPanel(
         text.textAlign = Paint.Align.RIGHT
         text.typeface = monoPlain; text.textSize = 11f * d; text.letterSpacing = 0.06f
         text.color = if (squad.size == Roster.SQUAD_SIZE) LIVE else DANGER
+        val teams = squad.groupBy { settings.teamOf(it.id) }
+        val plan = if (teams.keys.any { it != FireTeam.ALPHA }) " · " + FireTeam.values().filter { it in teams }.joinToString(" ") { "${it.letter}${teams[it]!!.size}" } else ""
         val status = when {
             left == 0 -> "NO ONE LEFT · YOU GO IN ALONE"
-            left < Roster.SQUAD_SIZE && squad.size == left -> "ONLY $left LEFT · THEY ALL COME"
-            else -> "${squad.size} / ${Roster.SQUAD_SIZE} PICKED"
+            left < Roster.SQUAD_SIZE && squad.size == left -> "ONLY $left LEFT · THEY ALL COME$plan"
+            else -> "${squad.size} / ${Roster.SQUAD_SIZE} PICKED$plan"
         }
         val split = safe.left + (safe.width() - pad * 2) * 0.68f + pad
         c.drawText(status, split - 12f * d, y, text)
@@ -137,11 +158,14 @@ class SquadPanel(
         c.drawFitted(r.role.label, px + 12f * d, ty, pw - 24f * d, text)
         ty += 14f * d
         text.typeface = monoPlain; text.textSize = 9.5f * d; text.letterSpacing = 0f; text.color = DIM
-        ty = wrap(c, r.role.job, px + 12f * d, ty, pw - 24f * d, 12.5f * d, doneBox.top - 8f * d) + 4f * d
+        ty = wrap(c, r.role.job, px + 12f * d, ty, pw - 24f * d, 12.5f * d, doneBox.top - 50f * d) + 4f * d
         text.color = TEXT
         val fell = settings.fallen[r.id]
         val about = if (fell != null) "Killed in action, Operation ${Campaign.level(fell).operation}. ${r.bio}" else r.bio
-        wrap(c, about, px + 12f * d, ty, pw - 24f * d, 12.5f * d, doneBox.top - 6f * d)
+        wrap(c, about, px + 12f * d, ty, pw - 24f * d, 12.5f * d, doneBox.top - 48f * d)
+        splitBox.set(doneBox.left, doneBox.top - 8f * d - 34f * d, doneBox.right, doneBox.top - 8f * d)
+        val isSplit = squad.any { settings.teamOf(it.id) != FireTeam.ALPHA }
+        if (squad.size >= 2) button(c, splitBox, if (isSplit) "ONE TEAM" else "SPLIT FOR ME", false) else splitBox.setEmpty()
         button(c, doneBox, "DONE", true)
 
         // A notice along the bottom for a moment.
@@ -192,7 +216,15 @@ class SquadPanel(
             c.drawCircle(box.right - 13f * d, box.top + 13f * d, 9f * d, p)
             text.typeface = mono; text.textSize = 10.5f * d; text.letterSpacing = 0f; text.color = BG
             c.drawText("$n", box.right - 13f * d, box.top + 17f * d, text)
-        }
+            // Their fire team, top left: tap for the next. ALPHA's with you.
+            val t = settings.teamOf(r.id)
+            val bg = badges.first { it.first.id == r.id }.second
+            bg.set(box.left + 4f * d, box.top + 4f * d, box.left + 4f * d + 26f * d, box.top + 4f * d + 22f * d)
+            p.color = t.color.toInt()
+            c.drawRoundRect(bg, 5f * d, 5f * d, p)
+            text.typeface = mono; text.textSize = 11f * d; text.color = BG
+            c.drawText(t.letter.toString(), bg.centerX(), bg.centerY() + 4f * d, text)
+        } else badges.first { it.first.id == r.id }.second.setEmpty()
     }
 
     /** A red KIA stamp, tilted. */

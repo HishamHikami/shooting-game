@@ -167,3 +167,12 @@ packed clean (in the room); the rest over the radio. Echo's romance with Command
 
 `love_saved` / `love_saving` (Vega, Sable, Echo, Wren) and `love_answer` (the men and Command): "I owe you a
 night", after a save between two who are together (`SquadTalk.onSave`). Approved and recorded 31 Dec 2026.
+
+## Team play (proposed, waiting for approval: not recorded)
+
+`proposed/command_teams.txt` (Command: a team's name before the order, moving one into a team, ON MY MARK,
+GO, BOUND, SUPPRESS, a lined-up mark, HOLD DOOR, HIDE BODY, REGROUP ALL) and `proposed/squad_teams.txt` (every
+soldier: the answers to the new orders, joining a team, the reports, bounding, and the leaders' own orders and
+calls between teams). Until they're approved and recorded the game says nothing for them (REGROUP ALL falls
+back to "Regroup"). `VoiceTest` lets a line that's on a proposed sheet be missing. Once approved, record each
+line once, move them into `lines/<speaker>.txt`, and delete the proposed sheets.

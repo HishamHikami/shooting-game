@@ -32,14 +32,35 @@ class VoiceTest {
     private fun situations(speaker: String) =
         repo("voice/lines/$speaker.txt").readLines().filter { it.startsWith("## ") }.map { it.removePrefix("## ").trim() }.toSet()
 
+    /**
+     * Lines written on a sheet in voice/proposed and waiting for approval (and recording): who says them, and
+     * the "## key". Till then the game says nothing for them, so they may be missing from the sheets and the app.
+     */
+    private val proposed: Set<Pair<String, String>> by lazy {
+        val out = HashSet<Pair<String, String>>()
+        val dir = repo("voice/proposed")
+        for (f in dir.listFiles().orEmpty().filter { it.name.endsWith(".txt") }) {
+            var key: String? = null
+            val sheetSpeaker = f.readLines().firstOrNull()?.removePrefix("# ")?.substringBefore(' ')?.lowercase()
+            for (l in f.readLines()) {
+                if (l.startsWith("## ")) { key = l.removePrefix("## ").substringBefore(' ').trim(); continue }
+                val k = key ?: continue
+                val who = Regex("^([a-z]+): ").find(l)?.groupValues?.get(1)
+                if (who != null) out += who to k else if (l.isNotBlank() && !l.startsWith("#") && sheetSpeaker != null) out += sheetSpeaker to k
+            }
+        }
+        out
+    }
+
     private val squadAsks = VoiceLine.values().filter { !it.hostile && it != VoiceLine.ORDER && it != VoiceLine.TALK && it != VoiceLine.COMMAND }.map { it.key }.toSet() +
-        Order.values().filter { it != Order.REGROUP_ALL }.map { it.voiceKey }  // REGROUP ALL: they answer as to REGROUP
+        // REGROUP ALL: they answer as to REGROUP. GO: nothing to answer, they go.
+        Order.values().filter { it != Order.REGROUP_ALL && it != Order.EXECUTE }.map { it.voiceKey }
     private val enemyAsks = VoiceLine.values().filter { it.hostile }.map { it.key }.toSet()
 
     @Test
     fun everyLineTheGameSaysIsInEverySheet() {
         for (s in VoiceBank.SQUAD_MALE + VoiceBank.SQUAD_FEMALE) {
-            val missing = squadAsks - situations(s)
+            val missing = squadAsks - situations(s) - proposed.filter { it.first == s }.map { it.second }.toSet()
             assertTrue(missing.isEmpty(), "$s has no lines for $missing")
         }
         for (s in VoiceBank.ENEMY_MALE + VoiceBank.ENEMY_FEMALE) {
@@ -51,15 +72,19 @@ class VoiceTest {
     @Test
     fun commandHasALineForEveryMomentHeSpeaks() {
         val bank = VoiceBank(repo("app/src/main/assets/voice/index.tsv").readText())
-        // REGROUP ALL's own line is on a sheet waiting for approval: till it's recorded, he says "regroup".
-        val proposed = setOf("order_regroup_all")
-        val moments = com.breachline.game.core.Order.values().map { it.voiceKey }.filter { it !in proposed } + listOf("ask_scout", "ask_watch", "ask_okay") +
+        // Lines still on a sheet waiting for approval aren't recorded yet (REGROUP ALL says "regroup" till then).
+        val waiting = proposed.filter { it.first == "command" }.map { it.second }.toSet()
+        assertTrue("order_regroup_all" in waiting && "order_execute" in waiting, "the team play sheet is read: $waiting")
+        val moments = com.breachline.game.core.Order.values().map { it.voiceKey }.filter { it !in waiting } + listOf("ask_scout", "ask_watch", "ask_okay") +
             listOf("fine", "hurt", "sad", "good").map { "okay_$it" } +
             listOf("mission_start", "hush", "mark", "detonate", "man_down", "alarm", "radio_cut", "intel", "extract",
                 "mission_done", "mission_failed", "answer_boss", "scout_back") +
             com.breachline.game.core.Roster.ALL.map { "kia_" + it.callsign.lowercase() }
         for (m in moments) assertNotNull(bank.pick("command", m), "command/$m")
         // Whispered, for every order (the movement ones and the jobs) and every ask but SILENT and LOUD.
+        // Every moment he has is either recorded or on a sheet waiting.
+        for (k in listOf("ask_door", "ask_body", "mark_sync") + com.breachline.game.core.FireTeam.values().flatMap { listOf("call_" + it.key, "team_" + it.key) })
+            assertTrue(k in waiting || bank.pick("command", k) != null, "command/$k: neither recorded nor on a sheet")
         for (m in moments.filter { (it.startsWith("order_") || it.startsWith("ask_")) && it != "order_silent" && it != "order_loud" })
             assertNotNull(bank.pick("command", m + "_whisper"), "command/${m}_whisper")
     }
@@ -98,7 +123,7 @@ class VoiceTest {
             assertTrue(f[3].toInt() in 250..12000, "$clip is a sensible length (${f[3]} ms)")
             assertTrue(f[4].isNotBlank(), "$clip has a caption")
         }
-        for (s in VoiceBank.SQUAD_MALE + VoiceBank.SQUAD_FEMALE) for (k in squadAsks) assertNotNull(bank.pick(s, k), "$s/$k")
+        for (s in VoiceBank.SQUAD_MALE + VoiceBank.SQUAD_FEMALE) for (k in squadAsks) if ((s to k) !in proposed) assertNotNull(bank.pick(s, k), "$s/$k")
         for (s in VoiceBank.ENEMY_MALE + VoiceBank.ENEMY_FEMALE) for (k in enemyAsks) assertNotNull(bank.pick(s, k), "$s/$k")
     }
 

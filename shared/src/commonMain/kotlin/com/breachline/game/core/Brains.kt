@@ -625,7 +625,9 @@ class EnemyBrain(
     }
 
     /** Turns to (x, y) and shoots in bursts once the reaction time is up. */
-    private fun shootAt(w: World, a: Actor, x: Float, y: Float, dt: Float, spread: Float) {
+    private fun shootAt(w: World, a: Actor, x: Float, y: Float, dt: Float, spread0: Float) {
+        // Under suppressing fire: head down, shooting wild.
+        val spread = if (w.time < a.pinnedUntil) spread0 * 3f + rad(8f) else spread0
         val want = atan2(y - a.y, x - a.x)
         a.facing = turnTowards(a.facing, want, 4.5f * dt)
         reaction -= dt
@@ -901,9 +903,17 @@ class TeammateBrain(private val slot: Int) : Brain() {
     private var clearFor = 0f
     private var waited = 0f
 
-    fun takeDown(w: World, a: Actor, t: Actor, shoot: Boolean) {
+    /** Lined up for GO (ON MY MARK): in place with a clean shot, holding it till GO. */
+    var taskSync = false
+        private set
+    var syncReady = false
+        private set
+
+    fun takeDown(w: World, a: Actor, t: Actor, shoot: Boolean, sync: Boolean = false) {
         task = t
         taskShoot = shoot
+        taskSync = sync
+        syncReady = false
         taskTime = 0f
         watcher = null
         waited = 0f
@@ -911,17 +921,31 @@ class TeammateBrain(private val slot: Int) : Brain() {
         resetNav()
     }
 
-    fun dropTask() { task = null }
+    /** Someone's called a hostile our way: turn to face him. */
+    fun lookTowards(x: Float, y: Float) { glanceAngle = 0f; glanceTimer = 2.5f; lookX = x; lookY = y; looking = true }
+    private var lookX = 0f
+    private var lookY = 0f
+    private var looking = false
+
+    /** Covering [who] (they asked: they're getting a downed mate) until then: we take on whoever's nearest them. */
+    private var coverWho: Actor? = null
+    private var coverUntil = -1f
+    fun coverFor(w: World, who: Actor) { coverWho = who; coverUntil = w.time + 10f; target = null; perceiveTimer = 0f }
+
+    /** Whether we're still after [t]. */
+    fun busyWith(t: Actor) = task === t
+
+    fun dropTask() { task = null; taskSync = false; syncReady = false }
 
     /** Working on a marked target. True while busy with it. */
     private fun doTask(w: World, a: Actor, dt: Float): Boolean {
         val t = task ?: return false
-        if (!t.alive || t.surrendered || w.marked !== t) { task = null; return false }
+        if (!t.alive || t.surrendered || !w.isMarked(t)) { dropTask(); return false }
         taskTime += dt
         if (taskTime > TASK_TIME) {
-            task = null
+            dropTask()
             w.say(a, VoiceLine.CANT_REACH, 1f, 0f)
-            w.clearMark()
+            if (w.marked === t) w.clearMark() else w.syncMarks.removeAll { it.target === t }
             return false
         }
         val d = dist(a.x, a.y, t.x, t.y)
@@ -946,11 +970,18 @@ class TeammateBrain(private val slot: Int) : Brain() {
         }
         if (!clean) {
             // No shot from here: close in until there is one.
+            syncReady = false
             navigate(w, a, t.x, t.y, 2.4f, dt)
             return true
         }
         val want = atan2(t.y - a.y, t.x - a.x)
         a.facing = turnTowards(a.facing, want, 6f * dt)
+        // Lined up for GO: sights on him, holding, till you give it (the clock stops while we wait).
+        if (taskSync && w.waiting) {
+            taskTime -= dt
+            syncReady = true
+            return true
+        }
         if (abs(angleDiff(a.facing, want)) < 0.02f) w.tryFire(a, 0f)
         return true
     }
@@ -1003,7 +1034,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
     private var regroupUntil = -1f
 
     /** Something you asked of this one alone (see [Ask]): out ahead having a look, or watching a way. */
-    enum class Errand { SCOUT_OUT, SCOUT_LOOK, SCOUT_BACK, WATCH }
+    enum class Errand { SCOUT_OUT, SCOUT_LOOK, SCOUT_BACK, WATCH, DOOR, BODY_GET, BODY_DRAG, BODY_BACK }
     var errand: Errand? = null
         private set
     private var errandX = 0f
@@ -1037,13 +1068,59 @@ class TeammateBrain(private val slot: Int) : Brain() {
         dropCover()
     }
 
+    /** HOLD DOOR (or anywhere): stay at (x, y), watching [toward], until the next order. */
+    fun watchAt(w: World, a: Actor, x: Float, y: Float, toward: Float, door: Boolean = false) {
+        errand = if (door) Errand.DOOR else Errand.WATCH
+        errandX = x; errandY = y
+        errandFace = toward
+        dropTask()
+        resetNav()
+        dropCover()
+    }
+
+    /** The body we're hiding, and where it's going. */
+    private var body: Decal? = null
+    private var bodyToX = 0f
+    private var bodyToY = 0f
+
+    /** HIDE BODY: go to [b], drag it to [to] (out of the guards' sight), then come back. */
+    fun hideBody(w: World, a: Actor, b: Decal, to: Pair<Float, Float>) {
+        errand = Errand.BODY_GET
+        body = b
+        bodyToX = to.first; bodyToY = to.second
+        errandTime = 0f
+        dropTask()
+        resetNav()
+        dropCover()
+    }
+
     /** Out on an errand: true while busy with it (a fight still comes first: see [update]). */
     private fun doErrand(w: World, a: Actor, dt: Float, idle: Boolean): Boolean {
         val e = errand ?: return false
         errandTime += dt
         val p = w.player
         when (e) {
-            Errand.WATCH -> {
+            Errand.BODY_GET -> {
+                val b = body ?: run { errand = null; return false }
+                a.crouching = true
+                if (b.found || errandTime > 30f) { errand = Errand.BODY_BACK; resetNav(); return true }
+                if (navigate(w, a, b.x, b.y, 2.6f, dt, faceMove = true) || dist(a.x, a.y, b.x, b.y) < 0.9f) { errand = Errand.BODY_DRAG; errandTime = 0f; resetNav() }
+            }
+            Errand.BODY_DRAG -> {
+                val b = body ?: run { errand = null; return false }
+                a.crouching = true
+                // Backing along with it: the body just behind.
+                val there = navigate(w, a, bodyToX, bodyToY, 1.5f, dt, faceMove = true)
+                b.x = a.x - cos(a.facing) * 0.8f
+                b.y = a.y - sin(a.facing) * 0.8f
+                b.vx = 0f; b.vy = 0f
+                if (there || dist(a.x, a.y, bodyToX, bodyToY) < 0.7f || errandTime > 40f) { body = null; errand = Errand.BODY_BACK; resetNav() }
+            }
+            Errand.BODY_BACK -> {
+                if (dist(a.x, a.y, p.x, p.y) < 2.5f) { errand = null; return false }
+                navigate(w, a, p.x, p.y, 3.2f, dt, faceMove = idle)
+            }
+            Errand.WATCH, Errand.DOOR -> {
                 if (dist(a.x, a.y, errandX, errandY) > 0.5f) navigate(w, a, errandX, errandY, 2.6f, dt, faceMove = idle)
                 else if (idle) a.facing = turnTowards(a.facing, errandFace + sin(w.time * 0.5f + slot) * 0.35f, 2.5f * dt)
             }
@@ -1091,21 +1168,37 @@ class TeammateBrain(private val slot: Int) : Brain() {
         return true
     }
 
+    /** Takes up our team's standing orders where we are (joining a team, or at the end of a bound). */
+    fun takePost(w: World, a: Actor) {
+        val o = w.ordersOf(a)
+        when (o.move) {
+            Order.GO_THERE -> goSpot(w, a, o)
+            else -> { holdX = a.x; holdY = a.y }
+        }
+        resetNav()
+        dropCover()
+    }
+
+    /** GO THERE: side by side across the spot the team was sent to. */
+    private fun goSpot(w: World, a: Actor, o: World.TeamOrders) {
+        val side = (slot % 3 - 1) * 1.3f
+        val px = o.goX + cos(o.goFace + PI_F / 2f) * side
+        val py = o.goY + sin(o.goFace + PI_F / 2f) * side
+        val ok = w.walkable(px, py) && w.map.lineClear(o.goX, o.goY, px, py, Block.MOVE)
+        holdX = if (ok) px else o.goX
+        holdY = if (ok) py else o.goY
+    }
+
     fun onOrder(w: World, a: Actor, o: Order) {
+        // ON MY MARK: just a nod (what's set up from now waits). GO: nothing to answer, they go.
+        if (o == Order.ON_MY_MARK) { replyIn = 0.35f + slot * 0.25f + w.rnd.nextFloat() * 0.3f; replyTo = o; return }
+        if (o == Order.EXECUTE) return
         // A squad order ends anything asked of one of us alone.
-        if (errand == Errand.WATCH || o == Order.REGROUP) errand = null
+        if (errand == Errand.WATCH || errand == Errand.DOOR || o == Order.REGROUP) { errand = null; body = null }
         when (o) {
-            Order.HOLD, Order.COVER -> { holdX = a.x; holdY = a.y }
-            Order.GO_THERE -> {
-                // Side by side across the spot you sent us to.
-                val side = (slot % 3 - 1) * 1.3f
-                val px = w.goX + cos(w.player.facing + PI_F / 2f) * side
-                val py = w.goY + sin(w.player.facing + PI_F / 2f) * side
-                val ok = w.walkable(px, py) && w.map.lineClear(w.goX, w.goY, px, py, Block.MOVE)
-                holdX = if (ok) px else w.goX
-                holdY = if (ok) py else w.goY
-            }
-            Order.REGROUP -> { regroupUntil = w.time + REGROUP_TIME; task = null; target = null }
+            Order.HOLD, Order.COVER, Order.SPREAD, Order.PUSH -> { holdX = a.x; holdY = a.y }
+            Order.GO_THERE -> goSpot(w, a, w.ordersOf(a))
+            Order.REGROUP -> { regroupUntil = w.time + REGROUP_TIME; dropTask(); target = null }
             else -> Unit
         }
         resetNav()
@@ -1116,7 +1209,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
 
     /** Whether we may shoot [t]: always when loud; when silent, only once they know we're here. */
     private fun mayShoot(w: World, a: Actor, t: Actor): Boolean =
-        !w.squadSilent || t.brain?.alerted == true || w.time - w.lastPlayerShot < 3f || a.timeSinceHit < 3f
+        !w.ordersOf(a).silent || t.brain?.alerted == true || w.time - w.lastPlayerShot < 3f || a.timeSinceHit < 3f
 
     override fun update(w: World, a: Actor, dt: Float) {
         a.sprinting = false
@@ -1128,7 +1221,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
             return
         }
         // Silent, they move crouched, and stay down while they're holding fire on someone.
-        a.crouching = w.squadSilent && (target?.let { !mayShoot(w, a, it) } ?: true)
+        a.crouching = w.ordersOf(a).silent && (target?.let { !mayShoot(w, a, it) } ?: true)
         if (replyIn >= 0f) {
             replyIn -= dt
             if (replyIn < 0f && !w.say(a, VoiceLine.ROGER, 1f, 0f, replyTo.voiceKey)) a.emote(Emote.OK, w.time)
@@ -1162,14 +1255,14 @@ class TeammateBrain(private val slot: Int) : Brain() {
             // The sniper sees much further, through his scope.
             // A marked target is left to whoever was given him.
             target = w.actors.filter {
-                it.alive && !it.surrendered && it.team != a.team && it.role != Role.HVT && !(it === w.marked && w.markedBy !== a) &&
+                it.alive && !it.surrendered && it.team != a.team && it.role != Role.HVT && !w.markedForOther(it, a) &&
                     w.canSee(a, it, PI_F, if (sniper) SNIPER_SIGHT else 14f)
             }
-                .minByOrNull { dist2(a.x, a.y, it.x, it.y) }
+                .minByOrNull { val c = coverWho?.takeIf { w.time < coverUntil }; if (c != null) dist2(c.x, c.y, it.x, it.y) else dist2(a.x, a.y, it.x, it.y) }
             if (target != null && target !== prev) {
                 if (prev == null) a.emote(Emote.ALERT, w.time)
                 reaction = 0.45f + w.rnd.nextFloat() * 0.3f
-                if (prev == null && !w.squadSilent) w.say(a, VoiceLine.CONTACT, 1f, 5f)
+                if (prev == null && !w.ordersOf(a).silent) w.say(a, VoiceLine.CONTACT, 1f, 5f)
             }
         }
         val t = target
@@ -1190,9 +1283,20 @@ class TeammateBrain(private val slot: Int) : Brain() {
                     }
                 }
             }
+        } else if (w.suppressFor(a) != null) {
+            // SUPPRESS: steady bursts at the spot, nobody needed in sight.
+            val s = w.suppressFor(a)!!
+            val want = atan2(s.y - a.y, s.x - a.x)
+            a.facing = turnTowards(a.facing, want, 6f * dt)
+            if (abs(angleDiff(a.facing, want)) < 0.1f) {
+                if (burstLeft > 0) { if (w.tryFire(a, rad(4f))) burstLeft-- }
+                else { burstPause -= dt; if (burstPause <= 0f) { burstLeft = if (a.squadRole == SquadRole.GUNNER) 6 else 3; burstPause = 0.5f + w.rnd.nextFloat() * 0.4f } }
+            }
         } else if (glanceTimer > 0f) {
             glanceTimer -= dt
+            if (looking) glanceAngle = atan2(lookY - a.y, lookX - a.x)
             a.facing = turnTowards(a.facing, glanceAngle, 5f * dt)
+            if (glanceTimer <= 0f) looking = false
         }
         val idle = t == null && glanceTimer <= 0f
         if (!guarding && doErrand(w, a, dt, idle)) return
@@ -1215,9 +1319,8 @@ class TeammateBrain(private val slot: Int) : Brain() {
             else if (idle) a.facing = turnTowards(a.facing, atan2(f.inY - a.y, f.inX - a.x), 4f * dt)
             return
         }
-        w.breach?.let { b ->
+        w.breaches.firstOrNull { a in it.mates }?.let { b ->
             val i = b.mates.indexOf(a)
-            if (i < 0) return@let
             val (x, y) = if (b.stage < 3) b.stack[i] else b.inside[i]
             if (b.stage < 3) a.crouching = true
             val far = dist(a.x, a.y, x, y) > 0.4f
@@ -1229,11 +1332,29 @@ class TeammateBrain(private val slot: Int) : Brain() {
             }
             return
         }
-        when (w.squadMove) {
+        // BOUND: our group's on the move (straight there) or covering (from cover where we are).
+        w.boundSpot(a)?.let { (spot, moving) ->
+            val (x, y) = spot
+            if (moving) {
+                a.crouching = false
+                a.sprinting = dist(a.x, a.y, x, y) > 3f
+                if (dist(a.x, a.y, x, y) > 0.5f) navigate(w, a, x, y, 3.8f, dt, faceMove = t == null)
+            } else if (t == null || !takeCover(w, a, t, x, y, dt)) {
+                if (dist(a.x, a.y, x, y) > 0.6f) navigate(w, a, x, y, 3f, dt, faceMove = idle)
+            }
+            return
+        }
+        val ord = w.ordersOf(a)
+        // A team you sent off (not ALPHA, not following you) fights where it is, not round you.
+        val offOnItsOwn = a.fireTeam != FireTeam.ALPHA && dist(a.x, a.y, w.player.x, w.player.y) > TEAM_NEAR
+        when (ord.move) {
             Order.HOLD, Order.COVER, Order.GO_THERE -> if (t != null && takeCover(w, a, t, holdX, holdY, dt)) Unit
                 else if (dist(a.x, a.y, holdX, holdY) > 0.5f) navigate(w, a, holdX, holdY, 3f, dt, faceMove = idle)
-            Order.SPREAD -> if (t == null || !takeCover(w, a, t, a.x, a.y, dt)) follow(w, a, dt, idle, spread = true)
-            Order.PUSH -> push(w, a, dt, idle)
+            Order.SPREAD -> if (offOnItsOwn) { if (t == null || !takeCover(w, a, t, holdX, holdY, dt)) { if (dist(a.x, a.y, holdX, holdY) > 0.8f) navigate(w, a, holdX, holdY, 3f, dt, faceMove = idle) } }
+                else if (t == null || !takeCover(w, a, t, a.x, a.y, dt)) follow(w, a, dt, idle, spread = true)
+            Order.PUSH -> if (offOnItsOwn) { if (t != null && dist(a.x, a.y, t.x, t.y) > 5f) navigate(w, a, t.x, t.y, 3.2f, dt, faceMove = false)
+                    else if (t == null && dist(a.x, a.y, holdX, holdY) > 0.8f) navigate(w, a, holdX, holdY, 3f, dt, faceMove = idle) }
+                else push(w, a, dt, idle)
             else -> follow(w, a, dt, idle, spread = false)
         }
     }
@@ -1274,6 +1395,8 @@ class TeammateBrain(private val slot: Int) : Brain() {
             }
             a.dragging = patient
             patient.draggedBy = a
+            // With the enemy about: "Cover me!"
+            if (w.actors.any { it.alive && it.team != a.team && it.brain?.alerted == true && dist(it.x, it.y, a.x, a.y) < 20f }) w.callCover(a)
             // Any guard who can see them lying there? Drag them out of his sight.
             val threat = w.actors.filter {
                 it.alive && !it.surrendered && it.team != a.team &&
@@ -1360,7 +1483,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
             var speed = if (dp > 5f * wide) 4.2f else 3.0f
             if (!idle && target != null) speed *= 0.6f
             if (a.crouching) speed = minOf(speed, 2f)
-            a.sprinting = dp > 6f * wide && target == null && !w.squadSilent
+            a.sprinting = dp > 6f * wide && target == null && !w.ordersOf(a).silent
             navigate(w, a, sx, sy, speed, dt, faceMove = idle && dp > 2.5f)
         } else if (idle) {
             // Cover the flank on your side, like a real squad.
@@ -1389,6 +1512,8 @@ class TeammateBrain(private val slot: Int) : Brain() {
     companion object {
         /** Seconds to get a marked target before giving up on him. */
         const val TASK_TIME = 45f
+        /** Further from you than this, a team you sent off fights where it is rather than round you. */
+        const val TEAM_NEAR = 12f
         /** How long a REGROUP sends us running back to you, at most. */
         const val REGROUP_TIME = 8f
         /** Creeping up behind someone. */

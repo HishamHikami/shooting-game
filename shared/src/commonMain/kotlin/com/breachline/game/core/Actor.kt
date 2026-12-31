@@ -163,6 +163,10 @@ class Actor(
     var revealTimer = 0f
     /** When you last had a good look at him (a hostile): you know where he went for a while after. */
     var lastSeenAt = -99f
+    /** Which fire team a squadmate's in (see [FireTeam]). */
+    var fireTeam = FireTeam.ALPHA
+    /** Under suppressing fire until then: head down, shooting badly. */
+    var pinnedUntil = -99f
 
     // Movement bookkeeping (animation and footsteps).
     var speed = 0f

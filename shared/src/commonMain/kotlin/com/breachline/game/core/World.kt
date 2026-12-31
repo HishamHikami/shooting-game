@@ -60,6 +60,10 @@ class Input {
     var takeGun = false
     /** Something asked of one squadmate (by actor id): see [Ask]. */
     var ask: Pair<Int, Ask>? = null
+    /** Which team your orders go to from now: -1 everyone, else a [FireTeam] ordinal. */
+    var team: Int? = null
+    /** A squadmate (by id) moved into a team, in the field. */
+    var assign: Pair<Int, FireTeam>? = null
     /** HUSH: tell the squad to stop chatting for now (see [SquadTalk.hush]). */
     var hush: Boolean? = null
 
@@ -76,6 +80,8 @@ class Input {
         ask = null
         hush = null
         order = null
+        team = null
+        assign = null
         zoomStep = false
         zoomScale = 1f
         reload = false
@@ -228,14 +234,14 @@ class World(
      * guard who hasn't noticed you before one who has. [skip] (the one already marked) is passed over if
      * there's anyone else, so a second tap switches the mark.
      */
-    fun markCandidate(skip: Actor? = null): Actor? {
+    fun markCandidate(skip: Actor? = null, skipAll: Set<Actor> = emptySet()): Actor? {
         val p = player
         if (!p.active) return null
         var best: Actor? = null
         var bestScore = Float.MAX_VALUE
         var fallback: Actor? = null
         for (t in actors) {
-            if (!t.alive || t.surrendered || t.team == playerTeam || t.boarded) continue
+            if (!t.alive || t.surrendered || t.team == playerTeam || t.boarded || t in skipAll) continue
             val d = dist(p.x, p.y, t.x, t.y)
             // Close enough to take down yourself: not one for the squad.
             if (d > MARK_RANGE || d < MARK_MIN) continue
@@ -278,8 +284,46 @@ class World(
         return player.x + cx * near to player.y + cy * near
     }
 
+    /** HOLD DOOR: the door nearest you, within reach. */
+    fun doorToHold(): Door? = map.doors.filter { !it.destroyed && dist(it.x + 0.5f, it.y + 0.5f, player.x, player.y) < DOOR_NEAR }
+        .minByOrNull { dist2(it.x + 0.5f, it.y + 0.5f, player.x, player.y) }
+
+    /** HIDE BODY: the nearest enemy body nobody's found yet, close by. */
+    fun bodyToHide(): Decal? = decals.filter { it.kind == DecalKind.CORPSE && !it.found && it.actor?.team != playerTeam && dist(it.x, it.y, player.x, player.y) < BODY_NEAR }
+        .minByOrNull { dist2(it.x, it.y, player.x, player.y) }
+
+    /**
+     * Where to drag a body found at (x, y): a tucked-away spot (a corner, the end of a passage) 3 to 12 m off
+     * that you can get to, out of sight of every hostile still about. The nearer and the more shut in, the better.
+     */
+    fun hideSpot(x: Float, y: Float): Pair<Float, Float> {
+        val foes = actors.filter { it.alive && it.team != playerTeam && !it.surrendered && it.role != Role.DOG }
+        var best: Pair<Float, Float>? = null
+        var bestScore = Float.MAX_VALUE
+        val cx = floor(x).toInt(); val cy = floor(y).toInt()
+        for (ty in cy - 12..cy + 12) for (tx in cx - 12..cx + 12) {
+            if (!map.inBounds(tx, ty) || !map.tile(tx, ty).isFloor) continue
+            val px = tx + 0.5f; val py = ty + 0.5f
+            val d = dist(px, py, x, y)
+            if (d < 3f || d > 12f || roofs.at(px, py) != roofs.at(x, y) && roofs.at(x, y) >= 0) continue
+            // How open it is: of eight ways out, how far you can see down each.
+            var open = 0f
+            for (k in 0 until 8) { val r = k * PI_F / 4f; open += map.castRay(px, py, cos(r), sin(r), 8f, Block.SIGHT) }
+            var score = open + d * 0.6f
+            for (g in foes) if (dist(g.x, g.y, px, py) < 30f && sightClear(g.x, g.y, px, py)) score += 100f
+            if (score >= bestScore) continue
+            if (!floors.same(x, y, px, py)) continue
+            val path = paths.find(floor(x).toInt(), floor(y).toInt(), tx, ty, maxNodes = 1500) ?: continue
+            if (path.size > d * 2.2f + 8f) continue
+            best = px to py; bestScore = score
+        }
+        return best ?: (x to y)
+    }
+
     /** Who a tap on MARK would mark now: someone else if a mark's already on, else whoever's in front of you. */
-    fun markPreview(): Actor? = markCandidate(skip = marked?.takeIf { it.alive && !it.surrendered })
+    fun markPreview(): Actor? =
+        if (waiting) markCandidate(skipAll = syncMarks.map { it.target }.toSet())
+        else markCandidate(skip = marked?.takeIf { it.alive && !it.surrendered })
 
     /**
      * Marks the hostile in front of you ([markPreview]), and hands him to the squadmate best placed to sneak up behind
@@ -288,47 +332,80 @@ class World(
      * already fighting is fair game for a shot from wherever there's a clean one.
      */
     fun mark(): Boolean {
+        if (waiting) return markSync()
         val t = markPreview() ?: run { toast("Look towards a hostile (within ${MARK_RANGE.toInt()} m) to mark him"); return false }
         markedBy?.let { (it.brain as? TeammateBrain)?.dropTask() }
         marked = t
         markedBy = null
-        var best: Actor? = null
-        var bestCost = Float.MAX_VALUE
         val fighting = t.brain?.alerted == true
-        for (m in squadmates()) {
-            if (!m.active || m.dragging != null || m === ops.hostageGuard) continue
-            if (fighting) {
-                // He knows we're here: the best clean shot (the sniper first).
-                val d = dist(m.x, m.y, t.x, t.y)
-                val clean = sightClear(m.x, m.y, t.x, t.y) && map.lineClear(m.x, m.y, t.x, t.y, Block.BULLET)
-                val shotRange = if (m.squadRole == SquadRole.SNIPER) 40f else 22f
-                if (!clean || d > min(shotRange, m.weapon.spec.reach)) continue
-                val cost = d * 0.2f - (if (m.squadRole == SquadRole.SNIPER) 10f else 0f)
-                if (cost < bestCost) { bestCost = cost; best = m }
-            }
-        }
-        // Fighting, and nobody has a clean shot from where they are (he's behind something): whoever can get
-        // to one quickest goes and finds it. Not fighting: round to his back, the pointman first.
-        if (best == null || !fighting) for (m in squadmates()) {
-            if (!m.active || m.dragging != null || m === ops.hostageGuard) continue
-            val path = paths.find(floor(m.x).toInt(), floor(m.y).toInt(), floor(t.x).toInt(), floor(t.y).toInt()) ?: continue
-            val cost = path.size - (if (m.squadRole == SquadRole.POINTMAN) 8f else 0f) + (if (m.squadRole == SquadRole.GUNNER) 6f else 0f)
-            if (cost < bestCost) { bestCost = cost; best = m }
-        }
-        val shoot = fighting
         player.emote(Emote.ORDER, time)
         player.emoteText = "TAKE HIM"
-        val who = best ?: run {
+        // A team picked: one of that team takes him.
+        val who = taker(t, members(orderTeam).filter { m -> syncMarks.none { it.by === m } }, fighting) ?: run {
             toast("Nobody can get to him")
             marked = null
             return false
         }
         markedBy = who
-        (who.brain as TeammateBrain).takeDown(this, who, t, shoot)
+        (who.brain as TeammateBrain).takeDown(this, who, t, fighting)
         say(who, VoiceLine.ON_IT, 1f, 0f)
         commandSays("mark", whisper = false)
         return true
     }
+
+    /**
+     * Who of [pool] takes [t]. [gun]: he's fighting (or it's a lined-up shot): the best clean shot, the sniper
+     * first; nobody with one, whoever gets to one quickest. Otherwise round to his back, the pointman first.
+     */
+    private fun taker(t: Actor, pool: List<Actor>, gun: Boolean): Actor? {
+        var best: Actor? = null
+        var bestCost = Float.MAX_VALUE
+        if (gun) for (m in pool) {
+            if (!m.active || m.dragging != null || m === ops.hostageGuard) continue
+            val d = dist(m.x, m.y, t.x, t.y)
+            val clean = sightClear(m.x, m.y, t.x, t.y) && map.lineClear(m.x, m.y, t.x, t.y, Block.BULLET)
+            val shotRange = if (m.squadRole == SquadRole.SNIPER) 40f else 22f
+            if (!clean || d > min(shotRange, m.weapon.spec.reach)) continue
+            val cost = d * 0.2f - (if (m.squadRole == SquadRole.SNIPER) 10f else 0f)
+            if (cost < bestCost) { bestCost = cost; best = m }
+        }
+        if (best == null || !gun) for (m in pool) {
+            if (!m.active || m.dragging != null || m === ops.hostageGuard) continue
+            val path = paths.find(floor(m.x).toInt(), floor(m.y).toInt(), floor(t.x).toInt(), floor(t.y).toInt()) ?: continue
+            val cost = path.size - (if (m.squadRole == SquadRole.POINTMAN && !gun) 8f else 0f) + (if (m.squadRole == SquadRole.GUNNER) 6f else 0f)
+            if (cost < bestCost) { bestCost = cost; best = m }
+        }
+        return best
+    }
+
+    /**
+     * ON MY MARK is on: MARK lines a man up instead (up to [SYNC_MAX]), each for a different one of the squad
+     * (of the team picked), who gets a clean shot on him and holds it. On GO they all fire at once.
+     */
+    private fun markSync(): Boolean {
+        if (syncMarks.size >= SYNC_MAX) { toast("$SYNC_MAX lined up: give the GO"); return false }
+        val t = markPreview() ?: run { toast("Look towards a hostile (within ${MARK_RANGE.toInt()} m) to line him up"); return false }
+        val pool = members(orderTeam).filter { m -> m !== markedBy && syncMarks.none { it.by === m } && !awayOnOwn(m) }
+        val who = taker(t, pool, gun = true) ?: run { toast("Nobody free to take him"); return false }
+        syncMarks += SyncMark(t, who)
+        (who.brain as TeammateBrain).takeDown(this, who, t, shoot = true, sync = true)
+        say(who, VoiceLine.ON_IT, 1f, 0f)
+        player.emote(Emote.ORDER, time)
+        player.emoteText = "ON MY GO"
+        commandSays("mark_sync")
+        return true
+    }
+
+    /** The lined-up marks: dropped once their man's down, or a while after GO. */
+    private fun updateSync() {
+        syncMarks.removeAll { s -> !s.target.alive || s.target.surrendered || !s.by.active || (s.by.brain as? TeammateBrain)?.let { !it.busyWith(s.target) } == true }
+        for (s in syncMarks) {
+            val ready = (s.by.brain as? TeammateBrain)?.syncReady == true
+            if (ready && !s.saidReady && waiting) { s.saidReady = true; talk.sayOwn(s.by, "rep_ready", gap = 1f) }
+        }
+        if (!waiting && time - goAt > 15f && syncMarks.isNotEmpty()) clearSync()
+    }
+
 
     /** The marked target's done with (dead, gave up, or the job was dropped). */
     fun clearMark() {
@@ -497,8 +574,20 @@ class World(
             }
             Ask.WATCH -> b.watchThere(this, m, player.facing)
             Ask.OKAY -> {}
+            Ask.DOOR -> {
+                val d = doorToHold() ?: run { toast("No door close by to hold"); return }
+                val cx = d.x + 0.5f; val cy = d.y + 0.5f
+                // On our side of it, a step back, facing it.
+                val (ix, iy) = if (d.horizontal) 0f to (if (player.y > cy) 1f else -1f) else (if (player.x > cx) 1f else -1f) to 0f
+                val spot = listOf(1.6f, 1.1f, 2.2f).map { k -> cx + ix * k to cy + iy * k }.firstOrNull { (x, y) -> walkable(x, y) } ?: (player.x to player.y)
+                b.watchAt(this, m, spot.first, spot.second, atan2(cy - spot.second, cx - spot.first), door = true)
+            }
+            Ask.BODY -> {
+                val body = bodyToHide() ?: run { toast("No body close by to hide"); return }
+                b.hideBody(this, m, body, hideSpot(body.x, body.y))
+            }
         }
-        commandSays("ask_" + when (what) { Ask.SCOUT -> "scout"; Ask.WATCH -> "watch"; Ask.OKAY -> "okay" })
+        commandSays("ask_" + when (what) { Ask.SCOUT -> "scout"; Ask.WATCH -> "watch"; Ask.OKAY -> "okay"; Ask.DOOR -> "door"; Ask.BODY -> "body" })
         talk.answer(m, what)
         // When they've told you how they are, you say something back.
         if (what == Ask.OKAY) commandSays("okay_" + talk.mood(m), delay = 3.4f) { m.alive && !m.downed }
@@ -539,26 +628,176 @@ class World(
 
     // ------------------------------------------------------------------ the squad
 
-    /** How the squad moves (ON ME, SPREAD, HOLD or PUSH) and whether it holds its fire. */
-    var squadMove = Order.ON_ME
-        private set
-    var squadSilent = false
-        private set
+    /** A fire team's standing orders: how it moves, whether it holds its fire, where it was sent. */
+    class TeamOrders {
+        var move = Order.ON_ME
+        var silent = false
+        var goX = 0f
+        var goY = 0f
+        var goFace = 0f
+        /** The team's leader's own calls (see [teamLeaders]): when he last gave one, and the fight he called. */
+        var calledAt = -99f
+        var downCalled = false
+        var inPosition = false
+        /** Stopped on the way to its spot by a fight ("Get down!"): goes on once it's over. */
+        var resumeGo = false
+        var quietSince = -99f
+    }
+    val teamOrders = FireTeam.values().associateWith { TeamOrders() }
+    fun ordersOf(a: Actor): TeamOrders = teamOrders.getValue(a.fireTeam)
+    fun ordersOf(t: FireTeam): TeamOrders = teamOrders.getValue(t)
+
+    /** Which team your orders go to (null: everyone). */
+    var orderTeam: FireTeam? = null
+
+    /** How the squad with you moves (ON ME, SPREAD, HOLD or PUSH) and whether it holds its fire. */
+    val squadMove get() = ordersOf(FireTeam.ALPHA).move
+    val squadSilent get() = ordersOf(FireTeam.ALPHA).silent
+
+    /** The squadmates in [t] (everyone if null). */
+    fun members(t: FireTeam?): List<Actor> = squadmates().filter { t == null || it.fireTeam == t }
+    /** The teams with someone in them. */
+    val teamsInUse: List<FireTeam> get() = FireTeam.values().filter { t -> squadmates().any { it.fireTeam == t } }
+    /** Whether the squad's in more than one team. */
+    val teamsSplit get() = teamsInUse.size > 1 || teamsInUse.any { it != FireTeam.ALPHA }
+
+    /** Who leads [t]: you, for ALPHA; otherwise the pointman first, then the breacher, the gunner, the medic, the sniper. */
+    fun teamLeader(t: FireTeam): Actor? = if (t == FireTeam.ALPHA) player else members(t).filter { it.active }
+        .minByOrNull { leadRank(it) }
+
+    private fun leadRank(a: Actor): Int = when (a.squadRole) {
+        SquadRole.POINTMAN -> 0; SquadRole.BREACHER -> 1; SquadRole.GUNNER -> 2; SquadRole.MEDIC -> 3; else -> 4
+    } * 100 + Roster.ALL.indexOfFirst { it.callsign == a.callsign }
+
+    /** A team off where you sent it (not following you). */
+    fun teamAway(t: FireTeam) = t != FireTeam.ALPHA && ordersOf(t).move != Order.ON_ME
+
+    /**
+     * Moves [m] into team [t]: they take up the team's standing orders. Said out loud in the field ([speak]):
+     * you tell them, they answer.
+     */
+    fun assignTeam(m: Actor, t: FireTeam, speak: Boolean = true) {
+        if (m.fireTeam == t || m.role != Role.TEAMMATE) return
+        m.fireTeam = t
+        (m.brain as? TeammateBrain)?.takePost(this, m)
+        if (speak) {
+            commandSays("team_" + t.key, whisper = true)
+            talk.sayOwn(m, "team_join", gap = 1.5f)
+            m.emote(Emote.OK, time)
+        }
+    }
+
+    /**
+     * The leaders of the teams you sent off run them: report in when they're there ("In position"), and give
+     * their own orders. Caught in the open on the way, "Get down!": the team stops where it is and fights from
+     * cover; once it's been quiet a while, "On me, move" and on to the spot (or "Hold here" if it was there).
+     */
+    private fun teamLeaders() {
+        for (t in FireTeam.values()) {
+            if (t == FireTeam.ALPHA) continue
+            val team = members(t).filter { it.active }
+            val l = teamLeader(t) ?: continue
+            val o = ordersOf(t)
+            if (!teamAway(t)) { o.downCalled = false; o.resumeGo = false; continue }
+            if (o.move == Order.GO_THERE && !o.inPosition && dist(l.x, l.y, o.goX, o.goY) < 2.5f) {
+                o.inPosition = true
+                talk.sayOwn(l, "rep_position", gap = 2f)
+            }
+            val fighting = team.any { (it.brain as? TeammateBrain)?.engaged == true }
+            if (fighting) o.quietSince = time
+            if (fighting && !o.downCalled) {
+                o.downCalled = true
+                o.calledAt = time
+                talk.sayOwn(l, "lead_down", gap = 2f)
+                // On the move: stop and fight from where they are.
+                if ((o.move == Order.GO_THERE && !o.inPosition) || o.move == Order.PUSH) {
+                    o.resumeGo = o.move == Order.GO_THERE
+                    o.move = Order.HOLD
+                    for (m in team) (m.brain as? TeammateBrain)?.takePost(this, m)
+                }
+            } else if (!fighting && o.downCalled && time - o.quietSince > TEAM_QUIET) {
+                o.downCalled = false
+                o.calledAt = time
+                if (o.resumeGo) {
+                    o.resumeGo = false
+                    o.move = Order.GO_THERE
+                    for (m in team) (m.brain as? TeammateBrain)?.takePost(this, m)
+                    talk.sayOwn(l, "lead_follow", gap = 2f)
+                } else talk.sayOwn(l, "lead_hold", gap = 2f)
+            }
+        }
+    }
+
+    private var warnedAt = HashMap<FireTeam, Float>()
+
+    /**
+     * One team sees a hostile heading for another that can't see him yet: they call it ("Heads up, one coming
+     * your way"), and that team turns to face him.
+     */
+    private fun warnOtherTeams() {
+        if (!teamsSplit || (time * 2f).toInt() == ((time - 1f / 60f) * 2f).toInt()) return
+        for (e in actors) {
+            if (!e.alive || e.surrendered || e.team == playerTeam || e.brain?.alerted != true) continue
+            for (t in teamsInUse) {
+                val team = if (t == FireTeam.ALPHA) members(t) + player else members(t)
+                if (team.none { dist(it.x, it.y, e.x, e.y) < WARN_RANGE }) continue
+                if (team.any { canSee(it, e, PI_F, 20f) }) continue
+                if (time - (warnedAt[t] ?: -99f) < 20f) continue
+                val spotter = squadmates().firstOrNull { it.active && it.fireTeam != t && canSee(it, e, PI_F, 25f) } ?: continue
+                warnedAt[t] = time
+                talk.sayOwn(spotter, "warn_other", gap = 2f)
+                for (m in members(t)) (m.brain as? TeammateBrain)?.lookTowards(e.x, e.y)
+            }
+        }
+    }
+
+    /**
+     * [a] is going for a downed mate with the enemy about: "Cover me!" The nearest of the others up and about
+     * takes on whoever's nearest to them till they're done.
+     */
+    fun callCover(a: Actor) {
+        val c = squadmates().filter { it !== a && it.active && it.dragging == null && dist(it.x, it.y, a.x, a.y) < 15f }
+            .minByOrNull { dist(it.x, it.y, a.x, a.y) } ?: return
+        talk.sayOwn(a, "lead_cover", gap = 2f)
+        (c.brain as? TeammateBrain)?.coverFor(this, a)
+    }
+
+    /** Puts the squad in the teams planned in the ops room (by roster id); anyone not in the plan is ALPHA. */
+    fun planTeams(plan: Map<Int, FireTeam>) {
+        for (m in squadmates()) {
+            val id = Roster.ALL.firstOrNull { it.callsign == m.callsign }?.id ?: continue
+            m.fireTeam = plan[id] ?: FireTeam.ALPHA
+        }
+    }
     /** When you last fired (a silent squad opens up once you do). */
     var lastPlayerShot = -99f
         private set
 
-    /** You give an order: it shows over your head, and each teammate answers and does it. */
-    fun command(o: Order) {
+    /**
+     * You give an order, to [team] (the one picked; null: everyone): it shows over your head, you say it (the
+     * team's name first, when the squad's split), and each one it's for answers and does it. A team that's
+     * away hears it from its leader too.
+     */
+    fun command(o: Order, team: FireTeam? = orderTeam) {
+        val ts = if (team == null) FireTeam.values().toList() else listOf(team)
+        val who = members(team)
         when (o) {
-            Order.FLANK -> if (!startFlank()) return
-            Order.BREACH -> if (!startBreach()) return
-            Order.REGROUP -> { squadMove = Order.ON_ME; breach = null }
+            Order.FLANK -> if (!startFlank(who)) return
+            Order.BREACH -> if (!startBreach(who, team)) return
+            Order.REGROUP -> {
+                // Everyone: the ones with you (a team you sent off stays off). A team: that team comes back.
+                if (team == null) ordersOf(FireTeam.ALPHA).move = Order.ON_ME else ts.forEach { ordersOf(it).move = Order.ON_ME }
+                breaches.removeAll { b -> b.mates.any { it in who && !awayOnOwn(it) && (team != null || !teamAway(it.fireTeam)) } }
+                if (bound?.involves(who) == true) bound = null
+                suppressing.removeAll { it.who in who }
+            }
             Order.REGROUP_ALL -> {
                 if (!split) { toast("Everyone's already with you"); return }
-                squadMove = Order.ON_ME; flank = null; breach = null
+                FireTeam.values().forEach { ordersOf(it).move = Order.ON_ME }
+                flank = null; breaches.clear(); bound = null; suppressing.clear(); waiting = false
                 markedBy?.let { (it.brain as? TeammateBrain)?.dropTask() }
                 clearMark()
+                clearSync()
                 if (ops.hostageGuard != null) ops.recallHostage()
             }
             Order.GO_THERE -> {
@@ -566,31 +805,54 @@ class World(
                 val d = max(1.5f, map.castRay(player.x, player.y, cos(player.facing), sin(player.facing), GO_RANGE, Block.MOVE) - 1f)
                 goX = player.x + cos(player.facing) * d
                 goY = player.y + sin(player.facing) * d
-                squadMove = o
+                for (t in ts) ordersOf(t).let { it.move = o; it.goX = goX; it.goY = goY; it.goFace = player.facing; it.inPosition = false }
             }
-            Order.COVER -> { squadMove = o; squadSilent = false }
-            else -> if (o.movement) squadMove = o else squadSilent = o == Order.SILENT
+            Order.COVER -> ts.forEach { ordersOf(it).move = o; ordersOf(it).silent = false }
+            Order.ON_MY_MARK -> waiting = true
+            Order.EXECUTE -> if (!waiting) { toast("Nothing's waiting for your go"); return } else execute()
+            Order.BOUND -> if (!startBound(who)) return
+            Order.SUPPRESS -> if (!startSuppress(who)) return
+            else -> if (o.movement) ts.forEach { ordersOf(it).move = o } else ts.forEach { ordersOf(it).silent = o == Order.SILENT }
         }
-        if (o == Order.PUSH) squadSilent = false
+        if (o == Order.PUSH) ts.forEach { ordersOf(it).silent = false }
         award(Merit.ORDER)
+        // The team's name first ("Bravo,"), then the order. GO needs no name: it's for everyone waiting.
+        if (team != null && teamsSplit && o != Order.EXECUTE && o != Order.REGROUP_ALL) commandSays("call_" + team.key)
         commandSays(o.voiceKey)
         player.emote(Emote.ORDER, time)
-        player.emoteText = o.label
+        player.emoteText = if (team != null && teamsSplit && o != Order.REGROUP_ALL) "${team.label}: ${o.label}" else o.label
         voices.add(VoiceEvent(player, VoiceLine.ORDER))
-        for (m in squadmates()) when (o) {
-            // Those off on their own job carry on; REGROUP ALL fetches them too.
-            Order.REGROUP -> if (!away(m)) (m.brain as? TeammateBrain)?.onOrder(this, m, o)
-            Order.REGROUP_ALL -> (m.brain as? TeammateBrain)?.onOrder(this, m, Order.REGROUP)
-            else -> (m.brain as? TeammateBrain)?.onOrder(this, m, o)
+        for (m in squadmates()) {
+            val b = m.brain as? TeammateBrain ?: continue
+            when (o) {
+                // Those off on their own job carry on (and, to everyone, a team you sent off); REGROUP ALL fetches them too.
+                Order.REGROUP -> if (m in who && !awayOnOwn(m) && (team != null || !teamAway(m.fireTeam))) b.onOrder(this, m, o)
+                Order.REGROUP_ALL -> b.onOrder(this, m, Order.REGROUP)
+                Order.EXECUTE -> Unit
+                else -> if (m in who) b.onOrder(this, m, o)
+            }
+        }
+        // A team that's away hears it from its leader as well ("You heard him. Move.").
+        if (team != null && team != FireTeam.ALPHA && o != Order.EXECUTE) teamLeader(team)?.let { l ->
+            // Sent somewhere: "On me, move." Told to hold: "Holding." Anything else, far off: "You heard him."
+            val key = when (o) { Order.GO_THERE -> "lead_follow"; Order.HOLD -> "rep_holding"; else -> "lead_relay" }
+            if (o == Order.GO_THERE || dist(l.x, l.y, player.x, player.y) > LEADER_RELAY) {
+                talk.sayOwn(l, key, gap = 2.5f)
+                ordersOf(team).calledAt = time
+            }
         }
     }
 
+    /** Off on a job of their own: round the other door, out ahead or watching a way, after a marked man, guarding the hostage. */
+    fun awayOnOwn(m: Actor): Boolean =
+        m === flank?.mate || m === markedBy || m === ops.hostageGuard || (m.brain as? TeammateBrain)?.errand != null ||
+            syncMarks.any { it.by === m }
+
     /**
-     * Whether [m] is away on a job of their own: round the other door, out ahead or watching a way, after
-     * a marked man, or guarding the hostage. REGROUP leaves them to it; REGROUP ALL brings them back.
+     * Whether [m] is away: on a job of their own ([awayOnOwn]), or in a team you sent off. REGROUP leaves them to it;
+     * REGROUP ALL brings them back.
      */
-    fun away(m: Actor): Boolean =
-        m === flank?.mate || m === markedBy || m === ops.hostageGuard || (m.brain as? TeammateBrain)?.errand != null
+    fun away(m: Actor): Boolean = awayOnOwn(m) || teamAway(m.fireTeam)
 
     /** The squad's split: someone's away (see [away]), so REGROUP ALL means something. */
     val split get() = squadmates().any { it.active && away(it) }
@@ -621,9 +883,152 @@ class World(
     class Breach(val door: Door, val mates: List<Actor>, val stack: List<Pair<Float, Float>>, val inside: List<Pair<Float, Float>>, val into: Float) {
         var stage = 0
         var at = 0f
+        /** Stacked up and holding for your GO (ON MY MARK was on when it was set up). */
+        var waitGo = false
+        var saidReady = false
+        /** The room's been called clear. */
+        var clearCalled = false
     }
-    var breach: Breach? = null
+    /** The breaches under way: one per team (two doors at once, on GO). */
+    val breaches = ArrayList<Breach>()
+    /** The first breach (most of the time, the only one). */
+    val breach: Breach? get() = breaches.firstOrNull()
+
+    // ------------------------------------------------------------------ moving together
+
+    /** ON MY MARK: what's set up from now waits for GO. */
+    var waiting = false
         private set
+
+    /** A marked man lined up for GO (ON MY MARK): [by] gets in place and waits; on GO, everyone takes theirs. */
+    class SyncMark(val target: Actor, val by: Actor) { var ready = false; var saidReady = false }
+    val syncMarks = ArrayList<SyncMark>()
+    /** When GO was given (the lined-up marks fire from then). */
+    var goAt = -99f
+        private set
+
+    /** Whether [t] is someone's to take: the marked man, or a lined-up one. */
+    fun isMarked(t: Actor) = t === marked || syncMarks.any { it.target === t }
+    /** Whether [t]'s been given to someone other than [a] (the rest leave him to them). */
+    fun markedForOther(t: Actor, a: Actor) = (t === marked && markedBy !== a) || syncMarks.any { it.target === t && it.by !== a }
+
+    fun clearSync() {
+        for (s in syncMarks) (s.by.brain as? TeammateBrain)?.dropTask()
+        syncMarks.clear()
+    }
+
+    /** GO: everything that was waiting, at once. */
+    private fun execute() {
+        waiting = false
+        goAt = time
+        for (b in breaches) b.waitGo = false
+        flank?.let { if (!it.going) { it.going = true; it.since = 0f } }
+    }
+
+    /**
+     * BOUND: two groups leapfrog towards (x, y). [moving] goes up to its next spot while the other covers
+     * from where it is; once it's there (or after a while), they swap. Over once a group's at the end.
+     */
+    class Bound(val groups: List<List<Actor>>, val toX: Float, val toY: Float) {
+        var moving = 0
+        var legAt = 0f
+        /** Each one's spot for this leg. */
+        val spot = HashMap<Actor, Pair<Float, Float>>()
+        fun involves(who: List<Actor>) = groups.any { g -> g.any { it in who } }
+    }
+    var bound: Bound? = null
+        private set
+
+    /** Where [a] goes (and whether it's on the move) while bounding, or null. */
+    fun boundSpot(a: Actor): Pair<Pair<Float, Float>, Boolean>? {
+        val b = bound ?: return null
+        val gi = b.groups.indexOfFirst { a in it }
+        if (gi < 0) return null
+        return (b.spot[a] ?: (a.x to a.y)) to (gi == b.moving)
+    }
+
+    private fun startBound(who: List<Actor>): Boolean {
+        val free = who.filter { it.active && !awayOnOwn(it) }
+        // Two fire teams among them: team against team. Otherwise the squad in halves.
+        val byTeam = free.groupBy { it.fireTeam }.values.filter { it.isNotEmpty() }
+        val groups = if (byTeam.size >= 2) byTeam.take(2) else free.withIndex().partition { it.index % 2 == 0 }.let { (a, b) -> listOf(a.map { it.value }, b.map { it.value }) }
+        if (groups.any { it.isEmpty() }) { toast("Bounding takes two groups: you need at least two with you"); return false }
+        val (tx, ty) = boundEnd()
+        bound = Bound(groups, tx, ty).also { b -> b.legAt = time; nextLeg(b) }
+        for (g in groups) for (m in g) ordersOf(m).silent = false
+        return true
+    }
+
+    /** The far end of a bound: the way you're looking, as far as you can go that way. */
+    private fun boundEnd(): Pair<Float, Float> {
+        val d = max(4f, map.castRay(player.x, player.y, cos(player.facing), sin(player.facing), BOUND_RANGE, Block.MOVE) - 1f)
+        return player.x + cos(player.facing) * d to player.y + sin(player.facing) * d
+    }
+
+    /** Sets up the moving group's spots for the next leg: [BOUND_LEG] m on from the front, side by side. */
+    private fun nextLeg(b: Bound) {
+        val g = b.groups[b.moving]
+        val front = b.groups.flatten().filter { it.active }.minByOrNull { dist(it.x, it.y, b.toX, b.toY) } ?: return
+        val left = dist(front.x, front.y, b.toX, b.toY)
+        val k = min(1f, BOUND_LEG / max(0.1f, left))
+        val cx = front.x + (b.toX - front.x) * k
+        val cy = front.y + (b.toY - front.y) * k
+        val ang = atan2(b.toY - front.y, b.toX - front.x)
+        for ((i, m) in g.withIndex()) {
+            val side = (i - (g.size - 1) / 2f) * 1.4f
+            val x = cx - sin(ang) * side
+            val y = cy + cos(ang) * side
+            b.spot[m] = if (walkable(x, y)) x to y else cx to cy
+        }
+        // Those covering stay where they are.
+        for ((gi, other) in b.groups.withIndex()) if (gi != b.moving) for (m in other) b.spot[m] = m.x to m.y
+        b.legAt = time
+        g.firstOrNull { it.active }?.let { talk.sayOwn(it, "bound_move", gap = 1f) }
+        b.groups[1 - b.moving].firstOrNull { it.active }?.let { talk.sayOwn(it, "bound_cover", gap = 1f) }
+    }
+
+    private fun updateBound() {
+        val b = bound ?: return
+        if (b.groups.all { g -> g.none { it.active } }) { bound = null; return }
+        val g = b.groups[b.moving].filter { it.active }
+        val there = g.all { m -> b.spot[m]?.let { dist(m.x, m.y, it.first, it.second) < 1f } ?: true }
+        if (!there && time - b.legAt < BOUND_LEG_TIME) return
+        // At the end: everyone holds there.
+        if (g.any { dist(it.x, it.y, b.toX, b.toY) < 2.5f }) {
+            for (m in b.groups.flatten()) ordersOf(m).let { it.move = Order.HOLD }
+            for (m in b.groups.flatten()) (m.brain as? TeammateBrain)?.takePost(this, m)
+            g.firstOrNull()?.let { talk.sayOwn(it, "rep_position", gap = 1f) }
+            bound = null
+            return
+        }
+        b.moving = 1 - b.moving
+        nextLeg(b)
+    }
+
+    /** SUPPRESS: [who] keeps firing at (x, y) until [until]. */
+    class Suppress(val who: Actor, val x: Float, val y: Float, val until: Float)
+    val suppressing = ArrayList<Suppress>()
+
+    /** Where [a] is putting down suppressing fire, if anywhere. */
+    fun suppressFor(a: Actor): Suppress? = suppressing.firstOrNull { it.who === a && time < it.until }
+
+    private fun startSuppress(who: List<Actor>): Boolean {
+        val free = who.filter { it.active && !awayOnOwn(it) }
+        if (free.isEmpty()) { toast("Nobody free to suppress"); return false }
+        val d = max(3f, map.castRay(player.x, player.y, cos(player.facing), sin(player.facing), SUPPRESS_RANGE, Block.BULLET) - 0.5f)
+        val x = player.x + cos(player.facing) * d
+        val y = player.y + sin(player.facing) * d
+        suppressing.removeAll { it.who in free }
+        for (m in free) { suppressing += Suppress(m, x, y, time + SUPPRESS_TIME); ordersOf(m).silent = false }
+        return true
+    }
+
+    private fun updateSuppress() {
+        suppressing.removeAll { time >= it.until || !it.who.active }
+        // Anyone near where the rounds are landing keeps their head down.
+        for (s in suppressing) for (e in actors) if (e.alive && e.team != playerTeam && dist(e.x, e.y, s.x, s.y) < SUPPRESS_RADIUS)
+            e.pinnedUntil = max(e.pinnedUntil, time + 1.2f)
+    }
     /** The squad's own flashbangs, for breaching. */
     var squadFlashes = SQUAD_FLASHES
         private set
@@ -652,14 +1057,14 @@ class World(
         return Triple(near.building, near, other)
     }
 
-    private fun startFlank(): Boolean {
+    private fun startFlank(who: List<Actor> = squadmates()): Boolean {
         val (b, _, other) = flankPlan() ?: run { toast("No other way in here: get near a building with two doors"); return false }
         val ox = other.x + 0.5f
         val oy = other.y + 0.5f
         val wait = listOf(1.6f, 1.1f, 2.2f).map { k -> ox + other.dx * k to oy + other.dy * k }.firstOrNull { (x, y) -> walkable(x, y) }
             ?: run { toast("Nobody can get round to the other door"); return false }
         val inn = listOf(2.5f, 1.6f, 1f).map { k -> ox - other.dx * k to oy - other.dy * k }.firstOrNull { (x, y) -> walkable(x, y) } ?: (ox to oy)
-        val free = squadmates().filter { it.active && it !== ops.hostageGuard && it.dragging == null && it !== breach?.mates?.firstOrNull() }
+        val free = who.filter { it.active && it !== ops.hostageGuard && it.dragging == null && breaches.none { b -> b.mates.firstOrNull() === it } }
         val mate = free.firstOrNull { it.squadRole == SquadRole.POINTMAN }
             ?: free.minByOrNull { dist2(it.x, it.y, wait.first, wait.second) }
             ?: run { toast("Nobody free to flank"); return false }
@@ -668,16 +1073,26 @@ class World(
         return true
     }
 
-    /** The closed door you're at (within reach), for a breach. */
-    fun breachDoor(): Door? = map.doors.filter { !it.destroyed && it.open < 0.35f && dist(it.x + 0.5f, it.y + 0.5f, player.x, player.y) < BREACH_NEAR }
-        .minByOrNull { dist2(it.x + 0.5f, it.y + 0.5f, player.x, player.y) }
+    /** The closed door near (x, y) (within reach, nobody breaching it already), for a breach. */
+    fun breachDoor(x: Float = player.x, y: Float = player.y): Door? = map.doors.filter { d ->
+        !d.destroyed && d.open < 0.35f && dist(d.x + 0.5f, d.y + 0.5f, x, y) < BREACH_NEAR && breaches.none { it.door === d }
+    }.minByOrNull { dist2(it.x + 0.5f, it.y + 0.5f, x, y) }
 
-    private fun startBreach(): Boolean {
-        val d = breachDoor() ?: run { toast("Get close to a closed door to breach it"); return false }
+    /**
+     * Where [team] breaches from: a team you sent off, from its leader (the door by them); otherwise from you.
+     */
+    private fun breachFrom(team: FireTeam?): Pair<Float, Float> {
+        val l = team?.takeIf { it != FireTeam.ALPHA }?.let { teamLeader(it) }
+        return if (l != null && dist(l.x, l.y, player.x, player.y) > BREACH_NEAR) l.x to l.y else player.x to player.y
+    }
+
+    private fun startBreach(who: List<Actor> = squadmates(), team: FireTeam? = null): Boolean {
+        val (fx, fy) = breachFrom(team)
+        val d = breachDoor(fx, fy) ?: run { toast(if (fx == player.x && fy == player.y) "Get close to a closed door to breach it" else "${team?.label} isn't at a closed door"); return false }
         val cx = d.x + 0.5f
         val cy = d.y + 0.5f
-        // Into the room: away from your side of the door. Along the wall: sideways.
-        val (ix, iy) = if (d.horizontal) 0f to (if (cy > player.y) 1f else -1f) else (if (cx > player.x) 1f else -1f) to 0f
+        // Into the room: away from the breaching side of the door. Along the wall: sideways.
+        val (ix, iy) = if (d.horizontal) 0f to (if (cy > fy) 1f else -1f) else (if (cx > fx) 1f else -1f) to 0f
         val sx = iy
         val sy = ix
         fun spot(k: Float, side: Float, fallback: Pair<Float, Float>) = (cx + ix * k + sx * side to cy + iy * k + sy * side).takeIf { walkable(it.first, it.second) } ?: fallback
@@ -686,11 +1101,11 @@ class World(
         val room = cx + ix * 1.5f to cy + iy * 1.5f
         val inside = listOf(spot(2f, 1.2f, room), spot(2.6f, -1.2f, room), spot(3.2f, 0f, room))
         // The breacher, if you brought one, leads (kicks the door, throws the flash).
-        val mates = squadmates().filter { it.active && it !== ops.hostageGuard && it.dragging == null && it !== flank?.mate }
+        val mates = who.filter { m -> m.active && m !== ops.hostageGuard && m.dragging == null && m !== flank?.mate && breaches.none { m in it.mates } }
             .sortedBy { if (it.squadRole == SquadRole.BREACHER) 0 else 1 }.take(3)
         if (mates.isEmpty()) { toast("Nobody free to breach"); return false }
         for (m in mates) (m.brain as? TeammateBrain)?.dropTask()
-        breach = Breach(d, mates, stack, inside, atan2(iy, ix)).also { it.at = time }
+        breaches += Breach(d, mates, stack, inside, atan2(iy, ix)).also { it.at = time; it.waitGo = waiting }
         return true
     }
 
@@ -706,12 +1121,25 @@ class World(
                 if (insideNow || shooting || onto) { f.going = true; f.since = 0f; say(f.mate, VoiceLine.ROGER, 1f, 0f) }
             } else if (f.since > 10f) flank = null
         }
-        val b = breach ?: return
+        updateBound()
+        updateSuppress()
+        updateSync()
+        for (b in breaches.toList()) updateBreach(b)
+    }
+
+    private fun updateBreach(b: Breach) {
         val mates = b.mates.filter { it.active }
-        if (mates.isEmpty()) { breach = null; return }
+        if (mates.isEmpty()) { breaches.remove(b); return }
         val t = time - b.at
+        val stacked = b.mates.withIndex().all { (i, m) -> !m.active || dist(m.x, m.y, b.stack[i].first, b.stack[i].second) < 0.8f }
+        // Waiting for your GO: stacked up, they say so once, and hold.
+        if (b.stage == 0 && b.waitGo) {
+            if ((stacked || t > 7f) && !b.saidReady) { b.saidReady = true; talk.sayOwn(mates.first(), "rep_ready", gap = 1f) }
+            b.at = time
+            return
+        }
         when (b.stage) {
-            0 -> if (t > 7f || b.mates.withIndex().all { (i, m) -> !m.active || dist(m.x, m.y, b.stack[i].first, b.stack[i].second) < 0.8f }) {
+            0 -> if (t > 7f || stacked) {
                 val first = mates.first()
                 if (!b.door.destroyed && b.door.open < 0.7f) { first.sprinting = true; openDoor(b.door, first) }
                 b.stage = 1; b.at = time
@@ -724,7 +1152,13 @@ class World(
                 b.stage = 2; b.at = time
             }
             2 -> if (t > 1.7f) { b.stage = 3; b.at = time; say(mates.first(), VoiceLine.ROGER, 1f, 0f) }
-            else -> if (t > 8f) breach = null
+            else -> {
+                // In: once nobody's left standing in there, the room's called clear.
+                val room = roofs.at(b.inside[0].first, b.inside[0].second)
+                val hostile = actors.any { it.alive && !it.surrendered && it.team != playerTeam && (if (room >= 0) roofs.at(it.x, it.y) == room else dist(it.x, it.y, b.inside[0].first, b.inside[0].second) < 5f) }
+                if (!b.clearCalled && t > 2.5f && !hostile) { b.clearCalled = true; talk.sayOwn(mates.first(), "rep_clear", gap = 1f) }
+                if (t > 8f) breaches.remove(b)
+            }
         }
     }
 
@@ -1353,6 +1787,8 @@ class World(
         updateDowned(dt)
         updateThreats(dt)
         updateSquadJobs(dt)
+        teamLeaders()
+        warnOtherTeams()
         separate()
         for (d in map.doors) if (d.opening) {
             d.open = min(1f, d.open + d.speed * dt)
@@ -1596,6 +2032,10 @@ class World(
         }
         triggerWas = trigger
 
+        input.team?.let { orderTeam = if (it < 0) null else FireTeam.values()[it] }
+        input.assign?.let { (id, t) -> actors.firstOrNull { it.id == id }?.let { assignTeam(it, t) } }
+        // Nobody left in the team picked: orders go to everyone again.
+        orderTeam?.let { t -> if (members(t).isEmpty() || !teamsSplit) orderTeam = null }
         input.order?.let { command(it) }
         input.ask?.let { (id, what) -> actors.firstOrNull { it.id == id }?.let { ask(it, what) } }
         if (input.hush == true) hushSquad()
@@ -2738,7 +3178,7 @@ class World(
                     whiteout = max(whiteout, k * 2.4f * (if (facingIt) 1f else 0.35f))
                 }
                 // The breach team knows it's coming and looks away.
-                breach?.mates?.contains(a) == true -> Unit
+                breaches.any { a in it.mates } -> Unit
                 else -> a.stunTimer = max(a.stunTimer, 0.6f * k)
             }
         }
@@ -3147,6 +3587,25 @@ class World(
         const val BLEED_OUT = 30f
         /** Squad jobs: how far GO THERE sends them, how near a building's way in for a flank, how near a door to breach, flashbangs. */
         const val GO_RANGE = 25f
+        /** Further from you than this, a team's leader passes your order on to them out loud. */
+        const val LEADER_RELAY = 15f
+        /** BOUND: how far it goes at most, each leg, and how long a leg may take. */
+        const val BOUND_RANGE = 30f
+        const val BOUND_LEG = 8f
+        const val BOUND_LEG_TIME = 10f
+        /** SUPPRESS: how far, how long, and how close to where the rounds land a hostile keeps his head down. */
+        const val SUPPRESS_RANGE = 40f
+        const val SUPPRESS_TIME = 8f
+        const val SUPPRESS_RADIUS = 4f
+        /** ON MY MARK: how many marked men can be lined up for one GO. */
+        const val SYNC_MAX = 3
+        /** HOLD DOOR / HIDE BODY: how close to you the door or the body has to be. */
+        const val DOOR_NEAR = 8f
+        const val BODY_NEAR = 15f
+        /** How long it must be quiet before a team's leader moves them on again. */
+        const val TEAM_QUIET = 8f
+        /** How close to a team a hostile has to be for another team to warn them. */
+        const val WARN_RANGE = 14f
         /** Reach to take a body's gun, to pick up its rounds by walking over it; magazines in a body's spares. */
         const val LOOT_REACH = 1.6f
         const val SCAVENGE_REACH = 1.1f

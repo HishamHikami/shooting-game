@@ -43,6 +43,11 @@ class Settings(private val prefs: Prefs) {
     val outcomes = HashMap<Int, Int>()
     /** The soldiers picked from the roster for the next operation, by id (see [Roster]). */
     val squadPick = ArrayList<Int>()
+    /** The fire teams planned in the ops room, by roster id (anyone not in it goes as ALPHA, with you). */
+    val teamPlan = HashMap<Int, com.breachline.game.core.FireTeam>()
+
+    /** The plan for the squad going now: only those picked, everyone else ALPHA. */
+    fun teamOf(id: Int) = teamPlan[id] ?: com.breachline.game.core.FireTeam.ALPHA
     /** Soldiers killed for good: id to the mission number they fell in. Only a campaign reset brings them back. */
     val fallen = HashMap<Int, Int>()
     /**
@@ -116,6 +121,12 @@ class Settings(private val prefs: Prefs) {
         val saved = prefs.getString(k("squad"), null)
         if (saved == null) squadPick.addAll(Roster.DEFAULT_PICK)
         else saved.split(',').mapNotNull { it.toIntOrNull() }.forEach { squadPick.add(it) }
+        teamPlan.clear()
+        prefs.getString(k("teams"), "")!!.split(',').filter { ':' in it }.forEach {
+            val (id, t) = it.split(':')
+            val team = com.breachline.game.core.FireTeam.values().firstOrNull { f -> f.letter.toString() == t }
+            if (team != null) id.toIntOrNull()?.let { n -> teamPlan[n] = team }
+        }
         bonds.clear()
         prefs.getString(k("bonds"), "")!!.split(',').filter { ':' in it }.forEach {
             val (a, v) = it.split(':')
@@ -245,7 +256,8 @@ class Settings(private val prefs: Prefs) {
             .putInt(k("level"), level).putString(k("completed"), completed.joinToString(",")).putString(k("side"), earnedSide.joinToString(","))
             .putString(k("outcomes"), outcomes.text())
             .putString(k("checkpoint"), checkpoint)
-            .putString(k("squad"), squadPick.joinToString(",")).putString(k("fallen"), fallen.text())
+            .putString(k("squad"), squadPick.joinToString(","))
+            .putString(k("teams"), teamPlan.entries.joinToString(",") { "${it.key}:${it.value.letter}" }).putString(k("fallen"), fallen.text())
             .putString(k("bonds"), bonds.entries.joinToString(",") { "${it.key}:${it.value}" })
             .putString(k("base"), base.encode())
             .putBoolean(k("used"), prefs.getBoolean(k("used"), false) || completed.isNotEmpty() || checkpoint.isNotEmpty() || missionsWon > 0 || deaths > 0 || base.visits > 0)
@@ -261,7 +273,7 @@ class Settings(private val prefs: Prefs) {
     companion object {
         /** How many careers the master save holds. */
         const val SLOTS = 3
-        private val CAREER_STRINGS = listOf("completed", "side", "outcomes", "squad", "fallen", "bonds", "checkpoint", "best", "stars", "score")
+        private val CAREER_STRINGS = listOf("completed", "side", "outcomes", "squad", "fallen", "bonds", "checkpoint", "best", "stars", "score", "teams")
         private val CAREER_INTS = listOf("level", "won", "deaths", "kills", "takedowns", "blastKills")
     }
 }

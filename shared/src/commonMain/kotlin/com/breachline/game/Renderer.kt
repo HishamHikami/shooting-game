@@ -1809,14 +1809,39 @@ class Renderer(private val density: Float) {
 
     /** The hostile you've marked for the squad: a pulsing red reticle round him and TARGET over his head. */
     private fun drawMark(c: Canvas, w: World) {
+        // Lined up for GO: an amber reticle each, with the one taking him.
+        for (s in w.syncMarks) reticle(c, w, s.target, 0xFFFFB04A.toInt(), if (w.waiting) "ON GO · ${s.by.callsign}" else "GO")
+        drawTeams(c, w)
         val t = w.marked ?: return
+        if (!t.alive) return
+        reticle(c, w, t, 0xFFFF3A2A.toInt(), "TARGET")
+    }
+
+    /** Split into teams: a ring in its team's colour under each one sent off, and its letter. */
+    private fun drawTeams(c: Canvas, w: World) {
+        if (!w.teamsSplit) return
+        val bs = bubbleScale.coerceAtMost(1.6f)
+        for (m in w.squadmates()) {
+            if (m.fireTeam == com.breachline.game.core.FireTeam.ALPHA) continue
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 0.06f * bs
+            p.color = m.fireTeam.color.toInt()
+            c.drawCircle(m.x, m.y, 0.62f, p)
+            p.style = Paint.Style.FILL
+            glyph.textSize = 0.3f * bs
+            glyph.color = m.fireTeam.color.toInt()
+            c.drawText(if (w.teamLeader(m.fireTeam) === m) "${m.fireTeam.label} LEAD" else m.fireTeam.letter.toString(), m.x, m.y + 0.95f * bs, glyph)
+        }
+    }
+
+    private fun reticle(c: Canvas, w: World, t: com.breachline.game.core.Actor, col: Int, label: String) {
         if (!t.alive) return
         val bs = bubbleScale
         val pulse = 0.85f + 0.15f * sin(w.time * 7f)
         val r = 0.55f * pulse * bs.coerceAtMost(1.6f)
         p.style = Paint.Style.STROKE
         p.strokeWidth = 0.05f * bs.coerceAtMost(1.6f)
-        p.color = 0xFFFF3A2A.toInt()
+        p.color = col
         c.drawCircle(t.x, t.y, r, p)
         for (k in 0 until 4) {
             val a = k * PI_HALF
@@ -1825,8 +1850,8 @@ class Renderer(private val density: Float) {
         }
         p.style = Paint.Style.FILL
         glyph.textSize = 0.36f * bs
-        glyph.color = 0xFFFF3A2A.toInt()
-        c.drawText("TARGET", t.x, t.y - r * 1.5f, glyph)
+        glyph.color = col
+        c.drawText(label, t.x, t.y - r * 1.5f, glyph)
     }
 
     /**
@@ -2463,7 +2488,7 @@ class Renderer(private val density: Float) {
         var sx = tx
         for (a in w.actors) {
             if (a.role != Role.TEAMMATE) continue
-            hud.color = when { !a.alive -> 0x60FFFFFF; a.downed -> 0xFFFF6A5A.toInt(); else -> 0xFF8CC8FF.toInt() }
+            hud.color = when { !a.alive -> 0x60FFFFFF; a.downed -> 0xFFFF6A5A.toInt(); w.teamsSplit -> a.fireTeam.color.toInt(); else -> 0xFF8CC8FF.toInt() }
             val guard = if (a === w.ops.hostageGuard) " GUARDING" else ""
             val label = when {
                 !a.alive -> "${a.callsign} KIA"

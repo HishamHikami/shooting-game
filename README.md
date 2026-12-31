@@ -358,6 +358,18 @@ signing and uploading the iPhone app to TestFlight.
     everyone, wherever they are, back to you (the hostage too). It's greyed out
     ("NONE AWAY") unless the squad's split. Until Command's own line for it is
     recorded he says "Regroup".
+  - **SUPPRESS** (beside PUSH): those it's for put rounds down where you're
+    looking for 8 s; anyone within 4 m of where they land keeps his head down
+    and shoots wild.
+  - **BOUND** (beside SPREAD): leapfrog up the way you're looking. Two groups
+    (two fire teams, or the squad in halves): one moves 8 m up ("Moving!")
+    while the other covers ("Covering!"), then they swap, to the far end, where
+    they hold.
+  - **ON MY MARK** (beside HOLD): what you set up from now waits for your GO:
+    a breach stacks up and holds at the door, and MARK lines a man up for one of
+    them (up to three), who gets a clean shot and holds it ("Ready"). Then
+    **GO** (the same chip, or the orange GO under MARK): every breach goes in and
+    every lined-up man is taken at once. Two teams on two doors, one GO.
   - **FLANK DOOR:** near a building with two ways in, a squadmate (the pointman
     if he's up) goes round to the other one and waits there; when you go in,
     open fire, or they spot you inside, he goes in from his side.
@@ -369,7 +381,31 @@ signing and uploading the iPhone app to TestFlight.
   door for them.
 
   The SQUAD button always shows the standing orders, for example
-  "SPREAD · SILENT".
+  "SPREAD · SILENT" (with the team, "BRAVO · HOLD · LOUD", when you've picked one).
+- **Fire teams:** split the squad into up to three teams: **ALPHA** (with you),
+  **BRAVO** and **CHARLIE**.
+  - In the ops room, each picked soldier's card has a team badge; tap it to move
+    them on (A → B → C). **SPLIT FOR ME** splits them by role (the pointman or
+    breacher leads BRAVO, the sniper and medic stay with you); **ONE TEAM** puts
+    them all back. The plan is saved with the career.
+  - In the field, the same badge sits on each picture in the SQUAD panel: tap it
+    and you tell them ("You're Bravo"), they answer. So a squad that went in as
+    one can still be split when the plan changes.
+  - Once split, tabs left of the pictures pick who your orders go to: **ALL**,
+    **ALPHA**, **BRAVO**, **CHARLIE** (each with how many are in it). You say the
+    team's name first ("Bravo,"), then the order.
+  - Each team has a leader (the pointman, else the breacher, gunner, medic,
+    sniper), shown on the map as "BRAVO LEAD", with a ring in the team's colour
+    round each one sent off. Leaders give orders of their own: "On me, move"
+    when you send them somewhere, "In position" when they're there, "Get down,
+    find cover!" when they're caught on the way (the team stops and fights from
+    cover, then goes on once it's quiet), "Hold here" after. Far from you, a
+    leader passes your order on ("You heard him"). A soldier going for a downed
+    mate under fire calls "Cover me!" and the nearest one does. One team seeing
+    a hostile heading for another calls it ("Heads up, one coming your way") and
+    that team turns to face him.
+  - A team you sent off counts as away: REGROUP (to everyone) leaves it be;
+    REGROUP with that team picked brings it back; REGROUP ALL brings everyone.
 - **Talk to one of them:** with SQUAD open, each squadmate's picture shows
   along the top. Tap one:
   - **GO AHEAD:** they creep out the way you're facing: not just to the spot
@@ -380,6 +416,11 @@ signing and uploading the iPhone app to TestFlight.
   - **WATCH THERE:** they stay put watching the way you face, until the next
     squad order.
   - **YOU OKAY?:** an honest answer: fine, hurt, grieving, or pleased.
+  - **HOLD DOOR:** they go to the nearest door (within 8 m), stand a step back
+    on your side of it and watch it, until the next squad order.
+  - **HIDE BODY:** they drag the nearest body nobody's found yet (within 15 m)
+    to a tucked-away corner 3 to 12 m off, out of every guard's sight, then
+    come back to you.
   - **HUSH**, beside the pictures: the whole squad stops chatting (each nods;
     no remarks or reactions either), and the button shows **HUSHED · FOR NOW**.
     Nobody says "talk freely": it lifts by itself once the reason's gone, after

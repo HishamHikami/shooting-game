@@ -1,0 +1,86 @@
+# COMMAND · Damyen cLZJjgQQOC6OGbBGwVS6 · team play (proposed, not approved, not recorded)
+# Your orders to fire teams, moving together, lined-up shots, and the new jobs. Until recorded you're
+# silent for these (REGROUP ALL falls back to your REGROUP line). Once approved, these go into
+# voice/lines/command.txt. Whispers play while the squad's SILENT and no alarm's up.
+
+# A team's name before the order, when the squad's split ("Bravo," then "Hold here.").
+## call_alpha
+[firm] Alpha.
+[firm] Alpha, listen up.
+## call_bravo
+[firm] Bravo.
+[firm] Bravo, listen up.
+## call_charlie
+[firm] Charlie.
+[firm] Charlie, listen up.
+
+# Moving one of them into a team, in the field.
+## team_alpha
+[firm] You're with me.
+[firm] Stay with me. Alpha.
+## team_bravo
+[firm] You're Bravo.
+[firm] Go with Bravo.
+## team_charlie
+[firm] You're Charlie.
+[firm] Go with Charlie.
+
+# ON MY MARK: what's set up waits for the go.
+## order_on_my_mark
+[firm] On my mark. Nobody moves till I say.
+[firm] Wait for my go.
+## order_on_my_mark_whisper
+[whisper] On my mark.
+[whisper] Hold. Wait for my go.
+
+# GO: everything that was waiting, at once.
+## order_execute
+[urgent] Go. Go. Go.
+[urgent] Now! Go!
+## order_execute_whisper
+[whisper] Go.
+[whisper] Now.
+
+# BOUND: leapfrog up, one group moving while the other covers.
+## order_bound
+[firm] Bound up. One moves, one covers.
+[firm] Leapfrog forward. By groups.
+## order_bound_whisper
+[whisper] Bound up. Quietly.
+
+# SUPPRESS: keep their heads down.
+## order_suppress
+[urgent] Suppress that position!
+[urgent] Keep their heads down!
+## order_suppress_whisper
+[whisper] Suppress. On my target.
+
+# MARK while ON MY MARK is on: a man lined up for the go.
+## mark_sync
+[firm] Take him on my go.
+[firm] He's yours. Wait for it.
+## mark_sync_whisper
+[whisper] Yours. On my go.
+
+# HOLD DOOR
+## ask_door
+[firm] Hold this door. Nobody comes through.
+[firm] Watch that door for me.
+## ask_door_whisper
+[whisper] Hold the door.
+
+# HIDE BODY
+## ask_body
+[firm] Get that body out of sight.
+[firm] Hide him. Somewhere they won't look.
+## ask_body_whisper
+[whisper] Hide the body.
+
+# REGROUP ALL: everyone, wherever they are.
+## order_regroup_all
+[firm] All of you, back to me. Now.
+[firm] Everyone, wherever you are. Regroup on me.
+[urgent] Drop what you're doing. All of you, back to me.
+## order_regroup_all_whisper
+[whisper] Everyone. Back to me. Quietly.
+[whisper] All of you. Regroup on me.

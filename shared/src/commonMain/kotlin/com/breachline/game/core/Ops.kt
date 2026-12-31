@@ -145,7 +145,7 @@ class Ops(private val w: World) {
     }
 
     /** The best place within reach of (x, y) to keep someone hidden. */
-    private fun safeSpot(x: Float, y: Float): Pair<Float, Float> {
+    fun safeSpot(x: Float, y: Float): Pair<Float, Float> {
         val m = w.map
         val known = w.actors.filter { it.alive && it.team != w.playerTeam && !it.surrendered && it.role != Role.HVT }
         var best = x to y
