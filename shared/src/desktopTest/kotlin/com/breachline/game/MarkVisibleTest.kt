@@ -5,7 +5,7 @@ import com.breachline.game.core.Input
 import com.breachline.game.core.World
 import kotlin.test.Test
 
-/** MARK only ever offers a hostile you can see on screen: never one hidden under a roof or still unseen. */
+/** MARK only ever offers a hostile you know about (seen, seen a moment ago, shown by a scout, in the squad's sight): never one you couldn't know is there. */
 class MarkVisibleTest {
     @Test
     fun noMarkingWhatYouCantSee() {
@@ -25,11 +25,9 @@ class MarkVisibleTest {
                     w.update(1f / 60f, input); w.update(1f / 60f, input); w.update(1f / 60f, input)
                     p.x = x + 0.5f; p.y = y + 0.5f; p.facing = Math.toRadians(deg.toDouble()).toFloat()
                     val t = w.markPreview() ?: continue
-                    val roofT = w.roofs.at(t.x, t.y); val roofP = w.roofs.at(p.x, p.y)
                     val r = when {
                         t.boarded -> "boarded"
-                        roofT >= 0 && roofT != roofP -> "under a roof"
-                        t.seen < 0.5f -> "not seen (seen=%.2f)".format(t.seen).substring(0, 8)
+                        !w.known(t) -> "not known"
                         else -> null
                     } ?: continue
                     phantoms++

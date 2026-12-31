@@ -33,7 +33,7 @@ class VoiceTest {
         repo("voice/lines/$speaker.txt").readLines().filter { it.startsWith("## ") }.map { it.removePrefix("## ").trim() }.toSet()
 
     private val squadAsks = VoiceLine.values().filter { !it.hostile && it != VoiceLine.ORDER && it != VoiceLine.TALK && it != VoiceLine.COMMAND }.map { it.key }.toSet() +
-        Order.values().map { it.voiceKey }
+        Order.values().filter { it != Order.REGROUP_ALL }.map { it.voiceKey }  // REGROUP ALL: they answer as to REGROUP
     private val enemyAsks = VoiceLine.values().filter { it.hostile }.map { it.key }.toSet()
 
     @Test
@@ -51,9 +51,11 @@ class VoiceTest {
     @Test
     fun commandHasALineForEveryMomentHeSpeaks() {
         val bank = VoiceBank(repo("app/src/main/assets/voice/index.tsv").readText())
-        val moments = com.breachline.game.core.Order.values().map { it.voiceKey } + listOf("ask_scout", "ask_watch", "ask_okay") +
+        // REGROUP ALL's own line is on a sheet waiting for approval: till it's recorded, he says "regroup".
+        val proposed = setOf("order_regroup_all")
+        val moments = com.breachline.game.core.Order.values().map { it.voiceKey }.filter { it !in proposed } + listOf("ask_scout", "ask_watch", "ask_okay") +
             listOf("fine", "hurt", "sad", "good").map { "okay_$it" } +
-            listOf("mission_start", "hush", "talk_freely", "mark", "detonate", "man_down", "alarm", "radio_cut", "intel", "extract",
+            listOf("mission_start", "hush", "mark", "detonate", "man_down", "alarm", "radio_cut", "intel", "extract",
                 "mission_done", "mission_failed", "answer_boss", "scout_back") +
             com.breachline.game.core.Roster.ALL.map { "kia_" + it.callsign.lowercase() }
         for (m in moments) assertNotNull(bank.pick("command", m), "command/$m")

@@ -31,7 +31,7 @@ class MarkTest {
     private fun hostiles(w: World) = w.actors.filter { it.alive && it.team != w.playerTeam && it.role == Role.RIFLEMAN }
 
     @Test
-    fun lookingHisWayWithin25mIsEnoughToMark() {
+    fun lookingHisWayWithin40mIsEnoughToMark() {
         val w = world()
         val g = hostiles(w).first()
         place(w, g, 15f, 30f)
@@ -39,8 +39,32 @@ class MarkTest {
         assertSame(g, w.markCandidate(), "30° off and 15 m: markable without aiming at him")
         place(w, g, 15f, 45f)
         assertNull(w.markCandidate(), "too far to the side")
-        place(w, g, 27f, 0f)
+        place(w, g, 42f, 0f)
         assertNull(w.markCandidate(), "too far away")
+    }
+
+    @Test
+    fun behindCoverHeCanStillBeMarkedIfYouKnowWhereHeIs() {
+        val w = world()
+        val g = hostiles(w).first()
+        // Find him a spot that way, behind a wall from you.
+        val p = w.player
+        var spot: Pair<Float, Float>? = null
+        loop@ for (deg in 0 until 360 step 5) for (d in 8..30) {
+            val r = Math.toRadians(deg.toDouble()).toFloat()
+            val x = p.x + cos(r) * d; val y = p.y + sin(r) * d
+            if (w.walkable(x, y) && !w.sightClear(p.x, p.y, x, y)) { spot = x to y; p.facing = r; break@loop }
+        }
+        val (x, y) = spot ?: error("no wall about")
+        g.x = x; g.y = y; g.seen = 0f
+        for (m in w.squadmates()) { m.x = 1f; m.y = 1f; m.alive = false }  // nobody else sees him
+        assertNull(w.markCandidate(), "never seen: nothing to mark")
+        g.lastSeenAt = w.time - 5f
+        assertSame(g, w.markCandidate(), "seen a moment ago going behind the wall: markable")
+        g.lastSeenAt = w.time - 30f
+        assertNull(w.markCandidate(), "long gone: you don't know where he is now")
+        g.revealTimer = 3f
+        assertSame(g, w.markCandidate(), "a scout showed him to you")
     }
 
     @Test

@@ -161,6 +161,8 @@ class Actor(
     var stunTimer = 0f
     /** Revealed to the player by a flashbang even when out of sight. */
     var revealTimer = 0f
+    /** When you last had a good look at him (a hostile): you know where he went for a while after. */
+    var lastSeenAt = -99f
 
     // Movement bookkeeping (animation and footsteps).
     var speed = 0f

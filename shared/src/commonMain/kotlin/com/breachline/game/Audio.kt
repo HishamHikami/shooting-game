@@ -121,7 +121,10 @@ class Audio(private val out: SoundOut, private val voiceIndex: () -> String? = {
 
     /** You say [e]: Command's line for the moment (its whisper if asked for and there is one), over anything on the radio. */
     private fun sayCommand(bank: VoiceBank, e: VoiceEvent, now: Float) {
-        val clip = bank.pick(COMMAND, e.situation) ?: bank.pick(COMMAND, e.situation.removeSuffix("_whisper")) ?: return
+        // A line still waiting to be recorded falls back to the one it builds on (REGROUP ALL: "regroup").
+        val s = e.situation
+        val clip = bank.pick(COMMAND, s) ?: bank.pick(COMMAND, s.removeSuffix("_whisper"))
+            ?: bank.pick(COMMAND, s.replace("_all", "")) ?: bank.pick(COMMAND, s.removeSuffix("_whisper").replace("_all", "")) ?: return
         if (!out.playClip(clip.path, 0.95f, 0.95f, 0)) return
         commandUntil = now + clip.ms / 1000f + 0.2f
         radioFreeAt = commandUntil

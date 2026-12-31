@@ -50,7 +50,7 @@ Oya, two of them! || Come on, two of them!
 | hit, man_down | Hit; someone in the squad is down |
 | pulling, patching, cant_reach, back_up | Dragging someone out; reviving; can't reach them; revived |
 | intel | The intel is taken |
-| order_silent … order_breach | Your eleven orders: SILENT, LOUD, FOLLOW, SPREAD, HOLD, PUSH, COVER ME, GO THERE, REGROUP, FLANK DOOR, BREACH |
+| order_silent … order_breach | Your eleven orders: SILENT, LOUD, FOLLOW, SPREAD, HOLD, PUSH, COVER ME, GO THERE, REGROUP, FLANK DOOR, BREACH (REGROUP ALL is answered as REGROUP) |
 | quiet_kill | A takedown while silent (whispered) |
 | lights_out | The power's cut |
 | whisper_wait | An enemy is close and hasn't seen you (whispered) |
@@ -151,7 +151,7 @@ they're packed clean.
 ## Command in the missions (approved and recorded, 31 Dec 2026)
 
 `lines/command.txt`: your own voice (Damyen). One section per moment: every order (`order_<x>`, the same keys
-the squad answers from), the three asks, HUSH / TALK FREELY, marking, the charges, man down, the alarm, the
+the squad answers from), the three asks, HUSH (TALK FREELY is recorded but no longer used: a hush lifts by itself), marking, the charges, man down, the alarm, the
 radio, the ledger and the way out (Dust Gate only), the end, and a line by name for each of the ten if they're
 killed. `<moment>_whisper` is used instead while the squad is SILENT and no alarm is up. In the game
 `World.commandSays(moment)` says it; the squad's answer waits until you've finished (Audio).

@@ -11,6 +11,7 @@ import com.breachline.game.core.TalkLines
 import com.breachline.game.core.TeammateBrain
 import com.breachline.game.core.VoiceLine
 import com.breachline.game.core.World
+import com.breachline.game.core.dist
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.test.Test
@@ -63,21 +64,37 @@ class SquadTalkTest {
     }
 
     @Test
-    fun hushStopsTheChatterUntilYouSayTalkFreely() {
+    fun hushHoldsForAWhileThenLiftsByItself() {
         val w = quiet(1, 2, 4)
         run(w, 0.1f, Input().apply { hush = true })
         assertTrue(w.talk.hushed)
         assertEquals("HUSH", w.player.emoteText)
         val said = ArrayList<String>()
-        run(w, 150f) { x -> x.voices.filter { it.talk != null || it.line == VoiceLine.IDLE }.forEach { said += it.situation } }
-        assertTrue(said.isEmpty(), "quiet for two and a half minutes: $said")
+        run(w, 100f) { x -> x.voices.filter { it.talk != null || it.line == VoiceLine.IDLE }.forEach { said += it.situation } }
+        assertTrue(said.isEmpty(), "quiet for a minute and a half: $said")
+        assertTrue(w.talk.hushed)
         // They still answer when you ask one of them.
         val m = w.squadmates()[0]
         run(w, 0.1f, Input().apply { ask = m.id to Ask.OKAY })
         assertEquals(m, w.lastTalkBy)
-        run(w, 0.1f, Input().apply { hush = false })
+        // Nobody has to say "talk freely": after a couple of minutes it lifts, and they chat again.
         run(w, 150f)
-        assertTrue(w.talk.played.isNotEmpty(), "and chat again once allowed")
+        assertTrue(!w.talk.hushed && w.talk.hushEnded == "time", "${w.talk.hushEnded}")
+        assertTrue(w.talk.played.isNotEmpty(), "and chat again")
+    }
+
+    @Test
+    fun hushLiftsOnceYouveMovedOnOrAFightBreaksOut() {
+        val w = quiet(1, 2, 4)
+        run(w, 0.1f, Input().apply { hush = true })
+        w.player.x += com.breachline.game.core.SquadTalk.HUSH_PLACE + 2f
+        run(w, 0.2f)
+        assertEquals("left", w.talk.hushEnded, "moved on from where you said it")
+        val f = quiet(1, 2, 4)
+        run(f, 0.1f, Input().apply { hush = true })
+        f.raiseAlarmAt(f.player.x, f.player.y)
+        run(f, 0.2f)
+        assertEquals("fight", f.talk.hushEnded, "the alarm's up: quiet means nothing now")
     }
 
     @Test
@@ -165,6 +182,27 @@ class SquadTalkTest {
     }
 
     @Test
+    fun goAheadGoesOutThatWayNotJustToTheNearestWall() {
+        val w = quiet(1, 2, 4)
+        val p = w.player
+        val mate = w.squadmates().first()
+        // Somewhere with a wall close in front, and open ground beyond it within reach.
+        var tried = 0
+        for (a in 0 until 360 step 10) {
+            val s = Math.toRadians(a.toDouble()).toFloat()
+            val near = w.map.castRay(p.x, p.y, cos(s), sin(s), World.SCOUT_RANGE, com.breachline.game.core.Block.MOVE)
+            if (near > 6f) continue
+            val (x, y) = w.scoutSpot(mate, s)
+            if (dist(p.x, p.y, x, y) <= near + 0.5f) continue
+            tried++
+            assertTrue(dist(p.x, p.y, x, y) > near + 3f, "past the wall ${near}m ahead, out that way")
+            val off = kotlin.math.abs(com.breachline.game.core.angleDiff(s, kotlin.math.atan2(y - p.y, x - p.x)))
+            assertTrue(off < Math.toRadians(25.0), "still the way you were facing")
+        }
+        assertTrue(tried > 0, "found a wall to look past")
+    }
+
+    @Test
     fun askedIfTheyreOkayTheySayHowTheyAre() {
         val w = quiet(1, 2, 4)
         val m = w.squadmates()[1]
@@ -185,8 +223,15 @@ class SquadTalkTest {
         run(w, 5f)
         assertTrue(com.breachline.game.core.dist(m.x, m.y, x, y) < 1f, "stays put")
         assertEquals(TeammateBrain.Errand.WATCH, (m.brain as TeammateBrain).errand)
+        // REGROUP is for the ones with you: a watcher keeps watching. REGROUP ALL brings them back too.
+        assertTrue(w.split)
         run(w, 0.1f, Input().apply { order = com.breachline.game.core.Order.REGROUP })
+        assertEquals(TeammateBrain.Errand.WATCH, (m.brain as TeammateBrain).errand)
+        run(w, 0.1f, Input().apply { order = com.breachline.game.core.Order.REGROUP_ALL })
         assertNull((m.brain as TeammateBrain).errand)
+        assertTrue(!w.split)
+        run(w, 12f)
+        assertTrue(dist(m.x, m.y, w.player.x, w.player.y) < 4f, "back with you")
     }
 
     @Test

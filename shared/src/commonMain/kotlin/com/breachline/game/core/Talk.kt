@@ -71,15 +71,49 @@ class SquadTalk(private val w: World) {
     val played get() = used.toSet()
 
     /**
-     * HUSH: you've told them to keep it down. No chit-chat, no remarks, no reactions until you say
-     * TALK FREELY. They still answer what you ask, report back, call contacts, and mourn a fallen mate.
+     * HUSH: you've told them to keep it down. No chit-chat, no remarks, no reactions for now. They still
+     * answer what you ask, report back, call contacts, and mourn a fallen mate. Nobody says "you can talk
+     * again": it lifts by itself (see [hushLifts]) when the reason for it has gone.
      */
     var hushed = false
         private set
+    /** Why the last hush lifted (for tests): "time", "left", "fight". */
+    var hushEnded: String? = null
+        private set
+    private var hushAt = 0f
+    private var hushX = 0f
+    private var hushY = 0f
+    private var hushRoof = -1
+    private var hushInFight = false
 
-    fun hush(on: Boolean) {
-        hushed = on
-        if (on) queue.removeAll { !it.urgent }
+    /** A fight on: the alarm's up, or one of us is shooting it out. */
+    private fun fighting() = w.alarm || w.squadmates().any { (it.brain as? TeammateBrain)?.engaged == true }
+
+    /** HUSH, here and now (again if already: that starts it over from here). */
+    fun hush() {
+        hushed = true
+        hushEnded = null
+        hushAt = w.time
+        hushX = w.player.x; hushY = w.player.y
+        hushRoof = w.roofs.at(hushX, hushY)
+        hushInFight = fighting()
+        queue.removeAll { !it.urgent }
+    }
+
+    /**
+     * Why a hush is over, if it is: a couple of minutes gone by ([HUSH_TIME]); you've moved on from where you
+     * said it ([HUSH_PLACE] away, or out of the building you were in); or a fight's broken out since, so quiet
+     * means nothing (when it's over, they talk again). A guard searching about doesn't lift it: that's when you want it.
+     */
+    private fun hushLifts(): String? {
+        val p = w.player
+        return when {
+            w.time - hushAt > HUSH_TIME -> "time"
+            dist(p.x, p.y, hushX, hushY) > HUSH_PLACE -> "left"
+            hushRoof >= 0 && w.roofs.at(p.x, p.y) != hushRoof && dist(p.x, p.y, hushX, hushY) > 4f -> "left"
+            !hushInFight && fighting() -> "fight"
+            else -> null
+        }
     }
 
     /** Whether an exchange is still being spoken. */
@@ -110,6 +144,7 @@ class SquadTalk(private val w: World) {
                 nextLineAt = w.time + lineSeconds(q.line)
             }
         }
+        if (hushed) hushLifts()?.let { hushed = false; hushEnded = it; nextChat = max(nextChat, w.time + 12f) }
         owedLine()
         if (queue.isNotEmpty() || hushed) return
         soloRemarks()
@@ -350,6 +385,10 @@ class SquadTalk(private val w: World) {
     }
 
     companion object {
+        /** How long a HUSH lasts at most. */
+        const val HUSH_TIME = 120f
+        /** How far you move on from where you said HUSH before it lifts. */
+        const val HUSH_PLACE = 35f
         /** Seconds into a mission before the first chit-chat, and roughly between them after that. */
         const val FIRST_CHAT = 35f
         const val CHAT_GAP = 45f

@@ -351,8 +351,13 @@ signing and uploading the iPhone app to TestFlight.
     in on the enemy.
   - **COVER ME:** stop where you are and shoot anything that shows itself,
     while you move up. **GO THERE:** go to the spot you're looking at (up to
-    25 m, short of the first wall) and hold it. **REGROUP:** drop everything and
-    run back to you, then stay close.
+    25 m, short of the first wall) and hold it. **REGROUP:** the ones with you
+    drop everything and run back to you, then stay close; anyone off on a job of
+    their own (round the other door, out ahead, watching a way, after a marked
+    man, guarding the hostage) keeps at it. **REGROUP ALL**, beside it:
+    everyone, wherever they are, back to you (the hostage too). It's greyed out
+    ("NONE AWAY") unless the squad's split. Until Command's own line for it is
+    recorded he says "Regroup".
   - **FLANK DOOR:** near a building with two ways in, a squadmate (the pointman
     if he's up) goes round to the other one and waits there; when you go in,
     open fire, or they spot you inside, he goes in from his side.
@@ -367,15 +372,21 @@ signing and uploading the iPhone app to TestFlight.
   "SPREAD · SILENT".
 - **Talk to one of them:** with SQUAD open, each squadmate's picture shows
   along the top. Tap one:
-  - **GO AHEAD:** they creep up to where you're looking (up to 18 m), have a
-    look round, tell you what's there ("one, facing away", "clear"), and the
+  - **GO AHEAD:** they creep out the way you're facing: not just to the spot
+    you're looking at (often the nearest wall), but round whatever's in between
+    and on out that way, as far as 30 m. There they have a slow look round that
+    way, tell you what's there ("one, facing away", "clear"), and the
     guards they saw show on your screen for 15 s. Spotted, they run back.
   - **WATCH THERE:** they stay put watching the way you face, until the next
     squad order.
   - **YOU OKAY?:** an honest answer: fine, hurt, grieving, or pleased.
   - **HUSH**, beside the pictures: the whole squad stops chatting (each nods;
-    no remarks or reactions either) until you tap **TALK FREELY**. They still
-    answer you, report back, call contacts and mourn a fallen mate.
+    no remarks or reactions either), and the button shows **HUSHED · FOR NOW**.
+    Nobody says "talk freely": it lifts by itself once the reason's gone, after
+    two minutes, once you've moved on 35 m from where you said it or left the
+    building you were in, or when a fight breaks out (a guard searching about
+    doesn't lift it). Tap it again to start it over from where you are. They
+    still answer you, report back, call contacts and mourn a fallen mate.
 - **The squad talks among themselves:** in quiet moments (no fight, no
   guard close), two of them chat: about each other, a joke, where they are
   (snow, sand, the dark, the rain), or the story between some of them, which
@@ -455,15 +466,20 @@ signing and uploading the iPhone app to TestFlight.
     headshot, and a red cross a kill, each with its own tick.
   - **Options:** FIRE (lift thumb / push out, the old way), AIM SPEED (slow /
     normal / fast) and AIM ASSIST (off / low / high).
-- **Mark a target:** aim at a hostile and tap **MARK** (bottom left). A red
-  reticle marks him, and the squadmate best placed takes him down
+- **Mark a target:** look towards a hostile (within 40 m, about 40° either side
+  of the way you face) and tap **MARK** (bottom left). He needn't be in plain
+  sight: behind a wall, a barrel, a truck or round a building's corner is fine,
+  as long as you know he's there: you saw him in the last 20 s, a scout showed
+  him to you, or one of the squad can see him. (One in plain sight you can
+  just shoot.) A red reticle marks him, and the squadmate best placed takes him down
   silently:
   - if he hasn't noticed you, nobody shoots him from where they stand. The
     pointman (or whoever has the shortest way round) leaves his spot, creeps
     up crouched, gets round behind him and takes him down by hand. He
     switches to his gun only if the target spots him on the way in.
   - only a guard who's already fighting is shot straight away, by whoever
-    has a clean line (the sniper first).
+    has a clean line (the sniper first). Behind cover with nobody having a
+    line on him, whoever can get to one quickest goes and finds it.
   - **Sneaking in:** if any guard is looking his way, he doesn't push on.
     He gets behind the nearest cover from that guard (or freezes, crouched),
     shows **WAIT**, and holds until the guard looks elsewhere, then carries

@@ -120,7 +120,7 @@ class Controls(private val density: Float) {
     /** The minimap (tap: the whole map) and whether the whole map is open (any tap closes it). */
     var miniBox: RectF? = null
     var mapOpen = false
-    private val chips = (ON_THE_MOVE + SET_UP).map { it to RectF() }
+    private val chips = (ON_THE_MOVE + SET_UP + Order.REGROUP_ALL).map { it to RectF() }
     /** With a freed hostage: one more chip above SILENT, to hand her to a squadmate or get her back. */
     private val hostageChip = RectF()
     /** How wide the order chips came out: their text is set a little smaller on narrow ones. */
@@ -136,11 +136,13 @@ class Controls(private val density: Float) {
     private var askingId = -1
     private val askChips = Ask.values().map { it to RectF() }
     private var wantAsk: Pair<Int, Ask>? = null
-    /** HUSH / TALK FREELY, beside the pictures: the whole squad stops chatting, or may again. */
+    /** HUSH, beside the pictures: the whole squad stops chatting for now (it lifts by itself; tapped again, it starts over). */
     private val hushChip = RectF()
     private var wantHush: Boolean? = null
     private var clock = 0f
     private var hushedNow = false
+    /** Whether anyone's away on their own job (REGROUP ALL is live), as last drawn. */
+    private var splitNow = false
 
     private var width = 1f
     private var height = 1f
@@ -280,6 +282,9 @@ class Controls(private val density: Float) {
         }
         val bottom = move.homeY + move.radius
         column(ON_THE_MOVE, aim.homeX - aim.radius - 10f * d - cw, bottom)
+        // REGROUP ALL beside REGROUP, on its left.
+        val rg = chips.first { it.first == Order.REGROUP }.second
+        chips.first { it.first == Order.REGROUP_ALL }.second.set(rg.left - gap - cw, rg.top, rg.left - gap, rg.bottom)
         // The hostage order on top, when there is one: the others stay nearest the thumb.
         column(listOf(null) + SET_UP, move.homeX + move.radius + 10f * d, bottom)
         dashed.pathEffect = DashPathEffect(floatArrayOf(6f * d, 6f * d), 0f)
@@ -336,9 +341,13 @@ class Controls(private val density: Float) {
                 wantAsk = askingId to a; askingId = -1; squadOpen = false; return
             }
             mateCards.firstOrNull { it.second.contains(x, y) }?.let { (id, _) -> askingId = if (askingId == id) -1 else id; return }
-            if (!hushChip.isEmpty && hushChip.contains(x, y)) { wantHush = !hushedNow; askingId = -1; squadOpen = false; return }
+            if (!hushChip.isEmpty && hushChip.contains(x, y)) { wantHush = true; askingId = -1; squadOpen = false; return }
             askingId = -1
-            chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) -> wantOrder = o; squadOpen = false; return }
+            chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) ->
+                // REGROUP ALL only does something when the squad's split.
+                if (o == Order.REGROUP_ALL && !splitNow) return
+                wantOrder = o; squadOpen = false; return
+            }
             // A thumb coming down on the move stick picks it up (the orders stay open); anywhere else closes them.
             val r = move.radius
             if (!move.active && hypot(x - move.homeX, y - move.homeY) < r * 1.3f) {
@@ -665,7 +674,7 @@ class Controls(private val density: Float) {
             val active = when (o) {
                 Order.FLANK -> w.flank != null
                 Order.BREACH -> w.breach != null
-                Order.REGROUP -> false
+                Order.REGROUP, Order.REGROUP_ALL -> false
                 Order.SILENT, Order.LOUD -> (o == Order.SILENT) == w.squadSilent
                 else -> w.squadMove == o
             }
@@ -673,6 +682,7 @@ class Controls(private val density: Float) {
             val need = when (o) {
                 Order.FLANK -> if (!active && w.flankPlan() == null) "2 WAYS IN" else null
                 Order.BREACH -> if (!active && w.breachDoor() == null) "AT A DOOR" else null
+                Order.REGROUP_ALL -> if (!w.split) "NONE AWAY" else null
                 else -> null
             }
             fill.color = if (active) 0xF26AB8FF.toInt() else 0xF20E141C.toInt()
@@ -687,7 +697,13 @@ class Controls(private val density: Float) {
                 else -> 0xFFE6F0FF.toInt()
             }
             val fit = r.width() - 8f * density
-            if (need == null) c.drawFitted(o.label, r.centerX(), r.centerY() + 4.5f * density, fit, text)
+            if (o == Order.REGROUP_ALL) {
+                // Too long for one line: REGROUP over ALL (or, greyed, that nobody's away).
+                c.drawFitted("REGROUP", r.centerX(), r.centerY() - 1f * density, fit, text)
+                text.textSize = 8.5f * density
+                text.color = if (need == null) 0xCCE6F0FF.toInt() else 0x80FFD27A.toInt()
+                c.drawFitted(if (need == null) "ALL · EVERYONE" else "ALL · NONE AWAY", r.centerX(), r.centerY() + 11f * density, fit, text)
+            } else if (need == null) c.drawFitted(o.label, r.centerX(), r.centerY() + 4.5f * density, fit, text)
             else {
                 c.drawFitted(o.label, r.centerX(), r.centerY() - 1f * density, fit, text)
                 text.textSize = 8.5f * density
@@ -701,6 +717,7 @@ class Controls(private val density: Float) {
     private fun drawMates(c: Canvas, w: World) {
         mateCards.clear()
         hushedNow = w.talk.hushed
+        splitNow = w.split
         hushChip.setEmpty()
         if (!squadOpen) { askingId = -1; return }
         val d = density
@@ -731,7 +748,7 @@ class Controls(private val density: Float) {
                 c.drawText(if (e == com.breachline.game.core.TeammateBrain.Errand.WATCH) "WATCHING" else "AHEAD", r.centerX(), r.top + 11f * d, text)
             }
         }
-        // HUSH (or TALK FREELY) to the right of the last picture.
+        // HUSH to the right of the last picture: lit while it holds.
         mateCards.lastOrNull()?.second?.let { last ->
             hushChip.set(last.right + gap, last.top + 10f * d, last.right + gap + 96f * d, last.bottom - 10f * d)
             fill.color = if (hushedNow) 0xF26AB8FF.toInt() else 0xF20E141C.toInt()
@@ -740,10 +757,10 @@ class Controls(private val density: Float) {
             c.drawRoundRect(hushChip, 8f * d, 8f * d, stroke)
             text.textSize = chipText()
             text.color = if (hushedNow) 0xFF0A1420.toInt() else 0xFFE6F0FF.toInt()
-            c.drawFitted(if (hushedNow) "TALK" else "HUSH", hushChip.centerX(), hushChip.centerY() - 1f * d, 88f * d, text)
+            c.drawFitted(if (hushedNow) "HUSHED" else "HUSH", hushChip.centerX(), hushChip.centerY() - 1f * d, 88f * d, text)
             text.textSize = 8.5f * d
             text.color = if (hushedNow) 0xCC0A1420.toInt() else 0x99E6F0FF.toInt()
-            c.drawFitted(if (hushedNow) "FREELY" else "NO CHATTER", hushChip.centerX(), hushChip.centerY() + 12f * d, 88f * d, text)
+            c.drawFitted(if (hushedNow) "FOR NOW" else "NO CHATTER", hushChip.centerX(), hushChip.centerY() + 12f * d, 88f * d, text)
         }
         val card = mateCards.firstOrNull { it.first == askingId }?.second
         if (card == null) { askingId = -1; askChips.forEach { it.second.setEmpty() }; return }

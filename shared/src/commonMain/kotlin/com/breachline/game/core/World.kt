@@ -60,7 +60,7 @@ class Input {
     var takeGun = false
     /** Something asked of one squadmate (by actor id): see [Ask]. */
     var ask: Pair<Int, Ask>? = null
-    /** HUSH / TALK FREELY: tell the squad to stop chatting, or that they can again (see [SquadTalk.hushed]). */
+    /** HUSH: tell the squad to stop chatting for now (see [SquadTalk.hush]). */
     var hush: Boolean? = null
 
     fun clearEdges() {
@@ -221,10 +221,12 @@ class World(
         private set
 
     /**
-     * The hostile you'd mark: anyone in sight within [MARK_RANGE] and [MARK_CONE] either side of the way
-     * you face (looking his way is enough; no need to aim at him). Of several, the one nearest your
-     * facing line, then the nearest, and a guard who hasn't noticed you before one who has. [skip] (the
-     * one already marked) is passed over if there's anyone else, so a second tap switches the mark.
+     * The hostile you'd mark: anyone you know about within [MARK_RANGE] and [MARK_CONE] either side of the way
+     * you face (looking his way is enough; no need to aim at him), behind cover or a wall or not: on screen
+     * now, seen in the last [MARK_MEMORY] seconds (you know where he went), shown to you by a scout, or in
+     * sight of one of the squad. Of several, the one nearest your facing line, then the nearest, and a
+     * guard who hasn't noticed you before one who has. [skip] (the one already marked) is passed over if
+     * there's anyone else, so a second tap switches the mark.
      */
     fun markCandidate(skip: Actor? = null): Actor? {
         val p = player
@@ -232,25 +234,48 @@ class World(
         var best: Actor? = null
         var bestScore = Float.MAX_VALUE
         var fallback: Actor? = null
-        val myRoof = roofs.at(p.x, p.y)
         for (t in actors) {
             if (!t.alive || t.surrendered || t.team == playerTeam || t.boarded) continue
-            // Only someone you can actually see on screen: not still hidden in the dark or out of view,
-            // and not inside a building (or a ship's cabin) you're outside of, under its roof.
-            if (t.seen < 0.5f) continue
-            val roof = roofs.at(t.x, t.y)
-            if (roof >= 0 && roof != myRoof) continue
             val d = dist(p.x, p.y, t.x, t.y)
             // Close enough to take down yourself: not one for the squad.
-            if (d > MARK_RANGE || d < MARK_MIN || !sightClear(p.x, p.y, t.x, t.y)) continue
+            if (d > MARK_RANGE || d < MARK_MIN) continue
             val off = abs(angleDiff(p.facing, atan2(t.y - p.y, t.x - p.x)))
             if (off > MARK_CONE) continue
+            if (!known(t)) continue
             if (t === skip) { fallback = t; continue }
             val unaware = t.brain?.alerted != true
             val score = off / MARK_CONE + d / MARK_RANGE * 0.6f - (if (unaware) 0.25f else 0f)
             if (score < bestScore) { bestScore = score; best = t }
         }
         return best ?: fallback
+    }
+
+    /** Whether you know where [t] is: on screen, seen a moment ago, shown by a scout, or one of the squad can see him. */
+    fun known(t: Actor): Boolean =
+        t.seen >= 0.5f || t.revealTimer > 0f || time - t.lastSeenAt < MARK_MEMORY ||
+            squadmates().any { it.active && dist(it.x, it.y, t.x, t.y) < MARK_SQUAD_SIGHT && floors.same(it.x, it.y, t.x, t.y) && sightClear(it.x, it.y, t.x, t.y) }
+
+    /**
+     * GO AHEAD: where [m] goes to have a look, the way you're facing. Not just the spot you're looking at
+     * (that's often the nearest wall): out that way, round whatever's in between, as far as [SCOUT_RANGE];
+     * the furthest place that way they can get to without a long way round.
+     */
+    fun scoutSpot(m: Actor, bearing: Float): Pair<Float, Float> {
+        val cx = cos(bearing); val cy = sin(bearing)
+        var d = SCOUT_RANGE
+        while (d >= 6f) {
+            for (side in floatArrayOf(0f, 2f, -2f, 4f, -4f)) {
+                val x = player.x + cx * d - cy * side
+                val y = player.y + cy * d + cx * side
+                if (!map.inBounds(floor(x).toInt(), floor(y).toInt()) || !walkable(x, y) || !floors.same(x, y, player.x, player.y)) continue
+                val path = paths.find(floor(m.x).toInt(), floor(m.y).toInt(), floor(x).toInt(), floor(y).toInt(), maxNodes = 3000) ?: continue
+                if (path.size < d * 2.2f + 8f) return x to y
+            }
+            d -= 3f
+        }
+        // Nowhere out that way: as far as you're looking, short of the first wall.
+        val near = max(2f, map.castRay(player.x, player.y, cx, cy, SCOUT_RANGE, Block.MOVE) - 1f)
+        return player.x + cx * near to player.y + cy * near
     }
 
     /** Who a tap on MARK would mark now: someone else if a mark's already on, else whoever's in front of you. */
@@ -263,7 +288,7 @@ class World(
      * already fighting is fair game for a shot from wherever there's a clean one.
      */
     fun mark(): Boolean {
-        val t = markPreview() ?: run { toast("Look towards a hostile (within 25 m) to mark him"); return false }
+        val t = markPreview() ?: run { toast("Look towards a hostile (within ${MARK_RANGE.toInt()} m) to mark him"); return false }
         markedBy?.let { (it.brain as? TeammateBrain)?.dropTask() }
         marked = t
         markedBy = null
@@ -280,11 +305,15 @@ class World(
                 if (!clean || d > min(shotRange, m.weapon.spec.reach)) continue
                 val cost = d * 0.2f - (if (m.squadRole == SquadRole.SNIPER) 10f else 0f)
                 if (cost < bestCost) { bestCost = cost; best = m }
-            } else {
-                val path = paths.find(floor(m.x).toInt(), floor(m.y).toInt(), floor(t.x).toInt(), floor(t.y).toInt()) ?: continue
-                val cost = path.size - (if (m.squadRole == SquadRole.POINTMAN) 8f else 0f) + (if (m.squadRole == SquadRole.GUNNER) 6f else 0f)
-                if (cost < bestCost) { bestCost = cost; best = m }
             }
+        }
+        // Fighting, and nobody has a clean shot from where they are (he's behind something): whoever can get
+        // to one quickest goes and finds it. Not fighting: round to his back, the pointman first.
+        if (best == null || !fighting) for (m in squadmates()) {
+            if (!m.active || m.dragging != null || m === ops.hostageGuard) continue
+            val path = paths.find(floor(m.x).toInt(), floor(m.y).toInt(), floor(t.x).toInt(), floor(t.y).toInt()) ?: continue
+            val cost = path.size - (if (m.squadRole == SquadRole.POINTMAN) 8f else 0f) + (if (m.squadRole == SquadRole.GUNNER) 6f else 0f)
+            if (cost < bestCost) { bestCost = cost; best = m }
         }
         val shoot = fighting
         player.emote(Emote.ORDER, time)
@@ -446,12 +475,12 @@ class World(
     var lastTalkAt = -99f
         private set
 
-    /** HUSH (true) or TALK FREELY (false): no words back, just a nod from each of them. */
-    fun hushSquad(on: Boolean) {
-        talk.hush(on)
-        commandSays(if (on) "hush" else "talk_freely", whisper = false)
+    /** HUSH: no words back, just a nod from each of them. It lifts by itself (see [SquadTalk.hush]). */
+    fun hushSquad() {
+        talk.hush()
+        commandSays("hush", whisper = false)
         player.emote(Emote.ORDER, time)
-        player.emoteText = if (on) "HUSH" else "TALK FREELY"
+        player.emoteText = "HUSH"
         for (m in squadmates()) if (!m.downed) m.emote(Emote.OK, time)
     }
 
@@ -463,9 +492,8 @@ class World(
         player.emoteText = what.label
         when (what) {
             Ask.SCOUT -> {
-                // As far as you're looking, up to 18 m, short of the first wall.
-                val d = max(2f, map.castRay(player.x, player.y, cos(player.facing), sin(player.facing), SCOUT_RANGE, Block.MOVE) - 1f)
-                b.scout(this, m, player.x + cos(player.facing) * d, player.y + sin(player.facing) * d)
+                val (x, y) = scoutSpot(m, player.facing)
+                b.scout(this, m, x, y, player.facing)
             }
             Ask.WATCH -> b.watchThere(this, m, player.facing)
             Ask.OKAY -> {}
@@ -525,7 +553,14 @@ class World(
         when (o) {
             Order.FLANK -> if (!startFlank()) return
             Order.BREACH -> if (!startBreach()) return
-            Order.REGROUP -> { squadMove = Order.ON_ME; flank = null; breach = null }
+            Order.REGROUP -> { squadMove = Order.ON_ME; breach = null }
+            Order.REGROUP_ALL -> {
+                if (!split) { toast("Everyone's already with you"); return }
+                squadMove = Order.ON_ME; flank = null; breach = null
+                markedBy?.let { (it.brain as? TeammateBrain)?.dropTask() }
+                clearMark()
+                if (ops.hostageGuard != null) ops.recallHostage()
+            }
             Order.GO_THERE -> {
                 // The spot you're looking at: up to 25 m ahead, short of the first wall.
                 val d = max(1.5f, map.castRay(player.x, player.y, cos(player.facing), sin(player.facing), GO_RANGE, Block.MOVE) - 1f)
@@ -542,8 +577,23 @@ class World(
         player.emote(Emote.ORDER, time)
         player.emoteText = o.label
         voices.add(VoiceEvent(player, VoiceLine.ORDER))
-        for (m in squadmates()) (m.brain as? TeammateBrain)?.onOrder(this, m, o)
+        for (m in squadmates()) when (o) {
+            // Those off on their own job carry on; REGROUP ALL fetches them too.
+            Order.REGROUP -> if (!away(m)) (m.brain as? TeammateBrain)?.onOrder(this, m, o)
+            Order.REGROUP_ALL -> (m.brain as? TeammateBrain)?.onOrder(this, m, Order.REGROUP)
+            else -> (m.brain as? TeammateBrain)?.onOrder(this, m, o)
+        }
     }
+
+    /**
+     * Whether [m] is away on a job of their own: round the other door, out ahead or watching a way, after
+     * a marked man, or guarding the hostage. REGROUP leaves them to it; REGROUP ALL brings them back.
+     */
+    fun away(m: Actor): Boolean =
+        m === flank?.mate || m === markedBy || m === ops.hostageGuard || (m.brain as? TeammateBrain)?.errand != null
+
+    /** The squad's split: someone's away (see [away]), so REGROUP ALL means something. */
+    val split get() = squadmates().any { it.active && away(it) }
 
     // ------------------------------------------------------------------ squad jobs
 
@@ -1548,7 +1598,7 @@ class World(
 
         input.order?.let { command(it) }
         input.ask?.let { (id, what) -> actors.firstOrNull { it.id == id }?.let { ask(it, what) } }
-        input.hush?.let { hushSquad(it) }
+        if (input.hush == true) hushSquad()
         if (input.mark) mark()
         if (input.takedown) takedownTarget()?.let { takedown(p, it) }
         if (input.detonate) ops.detonate()
@@ -2808,6 +2858,7 @@ class World(
             }
             if (a.revealTimer > 0f) target = max(target, 0.9f)
             a.seen = if (target > a.seen) min(target, a.seen + dt * 10f) else max(target, a.seen - dt * 3f)
+            if (a.seen > 0.6f) a.lastSeenAt = time
             // The first time you get a good look at a hostile, you react too.
             if (a.team != playerTeam && !a.spotted && a.seen > 0.6f) {
                 a.spotted = true
@@ -3059,7 +3110,7 @@ class World(
         /** Seconds to the first change of shift (and roughly between them after that). */
         const val SHIFT_FIRST = 50f
         /** How far ahead a squadmate goes when you ask them to have a look. */
-        const val SCOUT_RANGE = 18f
+        const val SCOUT_RANGE = 30f
         const val SHIFT_EVERY = 70f
         /** How far a guard notices a body lying on the floor. */
         const val BODY_RANGE = 9f
@@ -3071,7 +3122,11 @@ class World(
         /** How close to your aim a hostile must be to mark him. */
         /** Marking: anyone within this much either side of where you face, and this close. */
         val MARK_CONE = rad(40f)
-        const val MARK_RANGE = 25f
+        const val MARK_RANGE = 40f
+        /** How long after you last saw him you still know where he is (to mark him behind cover). */
+        const val MARK_MEMORY = 20f
+        /** How far one of the squad can see a hostile for you to mark him. */
+        const val MARK_SQUAD_SIGHT = 30f
         const val MARK_MIN = 3f
         /** How much quicker the medic patches someone up. */
         const val MEDIC_SPEED = 1.7f

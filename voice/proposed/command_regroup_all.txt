@@ -1,0 +1,13 @@
+# COMMAND · Damyen cLZJjgQQOC6OGbBGwVS6 · REGROUP ALL (proposed, not approved, not recorded)
+# REGROUP ALL: everyone, wherever they are (round the other door, out ahead, watching a way, after a
+# marked man, guarding the hostage), back to you. Until this is recorded he says his REGROUP line.
+# The squad answers as they do to REGROUP. Once approved, these go into voice/lines/command.txt.
+
+## order_regroup_all
+[firm] All of you, back to me. Now.
+[firm] Everyone, wherever you are. Regroup on me.
+[urgent] Drop what you're doing. All of you, back to me.
+
+## order_regroup_all_whisper
+[whisper] Everyone. Back to me. Quietly.
+[whisper] All of you. Regroup on me.

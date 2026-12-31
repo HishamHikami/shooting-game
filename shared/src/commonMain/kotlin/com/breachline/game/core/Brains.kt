@@ -1015,10 +1015,11 @@ class TeammateBrain(private val slot: Int) : Brain() {
         private set
 
     /** Go and look at (x, y), keeping low, then come back and say what's there. */
-    fun scout(w: World, a: Actor, x: Float, y: Float) {
+    fun scout(w: World, a: Actor, x: Float, y: Float, toward: Float = atan2(y - a.y, x - a.x)) {
         errand = Errand.SCOUT_OUT
         errandX = x
         errandY = y
+        errandFace = toward
         errandTime = 0f
         task = null
         regroupUntil = -1f
@@ -1058,9 +1059,9 @@ class TeammateBrain(private val slot: Int) : Brain() {
                 if (e == Errand.SCOUT_OUT) {
                     if (holdWhileWatched(w, a, dt)) return true
                     if (navigate(w, a, errandX, errandY, SNEAK_SPEED, dt, faceMove = true) || errandTime > SCOUT_OUT_TIME) {
+                        // There: a look round the way you sent them.
                         errand = Errand.SCOUT_LOOK
                         errandTime = 0f
-                        errandFace = a.facing
                     }
                 } else {
                     // A slow look round, then what they saw is shown to you for a while.
@@ -1393,7 +1394,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
         /** Creeping up behind someone. */
         const val SNEAK_SPEED = 1.9f
         /** Scouting ahead: seconds to get there at most, seconds looking round, how far they see, how long what they saw stays shown. */
-        const val SCOUT_OUT_TIME = 25f
+        const val SCOUT_OUT_TIME = 40f
         const val SCOUT_LOOK_TIME = 3f
         const val SCOUT_SIGHT = 20f
         const val SCOUT_REVEAL = 15f
