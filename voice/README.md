@@ -116,3 +116,29 @@ Oya, two of them! || Come on, two of them!
 - `proposed/talk/`: conversations between two squadmates (`NAME: line` per line): chit-chat for every pair
   (`calm`), the relationship stories in three steps (`stories`), where they are (`places`), reacting to
   each other (`reactions`) and grief when someone dies for good (`grief`).
+
+**In the game already, as subtitles:** `tools/talk_kt.py` turns these sheets into
+`shared/.../core/TalkLines.kt` (run it again after editing a sheet). Until a line is recorded it plays as
+babble with its subtitle; once recorded it plays in the speaker's voice. The clip names are fixed now, so
+recording needs no code change:
+- a solo line: `<speaker>/<situation>_<n>.m4a`, `n` its place under the heading (`knox/ask_go_2.m4a`);
+- a talk line: `<speaker>/talk_<id>_<n>_1.m4a`, `n` counting that speaker's lines in the exchange
+  (`rook/talk_rook_nova_0_1_1.m4a`).
+
+| Situation | When (`SquadTalk`, `TeammateBrain`) |
+|---|---|
+| `ask_go`, `ask_go_push` | You ask them to go ahead (the second and later times: `push`) |
+| `scout_one`, `scout_few`, `scout_clear` | After a look round up ahead: what they saw (shown on your screen for 15 s) |
+| `scout_seen` | Spotted while out ahead: coming back |
+| `scout_back` | Back with you |
+| `ask_job` | You ask them to watch a way (they stay until the next squad order) |
+| `ask_okay_fine/hurt/sad/good` | "You okay?": hurt below 60 % health, sad if a squadmate's died, good if nobody's raised the alarm and someone's been dealt with |
+| `to_boss` | You're badly hurt and it's quiet |
+| `react_headshot/close/boom/body` | Sometimes, after you kill someone that way (body: the first quiet kill) |
+| `react_dog` | The first dog you see |
+| `talk/calm`, `talk/stories`, `talk/places` | A quiet moment (no fight, no guard within 14 m, the two within 12 m of each other): about every 45–75 s, each exchange once a mission. A pair's story plays the step their bond has reached |
+| `talk/reactions` | Right after it happens, if both are there |
+| `talk/grief` | A squadmate killed for good: the one closest to them, 2.5 s after the KIA call |
+
+**Bonds** (`Settings.bonds`): a point for every mission won side by side, two for picking the other up
+when they're down. Step 1 of a story at 3 points, step 2 at 7.

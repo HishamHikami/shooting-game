@@ -1002,7 +1002,97 @@ class TeammateBrain(private val slot: Int) : Brain() {
     /** REGROUP: until when we drop everything and run back to you. */
     private var regroupUntil = -1f
 
+    /** Something you asked of this one alone (see [Ask]): out ahead having a look, or watching a way. */
+    enum class Errand { SCOUT_OUT, SCOUT_LOOK, SCOUT_BACK, WATCH }
+    var errand: Errand? = null
+        private set
+    private var errandX = 0f
+    private var errandY = 0f
+    private var errandFace = 0f
+    private var errandTime = 0f
+    /** Hostiles seen on the last look ahead (for tests). */
+    var scouted = 0
+        private set
+
+    /** Go and look at (x, y), keeping low, then come back and say what's there. */
+    fun scout(w: World, a: Actor, x: Float, y: Float) {
+        errand = Errand.SCOUT_OUT
+        errandX = x
+        errandY = y
+        errandTime = 0f
+        task = null
+        regroupUntil = -1f
+        resetNav()
+        dropCover()
+    }
+
+    /** Stay right here, watching [toward], until the next order. */
+    fun watchThere(w: World, a: Actor, toward: Float) {
+        errand = Errand.WATCH
+        errandX = a.x
+        errandY = a.y
+        errandFace = toward
+        resetNav()
+        dropCover()
+    }
+
+    /** Out on an errand: true while busy with it (a fight still comes first: see [update]). */
+    private fun doErrand(w: World, a: Actor, dt: Float, idle: Boolean): Boolean {
+        val e = errand ?: return false
+        errandTime += dt
+        val p = w.player
+        when (e) {
+            Errand.WATCH -> {
+                if (dist(a.x, a.y, errandX, errandY) > 0.5f) navigate(w, a, errandX, errandY, 2.6f, dt, faceMove = idle)
+                else if (idle) a.facing = turnTowards(a.facing, errandFace + sin(w.time * 0.5f + slot) * 0.35f, 2.5f * dt)
+            }
+            Errand.SCOUT_OUT, Errand.SCOUT_LOOK -> {
+                a.crouching = true
+                // They've seen us: straight back.
+                if (w.actors.any { it.alive && it.team != a.team && it.brain?.alerted == true && dist(it.x, it.y, a.x, a.y) < 20f }) {
+                    w.talk.sayOwn(a, "scout_seen")
+                    errand = Errand.SCOUT_BACK
+                    resetNav()
+                    return true
+                }
+                if (e == Errand.SCOUT_OUT) {
+                    if (holdWhileWatched(w, a, dt)) return true
+                    if (navigate(w, a, errandX, errandY, SNEAK_SPEED, dt, faceMove = true) || errandTime > SCOUT_OUT_TIME) {
+                        errand = Errand.SCOUT_LOOK
+                        errandTime = 0f
+                        errandFace = a.facing
+                    }
+                } else {
+                    // A slow look round, then what they saw is shown to you for a while.
+                    a.facing = turnTowards(a.facing, errandFace + sin(errandTime * 1.6f) * 1.4f, 3f * dt)
+                    if (errandTime > SCOUT_LOOK_TIME) {
+                        val seen = w.actors.filter {
+                            it.alive && it.team != a.team && !it.surrendered && it.role != Role.HOSTAGE &&
+                                dist(it.x, it.y, a.x, a.y) < SCOUT_SIGHT && w.floors.same(it.x, it.y, a.x, a.y) && w.sightClear(a.x, a.y, it.x, it.y)
+                        }
+                        for (g in seen) g.revealTimer = max(g.revealTimer, SCOUT_REVEAL)
+                        scouted = seen.size
+                        w.talk.sayOwn(a, when (seen.size) { 0 -> "scout_clear"; 1 -> "scout_one"; else -> "scout_few" })
+                        errand = Errand.SCOUT_BACK
+                        resetNav()
+                    }
+                }
+            }
+            Errand.SCOUT_BACK -> {
+                if (dist(a.x, a.y, p.x, p.y) < 2.5f) {
+                    errand = null
+                    w.talk.sayOwn(a, "scout_back", gap = 2f)
+                    return false
+                }
+                navigate(w, a, p.x, p.y, 3.4f, dt, faceMove = idle)
+            }
+        }
+        return true
+    }
+
     fun onOrder(w: World, a: Actor, o: Order) {
+        // A squad order ends anything asked of one of us alone.
+        if (errand == Errand.WATCH || o == Order.REGROUP) errand = null
         when (o) {
             Order.HOLD, Order.COVER -> { holdX = a.x; holdY = a.y }
             Order.GO_THERE -> {
@@ -1104,6 +1194,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
             a.facing = turnTowards(a.facing, glanceAngle, 5f * dt)
         }
         val idle = t == null && glanceTimer <= 0f
+        if (!guarding && doErrand(w, a, dt, idle)) return
         if (guarding) {
             // Looking after the hostage: lead her to the safe spot (not too fast for her), then hold it.
             val h = w.ops.hostage
@@ -1301,6 +1392,11 @@ class TeammateBrain(private val slot: Int) : Brain() {
         const val REGROUP_TIME = 8f
         /** Creeping up behind someone. */
         const val SNEAK_SPEED = 1.9f
+        /** Scouting ahead: seconds to get there at most, seconds looking round, how far they see, how long what they saw stays shown. */
+        const val SCOUT_OUT_TIME = 25f
+        const val SCOUT_LOOK_TIME = 3f
+        const val SCOUT_SIGHT = 20f
+        const val SCOUT_REVEAL = 15f
         /** How far the squad's sniper sees. */
         const val SNIPER_SIGHT = 26f
         /** A guard looking this way within this range and cone makes a sneaking mate stop and hide. */

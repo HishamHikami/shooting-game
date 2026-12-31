@@ -91,7 +91,13 @@ class Audio(private val out: SoundOut, private val voiceIndex: () -> String? = {
             if (bank != null && speak(bank, e, listener, playerTeam, now)) continue
             // You don't talk, with real voices on: your orders show over your head and the squad answers.
             if (bank != null && e.speaker.role == Role.PLAYER) continue
-            val id = babbleIds[key(e.speaker.female, e.line.mood, rnd.nextInt(BABBLE_VARIANTS))] ?: continue
+            // The squad's own talk isn't all recorded yet: babble, with the words as a subtitle.
+            e.talk?.let { t ->
+                if (now < radioFreeAt && e.speaker.team == playerTeam) return@let
+                caption = "${e.speaker.callsign}: ${t.subtitle}"
+                captionUntil = now + max(1.8f, 0.8f + t.subtitle.length * 0.06f)
+            }
+            val id = babbleIds[key(e.speaker.female, e.mood, rnd.nextInt(BABBLE_VARIANTS))] ?: continue
             val pitch = 0.9f + (e.speaker.id % 5) * 0.05f
             if (e.speaker.team == playerTeam) {
                 out.play(id, 0.8f, 0.8f, 3, pitch)
@@ -114,10 +120,11 @@ class Audio(private val out: SoundOut, private val voiceIndex: () -> String? = {
         val voice = bank.voiceOf(e.speaker) ?: return false
         if (e.speaker.team == playerTeam && e.speaker.role == Role.TEAMMATE) {
             if (now < radioFreeAt && !e.line.urgent) return true
-            val clip = bank.pick(voice, e.situation) ?: bank.pick(voice, e.line.key) ?: return false
+            val clip = (if (e.talk != null) bank.exact(voice, e.talk.clip) else bank.pick(voice, e.situation) ?: bank.pick(voice, e.line.key))
+                ?: return false
             if (!out.playClip(clip.path, 0.9f, 0.9f, 0)) return false
             radioFreeAt = now + clip.ms / 1000f + 0.25f
-            caption = "${e.speaker.callsign}: ${clip.subtitle}"
+            caption = "${e.speaker.callsign}: ${e.talk?.subtitle ?: clip.subtitle}"
             captionUntil = now + max(1.6f, clip.ms / 1000f + 0.8f)
             return true
         }

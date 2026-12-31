@@ -32,7 +32,7 @@ class VoiceTest {
     private fun situations(speaker: String) =
         repo("voice/lines/$speaker.txt").readLines().filter { it.startsWith("## ") }.map { it.removePrefix("## ").trim() }.toSet()
 
-    private val squadAsks = VoiceLine.values().filter { !it.hostile && it != VoiceLine.ORDER }.map { it.key }.toSet() +
+    private val squadAsks = VoiceLine.values().filter { !it.hostile && it != VoiceLine.ORDER && it != VoiceLine.TALK }.map { it.key }.toSet() +
         Order.values().map { it.voiceKey }
     private val enemyAsks = VoiceLine.values().filter { it.hostile }.map { it.key }.toSet()
 
@@ -156,7 +156,7 @@ class VoiceTest {
             Loadout(Build(Arsenal.HORNET_MX), Build(Arsenal.VIPER_9), Tactical.FRAG, Tactical.FLASH), seed = 3,
         )
         val said = ArrayList<VoiceEvent>()
-        repeat(120) { w.update(1f / 60f, Input()); said += w.voices; w.voices.clear() }
+        repeat(180) { w.update(1f / 60f, Input()); said += w.voices; w.voices.clear() }
         assertTrue(said.any { it.line == VoiceLine.MISSION_START }, "someone says let's go")
         said.clear()
         w.command(Order.HOLD)

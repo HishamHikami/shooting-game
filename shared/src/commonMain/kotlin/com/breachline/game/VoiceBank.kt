@@ -32,6 +32,14 @@ class VoiceBank(index: String?) {
 
     val empty get() = clips.isEmpty()
 
+    /** The one recording [clip] ("<situation>_<take>", as in TalkLine.clip) of [speaker], if it's been made. */
+    fun exact(speaker: String, clip: String): Clip? {
+        val cut = clip.lastIndexOf('_')
+        if (cut < 0) return null
+        val path = "voice/$speaker/$clip.m4a"
+        return clips["$speaker/${clip.substring(0, cut)}"]?.firstOrNull { it.path == path }
+    }
+
     /** A take of [situation] for [speaker], never the same one twice in a row until all have played. */
     fun pick(speaker: String, situation: String): Clip? {
         val key = "$speaker/$situation"

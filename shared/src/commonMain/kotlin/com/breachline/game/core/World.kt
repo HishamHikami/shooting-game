@@ -58,6 +58,8 @@ class Input {
     var uniform = false
     /** Take the gun off the body lying here, in place of the one in your hands. */
     var takeGun = false
+    /** Something asked of one squadmate (by actor id): see [Ask]. */
+    var ask: Pair<Int, Ask>? = null
 
     fun clearEdges() {
         aimRelease = false
@@ -69,6 +71,7 @@ class Input {
         light = false
         uniform = false
         takeGun = false
+        ask = null
         order = null
         zoomStep = false
         zoomScale = 1f
@@ -400,6 +403,57 @@ class World(
 
     val sounds = ArrayList<SoundEvent>()
     val voices = ArrayList<VoiceEvent>()
+    /** The squad's own talk: answers, chit-chat, reactions, grief (see [SquadTalk]). */
+    val talk by lazy { SquadTalk(this) }
+    /**
+     * How far each pair of the squad has come together (by [SquadTalk.pairKey]: bond points, see
+     * [SquadTalk.stepFor]), as saved, and what this mission adds ([bondGains]: kept when it's over).
+     */
+    var bonds: Map<String, Int> = emptyMap()
+    val bondGains = HashMap<String, Int>()
+
+    fun bondUp(a: String, b: String, n: Int) {
+        val k = SquadTalk.pairKey(a, b)
+        bondGains[k] = (bondGains[k] ?: 0) + n
+    }
+
+    /** [a] says [l], one of the squad's own lines (see [SquadTalk]). */
+    fun speak(a: Actor, l: TalkLine) {
+        a.lastSpoke = time
+        lastVoiceTime = time
+        voices.add(VoiceEvent(a, VoiceLine.TALK, l.clip.substringBeforeLast('_'), l))
+        a.emote(Emote.TALK, time)
+        lastTalk = l
+        lastTalkBy = a
+        lastTalkAt = time
+    }
+
+    /** The last thing said in the squad's own talk, by whom and when (a subtitle when there's no sound). */
+    var lastTalk: TalkLine? = null
+        private set
+    var lastTalkBy: Actor? = null
+        private set
+    var lastTalkAt = -99f
+        private set
+
+    /** You ask [m] something: they answer, and go and do it. */
+    fun ask(m: Actor, what: Ask) {
+        if (!m.alive || m.downed || m.role != Role.TEAMMATE) return
+        val b = m.brain as? TeammateBrain ?: return
+        player.emote(Emote.ORDER, time)
+        player.emoteText = what.label
+        when (what) {
+            Ask.SCOUT -> {
+                // As far as you're looking, up to 18 m, short of the first wall.
+                val d = max(2f, map.castRay(player.x, player.y, cos(player.facing), sin(player.facing), SCOUT_RANGE, Block.MOVE) - 1f)
+                b.scout(this, m, player.x + cos(player.facing) * d, player.y + sin(player.facing) * d)
+            }
+            Ask.WATCH -> b.watchThere(this, m, player.facing)
+            Ask.OKAY -> {}
+        }
+        talk.answer(m, what)
+    }
+
     val tracers = ArrayList<Tracer>()
     val particles = ArrayList<Particle>()
     val ripples = ArrayList<Ripple>()
@@ -607,7 +661,9 @@ class World(
     var tactical2Left = 2
 
     private val lastLine = HashMap<VoiceLine, Float>()
-    private var lastVoiceTime = -99f
+    /** When the squad last said anything. */
+    var lastVoiceTime = -99f
+        private set
     private var anyAlerted = false
     private var lastSquadContact = -99f
     private var clearPending = false
@@ -1207,6 +1263,7 @@ class World(
         computeVisibility()
         updateSeen(dt)
         squadChatter()
+        talk.update(dt)
         shiftChange(dt)
         updateAlarm(dt)
         lights.update(dt)
@@ -1234,7 +1291,8 @@ class World(
     }
 
     private fun squadChatter() {
-        if (!saidStart && time > 1.2f) { saidStart = true; randomTeammate()?.let { say(it, VoiceLine.MISSION_START, 1f, 0f) } }
+        // "Let's go", once things are under way, unless the squad's already talking (answering an order).
+        if (!saidStart && time > 2.5f) { saidStart = true; if (lastVoiceTime < 0f) randomTeammate()?.let { say(it, VoiceLine.MISSION_START, 1f, 0f) } }
         quietTalk()
         if (!saidMoving && dist(player.x, player.y, map.playerX, map.playerY) > 3f) {
             randomTeammate()?.let { if (say(it, VoiceLine.MOVING)) saidMoving = true }
@@ -1290,7 +1348,7 @@ class World(
 
     private fun quietTalk() {
         val calm = actors.none { it.alive && it.team != playerTeam && it.brain?.alerted == true }
-        if (calm && time - lastVoiceTime > 22f && time - lastIdleTalk > 40f && time - lastSquadContact > 20f) {
+        if (calm && !talk.busy && time - lastVoiceTime > 22f && time - lastIdleTalk > 40f && time - lastSquadContact > 20f) {
             lastIdleTalk = time
             randomTeammate()?.let { say(it, VoiceLine.IDLE, 0.6f, 0f) }
         }
@@ -1436,6 +1494,7 @@ class World(
         triggerWas = trigger
 
         input.order?.let { command(it) }
+        input.ask?.let { (id, what) -> actors.firstOrNull { it.id == id }?.let { ask(it, what) } }
         if (input.mark) mark()
         if (input.takedown) takedownTarget()?.let { takedown(p, it) }
         if (input.detonate) ops.detonate()
@@ -1982,7 +2041,7 @@ class World(
             } else {
                 sound(SoundId.HIT, v.x, v.y, 0.7f)
                 if (v.hp > 0f && v.role != Role.DOG) {
-                    if (v.team == playerTeam) say(v, VoiceLine.HIT, 0.35f, 5f) else say(v, VoiceLine.H_HIT, 0.3f, 4f)
+                    if (v.team == playerTeam) { say(v, VoiceLine.HIT, 0.35f, 5f); talk.onHit(v) } else say(v, VoiceLine.H_HIT, 0.3f, 4f)
                 }
             }
             if (src === player && v.team != playerTeam) {
@@ -2044,6 +2103,7 @@ class World(
         d.downed = false
         d.hp = REVIVE_HP
         d.reviveProgress = 0f
+        talk.onRevive(d, by)
         d.draggedBy?.let { it.dragging = null }
         d.draggedBy = null
         stats.revives++
@@ -2196,6 +2256,7 @@ class World(
                 src?.role == Role.TEAMMATE -> say(src, VoiceLine.TANGO_DOWN, 0.8f)
                 src === player -> randomTeammate()?.let { say(it, VoiceLine.NICE_SHOT, 0.35f, 6f) }
             }
+            talk.onKill(v, src)
             // Only a mate who actually sees him drop knows: a quiet kill stays quiet for everyone else.
             for (m in actors) {
                 if (!m.alive || m.team != v.team || m === v) continue
@@ -2208,6 +2269,7 @@ class World(
         } else {
             // A squadmate gone for good gets the serious line; anyone else, "man down".
             nearestTeammate(v.x, v.y)?.takeIf { it !== v }?.let { say(it, if (v.role == Role.TEAMMATE) VoiceLine.KIA else VoiceLine.MAN_DOWN, 1f, 0f) }
+            talk.onKia(v)
             if (v.role == Role.TEAMMATE) {
                 toast("${v.callsign} is KIA")
                 award(Merit.SQUAD_KIA)
@@ -2328,7 +2390,7 @@ class World(
         grenades.add(Grenade(gx, gy, 0f, 0f, a, GrenadeKind.BREACH).apply { targetX = bx; targetY = by })
         a.cooldown = 0.6f
         sound(SoundId.PIN, gx, gy, 0.8f)
-        if (a.team == playerTeam) say(a, VoiceLine.BREACHING, 1f, 1f)
+        if (a.team == playerTeam) { say(a, VoiceLine.BREACHING, 1f, 1f); talk.onBreach() }
         return true
     }
 
@@ -2932,6 +2994,8 @@ class World(
         const val WITNESS_RANGE = 14f
         /** Seconds to the first change of shift (and roughly between them after that). */
         const val SHIFT_FIRST = 50f
+        /** How far ahead a squadmate goes when you ask them to have a look. */
+        const val SCOUT_RANGE = 18f
         const val SHIFT_EVERY = 70f
         /** How far a guard notices a body lying on the floor. */
         const val BODY_RANGE = 9f

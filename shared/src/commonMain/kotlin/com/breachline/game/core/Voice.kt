@@ -70,7 +70,9 @@ enum class VoiceLine(val text: String, val mood: Mood, val emote: Emote, val hos
     /** Talk in a quiet moment. */
     IDLE("...", Mood.CHAT, Emote.TALK),
     /** A guard talking to himself on patrol. */
-    H_IDLE("...", Mood.CHAT, Emote.TALK, true, "idle");
+    H_IDLE("...", Mood.CHAT, Emote.TALK, true, "idle"),
+    /** The squad's own talk (see [SquadTalk]): the words are in the event's [VoiceEvent.talk]. */
+    TALK("...", Mood.CHAT, Emote.TALK);
 
     /** The situation in the voice sheets this line is recorded under. */
     val key: String = key ?: name.removePrefix("H_").lowercase()
@@ -80,4 +82,16 @@ enum class VoiceLine(val text: String, val mood: Mood, val emote: Emote, val hos
 }
 
 /** One thing said. [situation] is the sheet it comes from: the line's own, or an order's reply ("order_hold"). */
-class VoiceEvent(val speaker: Actor, val line: VoiceLine, val situation: String = line.key)
+class VoiceEvent(val speaker: Actor, val line: VoiceLine, val situation: String = line.key, val talk: TalkLine? = null) {
+    /** How it sounds, for babble: from the talk line's delivery tag, else the line's own. */
+    val mood: Mood get() = talk?.let { moodOf(it.tag) } ?: line.mood
+}
+
+/** A delivery tag from the sheets ("whispers", "urgent", "pained") as a babble mood. */
+fun moodOf(tag: String): Mood = when (tag) {
+    "urgent", "firm", "shouts", "angry", "annoyed" -> Mood.URGENT
+    "pained", "weak", "quiet", "breaking", "sad", "tired" -> Mood.HURT
+    "cheerful", "excited", "laughs", "amused", "warm", "confident", "proud" -> Mood.CHEER
+    "curious", "nervous", "confused" -> Mood.QUESTION
+    else -> Mood.CHAT
+}

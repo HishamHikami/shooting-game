@@ -6,6 +6,7 @@ import com.siegeline.gfx.Paint
 import com.siegeline.gfx.RectF
 import com.siegeline.gfx.Typeface
 import com.siegeline.gfx.MotionEvent
+import com.breachline.game.core.Ask
 import com.breachline.game.core.FireMode
 import com.breachline.game.core.Input
 import com.breachline.game.core.Order
@@ -127,6 +128,15 @@ class Controls(private val density: Float) {
     private var hostageShown = false
     private var wantHostage = false
     private var wantOrder: Order? = null
+    /**
+     * With the squad panel open, each squadmate's picture along the top (by actor id): tap one for what you
+     * can ask them alone ([Ask]), shown under it.
+     */
+    private val mateCards = ArrayList<Pair<Int, RectF>>()
+    private var askingId = -1
+    private val askChips = Ask.values().map { it to RectF() }
+    private var wantAsk: Pair<Int, Ask>? = null
+    private var clock = 0f
 
     private var width = 1f
     private var height = 1f
@@ -318,6 +328,11 @@ class Controls(private val density: Float) {
         if (gunShown && takedownBtn.contains(x, y)) { wantGun = true; return }
         if (squadOpen && hostageShown && hostageChip.contains(x, y)) { wantHostage = true; squadOpen = false; return }
         if (squadOpen) {
+            if (askingId >= 0) askChips.firstOrNull { it.second.contains(x, y) }?.let { (a, _) ->
+                wantAsk = askingId to a; askingId = -1; squadOpen = false; return
+            }
+            mateCards.firstOrNull { it.second.contains(x, y) }?.let { (id, _) -> askingId = if (askingId == id) -1 else id; return }
+            askingId = -1
             chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) -> wantOrder = o; squadOpen = false; return }
             // A thumb coming down on the move stick picks it up (the orders stay open); anywhere else closes them.
             val r = move.radius
@@ -399,6 +414,8 @@ class Controls(private val density: Float) {
         wantView = false
         wantOrder?.let { input.order = it }
         wantOrder = null
+        wantAsk?.let { input.ask = it }
+        wantAsk = null
         wantReload = false; wantSwitch = false; wantTac1 = false; wantTac2 = false; wantMode = false
     }
 
@@ -412,7 +429,9 @@ class Controls(private val density: Float) {
     }
 
     fun draw(c: Canvas, w: World, dt: Float) {
+        clock += dt
         drawSquad(c, w)
+        drawMates(c, w)
         drawMarkAndTakedown(c, w)
         drawStick(c, move, "MOVE", false, 0f)
         // With release-to-fire, only an automatic gun fires past the ring: the ring's shown for it alone.
@@ -668,6 +687,55 @@ class Controls(private val density: Float) {
                 text.color = 0x80FFD27A.toInt()
                 c.drawText(need, r.centerX(), r.centerY() + 11f * density, text)
             }
+        }
+    }
+
+    /** The squadmates' pictures along the top while the squad panel is open, and what you can ask the one tapped. */
+    private fun drawMates(c: Canvas, w: World) {
+        mateCards.clear()
+        if (!squadOpen) { askingId = -1; return }
+        val d = density
+        val mates = w.squadmates()
+        if (mates.isEmpty()) return
+        val cw = 68f * d
+        val ch = 74f * d
+        val gap = 8f * d
+        val left = width / 2f - (mates.size * cw + (mates.size - 1) * gap) / 2f
+        val top = markBtn.top
+        for ((i, m) in mates.withIndex()) {
+            val r = RectF(left + i * (cw + gap), top, left + i * (cw + gap) + cw, top + ch)
+            mateCards += m.id to r
+            val open = m.id == askingId
+            fill.color = if (open) 0xEE1E2A3A.toInt() else 0xCC0E141C.toInt()
+            c.drawRoundRect(r, 8f * d, 8f * d, fill)
+            stroke.color = if (open) 0xFF6AB8FF.toInt() else 0x886AB8FF.toInt()
+            stroke.strokeWidth = 1.2f * d
+            c.drawRoundRect(r, 8f * d, 8f * d, stroke)
+            Soldiers.draw(c, m.look, m.squadRole, RectF(r.left + 8f * d, r.top + 4f * d, r.right - 8f * d, r.bottom - 18f * d), clock, m.id, kia = false)
+            text.textSize = 10f * d
+            text.color = if (m.downed) 0xFFFF6A5A.toInt() else 0xFFE6F0FF.toInt()
+            c.drawFitted(if (m.downed) "DOWN" else m.callsign, r.centerX(), r.bottom - 6f * d, cw - 6f * d, text)
+            // Out on their own: a small note of what they're doing.
+            (m.brain as? com.breachline.game.core.TeammateBrain)?.errand?.let { e ->
+                text.textSize = 8f * d
+                text.color = 0xCCFFD27A.toInt()
+                c.drawText(if (e == com.breachline.game.core.TeammateBrain.Errand.WATCH) "WATCHING" else "AHEAD", r.centerX(), r.top + 11f * d, text)
+            }
+        }
+        val card = mateCards.firstOrNull { it.first == askingId }?.second
+        if (card == null) { askingId = -1; askChips.forEach { it.second.setEmpty() }; return }
+        val aw = 112f * d
+        val ah = 32f * d
+        for ((i, pair) in askChips.withIndex()) {
+            val (a, r) = pair
+            r.set(card.centerX() - aw / 2f, card.bottom + 6f * d + i * (ah + 5f * d), card.centerX() + aw / 2f, card.bottom + 6f * d + i * (ah + 5f * d) + ah)
+            fill.color = 0xF20E141C.toInt()
+            c.drawRoundRect(r, 8f * d, 8f * d, fill)
+            stroke.color = 0xAAFFD27A.toInt()
+            c.drawRoundRect(r, 8f * d, 8f * d, stroke)
+            text.textSize = chipText()
+            text.color = 0xFFFFE6B0.toInt()
+            c.drawFitted(a.label, r.centerX(), r.centerY() + 4.5f * d, aw - 8f * d, text)
         }
     }
 

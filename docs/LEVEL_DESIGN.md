@@ -39,6 +39,12 @@ A mission isn't finished until it meets every rule, or the exception is written 
    blind side, or a whiteout to move in.
 7. **At least one optional bonus job** on the checklist (radio, power, manifest, take the target
    alive).
+7a. **Guards guard something, not the same way every time** (new maps; Dust Gate does it). Give the
+   level `duties` (each a thing guarded, the spots it can be guarded from with the way each faces,
+   and how many) and a pool of `patrols`: each run takes some posts of every duty and a few rounds,
+   walked either way from anywhere along them (see `Guards.kt`). The guards marked on the map are
+   then only a picture of one run. Keep every alternative spot inside its danger hint, and keep the
+   things that must always be guarded (the objective, the towers) at a minimum of one.
 
 ### 3. Story
 
@@ -66,7 +72,7 @@ A mission isn't finished until it meets every rule, or the exception is written 
 
 | Map | Main route | Alternatives | Shortcut | Threats | Gaps |
 |---|---|---|---|---|---|
-| **1 Dust Gate** | South gate, under the tower sniper | West wall gap in the scrub; storm drain from the wadi (live water) | Breach the mud brick at the north wall (motor pool), east wall (from town), barracks back wall, or HQ east offices | Tower sniper, overwatch, heavy gunner, dog patrols | ✓ |
+| **1 Dust Gate** | South gate, under the tower sniper | West wall gap in the scrub; storm drain from the wadi (live water) | Breach the mud brick at the north wall (motor pool), east wall (from town), barracks back wall, or HQ east offices | Tower sniper, overwatch, heavy gunner, dog patrols; guards posted by duty, different every run (21 duties, 8 foot rounds, 3 dog rounds; pairs, shift changes) | ✓ |
 | **2 Night Tide** | Cut the south fence, up the open yard | Container maze to the crane yard; along the west fence to the quay | Thin wall into the warehouse (hostage); thin walls into the harbour office (broker) | 2 searchlights (substation), sniper, heavy on the quay, dogs, rain and dark | ✓ |
 | **3 Whiteout** | Down from the trees to a mine spot on the road | Blow the bridge; avalanche from the shelf; shoot the lead truck | Relay hut next to the start (cut the radio first); two footbridges over the gorge | Ridge sniper, dog, heavy above the road, checkpoint, convoy timer, blizzard | ✓ |
 | **4 Deep Well** | Front tunnel lift (green card from the checkpoint guard) | Cargo lift; air intake on the ridge (crouch) | Ducts under every floor (for lockdown); two amber links down to Level 2; radar out gives a pickup at the silo hatch | 2 snipers, cameras, security, lockdown, gas purge timer | ✓ |
@@ -77,6 +83,10 @@ A mission isn't finished until it meets every rule, or the exception is written 
 | **105 Dead Drop** | Straight over the tracks to the platform | Between the boxcars; round by the sheds | Breach the parcels office's back wall from behind the station (noise, and the courier is right there) | 2 snipers, heavy at the gate, dog, courier's escape | ✓ |
 
 ### Other issues found in the review
+
+- **Fixed:** Dust Gate's guards stood in the same places and walked the same rounds every time. They
+  are now posted by duty (`GuardLayoutTest`: every run differs, the start is safe across 25 seeds,
+  the commander's office is always guarded, every round is walkable).
 
 - **Fixed:** Deep Well's director "escaped" 1.5 s after any alarm, though the map has no getaway. A
   target with nowhere to run now holds out at his post.

@@ -4,7 +4,9 @@ import com.breachline.game.core.Campaign
 import com.breachline.game.core.HvtState
 import com.breachline.game.core.Phase
 import com.breachline.game.core.Recruit
+import com.breachline.game.core.Role
 import com.breachline.game.core.Roster
+import com.breachline.game.core.SquadTalk
 import com.breachline.game.core.World
 
 /**
@@ -39,6 +41,16 @@ class Settings(private val prefs: Prefs) {
     }
     /** Soldiers killed for good: id to the mission number they fell in. Only a campaign reset brings them back. */
     val fallen = pairs("fallen")
+    /**
+     * How far each pair of soldiers has come together, by [SquadTalk.pairKey] ("knox+rook"): a point for
+     * every mission won side by side, two for picking the other up. Their story talk moves on with it.
+     */
+    val bonds = HashMap<String, Int>().apply {
+        prefs.getString("bonds", "")!!.split(',').filter { ':' in it }.forEach {
+            val (k, v) = it.split(':')
+            v.toIntOrNull()?.let { n -> put(k, n) }
+        }
+    }
     /** The last checkpoint of the mission in progress (see Save.encode), or empty. */
     var checkpoint = prefs.getString("checkpoint", "") ?: ""
 
@@ -115,7 +127,10 @@ class Settings(private val prefs: Prefs) {
         kills += w.stats.kills
         takedowns += w.stats.takedowns
         blastKills += w.stats.environmentKills
+        for ((k, n) in w.bondGains) bonds[k] = (bonds[k] ?: 0) + n
         if (w.phase == Phase.WON) {
+            val home = w.actors.filter { it.role == Role.TEAMMATE && it.alive }.map { it.callsign.lowercase() }
+            for (i in home.indices) for (j in i + 1 until home.size) SquadTalk.pairKey(home[i], home[j]).let { bonds[it] = (bonds[it] ?: 0) + 1 }
             missionsWon++
             completed.add(w.level.number)
             addOutcome(w.level.number, w.ops.hvtState)
@@ -135,7 +150,7 @@ class Settings(private val prefs: Prefs) {
      */
     fun resetProgress() {
         completed.clear(); earnedSide.clear(); outcomes.clear(); bestTime.clear(); stars.clear(); bestScore.clear()
-        fallen.clear(); squadPick.clear(); squadPick.addAll(Roster.DEFAULT_PICK)
+        fallen.clear(); squadPick.clear(); squadPick.addAll(Roster.DEFAULT_PICK); bonds.clear()
         missionsWon = 0; deaths = 0; kills = 0; takedowns = 0; blastKills = 0
         checkpoint = ""
         level = 1
@@ -149,6 +164,7 @@ class Settings(private val prefs: Prefs) {
             .putString("outcomes", outcomes.text())
             .putString("checkpoint", checkpoint)
             .putString("squad", squadPick.joinToString(",")).putString("fallen", fallen.text())
+            .putString("bonds", bonds.entries.joinToString(",") { "${it.key}:${it.value}" })
             .putBoolean("sound", sound).putBoolean("voices", voices).putBoolean("realVoices", realVoices).putBoolean("vibration", vibration)
             .putBoolean("releaseFire", releaseToFire).putFloat("aimSens", aimSensitivity).putInt("aimAssist", aimAssist)
             .putBoolean("tips", tips).putString("seenTips", seenTips.joinToString(",")).putBoolean("hints", hints).putInt("viewZoom", viewZoom)

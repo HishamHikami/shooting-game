@@ -326,6 +326,22 @@ signing and uploading the iPhone app to TestFlight.
 
   The SQUAD button always shows the standing orders, for example
   "SPREAD · SILENT".
+- **Talk to one of them:** with SQUAD open, each squadmate's picture shows
+  along the top. Tap one:
+  - **GO AHEAD:** they creep up to where you're looking (up to 18 m), have a
+    look round, tell you what's there ("one, facing away", "clear"), and the
+    guards they saw show on your screen for 15 s. Spotted, they run back.
+  - **WATCH THERE:** they stay put watching the way you face, until the next
+    squad order.
+  - **YOU OKAY?:** an honest answer: fine, hurt, grieving, or pleased.
+- **The squad talks among themselves:** in quiet moments (no fight, no
+  guard close), two of them chat: about each other, a joke, where they are
+  (snow, sand, the dark, the rain), or the story between some of them, which
+  moves on as the pair goes through more together (missions won side by side,
+  picking each other up; saved). They react to what just happened (a revive,
+  a close shot, a breach), and when one dies for good, the one closest to
+  them says something. Until these lines are recorded they play as babble
+  with subtitles.
 - **Ammo and guns off the dead:** walk over a body and you take its spare
   rounds, but only if they fit a gun you carry (a shotgunner's shells only if
   you have a shotgun). Standing over a body with a gun you don't have, tap
@@ -464,9 +480,17 @@ signing and uploading the iPhone app to TestFlight.
     see you: it smells anyone within 9 m, in the dark, through smoke,
     behind it. It barks and points, which brings the handler and anyone
     who hears; then it runs you down and bites (leg or arm wounds).
-  - At Dust Gate the heavies hold the HQ hall and the motor pool, the
-    handlers walk the outside of the walls and the back lot, and the snipers
-    watch the gate road and the parade ground. At Night Tide a heavy
+  - **Dust Gate's guards are different every time.** Each group guards
+    something (the ledger, the HQ hall and doors, the radio, the motor pool,
+    the barracks, the gates, the town), and each run picks how many and which
+    of their spots, facing what they guard. A few of the patrol rounds are
+    walked each time, either way round, from anywhere along them; the dog
+    handlers take two of three dog rounds. Pairs stand chatting, and if one
+    goes missing the other notices after a few seconds and goes to look.
+    While nobody knows you're there, the shift changes: an off-duty man walks
+    out to take over a post and the one he relieves goes back to bed. The
+    heavies always hold the HQ hall and the motor pool (not always the same
+    corner), and the snipers the two towers (not always facing the same way). At Night Tide a heavy
     holds the quay and another the warehouse door, a handler walks the fuel
     tanks and the sniper watches the quay from the bridge wing.
 - **Zoom out with the right gun:** the **VIEW** button (left of the weapon
