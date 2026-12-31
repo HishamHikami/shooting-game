@@ -663,16 +663,12 @@ class World(
             t.brain = TeammateBrain(actors.size - 1)
             actors.add(t)
         }
-        // Each patrol route goes to the guard posted nearest its start; everyone else keeps to their post.
-        val routes = HashMap<Int, List<Pair<Float, Float>>>()
-        for (r in level.routes) {
-            val (sx, sy) = r.first()
-            val best = map.enemySpawns.indices.filter { it !in routes && map.enemySpawns[it].kind != SpawnKind.SNIPER }
-                .minByOrNull { dist2(map.enemySpawns[it].x, map.enemySpawns[it].y, sx + 0.5f, sy + 0.5f) } ?: continue
-            routes[best] = r.map { (x, y) -> x + 0.5f to y + 0.5f }
-        }
+        // Where the guards are this time (see Guards): from the mission's duties, or as marked on the map.
+        val plan = Guards.plan(level, map, rnd)
+        val planned = ArrayList<Actor>()
         val enemyTeam = if (playerTeam == Team.BLUE) Team.RED else Team.BLUE
-        map.enemySpawns.forEachIndexed { i, s ->
+        plan.forEachIndexed { i, g ->
+            val s = g.spawn
             val role = when (s.kind) {
                 SpawnKind.SHOTGUNNER -> Role.SHOTGUNNER
                 SpawnKind.HEAVY -> Role.HEAVY
@@ -702,13 +698,19 @@ class World(
             if (role == Role.RIFLEMAN || role == Role.HANDLER) e.frags = 1
             if (role == Role.HEAVY) { e.armor = HEAVY_ARMOR; e.maxArmor = HEAVY_ARMOR }
             e.brain = if (role == Role.SNIPER) {
-                // Watching the longest open view from his post: down a hall, across a yard.
+                // Watching the longest open view from his post: down a hall, across a yard. (With duties,
+                // one of the three longest, so he isn't always looking the same way.)
+                val views = (0 until 48).map { k -> val ang = k * TAU / 48; ang to map.castRay(s.x, s.y, cos(ang), sin(ang), SniperBrain.SIGHT, Block.SIGHT) }
                 var toward = 0f
                 var best = -1f
-                for (k in 0 until 48) {
-                    val ang = k * TAU / 48
-                    val d = map.castRay(s.x, s.y, cos(ang), sin(ang), SniperBrain.SIGHT, Block.SIGHT)
-                    if (d > best + 0.5f) { best = d; toward = ang }
+                for ((ang, d) in views) if (d > best + 0.5f) { best = d; toward = ang }
+                if (level.duties.isNotEmpty()) {
+                    val picks = ArrayList<Float>()
+                    for ((ang, _) in views.sortedByDescending { it.second }) {
+                        if (picks.none { abs(angleDiff(it, ang)) < rad(35f) }) picks += ang
+                        if (picks.size == 3) break
+                    }
+                    toward = picks[rnd.nextInt(picks.size)]
                 }
                 e.facing = toward
                 SniperBrain(toward)
@@ -717,9 +719,11 @@ class World(
             } else if (role == Role.HVT) {
                 HvtBrain(s.x, s.y, if (map.escapeX >= 0f) map.escapeX else s.x, if (map.escapeX >= 0f) map.escapeY else s.y, level.hvtRoams,
                     level.trekRoute.map { (x, y) -> x + 0.5f to y + 0.5f }, level.trekSpeed, level.trekRest, level.trekEngine)
-            } else EnemyBrain(s.x, s.y, patrols = role != Role.HEAVY && routes[i] == null && i % 2 == 0 && s.kind != SpawnKind.BODYGUARD,
-                route = if (s.kind == SpawnKind.BODYGUARD) null else routes[i])
+            } else EnemyBrain(s.x, s.y, patrols = g.wanders, route = g.route, watch = g.watch, barracks = g.barracks).also { b ->
+                g.watch?.let { e.facing = it }
+            }
             actors.add(e)
+            planned.add(e)
             if (role == Role.HANDLER) {
                 val dog = Actor(nextId++, Role.DOG, enemyTeam, s.x + 0.7f, s.y, "DOG", false, Look.random(rnd))
                 dog.weapons.add(WeaponState(Arsenal.FANG))
@@ -728,6 +732,8 @@ class World(
                 actors.add(dog)
             }
         }
+        // Pairs keep an eye on each other.
+        plan.forEachIndexed { i, g -> if (g.partner >= 0) (planned[i].brain as? EnemyBrain)?.partner = planned[g.partner] }
         // The bodyguards stick to the HVT.
         actors.firstOrNull { it.role == Role.HVT }?.let { hvt ->
             map.enemySpawns.forEachIndexed { i, s ->
@@ -1201,6 +1207,7 @@ class World(
         computeVisibility()
         updateSeen(dt)
         squadChatter()
+        shiftChange(dt)
         updateAlarm(dt)
         lights.update(dt)
         ops.update(dt)
@@ -1243,6 +1250,42 @@ class World(
      * Talk in quiet moments: nobody hunting us and nothing said for a while, a squadmate says something
      * (a joke, a worry, something about the others). Guards on patrol near you mutter to themselves.
      */
+    /** Seconds to the next change of shift (missions with duties). */
+    private var shiftIn = -1f
+
+    /**
+     * A change of shift, on missions with duties, while nobody knows we're here: now and then one of the
+     * off-duty men walks out to take over a post, and the man he relieves walks back to the barracks. So
+     * the post you watched a minute ago may not have the same man, or anyone, on it right now.
+     */
+    private fun shiftChange(dt: Float) {
+        if (level.duties.isEmpty() || anyAlerted) return
+        if (shiftIn < 0f) shiftIn = SHIFT_FIRST + rnd.nextFloat() * 30f
+        shiftIn -= dt
+        if (shiftIn > 0f) return
+        shiftIn = SHIFT_EVERY + rnd.nextFloat() * 40f
+        val calm = actors.filter {
+            it.alive && it.team != playerTeam && (it.role == Role.RIFLEMAN || it.role == Role.SHOTGUNNER) &&
+                (it.brain as? EnemyBrain)?.idleAtPost == true
+        }
+        val fresh = calm.filter { (it.brain as EnemyBrain).barracks }.randomOrNull(rnd) ?: return
+        val tired = calm.filter { !(it.brain as EnemyBrain).barracks && (it.brain as EnemyBrain).partner == null }.randomOrNull(rnd) ?: return
+        val fb = fresh.brain as EnemyBrain
+        val tb = tired.brain as EnemyBrain
+        val fx = fb.homeX
+        val fy = fb.homeY
+        val fw = fb.watch
+        fb.reassign(tb.homeX, tb.homeY, tb.watch)
+        tb.reassign(fx, fy, fw)
+        fb.barracks = false
+        tb.barracks = true
+        shiftChanges++
+    }
+
+    /** Changes of shift so far (for tests). */
+    var shiftChanges = 0
+        private set
+
     private val TALKERS = setOf(Role.RIFLEMAN, Role.SHOTGUNNER, Role.HEAVY, Role.SNIPER, Role.HANDLER)
 
     private fun quietTalk() {
@@ -2887,6 +2930,9 @@ class World(
         const val FRAG_RADIUS = 5f
         /** How far away a guard can see a mate killed. */
         const val WITNESS_RANGE = 14f
+        /** Seconds to the first change of shift (and roughly between them after that). */
+        const val SHIFT_FIRST = 50f
+        const val SHIFT_EVERY = 70f
         /** How far a guard notices a body lying on the floor. */
         const val BODY_RANGE = 9f
         /** At most this many guards go to check one loud noise. */

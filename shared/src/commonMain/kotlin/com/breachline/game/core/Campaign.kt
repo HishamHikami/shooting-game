@@ -20,6 +20,16 @@ class Level(
     val theme: Theme,
     /** Patrol routes (tile coordinates); a guard walks each one round and round, starting at its first point. */
     val routes: List<List<Pair<Int, Int>>> = emptyList(),
+    /**
+     * What the guards here guard, and where they can stand: when set, the guards are placed from these
+     * (different every run, see [Guards]) and the ones marked on the map are ignored (they show one
+     * such run).
+     */
+    val duties: List<Duty> = emptyList(),
+    /** Rounds walked by guards (with [duties]): [dogPatrols] of the dog rounds and [footPatrols] of the rest. */
+    val patrols: List<Patrol> = emptyList(),
+    val dogPatrols: Int = 2,
+    val footPatrols: IntRange = 3..4,
     /** What the objective says while you go for the intel, and once you have it. */
     val intelGoal: String,
     val extractGoal: String,
@@ -154,6 +164,46 @@ object Campaign {
      * pump house breaker is pulled), or a breaching charge through the mud brick: the barracks' back
      * wall, the east wall from the town, the HQ's east offices, and the north wall by the motor pool.
      */
+    /** Dust Gate's guards: what each group guards, where it can stand, and how many (see [Duty]). */
+    private val DUST_GATE_DUTIES = listOf(
+        Duty("the ledger", SpawnKind.RIFLEMAN, 1, 2, listOf(Post(79, 29, 79, 31), Post(77, 24, 79, 27), Post(82, 28, 85, 26), Post(76, 27, 74, 26), Post(81, 25, 79, 27)), alt = SpawnKind.SHOTGUNNER),
+        Duty("the HQ offices", SpawnKind.RIFLEMAN, 1, 1, listOf(Post(70, 26, 73, 26), Post(71, 29, 70, 31), Post(88, 26, 85, 26), Post(87, 29, 88, 31)), alt = SpawnKind.SHOTGUNNER),
+        Duty("the HQ hall", SpawnKind.HEAVY, 1, 1, listOf(Post(79, 40, 79, 44), Post(72, 38, 72, 44), Post(86, 38, 86, 44), Post(79, 36, 79, 34))),
+        Duty("the HQ corridor", SpawnKind.RIFLEMAN, 0, 1, listOf(Post(72, 32, 70, 31), Post(85, 33, 88, 31), Post(79, 33, 79, 31))),
+        Duty("the HQ doors", SpawnKind.RIFLEMAN, 1, 2, listOf(Post(79, 20, 79, 15), Post(76, 19, 72, 16), Post(83, 20, 87, 16), Post(78, 46, 78, 52), Post(81, 46, 82, 52), Post(74, 47, 68, 50)), alt = SpawnKind.SHOTGUNNER, pairs = true),
+        Duty("the motor pool", SpawnKind.HEAVY, 1, 1, listOf(Post(113, 35, 113, 44), Post(104, 33, 98, 33), Post(118, 40, 118, 44), Post(108, 28, 104, 26))),
+        Duty("the trucks", SpawnKind.RIFLEMAN, 1, 2, listOf(Post(117, 33, 120, 33), Post(102, 42, 98, 44), Post(110, 42, 110, 46), Post(98, 29, 96, 29), Post(121, 28, 123, 28)), alt = SpawnKind.SHOTGUNNER, pairs = true),
+        Duty("the garage office", SpawnKind.RIFLEMAN, 1, 2, listOf(Post(108, 20, 108, 24), Post(115, 18, 115, 22), Post(120, 22, 117, 24), Post(111, 23, 110, 25)), barracks = true),
+        Duty("the north gate", SpawnKind.RIFLEMAN, 0, 1, listOf(Post(98, 17, 101, 14), Post(99, 19, 101, 14))),
+        Duty("the helipad", SpawnKind.RIFLEMAN, 0, 1, listOf(Post(96, 9, 90, 9), Post(107, 9, 112, 9), Post(101, 11, 101, 14))),
+        Duty("the radio", SpawnKind.RIFLEMAN, 1, 1, listOf(Post(42, 43, 47, 42), Post(44, 41, 47, 42), Post(45, 43, 47, 42), Post(41, 41, 43, 42))),
+        Duty("the comms shed door", SpawnKind.RIFLEMAN, 0, 1, listOf(Post(49, 42, 55, 42), Post(48, 44, 48, 48), Post(49, 39, 52, 36))),
+        Duty("the west barracks", SpawnKind.RIFLEMAN, 1, 3, listOf(Post(42, 22, 43, 26), Post(53, 21, 52, 26), Post(51, 30, 52, 34), Post(46, 26, 47, 26), Post(40, 31, 43, 34), Post(53, 33, 52, 34)), alt = SpawnKind.SHOTGUNNER, barracks = true),
+        Duty("the mess hall", SpawnKind.RIFLEMAN, 1, 2, listOf(Post(50, 54, 57, 55), Post(42, 56, 45, 57), Post(46, 61, 45, 64), Post(55, 57, 57, 58)), alt = SpawnKind.SHOTGUNNER, pairs = true, barracks = true),
+        Duty("the east barracks", SpawnKind.RIFLEMAN, 2, 3, listOf(Post(104, 55, 98, 58), Post(108, 61, 109, 70), Post(115, 66, 109, 70), Post(113, 52, 113, 49), Post(101, 67, 98, 64), Post(118, 58, 121, 58)), alt = SpawnKind.SHOTGUNNER, barracks = true),
+        Duty("the south gate", SpawnKind.RIFLEMAN, 2, 3, listOf(Post(58, 99, 58, 110), Post(65, 100, 70, 110), Post(58, 94, 60, 96), Post(66, 90, 61, 96), Post(59, 88, 61, 96)), alt = SpawnKind.SHOTGUNNER, pairs = true),
+        Duty("the parade ground", SpawnKind.RIFLEMAN, 1, 2, listOf(Post(88, 66, 80, 66), Post(62, 70, 70, 70), Post(76, 83, 76, 90), Post(55, 84, 50, 84), Post(82, 74, 90, 74), Post(93, 79, 100, 79), Post(66, 78, 60, 78)), pairs = true),
+        Duty("the pump house", SpawnKind.RIFLEMAN, 0, 1, listOf(Post(24, 75, 27, 75), Post(21, 73, 27, 75), Post(25, 73, 27, 75))),
+        Duty("the town", SpawnKind.RIFLEMAN, 2, 3, listOf(Post(94, 104, 94, 110), Post(116, 113, 116, 107), Post(88, 113, 88, 107), Post(82, 104, 82, 110), Post(104, 104, 104, 110), Post(110, 113, 110, 107)), alt = SpawnKind.SHOTGUNNER, pairs = true),
+        Duty("the overwatch tower", SpawnKind.SNIPER, 1, 1, listOf(Post(72, 66))),
+        Duty("the gate tower", SpawnKind.SNIPER, 1, 1, listOf(Post(67, 95))),
+    )
+
+    /** Dust Gate's patrols: a few of these are walked each time, the dog handlers on two of the three dog rounds. */
+    private val DUST_GATE_PATROLS = listOf(
+        Patrol("round the parade ground", listOf(60 to 50, 95 to 50, 95 to 88, 60 to 88)),
+        Patrol("along the town road", listOf(80 to 108, 126 to 108, 126 to 117, 80 to 117)),
+        Patrol("round the motor pool", listOf(98 to 28, 122 to 28, 122 to 43, 98 to 43)),
+        Patrol("round the east yard", listOf(99 to 73, 122 to 73, 122 to 92, 99 to 92)),
+        Patrol("along the west wall", listOf(36 to 36, 36 to 92, 48 to 92, 48 to 70)),
+        Patrol("along the north wall", listOf(36 to 16, 94 to 16, 94 to 20, 60 to 20)),
+        Patrol("round the HQ", listOf(60 to 18, 94 to 18, 94 to 47, 60 to 47)),
+        Patrol("down the main road", listOf(61 to 48, 61 to 94, 57 to 70)),
+        Patrol("the dogs, east yard", listOf(112 to 84, 122 to 78, 122 to 93, 104 to 93), SpawnKind.HANDLER),
+        Patrol("the dogs, outside the east wall", listOf(127 to 96, 136 to 64, 128 to 44, 133 to 82), SpawnKind.HANDLER),
+        Patrol("the dogs, the town", listOf(100 to 100, 124 to 100, 124 to 118, 100 to 118), SpawnKind.HANDLER),
+    )
+
     val DUST_GATE = Level(
         number = 1,
         operation = "DUST GATE",
@@ -290,14 +340,8 @@ object Campaign {
             "############################################################################################################################################",
         ),
         theme = Theme.DESERT,
-        routes = listOf(
-            listOf(60 to 50, 95 to 50, 95 to 88, 60 to 88),
-            listOf(127 to 97, 127 to 12, 112 to 10, 127 to 40),
-            listOf(80 to 108, 126 to 108, 126 to 117, 80 to 117),
-            listOf(98 to 28, 122 to 28, 122 to 43, 98 to 43),
-            listOf(99 to 73, 122 to 73, 122 to 92, 99 to 92),
-            listOf(36 to 36, 36 to 92, 48 to 92, 48 to 70),
-        ),
+        duties = DUST_GATE_DUTIES,
+        patrols = DUST_GATE_PATROLS,
         intelGoal = "DOWNLOAD THE LEDGER · HQ",
         extractGoal = "EXTRACT · HELIPAD, NORTH",
         intro = "Get into the compound: the ledger is in the HQ",

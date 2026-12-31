@@ -280,12 +280,46 @@ abstract class Brain {
  * searches when it loses you. Only a few guards go to check any one noise; the rest stay put.
  */
 class EnemyBrain(
-    private val homeX: Float,
-    private val homeY: Float,
+    homeX: Float,
+    homeY: Float,
     private val patrols: Boolean,
     /** A loop of points to walk, round and round. */
     private val route: List<Pair<Float, Float>>? = null,
+    /** On watch: the way he faces (radians), glancing either side of it now and then; null looks all round. */
+    watch: Float? = null,
+    /** Off duty, in the barracks or the mess: the man sent out at a change of shift (see [World]). */
+    barracks: Boolean = false,
 ) : Brain() {
+    /** His post: where he goes back to, and the way he watches from it. A change of shift moves it. */
+    var homeX = homeX
+        private set
+    var homeY = homeY
+        private set
+    var watch = watch
+        private set
+    /** Off duty (see the constructor); swapped at a change of shift. */
+    var barracks = barracks
+    /** The other half of a pair standing together: he notices if the other one goes missing. */
+    var partner: Actor? = null
+    private var partnerGone = 0f
+    /** Walking over to take someone's post (a change of shift). */
+    private var walkingHome = false
+
+    /** A change of shift: go and stand at (x, y), watching [watch]. */
+    fun reassign(x: Float, y: Float, watch: Float?) {
+        homeX = x
+        homeY = y
+        this.watch = watch
+        partner = null
+        goalX = x
+        goalY = y
+        waitTimer = 0f
+        walkingHome = true
+        resetNav()
+    }
+
+    /** Calm, at his post, and free to be sent elsewhere. */
+    val idleAtPost get() = state == State.PATROL && route == null && escort == null && !walkingHome && !everAlerted
     enum class State { PATROL, INVESTIGATE, COMBAT, SEARCH }
 
     /** What a guard does in a fight: hold and shoot (from cover where there is some), or work round the side. */
@@ -664,6 +698,7 @@ class EnemyBrain(
             else a.facing = turnTowards(a.facing, v.facing + side * 0.9f, 2f * dt)
             return
         }
+        if (missedPartner(w, a, dt)) return
         val r = route
         if (r != null && r.isNotEmpty()) {
             if (waitTimer > 0f) {
@@ -679,9 +714,21 @@ class EnemyBrain(
             }
             return
         }
+        if (walkingHome) {
+            // Off to take over a post: walk there, then settle in.
+            if (navigate(w, a, homeX, homeY, 1.25f, dt)) { walkingHome = false; waitTimer = 2f }
+            return
+        }
         if (waitTimer > 0f) {
             waitTimer -= dt
-            if (lookAngle.isNaN() || w.rnd.nextFloat() < dt * 0.4f) lookAngle = w.rnd.nextFloat() * TAU
+            val pal = partner?.takeIf { it.alive }
+            if (lookAngle.isNaN() || w.rnd.nextFloat() < dt * 0.4f) lookAngle = when {
+                // Chatting with the other one, with a look round now and then.
+                pal != null -> if (w.rnd.nextFloat() < 0.75f) atan2(pal.y - a.y, pal.x - a.x) else w.rnd.nextFloat() * TAU
+                // On watch: mostly the way he's watching, glancing either side.
+                watch != null -> watch!! + (w.rnd.nextFloat() - 0.5f) * 1.8f
+                else -> w.rnd.nextFloat() * TAU
+            }
             a.facing = turnTowards(a.facing, lookAngle, 1.4f * dt)
             if (waitTimer <= 0f && patrols) pickPatrolPoint(w)
             if (!patrols && waitTimer <= 0f) waitTimer = 3f + w.rnd.nextFloat() * 3f
@@ -691,6 +738,23 @@ class EnemyBrain(
             waitTimer = 2f + w.rnd.nextFloat() * 2.5f
             lookAngle = Float.NaN
         }
+    }
+
+    /**
+     * The one he was standing with has gone (killed, or gone quiet): after a few seconds he notices, calls
+     * out, and goes to look where the other one stood. True while that's what he's doing.
+     */
+    private fun missedPartner(w: World, a: Actor, dt: Float): Boolean {
+        val p = partner ?: return false
+        val gone = !p.alive || p.surrendered || dist(a.x, a.y, p.x, p.y) > 9f
+        if (!gone) { partnerGone = 0f; return false }
+        partnerGone += dt
+        if (partnerGone < PARTNER_NOTICE) return false
+        partner = null
+        w.say(a, VoiceLine.SEARCH, 1f, 0f)
+        a.emote(Emote.QUESTION, w.time)
+        investigate(p.x, p.y, false, 0.25f)
+        return true
     }
 
     private fun pickPatrolPoint(w: World) {
@@ -796,6 +860,8 @@ class EnemyBrain(
     companion object {
         /** Seconds at a fuse box to get the lights back on. */
         const val FIX_TIME = 2.5f
+        /** Seconds before a guard notices the man beside him has gone. */
+        const val PARTNER_NOTICE = 7f
     }
 }
 
