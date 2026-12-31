@@ -1,0 +1,64 @@
+# "I owe you a night": what she says after a save, when they're together (proposed, not approved yet).
+# Couples only: a couple in the squad (this career's), or a woman who is together with Command.
+# When: she revives him or he revives her, or one shoots someone close to the other, or a grenade lands
+# between them and they both live. A few seconds after, once the shooting stops. At most once a mission,
+# never while HUSH is on. She says it; he answers, short.
+# Grown-up and suggestive, never explicit: nothing is described, no crude words, nothing past "tonight".
+# Four of the five: Vega, Sable, Echo, Wren. (Nova keeps hers for the medbay.)
+#
+#   saved   he just saved her
+#   saving  she just saved him
+
+## vega  (deadpan: says the most with the fewest words)
+saved: [low] One shot, one life. Mine. [pause] I'll pay you back tonight.
+saved: [deadpan] You hit what you aimed at. [pause] So will I. Later.
+saved: [low] I owe you a night. I always pay what I owe.
+saving: [deadpan] You owe me a night. I'll tell you when.
+saving: [low] That's one. I'm keeping score, and I collect.
+saving: [deadpan] Stay alive. I have plans for you, and they're not out here.
+
+## sable  (competitive: everything is a race, even this)
+saved: [confident] Okay, you were faster. Once. [pause] Winner picks the night.
+saved: [teasing] Fine. You saved me. Tonight you can tell me all about it. Slowly.
+saved: [confident] I owe you one. I always pay fast.
+saving: [confident] Faster again. Loser buys dinner. [pause] And breakfast.
+saving: [teasing] You owe me a night. Don't make me wait, I hate waiting.
+saving: [confident] That's two for me. Tonight we settle the count.
+
+## echo  (amused: she hears everything, and says so)
+saved: [amused] I heard every shot. [pause] Tonight I want to hear something else.
+saved: [softly] You came for me. I'll remember that. Tonight especially.
+saved: [amused] I owe you a night, habibi. I pay my debts. || I owe you a night, my love. I pay my debts.
+saving: [amused] You owe me a night. I'll whisper the time.
+saving: [softly] Don't thank me now. Thank me later, quietly.
+saving: [amused] Keep breathing. I want to hear it up close tonight.
+
+## wren  (very calm, even about this, which is the joke)
+saved: [calm] Thank you. Your heart's racing, though. [pause] Save some of that for tonight.
+saved: [calm] I'd like to thank you properly. Later. Somewhere with a door.
+saved: [calm] I owe you a night. I'll check your pulse then too. Very carefully.
+saving: [calm] You're fine. Nothing broken. [pause] You owe me a night, though.
+saving: [calm] Breathe slowly. Good. [pause] We'll do the rest tonight.
+saving: [calm] I kept you alive. Now you have to keep your promise. Tonight.
+
+## his answers (any man of the squad she's with: the same short words, each in his own voice)
+## knox
+answer: [low] [pause] Name the time.
+answer: [low] Deal.
+## rook
+answer: [nervous] Oh. Oh! Yes. Okay. Yes.
+answer: [cheerful] I'm free! Tonight I'm very free!
+## hawk
+answer: [nervous] I— [pause] Yes. Please.
+answer: [softly] I'll hold you to that.
+## drake
+answer: [cheerful] Ah, go on. It's a date.
+answer: [laughing] Focus, would you. [pause] But yes.
+## bishop
+answer: [warm] Ay. Then I'd better stay alive.
+answer: [calm] [pause] I'll be there.
+
+## command (when she's with you)
+answer: [low] [pause] I'll hold you to that.
+answer: [low] Name the time.
+answer: [warm] Focus. [pause] But yes.
