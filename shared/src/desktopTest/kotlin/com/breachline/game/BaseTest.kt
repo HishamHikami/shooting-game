@@ -197,16 +197,37 @@ class BaseTest {
     }
 
     @Test
+    fun theMapHoldsEveryPlaceAndTheWayToTownIsThroughTheGate() {
+        val boxes = com.breachline.game.core.BaseMap.BOX
+        assertEquals(Place.entries.toSet(), boxes.keys)
+        val wall = com.breachline.game.core.BaseMap.WALL
+        for ((pl, b) in boxes) {
+            val inside = b.l >= wall.l && b.r <= wall.r && b.t >= wall.t && b.b <= wall.b
+            assertEquals(!pl.town, inside, "$pl is ${if (pl.town) "in town" else "inside the wall"}")
+            for ((o, ob) in boxes) if (o != pl) assertFalse(b.l < ob.r && ob.l < b.r && b.t < ob.b && ob.t < b.b, "$pl overlaps $o")
+        }
+        val (bx, by) = com.breachline.game.core.BaseMap.spot(Place.BARRACKS, 0)
+        val way = com.breachline.game.core.BaseMap.route(bx, by, Place.BARRACKS, Place.BAR, 0)
+        assertTrue(way.contains(com.breachline.game.core.BaseMap.GATE_OUT), "to town through the gate")
+        assertEquals(Place.BAR, com.breachline.game.core.BaseMap.placeAt(way.last().first, way.last().second))
+    }
+
+    @Test
     fun walkingInOnPeopleAndTalkingToThem() {
         val g = Game(P(), 2.75f, saves = false).apply { resize(w, h); settings.tips = false }
         g.settings.base.trust["vega"] = 3
         g.settings.base.time = TimeOfDay.EVENING
         g.openBase()
         val b = g.base
-        // Put Hawk and Vega on the roof together, and walk in.
+        // Walk up to the roof (Command crosses the yard) and see who's there.
         g.frame(0.1f)
-        b.goTo(Place.ROOF)
-        g.frame(0.2f)
+        b.walkTo(Place.ROOF)
+        g.frame(0.4f)
+        shot(g, "42_base_walking")
+        var n = 0
+        while (b.here != Place.ROOF && n++ < 100) g.frame(0.1f)
+        assertEquals(Place.ROOF, b.here, "Command got to the roof")
+        repeat(4) { g.frame(0.5f) }
         shot(g, "42_base_place")
         if (b.conversation == null) b.talkTo(b.let { _ -> "vega" })
         var steps = 0

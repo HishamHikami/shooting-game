@@ -25,7 +25,12 @@ signing and uploading the iPhone app to TestFlight.
     fades to black. Hawk and Echo are the squad's own couple.
   - **The ops room** is where operations start: pick the operation and the squad (the squad screen moved
     here from the menu), then DEPLOY. After an operation, BASE on the end screen goes home.
-  - The words are on proposed sheets in `voice/base` (not recorded yet: babble with the words on screen).
+  - **The map** is the Base drawn from above: the compound inside its wall (ops room, mess hall, range,
+    barracks, rooftop, med bay, gym, garage), the gate, and the town beyond it (the bar, the market, the
+    riverbank). Tap a place and Command walks there across the yard; the squad walks between places and out
+    through the gate, and lit windows and the dark come with the evening and the night.
+  - The words are on approved sheets in `voice/base`, all recorded: the squad in the room with you (no
+    radio), and Command in his own voice (Damyen, deep and gravelly, slow).
 - **Home screen** in an old arcade/console style (amber CRT text, scanlines, a
   framed menu of numbered orders, and a dispatch ticker):
   1. **CONTINUE** goes back to the last checkpoint.
