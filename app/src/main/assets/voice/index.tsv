@@ -2236,3 +2236,229 @@ vega	talk_vega_hawk_2_1	1	1972	Hawk. About Echo.
 hawk	talk_vega_hawk_2_1	1	1855	What about Echo?
 vega	talk_vega_hawk_2_2	1	2343	Stop aiming. Take the shot.
 hawk	talk_vega_hawk_2_2	1	1931	That's actually good advice.
+drake	base_bar_drinking_contest_1	1	3646	Three more and I'm the champion of this whole country.
+rook	base_bar_drinking_contest_1	1	3045	You said that last week. You were sick in the river.
+drake	base_bar_drinking_contest_2	1	4871	And the river forgave me. That's what champions do.
+rook	base_bar_drinking_contest_2	1	975	Who's paying?
+drake	base_bar_drinking_contest_3	1	2533	You are. You lost at cards.
+sable	base_mess_cards_1	1	2325	Rook. You owe me two weeks of pay.
+rook	base_mess_cards_1	1	2975	One more hand. Double or nothing.
+bishop	base_mess_cards_1	1	4003	Little brother. Nobody in history has won "double or nothing."
+rook	base_mess_cards_2	1	1492	Then I'll be the first.
+sable	base_mess_cards_2	1	1587	Three weeks.
+hawk	base_roof_two_snipers_1	1	2911	Vega. How do you tell someone something?
+vega	base_roof_two_snipers_1	1	964	You say it.
+hawk	base_roof_two_snipers_2	1	1706	What if she laughs?
+vega	base_roof_two_snipers_2	1	3951	Then she laughs, and you're still alive. Same as on the ridge.
+sable	base_gym_who_is_faster_1	1	2634	Seven seconds. Door to the far wall.
+echo	base_gym_who_is_faster_1	1	2040	Six. I counted.
+sable	base_gym_who_is_faster_2	1	2413	You counted out loud to make me slower.
+echo	base_gym_who_is_faster_2	1	3296	Then you heard it. And you were still slower.
+nova	base_medbay_two_medics_1	1	4106	He came in with half his arm open and said "it's only a scratch."
+wren	base_medbay_two_medics_1	1	1084	And you said?
+nova	base_medbay_two_medics_2	1	2630	I said things a doctor shouldn't say.
+wren	base_medbay_two_medics_2	1	1512	You stitched him anyway.
+nova	base_medbay_two_medics_3	1	2724	I always stitch him anyway.
+knox	base_garage_asking_nicely_1	1	3601	Drake. That wall in the north yard. I need it gone.
+drake	base_garage_asking_nicely_1	1	2945	Gone gone? Or a little bit gone?
+knox	base_garage_asking_nicely_2	1	683	Please.
+drake	base_garage_asking_nicely_2	1	4598	He said please! Write it down, somebody write it down!
+echo	base_river_the_walk_1	1	3317	You've walked me up and down this river four times.
+hawk	base_river_the_walk_1	1	1843	It's a nice river.
+echo	base_river_the_walk_2	1	3768	Arjun. You can hold my hand. I won't tell the others.
+hawk	base_river_the_walk_2	1	2172	They already know, don't they.
+echo	base_river_the_walk_3	1	1419	Everyone knows.
+rook	base_barracks_real_advice_1	1	1684	Bishop. You awake?
+bishop	base_barracks_real_advice_1	1	771	Always.
+rook	base_barracks_real_advice_2	1	5997	My mother's sick. I send her everything. What do I do when there's nothing left to send?
+bishop	base_barracks_real_advice_2	1	4395	You go home, and you sit with her. Money's not what she's waiting for.
+rook	base_barracks_real_advice_3	1	1683	Thanks, big brother.
+wren	base_market_calls_home_1	1	3743	Echo, what's he saying? He keeps pointing at me.
+echo	base_market_calls_home_1	1	2980	He says you have the face of someone who needs bread.
+wren	base_market_calls_home_2	1	3532	That's very kind. Tell him yes.
+echo	base_market_calls_home_2	1	2912	He also says you look like you've been crying.
+wren	base_market_calls_home_3	1	1656	Tell him just the bread.
+sable	base_barracks_the_gossip_1	1	2473	He walked her home again. Third time.
+echo	base_barracks_the_gossip_1	1	1325	Who walked who?
+sable	base_barracks_the_gossip_2	1	2494	Don't. I'm faster than you at this too.
+echo	base_barracks_the_gossip_2	1	3434	Fine. Yes. Now stop counting.
+rook	base_range_almost_a_laugh_1	1	2787	Vega. Why did the sniper bring a ladder?
+vega	base_range_almost_a_laugh_1	1	704	Don't.
+rook	base_range_almost_a_laugh_2	1	2369	Because she wanted to reach a higher position.
+vega	base_range_almost_a_laugh_2	1	2816	That's not even wrong. That's just true.
+rook	base_range_almost_a_laugh_3	1	2832	Was that a smile? Hawk, did you see that?
+drake	base_mess_after_a_loss_1	1	3992	Nobody's said anything for an hour. I can't stand it.
+bishop	base_mess_after_a_loss_1	1	2782	Then eat. I made enough for an army.
+drake	base_mess_after_a_loss_2	1	1315	We are an army.
+bishop	base_mess_after_a_loss_2	1	1803	Then it's the right amount.
+nova	base_barracks_empty_bunk_1	1	3185	Their bunk's still made. Nobody wants to touch it.
+wren	base_barracks_empty_bunk_1	1	2416	We'll do it together. Tomorrow.
+nova	base_barracks_empty_bunk_2	1	2742	I keep thinking I should have been faster.
+wren	base_barracks_empty_bunk_2	1	4034	You were as fast as anyone could be. That's the worst part.
+drake	base_bar_after_a_win_1	1	3069	Everyone came home! Drinks are on Rook!
+rook	base_bar_after_a_win_1	1	1918	Why is it always me?
+sable	base_bar_after_a_win_1	1	1637	Because you lost at cards.
+rook	base_bar_after_a_win_2	1	3038	Fair. Fair, fair, fair.
+knox	base_knox_1_1	1	3082	Command. Squad's fed, rested, ready.
+knox	base_knox_1_2	1	986	I'm the squad.
+knox	base_knox_1_3	1	774	Always.
+knox	base_knox_1_4	1	2278	Don't stay up on that radio all night.
+knox	base_knox_2_1	1	4732	On the border, I walked the same twelve kilometres every night for six years.
+knox	base_knox_2_2	1	4809	You learn every stone. Then one night, one stone is different.
+knox	base_knox_2_3	1	3402	I went home. Everyone else in my unit kept walking.
+knox	base_knox_2_4	1	906	Every night.
+knox	base_knox_2_5	1	3109	That's more than I've said in a year. Don't get used to it.
+knox	base_knox_3_1	1	3251	Command. Something you should know. They lie to you.
+knox	base_knox_3_2	1	6757	Small things. Who was where. Who fired first. I let them. I sign the reports.
+knox	base_knox_3_3	1	737	You know?
+knox	base_knox_3_4	1	1475	Then why let it go on?
+knox	base_knox_3_5	1	1799	Then we understand each other.
+knox	base_knox_3_6	1	2199	Understood. They won't like it.
+vega	base_vega_1_1	1	2739	You came all the way over here to stand next to me.
+vega	base_vega_1_2	1	1178	It's always good.
+vega	base_vega_1_3	1	1209	Inconclusive.
+vega	base_vega_2_1	1	4384	People ask why I left the Olympic team. I tell them I got bored.
+vega	base_vega_2_2	1	3616	Paper targets don't need you. I wanted to be needed.
+vega	base_vega_2_3	1	2297	That's why I will. Another time.
+vega	base_vega_3_1	1	3584	I see everything through the scope, Command. Everything.
+vega	base_vega_3_2	1	6669	Dust Gate. The shot that saved Nova. That wasn't me. It was Rook. He fired without orders.
+vega	base_vega_3_3	1	3281	Because he won't. And he deserves for someone to know.
+vega	base_vega_3_4	1	3139	He saved a life. Pick which one you write down.
+rook	base_rook_1_1	1	4419	Command! Is this about the truck? Because that wasn't me. Mostly.
+rook	base_rook_1_2	1	3832	No truck. There is no truck. Good talk!
+rook	base_rook_1_3	1	2614	Oh! Hello! Nobody does that.
+rook	base_rook_2_1	1	2355	Can I tell you something? Not a joke.
+rook	base_rook_2_2	1	7168	My mother's in hospital in Kraków. All my pay goes there. That's why I lose at cards. I play to win it back.
+rook	base_rook_2_3	1	3611	I'm not asking for money. I just wanted somebody to know.
+rook	base_rook_2_4	1	2561	Yes, Command. Probably.
+rook	base_rook_2_5	1	2340	Okay! Back to being funny now.
+rook	base_rook_3_1	1	6890	I did something at Dust Gate. I fired without orders. Nova was in the open, and I didn't wait.
+rook	base_rook_3_2	1	3330	Everybody said it was Vega. I let them.
+rook	base_rook_3_3	1	3543	Don't tell her. Please. She'd only worry.
+rook	base_rook_3_4	1	2222	And if she's in the open again?
+nova	base_nova_1_1	1	4969	If you're here because you're hurt, sit. If not, I'm on a break.
+nova	base_nova_1_2	1	2487	Black. No sugar. Thank you.
+nova	base_nova_1_3	1	2939	Everyone's hurt. You just don't come in.
+nova	base_nova_2_1	1	6082	I was married once. A surgeon. He said I loved the job more than him.
+nova	base_nova_2_2	1	6153	I loved being needed more than being loved. It's not the same thing. I found out late.
+nova	base_nova_2_3	1	4097	No. He was right. But it's kind of you.
+nova	base_nova_3_1	1	5434	I don't sleep before a mission. I lie there and count everyone I'll have to put back together.
+nova	base_nova_3_2	1	2340	And then I count the ones I can't.
+nova	base_nova_3_3	1	3012	That's a strange thing to offer. I'll take it.
+nova	base_nova_3_4	1	1570	Yet.
+hawk	base_hawk_1_1	1	4876	Oh. Command. Hello. I'm just... looking at the ridge.
+hawk	base_hawk_1_2	1	5069	Two shepherds, a dog, and a man who thinks no one can see him smoking.
+hawk	base_hawk_1_3	1	2027	The market's on the way to the ridge.
+hawk	base_hawk_2_1	1	4408	Can I ask you something? Not about work. About Echo.
+hawk	base_hawk_2_2	1	4383	Tonight? Tonight. Yes. Okay.
+hawk	base_hawk_2_3	1	1573	I've taken two years.
+hawk	base_hawk_3_1	1	6049	On the ridge, I'm not afraid of anything. Down here, I'm afraid of everything.
+hawk	base_hawk_3_2	1	2348	Is that strange, for a soldier?
+hawk	base_hawk_3_3	1	1363	Thank you, Command.
+hawk	base_hawk_3_4	1	2032	Yes. Exactly that.
+sable	base_sable_1_1	1	2483	Command. Time me. Door to door.
+sable	base_sable_1_2	1	3265	Five point two? I did five flat last week.
+sable	base_sable_1_3	1	2648	Nobody has better things to do than watch me.
+sable	base_sable_2_1	1	2747	People think I hate waiting because I'm impatient.
+sable	base_sable_2_2	1	5827	It's because when I wait, I think. And when I think, I think about everyone I'm waiting for.
+sable	base_sable_2_3	1	2013	That's... a good answer.
+sable	base_sable_2_4	1	2525	I know. I hate it anyway.
+sable	base_sable_3_1	1	5872	I had a little brother. Faster than me. He went first through a door in Mali and didn't come back.
+sable	base_sable_3_2	1	3641	So now I go first. Always. Before anyone.
+sable	base_sable_3_3	1	2787	He'd be furious. He hated losing.
+sable	base_sable_3_4	1	1671	Then teach me another way.
+drake	base_drake_1_1	1	3597	Command! Want to see something? It's mostly safe.
+drake	base_drake_1_2	1	4752	Mostly is a big word. It covers a lot.
+drake	base_drake_1_3	1	2313	I'll show you anyway when you're not looking.
+drake	base_drake_2_1	1	1419	You ever notice I'm loud?
+drake	base_drake_2_2	1	11771	Fair. My house was quiet. Me da didn't talk. Ten years, not a word at dinner. So I talk.
+drake	base_drake_2_3	1	2885	Quiet rooms are where bad news waits.
+drake	base_drake_3_1	1	6608	I can't sleep without a drink, Command. Haven't for a year. Nova doesn't know. Nobody does.
+drake	base_drake_3_2	1	1237	What happens now?
+drake	base_drake_3_3	1	2308	Yeah. Okay. Tomorrow.
+wren	base_wren_1_1	1	3869	Command. You look tired. Sit down for a minute.
+wren	base_wren_1_2	1	3328	That's all anyone ever gives me. It's enough.
+wren	base_wren_1_3	1	3979	That's what they all say. Then they come back at three in the morning.
+wren	base_wren_2_1	1	4551	Everyone brings me their problems. I like it. It's what I'm for.
+wren	base_wren_2_2	1	1877	Nobody's asked that before.
+wren	base_wren_2_3	1	3767	Thank you. Sometimes I wish I weren't.
+wren	base_wren_3_1	1	7415	In Kiruna, before this, a boy came in from the ice. Eight years old. I did everything right.
+wren	base_wren_3_2	1	5835	I still smile. Every day. Because if I stop, I don't know if I'll start again.
+wren	base_wren_3_3	1	2737	Then just for tonight, I won't.
+wren	base_wren_3_4	1	2816	I know. That's what I can't forgive.
+bishop	base_bishop_1_1	1	3914	Command. You ate? You didn't eat. Sit.
+bishop	base_bishop_1_2	1	5523	My grandmother's mole. Twenty-six ingredients. Twenty-four, out here.
+bishop	base_bishop_1_3	1	3111	Later it's cold. Cold is a crime.
+bishop	base_bishop_2_1	1	5011	I have a daughter. Sofía. She's six. I've seen her four times.
+bishop	base_bishop_2_2	1	4872	She draws me with a big moustache. I don't have one. She says I will.
+bishop	base_bishop_2_3	1	1769	Your mouth to God's ear.
+bishop	base_bishop_3_1	1	6520	After this deployment, I want out. I've given enough years. She needs a father, not a photo.
+bishop	base_bishop_3_2	1	903	You'd sign it?
+bishop	base_bishop_3_3	1	3615	Everyone needs someone somewhere. That's the problem.
+echo	base_echo_1_1	1	4730	Command. I know your voice. I listen to the radio more than you think.
+echo	base_echo_1_2	1	4301	You're never angry. You go quiet. That's worse.
+echo	base_echo_1_3	1	1341	Never.
+echo	base_echo_2_1	1	5159	He thinks I haven't noticed, you know. Hawk. On the ridge, always on me.
+echo	base_echo_2_2	1	3821	From the first day. I'm waiting for him to be brave.
+echo	base_echo_2_3	1	1879	Maybe I will.
+echo	base_echo_3_1	1	4309	I hear things on the radio. Other channels. Things about us.
+echo	base_echo_3_2	1	5008	Someone up the chain asked if this squad can be spared. You said no. I heard you.
+echo	base_echo_3_3	1	2898	I'm glad I did. I haven't told the others.
+echo	base_echo_3_4	1	757	I never do.
+vega	base_vega_r1_1	1	2932	You watch me shoot more than you watch anyone else.
+vega	base_vega_r1_2	1	3205	Careful, Command. I always hit what I aim at.
+vega	base_vega_r1_3	1	1781	Of course. That's all.
+vega	base_vega_r2_1	1	4866	Two chairs on this roof. I always sit in one and wait to see who takes the other.
+vega	base_vega_r2_2	1	1727	You never sat down before.
+vega	base_vega_r2_3	1	2608	Then stay. Until the sun comes up.
+vega	base_vega_r2_4	1	2805	Then I'll keep the chair empty. For now.
+vega	base_vega_r3_1	1	3803	When you're on the radio, I hear you breathe before every order.
+vega	base_vega_r3_2	1	1996	Don't make me listen to you stop.
+vega	base_vega_r3_3	1	1976	Good. Neither am I.
+nova	base_nova_r1_1	1	3553	You keep bringing me coffee. People will talk.
+nova	base_nova_r1_2	1	2600	Oh. Oh, I see.
+nova	base_nova_r1_3	1	3437	Of course it is. Black, no sugar.
+nova	base_nova_r2_1	1	5406	I told myself I'd never do this again. Care about someone I might have to patch up.
+nova	base_nova_r2_2	1	1621	Lock the door, Command.
+nova	base_nova_r2_3	1	3824	I'm always right. It's exhausting.
+nova	base_nova_r3_1	1	3406	You stood up in the open today. I saw it on the feed.
+nova	base_nova_r3_2	1	1267	Don't do that to me.
+nova	base_nova_r3_3	1	3211	You won't. But say it again anyway.
+sable	base_sable_r1_1	1	3160	Spar with me, Command. Loser buys the drinks.
+sable	base_sable_r1_2	1	2613	Then you buy the drinks, and you walk me home.
+sable	base_sable_r1_3	1	2205	Coward. Faster next time.
+sable	base_sable_r2_1	1	2238	I'm not good at slow. You know that.
+sable	base_sable_r2_2	1	3056	So I'll just say it. Come back with me tonight.
+sable	base_sable_r2_3	1	1123	I always do.
+sable	base_sable_r2_4	1	3757	Fine. I can wait. I hate it, but I can.
+sable	base_sable_r3_1	1	3803	I went first through the door today and I thought about you the whole time.
+sable	base_sable_r3_2	1	3151	It made me slower. Point two of a second.
+sable	base_sable_r3_3	1	2036	Don't tell anyone. Yes.
+wren	base_wren_r1_1	1	3154	You came all the way to the river just to find me.
+wren	base_wren_r1_2	1	2143	Then you'll have to stay a while.
+wren	base_wren_r1_3	1	2439	Of course. It's a lovely walk.
+wren	base_wren_r2_1	1	6922	I'm always the calm one. For everyone. Just once, I'd like someone to be calm for me.
+wren	base_wren_r2_2	1	1382	Don't let go yet.
+wren	base_wren_r2_3	1	3937	That's honest. Thank you. It still hurts a little.
+wren	base_wren_r3_1	1	3721	Bishop asked why I'm humming. I told him it's the weather.
+wren	base_wren_r3_2	1	4282	I know. I love the rain now.
+knox	base_knox_idle_1_1	1	805	Command.
+knox	base_knox_idle_2_1	1	1037	All quiet.
+vega	base_vega_idle_1_1	1	1257	Nothing to report.
+vega	base_vega_idle_2_1	1	1468	You're blocking my light.
+rook	base_rook_idle_1_1	1	3412	Command! Want to hear a joke? No? Okay!
+rook	base_rook_idle_2_1	1	2192	I didn't touch anything.
+nova	base_nova_idle_1_1	1	2495	Unless you're bleeding, later.
+nova	base_nova_idle_2_1	1	3931	Did you drink water today? Drink water.
+hawk	base_hawk_idle_1_1	1	1201	Evening, Command.
+hawk	base_hawk_idle_2_1	1	3416	Oh. Hi. Sorry. Hi.
+sable	base_sable_idle_1_1	1	2474	Ready when you are. Readier, actually.
+sable	base_sable_idle_2_1	1	2382	Are we going out soon? I'm bored.
+drake	base_drake_idle_1_1	1	3155	Command! Nothing's on fire! Yet!
+drake	base_drake_idle_2_1	1	3455	Don't look in the garage. Trust me.
+wren	base_wren_idle_1_1	1	2476	Hello, Command. Everything's fine.
+wren	base_wren_idle_2_1	1	2567	Get some sleep tonight. Promise me.
+bishop	base_bishop_idle_1_1	1	2707	There's food. There's always food.
+bishop	base_bishop_idle_2_1	1	2198	I'm not asleep. I'm thinking.
+echo	base_echo_idle_1_1	1	1433	I heard you coming.
+echo	base_echo_idle_2_1	1	2809	Your radio voice is deeper than your real one.

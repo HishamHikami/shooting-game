@@ -47,6 +47,32 @@ def lines():
             n += 1
             out.append((spk, voice, f"{sit}_{n}", l.split("||")[0].strip()))
     out += [(spk, voice, key, full.split("||")[0].strip()) for spk, voice, key, full in talk_lines()]
+    out += [(spk, voice, key, full.split("||")[0].strip()) for spk, voice, key, full in base_lines()]
+    return out
+
+def base_lines():
+    """The Base's scenes in base/*.txt: (speaker, voice id, key, full sheet line, effects cut off). A speaker's
+    n-th line in scene <id> (every branch, in sheet order) is base_<id>_<n>, take 1. Command's lines only
+    once Command has a voice (a voice id on the first line of lines/command.txt)."""
+    voices = {}
+    for f in glob.glob(os.path.join(ROOT, "lines", "*.txt")):
+        for l in open(f, encoding="utf-8"):
+            m = re.search(r"\b([A-Za-z0-9]{20})\b", l) if l.startswith("# ") else None
+            if m: voices[os.path.basename(f)[:-4]] = m.group(1); break
+    out = []
+    for sheet in ["overheard", "talks", "romance", "idle"]:
+        f = os.path.join(ROOT, "base", sheet + ".txt")
+        sid = None; n = {}
+        for l in open(f, encoding="utf-8"):
+            l = l.rstrip("\n")
+            if l.startswith("## "): sid = l[3:].split("·")[0].strip(); n = {}; continue
+            if l.startswith("> "): l = l[2:]
+            m = re.match(r"^([A-Z]+): (.*)$", l)
+            if not m or not sid: continue
+            spk = m.group(1).lower(); n[spk] = n.get(spk, 0) + 1
+            body = m.group(2).split(" | ")[0].strip()
+            if spk in voices:
+                out.append((spk, voices[spk], f"base_{sid}_{n[spk]}_1", body))
     return out
 
 def talk_lines():

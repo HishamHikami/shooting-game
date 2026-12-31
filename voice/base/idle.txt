@@ -1,4 +1,4 @@
-# The Base: small things they say when there's no conversation waiting (proposed). Any number of times.
+# The Base: small things they say when there's no conversation waiting (approved 31 Dec 2026). Any number of times.
 # Format: "## id · idle · any · any" then one line.
 
 ## knox_idle_1 · idle · any · any

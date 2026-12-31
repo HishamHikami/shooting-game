@@ -12,10 +12,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from generate import lines, talk_lines  # noqa: E402
+from generate import lines, talk_lines, base_lines  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(ROOT), "app", "src", "main", "assets", "voice")
 SQUAD = {"knox", "vega", "rook", "nova", "hawk", "sable", "drake", "wren", "bishop", "echo"}
+# Over the radio: thin (at the Base they're in the room with you: clean).
 # Over the radio: thin (no lows or top), squeezed, a touch of grit. Enemies stay clean (heard in the room).
 RADIO = "highpass=f=320,lowpass=f=3300,acompressor=threshold=-20dB:ratio=6:attack=5:release=60,volume=2.2,alimiter=limit=0.95"
 CLEAN = "highpass=f=80,acompressor=threshold=-18dB:ratio=3:attack=10:release=120,volume=1.4,alimiter=limit=0.95"
@@ -39,7 +40,7 @@ def source_lines():
             if not l.strip() or l.startswith("#"): continue
             n += 1
             out[(spk, f"{sit}_{n}")] = l
-    for spk, _, key, full in talk_lines():
+    for spk, _, key, full in talk_lines() + base_lines():
         out[(spk, key)] = full
     return out
 
@@ -53,7 +54,7 @@ def pack(job):
     if not os.path.exists(dst):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         tmp = dst + ".part.m4a"
-        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", (RADIO if spk in SQUAD else CLEAN) +
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", (RADIO if spk in SQUAD and not key.startswith("base_") else CLEAN) +
                             ",silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse",
                             "-ac", "1", "-ar", "24000", "-c:a", "aac", "-b:a", "40k", "-movflags", "+faststart", tmp],
                            capture_output=True, text=True)

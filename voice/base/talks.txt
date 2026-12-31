@@ -1,4 +1,4 @@
-# The Base: one-on-ones with Command (proposed, not approved yet). You go up to someone; they talk; you
+# The Base: one-on-ones with Command (approved 31 Dec 2026). You go up to someone; they talk; you
 # pick what Command says (COMMAND lines are spoken in Command's voice); they answer.
 # Trust: 3 points opens a soldier's second talk, 7 their third, where the truth comes out.
 # Format: "## id · talk · places · times · needs ... · seeks", lines "NAME: [tags] words || meaning",

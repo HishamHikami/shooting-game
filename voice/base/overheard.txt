@@ -1,4 +1,4 @@
-# The Base: what you overhear (proposed, not approved yet). Plays when you walk into a place and everyone
+# The Base: what you overhear (approved 31 Dec 2026). Plays when you walk into a place and everyone
 # in the exchange is there. Nobody is fixed to a place: these happen wherever the people end up.
 # Format: "## id · overhear · places (or any) · times (or any) · needs ..." then "NAME: [tags] words || meaning".
 
