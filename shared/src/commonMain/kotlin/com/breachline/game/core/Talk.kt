@@ -60,6 +60,10 @@ class SquadTalk(private val w: World) {
     private var saidDog = false
     private var saidBody = false
     private var asked = 0
+    /** "I owe you a night": after a save between two who are together, what she'll say once it's quiet. */
+    private class Owed(val she: Actor, val how: String, val him: Actor, val at: Float)
+    private var owed: Owed? = null
+    private var saidOwed = false
     /** Lines of talk spoken so far (for tests). */
     var spoken = 0
         private set
@@ -106,6 +110,7 @@ class SquadTalk(private val w: World) {
                 nextLineAt = w.time + lineSeconds(q.line)
             }
         }
+        owedLine()
         if (queue.isNotEmpty() || hushed) return
         soloRemarks()
         if (w.time < nextChat || !calm() || guardNear() || w.time - w.lastVoiceTime < 8f) return
@@ -198,10 +203,42 @@ class SquadTalk(private val w: World) {
         return t
     }
 
+    /** Two who are together: a couple in the squad (this career's), or Command and the woman he's with. */
+    private fun together(a: Actor, b: Actor): Boolean = when {
+        a === w.player -> b.role == Role.TEAMMATE && w.commandPartner == nameOf(b)
+        b === w.player -> a.role == Role.TEAMMATE && w.commandPartner == nameOf(a)
+        else -> a.role == Role.TEAMMATE && b.role == Role.TEAMMATE && pairKey(nameOf(a), nameOf(b)) in w.couples
+    }
+
+    /** [saver] just saved [saved]: if they're together, she'll have something to say about it, later. */
+    fun onSave(saver: Actor, saved: Actor) {
+        if (saidOwed || owed != null || saver === saved || !together(saver, saved)) return
+        val she = listOf(saver, saved).firstOrNull { it !== w.player && it.female } ?: return
+        if (TalkLines.solo[nameOf(she)]?.containsKey("love_saved") != true) return
+        owed = Owed(she, if (she === saver) "saving" else "saved", if (she === saver) saved else saver, w.time)
+    }
+
+    /** Once the shooting's stopped (a few seconds on, within the minute), she says it and he answers. Once a mission. */
+    private fun owedLine() {
+        val o = owed ?: return
+        if (w.time - o.at > 45f || !o.she.alive || o.she.downed || !o.him.alive) { owed = null; return }
+        if (hushed || queue.isNotEmpty() || !calm() || w.time - o.at < 3f) return
+        owed = null
+        saidOwed = true
+        val l = TalkLines.solo[nameOf(o.she)]?.get("love_${o.how}")?.randomOrNull(rnd)?.let { TalkLine(it.clip, it.words, it.subtitle, it.tag, nameOf(o.she)) } ?: return
+        queue.addLast(Queued(o.she, l, false))
+        nextLineAt = max(nextLineAt, w.time + 0.3f)
+        if (o.him === w.player) w.commandSays("love_answer", whisper = false, delay = 0.3f + lineSeconds(l) + 1f)
+        else TalkLines.solo[nameOf(o.him)]?.get("love_answer")?.randomOrNull(rnd)?.let {
+            queue.addLast(Queued(o.him, TalkLine(it.clip, it.words, it.subtitle, it.tag, nameOf(o.him)), false))
+        }
+    }
+
     // ------------------------------------------------------------------ hooks from the world
 
     fun onRevive(downed: Actor, by: Actor) {
         if (downed.role == Role.TEAMMATE && by.role == Role.TEAMMATE) w.bondUp(nameOf(by), nameOf(downed), 2)
+        onSave(by, downed)
         react(Reaction.REVIVE, by, downed)
     }
 
@@ -218,6 +255,8 @@ class SquadTalk(private val w: World) {
 
     fun onKill(v: Actor, src: Actor?) {
         if (src == null || v.team == w.playerTeam) return
+        // Someone close to the one they're with: that's a save.
+        (w.squadmates() + w.player).filter { it !== src && !it.downed && dist(it.x, it.y, v.x, v.y) < 5f }.forEach { onSave(src, it) }
         if (src.role == Role.TEAMMATE) {
             // Shot someone close to a mate: covering them.
             w.squadmates().firstOrNull { it !== src && dist(it.x, it.y, v.x, v.y) < 5f }?.let { other ->

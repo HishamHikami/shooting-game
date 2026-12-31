@@ -164,3 +164,6 @@ No couple is scripted (see `Base.rollSparks`). Each soldier's sheet has the same
 every possible couple, and each soldier's talk with Command about the one they like (Command's half:
 `love_crush_her` / `love_crush_him` / `love_crush_wait` in `lines/command.txt`). The walks and crush talks are
 packed clean (in the room); the rest over the radio. Echo's romance with Command is in `base/romance.txt`.
+
+`love_saved` / `love_saving` (Vega, Sable, Echo, Wren) and `love_answer` (the men and Command): "I owe you a
+night", after a save between two who are together (`SquadTalk.onSave`). Approved and recorded 31 Dec 2026.

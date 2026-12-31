@@ -31,6 +31,10 @@ signing and uploading the iPhone app to TestFlight.
     being together, being teased, a partner hit or killed, a walk at the Base, and asking Command for advice
     (Command answers "ask her (him) to dinner" or "take your time"). None names the other, so they fit
     whoever the career pairs up. Echo, now free, has her own romance with Command.
+  - **"I owe you a night":** when one of a couple saves the other in a fight (a revive, or shooting someone
+    close to them), a few seconds after the shooting stops she says something about it (Vega, Sable, Echo
+    and Wren, three ways each), and he answers. Couples only, Command and the woman he's with included;
+    once a mission, never during HUSH. Suggestive, never explicit.
   - **The ops room** is where operations start: pick the operation and the squad (the squad screen moved
     here from the menu), then DEPLOY. After an operation, BASE on the end screen goes home.
   - **The map** is the Base drawn from above: the compound inside its wall (ops room, mess hall, range,

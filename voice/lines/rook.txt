@@ -319,3 +319,9 @@ Przeładowuję! || Reloading!
 
 ## love_crush_wait
 [cheerful] Okay. Slowly. Like a tank. Tanks are slow and they get there.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_answer
+[nervous] Oh. Oh! Yes. Okay. Yes.
+[cheerful] I'm free! Tonight I'm very free!

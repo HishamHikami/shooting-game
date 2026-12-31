@@ -321,3 +321,15 @@ Ja, okej. || Yes, okay.
 
 ## love_crush_wait
 [calm] [pause] Slowly. Yes. I'm good at slowly.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_saved
+[calm] Thank you. Your heart's racing, though. [pause] Save some of that for tonight.
+[calm] I'd like to thank you properly. Later. Somewhere with a door.
+[calm] I owe you a night. I'll check your pulse then too. Very carefully.
+
+## love_saving
+[calm] You're fine. Nothing broken. [pause] You owe me a night, though.
+[calm] Breathe slowly. Good. [pause] We'll do the rest tonight.
+[calm] I kept you alive. Now you have to keep your promise. Tonight.

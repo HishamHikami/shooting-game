@@ -321,3 +321,9 @@
 
 ## love_crush_wait
 [calm] [pause] Fair. Slow and steady. Not my style, but fair.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_answer
+[cheerful] Ah, go on. It's a date.
+[laughing] Focus, would you. [pause] But yes.

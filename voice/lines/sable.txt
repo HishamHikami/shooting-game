@@ -319,3 +319,15 @@ Je recharge. || Reloading.
 
 ## love_crush_wait
 [annoyed] [pause] Waiting. I hate waiting. [pause] Okay. A little.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_saved
+[confident] Okay, you were faster. Once. [pause] Winner picks the night.
+[teasing] Fine. You saved me. Tonight you can tell me all about it. Slowly.
+[confident] I owe you one. I always pay fast.
+
+## love_saving
+[confident] Faster again. Loser buys dinner. [pause] And breakfast.
+[teasing] You owe me a night. Don't make me wait, I hate waiting.
+[confident] That's two for me. Tonight we settle the count.

@@ -418,6 +418,8 @@ class World(
     var sparks: Set<String> = emptySet()
     /** This career's couples (see [BaseState.couples]). */
     var couples: Set<String> = emptySet()
+    /** Who Command is with (callsign), if anyone (see [BaseState.partner]). */
+    var commandPartner: String? = null
     val bondGains = HashMap<String, Int>()
 
     fun bondUp(a: String, b: String, n: Int) {

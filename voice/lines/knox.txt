@@ -319,3 +319,9 @@ Make we go. || Let's go.
 
 ## love_crush_wait
 [low] [pause] I'm good at waiting. Too good.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_answer
+[low] [pause] Name the time.
+[low] Deal.

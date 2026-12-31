@@ -41,6 +41,7 @@ object TalkLines {
             "love_crush" to listOf(TalkLine("love_crush_1", "Command. A question. Not about work. About someone here.", "Command. A question. Not about work. About someone here.", "low")),
             "love_crush_go" to listOf(TalkLine("love_crush_go_1", "Tonight. Okay. I go do am.", "Tonight. Okay. I'll do it.", "low")),
             "love_crush_wait" to listOf(TalkLine("love_crush_wait_1", "I'm good at waiting. Too good.", "I'm good at waiting. Too good.", "low")),
+            "love_answer" to listOf(TalkLine("love_answer_1", "Name the time.", "Name the time.", "low"), TalkLine("love_answer_2", "Deal.", "Deal.", "low")),
         ),
         "vega" to mapOf(
             "ask_go" to listOf(TalkLine("ask_go_1", "I'll find a high spot. Wait.", "I'll find a high spot. Wait.", "calm"), TalkLine("ask_go_2", "Vale. Going.", "Okay. Going.", "")),
@@ -77,6 +78,8 @@ object TalkLines {
             "love_crush" to listOf(TalkLine("love_crush_1", "Command. I need advice. I never need advice.", "Command. I need advice. I never need advice.", "low")),
             "love_crush_go" to listOf(TalkLine("love_crush_go_1", "Tonight. One shot. I don't miss.", "Tonight. One shot. I don't miss.", "low")),
             "love_crush_wait" to listOf(TalkLine("love_crush_wait_1", "Patience. That I have.", "Patience. That I have.", "deadpan")),
+            "love_saved" to listOf(TalkLine("love_saved_1", "One shot, one life. Mine. I'll pay you back tonight.", "One shot, one life. Mine. I'll pay you back tonight.", "low"), TalkLine("love_saved_2", "You hit what you aimed at. So will I. Later.", "You hit what you aimed at. So will I. Later.", "deadpan"), TalkLine("love_saved_3", "I owe you a night. I always pay what I owe.", "I owe you a night. I always pay what I owe.", "low")),
+            "love_saving" to listOf(TalkLine("love_saving_1", "You owe me a night. I'll tell you when.", "You owe me a night. I'll tell you when.", "deadpan"), TalkLine("love_saving_2", "That's one. I'm keeping score, and I collect.", "That's one. I'm keeping score, and I collect.", "low"), TalkLine("love_saving_3", "Stay alive. I have plans for you, and they're not out here.", "Stay alive. I have plans for you, and they're not out here.", "deadpan")),
         ),
         "rook" to mapOf(
             "ask_go" to listOf(TalkLine("ask_go_1", "Me? Alone? Okay! Okay. I go.", "Me? Alone? Okay! Okay. I go.", "cheerful"), TalkLine("ask_go_2", "Dobra! Rook scout! New job!", "Okay! Rook scout! New job!", "excited")),
@@ -113,6 +116,7 @@ object TalkLines {
             "love_crush" to listOf(TalkLine("love_crush_1", "Command. I have problem. Big problem. Is a person.", "Command. I have problem. Big problem. Is a person.", "nervous")),
             "love_crush_go" to listOf(TalkLine("love_crush_go_1", "Tonight! Okay! I'm doing it! Where do I find flowers here?", "Tonight! Okay! I'm doing it! Where do I find flowers here?", "excited")),
             "love_crush_wait" to listOf(TalkLine("love_crush_wait_1", "Okay. Slowly. Like a tank. Tanks are slow and they get there.", "Okay. Slowly. Like a tank. Tanks are slow and they get there.", "cheerful")),
+            "love_answer" to listOf(TalkLine("love_answer_1", "Oh. Oh! Yes. Okay. Yes.", "Oh. Oh! Yes. Okay. Yes.", "nervous"), TalkLine("love_answer_2", "I'm free! Tonight I'm very free!", "I'm free! Tonight I'm very free!", "cheerful")),
         ),
         "nova" to mapOf(
             "ask_go" to listOf(TalkLine("ask_go_1", "Fine. If I get shot, I fix myself.", "Fine. If I get shot, I fix myself.", "tired"), TalkLine("ask_go_2", "Hai, hai. Going.", "Yes, yes. Going.", "")),
@@ -185,6 +189,7 @@ object TalkLines {
             "love_crush" to listOf(TalkLine("love_crush_1", "Can I ask you something? Not about work. About someone.", "Can I ask you something? Not about work. About someone.", "nervous")),
             "love_crush_go" to listOf(TalkLine("love_crush_go_1", "Tonight? Tonight. Yes. Okay.", "Tonight? Tonight. Yes. Okay.", "nervous")),
             "love_crush_wait" to listOf(TalkLine("love_crush_wait_1", "I've taken two years. A little longer is fine.", "I've taken two years. A little longer is fine.", "softly")),
+            "love_answer" to listOf(TalkLine("love_answer_1", "I— Yes. Please.", "I— Yes. Please.", "nervous"), TalkLine("love_answer_2", "I'll hold you to that.", "I'll hold you to that.", "softly")),
         ),
         "sable" to mapOf(
             "ask_go" to listOf(TalkLine("ask_go_1", "Finally. Allez.", "Finally. Let's go.", "confident"), TalkLine("ask_go_2", "Back in two minutes. Maybe one.", "Back in two minutes. Maybe one.", "confident")),
@@ -221,6 +226,8 @@ object TalkLines {
             "love_crush" to listOf(TalkLine("love_crush_1", "Command. Quick question. Very quick. About someone.", "Command. Quick question. Very quick. About someone.", "confident")),
             "love_crush_go" to listOf(TalkLine("love_crush_go_1", "Tonight. Bon. I'm faster than my nerves.", "Tonight. Bon. I'm faster than my nerves.", "confident")),
             "love_crush_wait" to listOf(TalkLine("love_crush_wait_1", "Waiting. I hate waiting. Okay. A little.", "Waiting. I hate waiting. Okay. A little.", "annoyed")),
+            "love_saved" to listOf(TalkLine("love_saved_1", "Okay, you were faster. Once. Winner picks the night.", "Okay, you were faster. Once. Winner picks the night.", "confident"), TalkLine("love_saved_2", "Fine. You saved me. Tonight you can tell me all about it. Slowly.", "Fine. You saved me. Tonight you can tell me all about it. Slowly.", "teasing"), TalkLine("love_saved_3", "I owe you one. I always pay fast.", "I owe you one. I always pay fast.", "confident")),
+            "love_saving" to listOf(TalkLine("love_saving_1", "Faster again. Loser buys dinner. And breakfast.", "Faster again. Loser buys dinner. And breakfast.", "confident"), TalkLine("love_saving_2", "You owe me a night. Don't make me wait, I hate waiting.", "You owe me a night. Don't make me wait, I hate waiting.", "teasing"), TalkLine("love_saving_3", "That's two for me. Tonight we settle the count.", "That's two for me. Tonight we settle the count.", "confident")),
         ),
         "drake" to mapOf(
             "ask_go" to listOf(TalkLine("ask_go_1", "Ah, brilliant. Alone with my toys.", "Ah, brilliant. Alone with my toys.", "excited"), TalkLine("ask_go_2", "Scout? Me? Grand! Grand.", "Scout? Me? Grand! Grand.", "excited")),
@@ -257,6 +264,7 @@ object TalkLines {
             "love_crush" to listOf(TalkLine("love_crush_1", "Command. Can I have a word? It's a bit... personal, like.", "Command. Can I have a word? It's a bit... personal, like.", "cheerful")),
             "love_crush_go" to listOf(TalkLine("love_crush_go_1", "Tonight! Right. Grand. Oh no. Tonight.", "Tonight! Right. Grand. Oh no. Tonight.", "cheerful")),
             "love_crush_wait" to listOf(TalkLine("love_crush_wait_1", "Fair. Slow and steady. Not my style, but fair.", "Fair. Slow and steady. Not my style, but fair.", "calm")),
+            "love_answer" to listOf(TalkLine("love_answer_1", "Ah, go on. It's a date.", "Ah, go on. It's a date.", "cheerful"), TalkLine("love_answer_2", "Focus, would you. But yes.", "Focus, would you. But yes.", "laughing")),
         ),
         "wren" to mapOf(
             "ask_go" to listOf(TalkLine("ask_go_1", "Sure. I'll walk ahead. Slowly.", "Sure. I'll walk ahead. Slowly.", "calm"), TalkLine("ask_go_2", "Ja, okay. I'll be back.", "Yes, okay. I'll be back.", "calm")),
@@ -293,6 +301,8 @@ object TalkLines {
             "love_crush" to listOf(TalkLine("love_crush_1", "Command. May I ask you something? Nobody asks me things.", "Command. May I ask you something? Nobody asks me things.", "calm")),
             "love_crush_go" to listOf(TalkLine("love_crush_go_1", "Tonight. Okay. I'll be brave. It's only like a field dressing.", "Tonight. Okay. I'll be brave. It's only like a field dressing.", "softly")),
             "love_crush_wait" to listOf(TalkLine("love_crush_wait_1", "Slowly. Yes. I'm good at slowly.", "Slowly. Yes. I'm good at slowly.", "calm")),
+            "love_saved" to listOf(TalkLine("love_saved_1", "Thank you. Your heart's racing, though. Save some of that for tonight.", "Thank you. Your heart's racing, though. Save some of that for tonight.", "calm"), TalkLine("love_saved_2", "I'd like to thank you properly. Later. Somewhere with a door.", "I'd like to thank you properly. Later. Somewhere with a door.", "calm"), TalkLine("love_saved_3", "I owe you a night. I'll check your pulse then too. Very carefully.", "I owe you a night. I'll check your pulse then too. Very carefully.", "calm")),
+            "love_saving" to listOf(TalkLine("love_saving_1", "You're fine. Nothing broken. You owe me a night, though.", "You're fine. Nothing broken. You owe me a night, though.", "calm"), TalkLine("love_saving_2", "Breathe slowly. Good. We'll do the rest tonight.", "Breathe slowly. Good. We'll do the rest tonight.", "calm"), TalkLine("love_saving_3", "I kept you alive. Now you have to keep your promise. Tonight.", "I kept you alive. Now you have to keep your promise. Tonight.", "calm")),
         ),
         "bishop" to mapOf(
             "ask_go" to listOf(TalkLine("ask_go_1", "Sale. I'll take a walk.", "Okay. I'll take a walk.", "relaxed"), TalkLine("ask_go_2", "Órale. Don't wait up.", "All right. Don't wait up.", "relaxed")),
@@ -329,6 +339,7 @@ object TalkLines {
             "love_crush" to listOf(TalkLine("love_crush_1", "Command. Sit with me. I want to tell you something. About someone.", "Command. Sit with me. I want to tell you something. About someone.", "calm")),
             "love_crush_go" to listOf(TalkLine("love_crush_go_1", "Tonight. Okay. I'm too old to be this nervous.", "Tonight. Okay. I'm too old to be this nervous.", "warm")),
             "love_crush_wait" to listOf(TalkLine("love_crush_wait_1", "Slowly. The good things take time. Like beans.", "Slowly. The good things take time. Like beans.", "calm")),
+            "love_answer" to listOf(TalkLine("love_answer_1", "Ay. Then I'd better stay alive.", "Ay. Then I'd better stay alive.", "warm"), TalkLine("love_answer_2", "I'll be there.", "I'll be there.", "calm")),
         ),
         "echo" to mapOf(
             "ask_go" to listOf(TalkLine("ask_go_1", "I'll listen ahead. Yalla.", "I'll listen ahead. Let's go.", "confident"), TalkLine("ask_go_2", "Give me a minute. I'll hear everything.", "Give me a minute. I'll hear everything.", "confident")),
@@ -365,12 +376,15 @@ object TalkLines {
             "love_crush" to listOf(TalkLine("love_crush_1", "Command. I hear a lot of things. Tonight I want to say one. About someone.", "Command. I hear a lot of things. Tonight I want to say one. About someone.", "amused")),
             "love_crush_go" to listOf(TalkLine("love_crush_go_1", "Tonight. Yalla. Before I hear myself think.", "Tonight. Let's go. Before I hear myself think.", "amused")),
             "love_crush_wait" to listOf(TalkLine("love_crush_wait_1", "Maybe I'll wait for them to be brave first.", "Maybe I'll wait for them to be brave first.", "softly")),
+            "love_saved" to listOf(TalkLine("love_saved_1", "I heard every shot. Tonight I want to hear something else.", "I heard every shot. Tonight I want to hear something else.", "amused"), TalkLine("love_saved_2", "You came for me. I'll remember that. Tonight especially.", "You came for me. I'll remember that. Tonight especially.", "softly"), TalkLine("love_saved_3", "I owe you a night, habibi. I pay my debts.", "I owe you a night, my love. I pay my debts.", "amused")),
+            "love_saving" to listOf(TalkLine("love_saving_1", "You owe me a night. I'll whisper the time.", "You owe me a night. I'll whisper the time.", "amused"), TalkLine("love_saving_2", "Don't thank me now. Thank me later, quietly.", "Don't thank me now. Thank me later, quietly.", "softly"), TalkLine("love_saving_3", "Keep breathing. I want to hear it up close tonight.", "Keep breathing. I want to hear it up close tonight.", "amused")),
         ),
         "command" to mapOf(
             "scout_back" to listOf(TalkLine("scout_back_1", "Good work.", "Good work.", "calm"), TalkLine("scout_back_2", "Copy. Back in line.", "Copy. Back in line.", "calm")),
             "love_crush_her" to listOf(TalkLine("love_crush_her_1", "Ask her to dinner. Tonight.", "Ask her to dinner. Tonight.", "warm")),
             "love_crush_him" to listOf(TalkLine("love_crush_him_1", "Ask him to dinner. Tonight.", "Ask him to dinner. Tonight.", "warm")),
             "love_crush_wait" to listOf(TalkLine("love_crush_wait_1", "Take your time.", "Take your time.", "calm")),
+            "love_answer" to listOf(TalkLine("love_answer_1", "I'll hold you to that.", "I'll hold you to that.", "low"), TalkLine("love_answer_2", "Name the time.", "Name the time.", "low"), TalkLine("love_answer_3", "Focus. But yes.", "Focus. But yes.", "warm")),
         ),
     )
 

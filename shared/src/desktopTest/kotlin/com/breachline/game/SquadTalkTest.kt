@@ -81,6 +81,38 @@ class SquadTalkTest {
     }
 
     @Test
+    fun afterASaveSheSaysSheOwesHimANightButOnlyIfTheyreTogether() {
+        // Not together: nothing.
+        val apart = quiet(7, 8, 1)  // Drake, Wren, Knox
+        val drake = apart.actors.first { it.callsign == "DRAKE" }; val wren = apart.actors.first { it.callsign == "WREN" }
+        apart.talk.onSave(drake, wren)
+        val said = ArrayList<String>()
+        run(apart, 12f) { w -> w.voices.forEach { e -> e.talk?.let { said += it.clip } } }
+        assertTrue(said.none { it.startsWith("love_") }, "$said")
+        // Together this career: he saved her, so once it's quiet she says it, and he answers.
+        val w = quiet(7, 8, 1)
+        w.couples = setOf("drake+wren")
+        val d = w.actors.first { it.callsign == "DRAKE" }; val wr = w.actors.first { it.callsign == "WREN" }
+        w.talk.onSave(d, wr)
+        val heard = ArrayList<Pair<String, String>>()
+        run(w, 20f) { x -> x.voices.forEach { e -> e.talk?.let { heard += e.speaker.callsign to it.clip } } }
+        assertTrue(heard.any { it.first == "WREN" && it.second.startsWith("love_saved_") }, "$heard")
+        assertTrue(heard.any { it.first == "DRAKE" && it.second.startsWith("love_answer_") }, "$heard")
+        // Once a mission.
+        w.talk.onSave(wr, d)
+        val again = ArrayList<String>()
+        run(w, 15f) { x -> x.voices.forEach { e -> e.talk?.let { again += it.clip } } }
+        assertTrue(again.none { it.startsWith("love_saving_") }, "$again")
+        // With Command: she saves you, and you answer in your own voice.
+        val c = quiet(2, 1, 3)  // Vega
+        c.commandPartner = "vega"
+        c.talk.onSave(c.actors.first { it.callsign == "VEGA" }, c.player)
+        val lines = ArrayList<String>()
+        run(c, 20f) { x -> x.voices.forEach { e -> lines += (e.talk?.clip ?: e.situation) } }
+        assertTrue(lines.any { it.startsWith("love_saving_") } && "love_answer" in lines, "$lines")
+    }
+
+    @Test
     fun theStoryBetweenTwoMovesOnWithWhatTheyveBeenThrough() {
         val w = quiet(3, 4, 1)  // Rook, Nova, Knox
         assertEquals(0, w.talk.bondStep("rook", "nova"))

@@ -319,3 +319,9 @@
 
 ## love_crush_wait
 [calm] [pause] Slowly. The good things take time. Like beans.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_answer
+[warm] Ay. Then I'd better stay alive.
+[calm] [pause] I'll be there.

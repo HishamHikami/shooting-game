@@ -162,6 +162,8 @@ bishop	love_walk_close	1	1319	We'd better start, then.
 bishop	love_crush	1	4790	Command. Sit with me. I want to tell you something. About someone.
 bishop	love_crush_go	1	4246	Tonight. Okay. I'm too old to be this nervous.
 bishop	love_crush_wait	1	4235	Slowly. The good things take time. Like beans.
+bishop	love_answer	1	2460	Ay. Then I'd better stay alive.
+bishop	love_answer	2	807	I'll be there.
 command	mission_start	1	2066	Ledger first. Then home.
 command	mission_start	2	3115	Quiet as long as we can. Loud when we must.
 command	mission_start	3	2559	Same as always. Everybody comes back.
@@ -284,6 +286,9 @@ command	kia_echo	1	1682	Echo. No.
 command	love_crush_her	1	1671	Ask her to dinner. Tonight.
 command	love_crush_him	1	1648	Ask him to dinner. Tonight.
 command	love_crush_wait	1	857	Take your time.
+command	love_answer	1	1107	I'll hold you to that.
+command	love_answer	2	946	Name the time.
+command	love_answer	3	2242	Focus. But yes.
 drake	contact	1	1605	Contact! Up front!
 drake	contact	2	1392	Lads, contact!
 drake	contact	3	3582	There's one. Two. Ah, there's loads.
@@ -448,6 +453,8 @@ drake	love_walk_close	1	2348	For this. Just this.
 drake	love_crush	1	4343	Command. Can I have a word? It's a bit... personal, like.
 drake	love_crush_go	1	5432	Tonight! Right. Grand. Oh no. Tonight.
 drake	love_crush_wait	1	4614	Fair. Slow and steady. Not my style, but fair.
+drake	love_answer	1	2277	Ah, go on. It's a date.
+drake	love_answer	2	4276	Focus, would you. But yes.
 e01-us-gravel	spotted	1	1640	There! Open fire!
 e01-us-gravel	spotted	2	1914	Got eyes on 'em! Light 'em up!
 e01-us-gravel	spotted	3	1618	Contact! Over there!
@@ -1027,6 +1034,12 @@ echo	love_walk_close	1	1996	Everyone knows, you know.
 echo	love_crush	1	5870	Command. I hear a lot of things. Tonight I want to say one. About someone.
 echo	love_crush_go	1	3701	Tonight. Let's go. Before I hear myself think.
 echo	love_crush_wait	1	2458	Maybe I'll wait for them to be brave first.
+echo	love_saved	1	5051	I heard every shot. Tonight I want to hear something else.
+echo	love_saved	2	4014	You came for me. I'll remember that. Tonight especially.
+echo	love_saved	3	3323	I owe you a night, my love. I pay my debts.
+echo	love_saving	1	2829	You owe me a night. I'll whisper the time.
+echo	love_saving	2	3270	Don't thank me now. Thank me later, quietly.
+echo	love_saving	3	3436	Keep breathing. I want to hear it up close tonight.
 hawk	contact	1	2119	Contact. On the ridge.
 hawk	contact	2	2897	Enemy. Two of them, far side.
 hawk	contact	3	3224	Hey… wait. Contact. Window.
@@ -1190,6 +1203,8 @@ hawk	love_walk_close	1	705	Me too.
 hawk	love_crush	1	4644	Can I ask you something? Not about work. About someone.
 hawk	love_crush_go	1	4411	Tonight? Tonight. Yes. Okay.
 hawk	love_crush_wait	1	3260	I've taken two years. A little longer is fine.
+hawk	love_answer	1	2968	I— Yes. Please.
+hawk	love_answer	2	1232	I'll hold you to that.
 knox	contact	1	1675	Contact. Front.
 knox	contact	2	1439	Enemy. Eyes up.
 knox	contact	3	2373	Eyes open. Contact.
@@ -1353,6 +1368,8 @@ knox	love_walk_close	1	1249	Me too.
 knox	love_crush	1	5012	Command. A question. Not about work. About someone here.
 knox	love_crush_go	1	2751	Tonight. Okay. I'll do it.
 knox	love_crush_wait	1	2390	I'm good at waiting. Too good.
+knox	love_answer	1	1034	Name the time.
+knox	love_answer	2	722	Deal.
 nova	contact	1	1693	Contact. Front.
 nova	contact	2	2282	Contact. Of course.
 nova	contact	3	1471	Careful, contact!
@@ -1681,6 +1698,8 @@ rook	love_walk_close	1	1770	Okay. Beautiful.
 rook	love_crush	1	4674	Command. I have problem. Big problem. Is a person.
 rook	love_crush_go	1	4959	Tonight! Okay! I'm doing it! Where do I find flowers here?
 rook	love_crush_wait	1	5639	Okay. Slowly. Like a tank. Tanks are slow and they get there.
+rook	love_answer	1	3463	Oh. Oh! Yes. Okay. Yes.
+rook	love_answer	2	3233	I'm free! Tonight I'm very free!
 sable	contact	1	1361	Contact! Front!
 sable	contact	2	1532	Contact. Mine.
 sable	contact	3	1292	Watch out, contact!
@@ -1844,6 +1863,12 @@ sable	love_walk_close	1	1779	Yes. Lucky you.
 sable	love_crush	1	3610	Command. Quick question. Very quick. About someone.
 sable	love_crush_go	1	3389	Tonight. Bon. I'm faster than my nerves.
 sable	love_crush_wait	1	4499	Waiting. I hate waiting. Okay. A little.
+sable	love_saved	1	4266	Okay, you were faster. Once. Winner picks the night.
+sable	love_saved	2	5344	Fine. You saved me. Tonight you can tell me all about it. Slowly.
+sable	love_saved	3	2600	I owe you one. I always pay fast.
+sable	love_saving	1	3790	Faster again. Loser buys dinner. And breakfast.
+sable	love_saving	2	3764	You owe me a night. Don't make me wait, I hate waiting.
+sable	love_saving	3	3129	That's two for me. Tonight we settle the count.
 vega	contact	1	2007	Contact. Rooftop.
 vega	contact	2	1633	Contact. Two.
 vega	contact	3	2395	There. Window, left.
@@ -2007,6 +2032,12 @@ vega	love_walk_close	1	1900	Fine. Slowly.
 vega	love_crush	1	3911	Command. I need advice. I never need advice.
 vega	love_crush_go	1	3082	Tonight. One shot. I don't miss.
 vega	love_crush_wait	1	2079	Patience. That I have.
+vega	love_saved	1	4721	One shot, one life. Mine. I'll pay you back tonight.
+vega	love_saved	2	3556	You hit what you aimed at. So will I. Later.
+vega	love_saved	3	3231	I owe you a night. I always pay what I owe.
+vega	love_saving	1	2469	You owe me a night. I'll tell you when.
+vega	love_saving	2	3443	That's one. I'm keeping score, and I collect.
+vega	love_saving	3	3958	Stay alive. I have plans for you, and they're not out here.
 wren	contact	1	2007	Contact. Just there.
 wren	contact	2	2996	Oh. Contact. Two of them.
 wren	contact	3	2219	Enemy. Front.
@@ -2172,6 +2203,12 @@ wren	love_walk_close	1	1828	That's all right. Stay.
 wren	love_crush	1	4798	Command. May I ask you something? Nobody asks me things.
 wren	love_crush_go	1	5246	Tonight. Okay. I'll be brave. It's only like a field dressing.
 wren	love_crush_wait	1	3704	Slowly. Yes. I'm good at slowly.
+wren	love_saved	1	5690	Thank you. Your heart's racing, though. Save some of that for tonight.
+wren	love_saved	2	4650	I'd like to thank you properly. Later. Somewhere with a door.
+wren	love_saved	3	5176	I owe you a night. I'll check your pulse then too. Very carefully.
+wren	love_saving	1	4195	You're fine. Nothing broken. You owe me a night, though.
+wren	love_saving	2	4485	Breathe slowly. Good. We'll do the rest tonight.
+wren	love_saving	3	5064	I kept you alive. Now you have to keep your promise. Tonight.
 vega	talk_knox_vega_1	1	2058	You haven't said anything in an hour.
 knox	talk_knox_vega_1	1	1133	Neither have you.
 vega	talk_knox_vega_2	1	1088	It was nice.

@@ -319,3 +319,15 @@ Tayyib. Mine. || Okay. Mine.
 
 ## love_crush_wait
 [softly] [pause] Maybe I'll wait for them to be brave first.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_saved
+[amused] I heard every shot. [pause] Tonight I want to hear something else.
+[softly] You came for me. I'll remember that. Tonight especially.
+[amused] I owe you a night, habibi. I pay my debts. || I owe you a night, my love. I pay my debts.
+
+## love_saving
+[amused] You owe me a night. I'll whisper the time.
+[softly] Don't thank me now. Thank me later, quietly.
+[amused] Keep breathing. I want to hear it up close tonight.

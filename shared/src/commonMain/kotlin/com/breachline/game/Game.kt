@@ -273,6 +273,7 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
         w.bonds = settings.bonds
         w.sparks = settings.base.sparks
         w.couples = settings.base.couples
+        w.commandPartner = settings.base.partner()
         audio.resetVoices()
         tip = null
         tipsStarted = false

@@ -319,3 +319,15 @@ Vale. Going. || Okay. Going.
 
 ## love_crush_wait
 [deadpan] [pause] Patience. That I have.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_saved
+[low] One shot, one life. Mine. [pause] I'll pay you back tonight.
+[deadpan] You hit what you aimed at. [pause] So will I. Later.
+[low] I owe you a night. I always pay what I owe.
+
+## love_saving
+[deadpan] You owe me a night. I'll tell you when.
+[low] That's one. I'm keeping score, and I collect.
+[deadpan] Stay alive. I have plans for you, and they're not out here.

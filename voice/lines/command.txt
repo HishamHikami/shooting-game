@@ -239,3 +239,10 @@
 
 ## love_crush_wait
 [calm] Take your time.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_answer
+[low] [pause] I'll hold you to that.
+[low] Name the time.
+[warm] Focus. [pause] But yes.
