@@ -103,6 +103,15 @@ class SquadTalkTest {
         val again = ArrayList<String>()
         run(w, 15f) { x -> x.voices.forEach { e -> e.talk?.let { again += it.clip } } }
         assertTrue(again.none { it.startsWith("love_saving_") }, "$again")
+        // A grenade between them, both still standing: nearer the blast took it for the other.
+        val g = quiet(7, 8, 1)
+        g.couples = setOf("drake+wren")
+        val gd = g.actors.first { it.callsign == "DRAKE" }; val gw = g.actors.first { it.callsign == "WREN" }
+        gw.x = gd.x + 2f; gw.y = gd.y
+        g.talk.onGrenade(gd.x - 1f, gd.y, 3f)
+        val boom = ArrayList<String>()
+        run(g, 20f) { x -> x.voices.forEach { e -> e.talk?.let { boom += it.clip } } }
+        assertTrue(boom.any { it.startsWith("love_saved_") }, "he was nearer: he saved her ($boom)")
         // With Command: she saves you, and you answer in your own voice.
         val c = quiet(2, 1, 3)  // Vega
         c.commandPartner = "vega"

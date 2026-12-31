@@ -2635,6 +2635,7 @@ class World(
         when (g.kind) {
             GrenadeKind.FRAG -> {
                 chem.explode(g.x, g.y, FRAG_RADIUS, 170f, g.owner)
+                if (g.owner.team != playerTeam) talk.onGrenade(g.x, g.y, FRAG_RADIUS)
             }
             GrenadeKind.FLASH -> explodeFlash(g)
             GrenadeKind.BREACH -> breach(g)

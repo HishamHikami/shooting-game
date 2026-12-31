@@ -218,6 +218,18 @@ class SquadTalk(private val w: World) {
         owed = Owed(she, if (she === saver) "saving" else "saved", if (she === saver) saved else saver, w.time)
     }
 
+    /**
+     * A grenade went off between two who are together and they both lived: whoever was nearer the blast
+     * took it for the other (if it was him, he saved her; if her, she saved him).
+     */
+    fun onGrenade(x: Float, y: Float, radius: Float) {
+        val near = (w.squadmates() + w.player).filter { it.alive && !it.downed && dist(it.x, it.y, x, y) < radius + 1.5f }
+        for (a in near) for (b in near) if (a !== b && a !== w.player && a.female && dist(a.x, a.y, b.x, b.y) < 4f && together(a, b)) {
+            if (dist(b.x, b.y, x, y) <= dist(a.x, a.y, x, y)) onSave(b, a) else onSave(a, b)
+            return
+        }
+    }
+
     /** Once the shooting's stopped (a few seconds on, within the minute), she says it and he answers. Once a mission. */
     private fun owedLine() {
         val o = owed ?: return
