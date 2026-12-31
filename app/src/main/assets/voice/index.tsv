@@ -164,6 +164,38 @@ bishop	love_crush_go	1	4246	Tonight. Okay. I'm too old to be this nervous.
 bishop	love_crush_wait	1	4235	Slowly. The good things take time. Like beans.
 bishop	love_answer	1	2460	Ay. Then I'd better stay alive.
 bishop	love_answer	2	807	I'll be there.
+bishop	order_on_my_mark	1	1206	On your mark, jefe.
+bishop	order_on_my_mark	2	1539	We wait. Easy.
+bishop	order_bound	1	1959	Bounding. Ándale.
+bishop	order_bound	2	2705	One moves, one watches. Got it.
+bishop	order_suppress	1	1696	Suppressing. Órale.
+bishop	order_suppress	2	1199	Keeping them down!
+bishop	team_join	1	972	Moving over.
+bishop	team_join	2	1739	Sure. I go with them.
+bishop	rep_position	1	866	In position.
+bishop	rep_position	2	1840	We're here, jefe. All good.
+bishop	rep_holding	1	877	Holding.
+bishop	rep_holding	2	1122	We're right here.
+bishop	rep_clear	1	738	Clear.
+bishop	rep_clear	2	2023	Clear. Breathe.
+bishop	rep_ready	1	813	Ready, jefe.
+bishop	rep_ready	2	1690	Set. Whenever you want.
+bishop	bound_move	1	734	Moving.
+bishop	bound_move	2	1253	Ándale, moving!
+bishop	bound_cover	1	773	Covering.
+bishop	bound_cover	2	1464	Go. I'm watching.
+bishop	lead_follow	1	1759	On me. Vámonos.
+bishop	lead_follow	2	1505	Follow me. Easy.
+bishop	lead_hold	1	847	Hold here.
+bishop	lead_hold	2	2028	Quiet now. We hold.
+bishop	lead_down	1	1654	Down! Cover, cover!
+bishop	lead_down	2	1754	Contact. Get low.
+bishop	lead_cover	1	1488	Cover me! I've got them!
+bishop	lead_cover	2	1155	Cover me, compa.
+bishop	lead_relay	1	708	You heard him.
+bishop	lead_relay	2	1651	Ya oyeron. Let's go.
+bishop	warn_other	1	1904	Aguas! One coming your way!
+bishop	warn_other	2	1576	Watch out, your side.
 command	mission_start	1	2066	Ledger first. Then home.
 command	mission_start	2	3115	Quiet as long as we can. Loud when we must.
 command	mission_start	3	2559	Same as always. Everybody comes back.
@@ -289,6 +321,46 @@ command	love_crush_wait	1	857	Take your time.
 command	love_answer	1	1107	I'll hold you to that.
 command	love_answer	2	946	Name the time.
 command	love_answer	3	2242	Focus. But yes.
+command	call_alpha	1	453	Alpha.
+command	call_alpha	2	1234	Alpha, listen up.
+command	call_bravo	1	603	Bravo.
+command	call_bravo	2	1298	Bravo, listen up.
+command	call_charlie	1	512	Charlie.
+command	call_charlie	2	1338	Charlie, listen up.
+command	team_alpha	1	953	You're with me.
+command	team_alpha	2	1700	Stay with me. Alpha.
+command	team_bravo	1	928	You're Bravo.
+command	team_bravo	2	1010	Go with Bravo.
+command	team_charlie	1	915	You're Charlie.
+command	team_charlie	2	992	Go with Charlie.
+command	order_on_my_mark	1	2611	On my mark. Nobody moves till I say.
+command	order_on_my_mark	2	1244	Wait for my go.
+command	order_on_my_mark_whisper	1	1076	On my mark.
+command	order_on_my_mark_whisper	2	1926	Hold. Wait for my go.
+command	order_execute	1	1826	Go. Go. Go.
+command	order_execute	2	1151	Now! Go!
+command	order_execute_whisper	1	303	Go.
+command	order_execute_whisper	2	569	Now.
+command	order_bound	1	2923	Bound up. One moves, one covers.
+command	order_bound	2	2190	Leapfrog forward. By groups.
+command	order_bound_whisper	1	1776	Bound up. Quietly.
+command	order_suppress	1	1214	Suppress that position!
+command	order_suppress	2	1079	Keep their heads down!
+command	order_suppress_whisper	1	2215	Suppress. On my target.
+command	mark_sync	1	1144	Take him on my go.
+command	mark_sync	2	1898	He's yours. Wait for it.
+command	mark_sync_whisper	1	1834	Yours. On my go.
+command	ask_door	1	2147	Hold this door. Nobody comes through.
+command	ask_door	2	1122	Watch that door for me.
+command	ask_door_whisper	1	852	Hold the door.
+command	ask_body	1	1611	Get that body out of sight.
+command	ask_body	2	2045	Hide him. Somewhere they won't look.
+command	ask_body_whisper	1	951	Hide the body.
+command	order_regroup_all	1	2081	All of you, back to me. Now.
+command	order_regroup_all	2	2877	Everyone, wherever you are. Regroup on me.
+command	order_regroup_all	3	2351	Drop what you're doing. All of you, back to me.
+command	order_regroup_all_whisper	1	2787	Everyone. Back to me. Quietly.
+command	order_regroup_all_whisper	2	1982	All of you. Regroup on me.
 drake	contact	1	1605	Contact! Up front!
 drake	contact	2	1392	Lads, contact!
 drake	contact	3	3582	There's one. Two. Ah, there's loads.
@@ -455,6 +527,38 @@ drake	love_crush_go	1	5432	Tonight! Right. Grand. Oh no. Tonight.
 drake	love_crush_wait	1	4614	Fair. Slow and steady. Not my style, but fair.
 drake	love_answer	1	2277	Ah, go on. It's a date.
 drake	love_answer	2	4276	Focus, would you. But yes.
+drake	order_on_my_mark	1	2156	Grand. On your word.
+drake	order_on_my_mark	2	1276	Holding for the go.
+drake	order_bound	1	1669	Leapfrog it is, lads.
+drake	order_bound	2	900	Bounding up.
+drake	order_suppress	1	2408	Suppressing! Get your heads down, lads!
+drake	order_suppress	2	1016	Lighting them up!
+drake	team_join	1	1925	Grand, moving over.
+drake	team_join	2	1910	New lads. Sound.
+drake	rep_position	1	1281	In position, boss.
+drake	rep_position	2	770	We're set.
+drake	rep_holding	1	703	Holding.
+drake	rep_holding	2	1581	Not going anywhere.
+drake	rep_clear	1	1016	Clear, lads.
+drake	rep_clear	2	987	Room clear.
+drake	rep_ready	1	1140	Ready when you are.
+drake	rep_ready	2	983	Set, boss.
+drake	bound_move	1	666	Moving!
+drake	bound_move	2	1054	Off we go!
+drake	bound_cover	1	699	Covering!
+drake	bound_cover	2	1802	Go on, I've got you.
+drake	lead_follow	1	1226	On me, lads.
+drake	lead_follow	2	1519	With me. Let's go.
+drake	lead_hold	1	1217	Hold here, lads.
+drake	lead_hold	2	1756	Hold up. Eyes out.
+drake	lead_down	1	1457	Down, lads! Cover!
+drake	lead_down	2	1879	Contact! Get your heads down!
+drake	lead_cover	1	1717	Cover me, I'm going for them!
+drake	lead_cover	2	610	Cover me!
+drake	lead_relay	1	1480	You heard the man, lads.
+drake	lead_relay	2	814	You heard him.
+drake	warn_other	1	2215	Heads up, lads! One coming your way!
+drake	warn_other	2	1953	Watch yourselves, one coming!
 e01-us-gravel	spotted	1	1640	There! Open fire!
 e01-us-gravel	spotted	2	1914	Got eyes on 'em! Light 'em up!
 e01-us-gravel	spotted	3	1618	Contact! Over there!
@@ -1040,6 +1144,38 @@ echo	love_saved	3	3323	I owe you a night, my love. I pay my debts.
 echo	love_saving	1	2829	You owe me a night. I'll whisper the time.
 echo	love_saving	2	3270	Don't thank me now. Thank me later, quietly.
 echo	love_saving	3	3436	Keep breathing. I want to hear it up close tonight.
+echo	order_on_my_mark	1	830	On your mark.
+echo	order_on_my_mark	2	1564	I'll be listening for it.
+echo	order_bound	1	1382	Bounding. Yalla.
+echo	order_bound	2	1748	By groups. Copy.
+echo	order_suppress	1	855	Suppressing!
+echo	order_suppress	2	1470	Khalas, heads down!
+echo	team_join	1	865	Moving over.
+echo	team_join	2	2728	New team. I'll learn their footsteps.
+echo	rep_position	1	844	In position.
+echo	rep_position	2	1445	Set. Listening.
+echo	rep_holding	1	579	Holding.
+echo	rep_holding	2	2332	Holding. Ears open.
+echo	rep_clear	1	554	Clear.
+echo	rep_clear	2	1932	Clear. Nothing breathing in there.
+echo	rep_ready	1	487	Ready.
+echo	rep_ready	2	2118	Ready. Say it and it's done.
+echo	bound_move	1	658	Moving!
+echo	bound_move	2	1215	Yalla, moving!
+echo	bound_cover	1	670	Covering.
+echo	bound_cover	2	1553	Go. I've got your back.
+echo	lead_follow	1	559	On me.
+echo	lead_follow	2	1265	Yalla. Follow me.
+echo	lead_hold	1	815	Hold here.
+echo	lead_hold	2	2899	We stay. Listen to the quiet.
+echo	lead_down	1	1386	Down! Into cover!
+echo	lead_down	2	1753	Contact. Get low.
+echo	lead_cover	1	632	Cover me!
+echo	lead_cover	2	1818	Cover me. I'm going for them.
+echo	lead_relay	1	698	You heard him.
+echo	lead_relay	2	1404	Yalla. You heard.
+echo	warn_other	1	1944	Heads up! I hear one coming to you!
+echo	warn_other	2	1366	One heading your way.
 hawk	contact	1	2119	Contact. On the ridge.
 hawk	contact	2	2897	Enemy. Two of them, far side.
 hawk	contact	3	3224	Hey… wait. Contact. Window.
@@ -1205,6 +1341,38 @@ hawk	love_crush_go	1	4411	Tonight? Tonight. Yes. Okay.
 hawk	love_crush_wait	1	3260	I've taken two years. A little longer is fine.
 hawk	love_answer	1	2968	I— Yes. Please.
 hawk	love_answer	2	1232	I'll hold you to that.
+hawk	order_on_my_mark	1	951	On your mark.
+hawk	order_on_my_mark	2	1611	Theek hai. Waiting.
+hawk	order_bound	1	715	Bounding.
+hawk	order_bound	2	1773	Chalo. By groups.
+hawk	order_suppress	1	801	Suppressing.
+hawk	order_suppress	2	949	Covering fire!
+hawk	team_join	1	1002	Moving over.
+hawk	team_join	2	1633	Okay. With them.
+hawk	rep_position	1	769	In position.
+hawk	rep_position	2	1819	Set. Watching.
+hawk	rep_holding	1	667	Holding.
+hawk	rep_holding	2	719	We stay.
+hawk	rep_clear	1	605	Clear.
+hawk	rep_clear	2	952	Room clear.
+hawk	rep_ready	1	577	Ready.
+hawk	rep_ready	2	1663	On target. Your go.
+hawk	bound_move	1	725	Moving.
+hawk	bound_move	2	762	Moving up!
+hawk	bound_cover	1	692	Covering.
+hawk	bound_cover	2	1567	Go. Covered.
+hawk	lead_follow	1	620	On me.
+hawk	lead_follow	2	1343	Chalo. Follow me.
+hawk	lead_hold	1	827	Hold here.
+hawk	lead_hold	2	2040	We stay. Eyes open.
+hawk	lead_down	1	764	Get down!
+hawk	lead_down	2	1743	Contact. Into cover.
+hawk	lead_cover	1	584	Cover me!
+hawk	lead_cover	2	1461	Cover me, I'm going.
+hawk	lead_relay	1	821	You heard him.
+hawk	lead_relay	2	1702	Chalo. You heard.
+hawk	warn_other	1	1278	One heading your way.
+hawk	warn_other	2	647	Heads up!
 knox	contact	1	1675	Contact. Front.
 knox	contact	2	1439	Enemy. Eyes up.
 knox	contact	3	2373	Eyes open. Contact.
@@ -1370,6 +1538,38 @@ knox	love_crush_go	1	2751	Tonight. Okay. I'll do it.
 knox	love_crush_wait	1	2390	I'm good at waiting. Too good.
 knox	love_answer	1	1034	Name the time.
 knox	love_answer	2	722	Deal.
+knox	order_on_my_mark	1	2178	On your mark. Nobody moves.
+knox	order_on_my_mark	2	1318	Waiting on you, boss.
+knox	order_bound	1	2387	Bounding. Oya, by groups.
+knox	order_bound	2	1685	Copy. Leapfrog.
+knox	order_suppress	1	1843	Suppressing! Keep dem down!
+knox	order_suppress	2	1406	Rounds going in!
+knox	team_join	1	872	Moving over.
+knox	team_join	2	1660	Copy. New team.
+knox	rep_position	1	960	In position.
+knox	rep_position	2	1604	We're set. Eyes on.
+knox	rep_holding	1	594	Holding.
+knox	rep_holding	2	2236	We hold here. No shaking.
+knox	rep_clear	1	930	Room clear.
+knox	rep_clear	2	1642	Clear. No wahala.
+knox	rep_ready	1	998	Ready on your go.
+knox	rep_ready	2	1740	Set. Say the word.
+knox	bound_move	1	735	Moving!
+knox	bound_move	2	782	Moving up!
+knox	bound_cover	1	641	Covering!
+knox	bound_cover	2	997	Got you covered!
+knox	lead_follow	1	1595	On me. Move.
+knox	lead_follow	2	1103	Oya, follow me.
+knox	lead_hold	1	1909	Hold here. Eyes out.
+knox	lead_hold	2	2032	We hold. Watch your side.
+knox	lead_down	1	2265	Contact! Get down, find cover!
+knox	lead_down	2	1505	Down! Down!
+knox	lead_cover	1	1716	Cover me! I'm going for them!
+knox	lead_cover	2	636	Cover me!
+knox	lead_relay	1	1477	You heard him. Move.
+knox	lead_relay	2	1122	You heard the man.
+knox	warn_other	1	1764	Heads up! One coming your way!
+knox	warn_other	2	1775	Watch out, one coming to you!
 nova	contact	1	1693	Contact. Front.
 nova	contact	2	2282	Contact. Of course.
 nova	contact	3	1471	Careful, contact!
@@ -1535,6 +1735,38 @@ nova	love_walk_close	1	2306	Just for a bit. Don't tell anyone.
 nova	love_crush	1	3834	Command. Don't laugh. I need to ask about someone.
 nova	love_crush_go	1	3831	Tonight? Okay. Okay. I'll... okay.
 nova	love_crush_wait	1	3234	Good. I've had enough surprises this year.
+nova	order_on_my_mark	1	1946	Understood. On your mark.
+nova	order_on_my_mark	2	1914	Hai. Waiting for your go.
+nova	order_bound	1	2217	Bounding. Stay together.
+nova	order_bound	2	1819	Understood. By groups.
+nova	order_suppress	1	874	Suppressing!
+nova	order_suppress	2	1100	Covering fire!
+nova	team_join	1	1894	Understood. Moving over.
+nova	team_join	2	1621	Hai. On my way.
+nova	rep_position	1	2188	In position. Everyone's fine.
+nova	rep_position	2	740	We're set.
+nova	rep_holding	1	727	Holding.
+nova	rep_holding	2	1059	We stay here.
+nova	rep_clear	1	974	Room clear.
+nova	rep_clear	2	2041	Clear. Nobody hurt.
+nova	rep_ready	1	526	Ready.
+nova	rep_ready	2	1065	Ready on your go.
+nova	bound_move	1	723	Moving!
+nova	bound_move	2	810	Moving up!
+nova	bound_cover	1	681	Covering!
+nova	bound_cover	2	1756	Go. I've got you.
+nova	lead_follow	1	2020	On me. Stay close.
+nova	lead_follow	2	630	Follow me.
+nova	lead_hold	1	2341	Hold here. Check yourselves.
+nova	lead_hold	2	2163	Stay. Anyone hurt?
+nova	lead_down	1	1546	Down! Get to cover!
+nova	lead_down	2	1234	Contact! Cover!
+nova	lead_cover	1	1602	Cover me! I'm getting them!
+nova	lead_cover	2	1611	Cover me, I'm going in!
+nova	lead_relay	1	942	You heard him.
+nova	lead_relay	2	1580	You heard. Let's go.
+nova	warn_other	1	1867	Heads up! One coming at you!
+nova	warn_other	2	1683	Watch out, your side!
 rook	contact	1	2083	Contact! Contact! There!
 rook	contact	2	1790	Watch out! Guys over there!
 rook	contact	3	3477	Okay, that's a guy. With a gun. Contact!
@@ -1700,6 +1932,38 @@ rook	love_crush_go	1	4959	Tonight! Okay! I'm doing it! Where do I find flowers h
 rook	love_crush_wait	1	5639	Okay. Slowly. Like a tank. Tanks are slow and they get there.
 rook	love_answer	1	3463	Oh. Oh! Yes. Okay. Yes.
 rook	love_answer	2	3233	I'm free! Tonight I'm very free!
+rook	order_on_my_mark	1	3038	Waiting! Not moving! Totally still!
+rook	order_on_my_mark	2	1606	Dobra. On your mark.
+rook	order_bound	1	2524	Leapfrog! I love leapfrog!
+rook	order_bound	2	1776	Bounding! Tak!
+rook	order_suppress	1	2502	Suppressing! So many bullets!
+rook	order_suppress	2	1821	Firing! Heads down, you!
+rook	team_join	1	2631	New team! Hello, new team!
+rook	team_join	2	977	Moving over!
+rook	rep_position	1	2045	In position! We made it!
+rook	rep_position	2	927	We are here!
+rook	rep_holding	1	1991	Holding! We are walls!
+rook	rep_holding	2	782	Holding!
+rook	rep_clear	1	1810	Clear! Room is clear!
+rook	rep_clear	2	835	All clear!
+rook	rep_ready	1	1995	Ready! Ready ready ready.
+rook	rep_ready	2	1490	Set! Waiting!
+rook	bound_move	1	1721	Moving! Moving!
+rook	bound_move	2	643	Going!
+rook	bound_cover	1	1554	Covering! Go go!
+rook	bound_cover	2	716	I cover!
+rook	lead_follow	1	1603	Follow me! This way!
+rook	lead_follow	2	1559	On me! Dobra!
+rook	lead_hold	1	1661	We hold here! Watch!
+rook	lead_hold	2	2432	Stop. Hold. Look around.
+rook	lead_down	1	1810	Down! Everybody down!
+rook	lead_down	2	1941	Contact! Hide! Cover!
+rook	lead_cover	1	1586	Cover me! I go get them!
+rook	lead_cover	2	1495	Cover me! Please!
+rook	lead_relay	1	1522	You heard him! Go!
+rook	lead_relay	2	1668	Orders! You heard!
+rook	warn_other	1	1633	Hey! One coming to you!
+rook	warn_other	2	1871	Look out! Coming your way!
 sable	contact	1	1361	Contact! Front!
 sable	contact	2	1532	Contact. Mine.
 sable	contact	3	1292	Watch out, contact!
@@ -1869,6 +2133,38 @@ sable	love_saved	3	2600	I owe you one. I always pay fast.
 sable	love_saving	1	3790	Faster again. Loser buys dinner. And breakfast.
 sable	love_saving	2	3764	You owe me a night. Don't make me wait, I hate waiting.
 sable	love_saving	3	3129	That's two for me. Tonight we settle the count.
+sable	order_on_my_mark	1	3153	Waiting. Fine. But say it fast.
+sable	order_on_my_mark	2	889	On your mark.
+sable	order_bound	1	2112	Bounding. My group goes first.
+sable	order_bound	2	1556	Allez. By groups.
+sable	order_suppress	1	2173	Suppressing! Nobody looks up!
+sable	order_suppress	2	1474	Covering fire, allez!
+sable	team_join	1	1765	Moving over. They need me.
+sable	team_join	2	491	Copy.
+sable	rep_position	1	2463	In position. First, of course.
+sable	rep_position	2	753	We're set.
+sable	rep_holding	1	2049	Holding. Again.
+sable	rep_holding	2	699	Holding.
+sable	rep_clear	1	1356	Clear. Easy.
+sable	rep_clear	2	891	Room clear.
+sable	rep_ready	1	1837	Ready. Don't keep me waiting.
+sable	rep_ready	2	595	Set.
+sable	bound_move	1	1497	Moving! Keep up!
+sable	bound_move	2	590	Allez!
+sable	bound_cover	1	1673	Covering. Move.
+sable	bound_cover	2	679	Covered!
+sable	lead_follow	1	1435	On me. Fast.
+sable	lead_follow	2	1086	Allez, follow.
+sable	lead_hold	1	1577	Hold here. Watch.
+sable	lead_hold	2	3317	We hold. I know. I hate it too.
+sable	lead_down	1	1501	Down! Cover, allez!
+sable	lead_down	2	1655	Contact! Get down!
+sable	lead_cover	1	1551	Cover me! I'm faster!
+sable	lead_cover	2	691	Cover me!
+sable	lead_relay	1	1431	You heard him. Allez.
+sable	lead_relay	2	1522	You heard. Move.
+sable	warn_other	1	1657	Heads up! Coming to you!
+sable	warn_other	2	1818	One on your side, watch it!
 vega	contact	1	2007	Contact. Rooftop.
 vega	contact	2	1633	Contact. Two.
 vega	contact	3	2395	There. Window, left.
@@ -2038,6 +2334,38 @@ vega	love_saved	3	3231	I owe you a night. I always pay what I owe.
 vega	love_saving	1	2469	You owe me a night. I'll tell you when.
 vega	love_saving	2	3443	That's one. I'm keeping score, and I collect.
 vega	love_saving	3	3958	Stay alive. I have plans for you, and they're not out here.
+vega	order_on_my_mark	1	932	On your mark.
+vega	order_on_my_mark	2	2336	Waiting. I'm good at waiting.
+vega	order_bound	1	2299	Bounding. I'll take the high side.
+vega	order_bound	2	2202	Leapfrog. Very athletic.
+vega	order_suppress	1	942	Suppressing.
+vega	order_suppress	2	1867	Making them keep their heads down.
+vega	team_join	1	995	Moving over.
+vega	team_join	2	1752	New team. Same me.
+vega	rep_position	1	925	In position.
+vega	rep_position	2	2049	In position. Nice view.
+vega	rep_holding	1	734	Holding.
+vega	rep_holding	2	2047	Holding. Still good at it.
+vega	rep_clear	1	630	Clear.
+vega	rep_clear	2	1752	Clear. That was quick.
+vega	rep_ready	1	1674	On him. Your call.
+vega	rep_ready	2	1812	Ready. He doesn't know.
+vega	bound_move	1	768	Moving.
+vega	bound_move	2	680	Going.
+vega	bound_cover	1	662	Covering.
+vega	bound_cover	2	888	I've got you.
+vega	lead_follow	1	660	On me.
+vega	lead_follow	2	1781	Follow me. Try to keep up.
+vega	lead_hold	1	823	Hold here.
+vega	lead_hold	2	2294	We stay. Watch everything.
+vega	lead_down	1	2394	Contact. Cover. Now.
+vega	lead_down	2	845	Get down!
+vega	lead_cover	1	1529	Cover me. I'm going.
+vega	lead_cover	2	660	Cover me!
+vega	lead_relay	1	807	You heard him.
+vega	lead_relay	2	1831	You heard him. Let's do it.
+vega	warn_other	1	1276	One heading your way.
+vega	warn_other	2	1803	Heads up. Coming to you.
 wren	contact	1	2007	Contact. Just there.
 wren	contact	2	2996	Oh. Contact. Two of them.
 wren	contact	3	2219	Enemy. Front.
@@ -2209,6 +2537,38 @@ wren	love_saved	3	5176	I owe you a night. I'll check your pulse then too. Very c
 wren	love_saving	1	4195	You're fine. Nothing broken. You owe me a night, though.
 wren	love_saving	2	4485	Breathe slowly. Good. We'll do the rest tonight.
 wren	love_saving	3	5064	I kept you alive. Now you have to keep your promise. Tonight.
+wren	order_on_my_mark	1	991	On your mark.
+wren	order_on_my_mark	2	1777	Okej. We wait.
+wren	order_bound	1	856	Bounding.
+wren	order_bound	2	3133	Okej. One moves, one covers.
+wren	order_suppress	1	1061	Suppressing.
+wren	order_suppress	2	1201	Keeping them down.
+wren	team_join	1	964	Moving over.
+wren	team_join	2	695	Okej.
+wren	rep_position	1	909	In position.
+wren	rep_position	2	1998	We're set. Quiet here.
+wren	rep_holding	1	800	Holding.
+wren	rep_holding	2	1918	Lugnt. We stay.
+wren	rep_clear	1	695	Clear.
+wren	rep_clear	2	974	Room clear.
+wren	rep_ready	1	524	Ready.
+wren	rep_ready	2	1589	Set. Your go.
+wren	bound_move	1	751	Moving.
+wren	bound_move	2	931	Moving up.
+wren	bound_cover	1	747	Covering.
+wren	bound_cover	2	1748	Go. I see you.
+wren	lead_follow	1	798	On me.
+wren	lead_follow	2	1936	Follow me. Quietly.
+wren	lead_hold	1	952	Hold here.
+wren	lead_hold	2	1866	We stay. Listen.
+wren	lead_down	1	1760	Down. Find cover.
+wren	lead_down	2	1640	Contact. Get down.
+wren	lead_cover	1	1538	Cover me. I'm going.
+wren	lead_cover	2	695	Cover me!
+wren	lead_relay	1	931	You heard him.
+wren	lead_relay	2	1817	Okej. You heard.
+wren	warn_other	1	1472	One coming your way.
+wren	warn_other	2	1909	Heads up. Your side.
 vega	talk_knox_vega_1	1	2058	You haven't said anything in an hour.
 knox	talk_knox_vega_1	1	1133	Neither have you.
 vega	talk_knox_vega_2	1	1088	It was nice.
