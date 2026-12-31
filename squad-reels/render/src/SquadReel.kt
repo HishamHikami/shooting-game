@@ -241,6 +241,7 @@ private class Scenes(private val out: File, private val only: Set<String>) {
         episode7()
         episode8()
         episode9()
+        episode10()
 
         // Podcast episode "Very quiet": the squad creeps up on a post, and Rook opens up with the machine gun.
         scene("quiet", listOf(3, 2, 4), 6f, 3.4f, skip = 0.4f, lift = 0f,
@@ -1057,6 +1058,94 @@ private class Scenes(private val out: File, private val only: Set<String>) {
                     val near = a.y < h.doorY + 1.6f; walk(w, a, if (near) h.doorX else a.x, h.doorY, 1.5f, dt); a.facing = UP
                 }
                 if (t < 1.1f) { w.moveActor(nova, 0f, -1.1f * dt); nova.facing = UP } else { nova.crouching = true; nova.facing = turn(nova.facing, -UP - 0.5f, dt * 2f) }
+            })
+    }
+
+    /** Episode 10, "Three": the pass, the storm, and who's missing. */
+    private fun episode10() {
+        val pass = Campaign.WHITEOUT; val snow = com.breachline.game.core.Tile.SNOW; var last = 0f; var n = 0; lateinit var world: World; var gone = 0f
+        fun begin(w: World, me: Int, time: Float) {
+            world = w; last = -9f; n = 0; w.player.rosterId = me; w.player.disguise = Roster.byId(me)!!.look; stage(w, emptySet()); w.time = time
+            for (x in 5..40) for (y in 64..108) w.map.setTile(x, y, snow)
+        }
+        fun tick(w: World, t: Float): Float {
+            val dt = if (last < -8f) 1f / fps else t - last; last = t; healthy(w); w.actors.forEach { it.emote = null }; w.toasts.clear(); w.decals.clear(); return dt
+        }
+        /** Keeps the storm at its worst. */
+        fun blow(w: World) { if (w.time > 70f) w.time -= 14f }
+        fun print(x: Float, y: Float, rot: Float, left: Boolean, k: Float) = com.breachline.game.core.Print(x, y, rot, world.time - (1f - k) * World.TRAIL_LIFE, left)
+        val shake = { t: Float, a: Float, z: Float -> if (t > a && t < z) 0.14f * (1f - (t - a) / (z - a)) * sin(t * 80f) else 0f }
+        val hit = 4.75f
+        // "Can I shoot the red barrels?"
+        scene("ep10-pass", listOf(7, 9, 8), 13.5f, 3f, skip = 0.6f, lift = 0f, level = pass, cam = { t -> floatArrayOf(70.5f + shake(t, hit, 6.6f), 77.6f + shake(t + 0.02f, hit, 6.6f), 2f) },
+            setup = { w ->
+                begin(w, 2, 50f - 8.8f); for (x in 63..76) for (y in 73..74) w.map.setTile(x, y, snow); for (x in 63..76) for (y in 85..90) w.map.setTile(x, y, snow)
+                w.chem.props.forEach { if (it.x in 63f..77f && it.y in 69f..73f) it.y += 2f }; put(w.player, 66.3f, 86.6f, UP); put(mate(w, 7), 68.1f, 86.3f, UP); put(mate(w, 9), 64.7f, 87.2f, UP); put(mate(w, 8), 70f, 86.8f, UP)
+                com.breachline.game.core.Convoy::class.java.getDeclaredField("startIn").apply { isAccessible = true }.set(w.convoy, -1f)
+                w.convoy.trucks.forEachIndexed { i, k -> k.crew.clear(); k.s = 64f + 63.5f - 45.5f - i * com.breachline.game.core.Convoy.GAP }
+            },
+            drive = { w, input, t ->
+                val dt = tick(w, t); input.crouch = true; for (id in listOf(7, 8, 9)) { mate(w, id).crouching = true; mate(w, id).facing = UP + 0.12f * sin(t * 1.3f + id) }
+                if (n == 0) w.convoy.trucks.forEach { it.s -= 2.6f * dt }
+                val drake = mate(w, 7); if (t > 3.6f) drake.facing = atan2(72.9f - drake.y, 70.4f - drake.x)
+                if (n == 0 && t >= hit - 0.12f) { n = 1; drake.weapon.mag = 30; drake.cooldown = 0f; w.tryFire(drake) }
+                if (n == 1 && t >= hit) { n = 2; w.chem.explode(70.5f, 72.7f, 3.4f, 140f, null, fireRadius = 1.8f) }
+                if (n == 2 && t > hit + 0.35f) { n = 3; w.sound(SoundId.EXPLOSION, 70f, 78f, 0.8f) }
+                // The mountain, on its way down.
+                if (t > hit + 0.1f && t < hit + 1.5f) repeat(5) { i -> w.particles.add(com.breachline.game.core.Particle(63f + (i * 3.1f + t * 37f) % 15f, 71f + 9f * (t - hit) + i % 3, 0.4f * sin(i + t * 9f), 5f, 1.1f, com.breachline.game.core.PKind.SMOKE, 1f)) }
+                if (t > 7.2f) for (id in listOf(8, 9)) { mate(w, id).crouching = false; face(mate(w, id), drake) }
+            })
+        // "Four went out. Count."
+        scene("ep10-count", listOf(7, 9), 15f, 3f, skip = 0.6f, lift = 0f, level = pass, cam = { t -> floatArrayOf(21.8f, 83.9f, 5f + 0.03f * t) },
+            setup = { w -> begin(w, 2, 54.5f); put(w.player, 20.5f, 82.6f, 0.6f); put(mate(w, 7), 23.2f, 82.4f, 2.5f); put(mate(w, 9), 21.9f, 84.1f, -1.6f) },
+            drive = { w, _, t ->
+                tick(w, t); blow(w); val look = if (t > 6.2f) 1f else 0.25f                    // they start looking round
+                w.player.facing = 0.6f + look * 1.2f * sin(t * 0.8f); mate(w, 7).facing = 2.5f + look * 1.3f * sin(t * 0.9f + 1f); mate(w, 9).facing = -1.6f + look * 1.2f * sin(t * 0.7f + 2f)
+            })
+        // "Everything is white. It's quite pretty."
+        scene("ep10-lost", listOf(2), 13.5f, 3f, skip = 6f, lift = 0f, level = pass,
+            cam = { t -> world.trail.clear(); world.prints.forEach { p -> val k = 1f - (world.time - p.time) / 16f; if (k > 0f) world.trail.add(print(p.x, p.y, p.rot, p.left, k)) }; floatArrayOf(world.player.x, world.player.y + 1.6f, 6f - 2.2f * ease(0f, 12.5f, t)) },
+            setup = { w -> begin(w, 8, 54.2f); put(mate(w, 2), 6f, 6f, 0f); put(w.player, 24f, 94f, UP) },
+            drive = { w, input, t ->
+                val dt = tick(w, t); blow(w); val p = w.player; val v = 1.5f - 1.1f * ease(2f, 10f, t)
+                if (t < 10.4f) { val a = UP + 0.55f * sin(t * 0.8f) + 0.2f * sin(t * 2.3f); p.facing = a; w.moveActor(p, cos(a) * v * dt, sin(a) * v * dt) } else input.crouch = true
+            })
+        // Her footprints, and where they stop.
+        val path = { y: Float -> 21f + 1.3f * sin(y * 0.3f) }; val end = 71f
+        scene("ep10-tracks", listOf(7, 9, 8), 22.5f, 3f, skip = 0.6f, lift = 0f, level = pass, deck = { w -> mate(w, 8).let { if (it.downed) listOf(it) else emptyList() } },
+            cam = { t ->
+                world.trail.clear(); var y = 97f; var left = false
+                while (y > end) { val k = ((y - end + 1f) / 21f).coerceIn(0f, 1f); left = !left; world.trail.add(print(path(y), y, UP - 0.39f * cos(y * 0.3f), left, k)); y -= 0.42f }
+                mate(world, 8).let { if (it.downed) it.bleedOut = 0f }
+                val q = ease(13.6f, 15f, t); val cy = max(world.player.y + 1.4f, end + 2.4f); floatArrayOf(21.4f + 4.8f * q, cy + (end + 1.2f - cy) * q, 4.3f + 0.9f * ease(13.6f, 17f, t))
+            },
+            setup = { w -> begin(w, 2, 54.5f); put(w.player, 18.9f, 95.6f, 0f); put(mate(w, 7), 18.2f, 97.2f, 0f); put(mate(w, 9), 19.9f, 97.6f, UP); put(mate(w, 8), 28f, end - 0.6f, 2.8f) },
+            drive = { w, _, t ->
+                val dt = tick(w, t); blow(w); val vega = w.player; val drake = mate(w, 7); val bishop = mate(w, 9); val wren = mate(w, 8)
+                if (!wren.downed) { wren.crouching = true; wren.facing = 2.8f }
+                fun go(a: Actor, x: Float, y: Float, v: Float) { if (!walk(w, a, x, y, v, dt) && dist(a.x, a.y, x, y) > 0.15f) a.facing = turn(a.facing, atan2(y - a.y, x - a.x), dt * 9f) }
+                when {
+                    t < 1.3f -> { go(vega, 20.6f, 94.6f, 1.5f); face(drake, vega); face(bishop, vega) }
+                    t < 13.4f -> {
+                        val y = max(end + 0.6f, 94.6f - 3.3f * (t - 1.9f).coerceAtLeast(0f))
+                        if (y > end + 0.7f) { go(vega, path(y) - 0.5f, y, 4f); go(drake, path(y + 1.6f) + 1.6f, y + 1.7f, 4f); go(bishop, path(y + 2f) - 1.1f, y + 2.1f, 4f) }
+                        else for ((i, a) in listOf(vega, drake, bishop).withIndex()) a.facing = turn(a.facing, listOf(-2.6f, -0.9f, 2.4f)[i] + 0.8f * sin(t * 1.1f + i), dt * 4f)   // nothing
+                    }
+                    t < 13.9f -> { vega.facing = turn(vega.facing, atan2(wren.y - vega.y, wren.x - vega.x), dt * 12f) }
+                    else -> {
+                        go(vega, wren.x - 1.15f, wren.y - 0.5f, 4.4f); go(bishop, wren.x - 0.5f, wren.y + 1.05f, 4f); go(drake, wren.x - 2.2f, wren.y + 1.4f, 3.6f)
+                        for (a in listOf(vega, drake, bishop)) if (dist(a.x, a.y, wren.x, wren.y) < 2.8f && t > 16f) a.facing = turn(a.facing, atan2(wren.y - a.y, wren.x - a.x), dt * 9f)
+                    }
+                }
+            })
+        // All four, out of the white.
+        scene("ep10-home", listOf(7, 9, 8), 12.5f, 3f, skip = 0.6f, lift = 0f, level = pass, deck = { w -> listOf(mate(w, 8)) },
+            cam = { t -> mate(world, 8).bleedOut = 0f; floatArrayOf(21f, world.player.y + 1.9f, 4.7f - 0.5f * ease(0f, 9f, t)) },
+            setup = { w -> gone = 0f; begin(w, 2, 69.6f); put(w.player, 19.5f, 95.8f, UP); put(mate(w, 7), 22.9f, 96.2f, UP); put(mate(w, 9), 21.2f, 96.4f, UP); put(mate(w, 8), 21.2f, 96f, 0f); w.applyDamage(mate(w, 8), 101f, null, 0f, 1f) },
+            drive = { w, _, t ->
+                val dt = tick(w, t); val bishop = mate(w, 9); val drake = mate(w, 7); val wren = mate(w, 8); val v = 1.35f * (1f - ease(9.2f, 9.9f, t))
+                gone += v * dt; for (a in listOf(w.player, drake, bishop)) { a.x = if (a === bishop) 21.2f else if (a === drake) 22.9f else 19.5f; a.y = (if (a === bishop) 96.4f else if (a === drake) 96.2f else 95.8f) - gone; a.facing = if (t > 9.4f && a !== drake) turn(a.facing, atan2(drake.y - a.y, drake.x - a.x), dt * 5f) else UP }
+                wren.bleedOut = 30f; wren.hp = 20f; put(wren, bishop.x + 0.42f * cos(bishop.facing), bishop.y + 0.42f * sin(bishop.facing), bishop.facing + 1.57f)
             })
     }
 

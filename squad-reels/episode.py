@@ -280,9 +280,11 @@ def mix(shots, total, music):
             add(fx, rng.normal(size=int(s["len"] * SR)) * .0035, s["start"])
     talk = np.convolve(np.abs(vo) > .004, np.ones(7200) / 7200, "same"); gm = np.tanh(gm) * (.62 - .49 * np.clip(talk * 1.5, 0, 1))
     # A few quiet notes under the part that matters, from one line until another.
-    a, b = (next(s for s in shots if s.get("voice") == m or s["kind"] == m)["start"] for m in music) if music else (0, 0)
-    chords = [(57, 64, 69, 72), (53, 60, 69, 72), (60, 64, 67, 76), (55, 62, 67, 71)]; t, i = a + 1.2, 0
-    while t < b - 1.2:
+    spans = (music if isinstance(music, list) else [music]) if music else []   # one part, or several
+    spans = [[next(s for s in shots if s.get("voice") == m or s["kind"] == m)["start"] for m in p] for p in spans]
+    chords = [(57, 64, 69, 72), (53, 60, 69, 72), (60, 64, 67, 76), (55, 62, 67, 71)]
+    for t, b, i in [(a + 1.2, b, 0) for a, b in spans]:
+      while t < b - 1.2:
         for j, m in enumerate(chords[i % 4]):
             f = 440 * 2 ** ((m - 69) / 12); x = np.arange(int(3.2 * SR)) / SR
             add(fx, (np.sin(2 * np.pi * f * x) + .25 * np.sin(4 * np.pi * f * x) * np.exp(-3 * x)) * np.exp(-1.5 * x) * np.minimum(1, x / .012) * np.minimum(1, (3.2 - x) / .2) * .017, t + j * .3)
@@ -293,6 +295,12 @@ def mix(shots, total, music):
         for s in shots: on[int(s['start'] * SR):int((s['start'] + s['len']) * SR)] = s.get('sea', 0)
         on = np.convolve(on, np.ones(4800) / 4800, 'same'); x = np.convolve(rng.normal(size=n), np.hanning(28), 'same'); u = np.arange(n) / SR; swell = .3 + .7 * np.clip(np.sin(u * 1.15) + .35 * np.sin(u * .47 + 1), 0, 2) ** 1.6
         fx += x / x.std() * on * swell
+    if any("wind" in s for s in shots):   # a snowstorm
+        on = np.zeros(n)
+        for s in shots: on[int(s['start'] * SR):int((s['start'] + s['len']) * SR)] = s.get('wind', 0)
+        on = np.convolve(on, np.ones(24000) / 24000, 'same'); u = np.arange(n) / SR; z = rng.normal(size=n)
+        lo = np.convolve(z, np.hanning(120), 'same'); f = np.arange(1200) / SR; hi = np.convolve(z, np.sin(2 * np.pi * 430 * f) * np.hanning(1200), 'same')
+        fx += (lo / lo.std() * (.7 + .3 * np.sin(u * .9)) + hi / hi.std() * .4 * np.clip(np.sin(u * .63) + .5 * np.sin(u * 1.7 + 2), 0, 2)) * on
     room = np.convolve(rng.normal(size=n), np.hanning(500), "same"); out = vo + gm + fx + room / room.std() * .0022
     out = out[:int(total * SR)]; out[-SR // 5:] *= np.linspace(1, 0, SR // 5); return out
 
