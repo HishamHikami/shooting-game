@@ -62,7 +62,7 @@ ask_reply: [cheerful] Yes! Yes. I mean, okay. Cool. Yes.
 together_open: [softly] Hey. You are okay? Good. I just like to ask.
 together_reply: [warm] I'm okay. Ask me again later.
 tease: [cheerful] Oho! You two! Everybody knows! I'm very happy!
-teased: [nervous] Rook, the guards can hear you being happy.
+teased: [nervous] Shh! The guards can hear you being happy.
 partner_hit: [urgent] No no no! Hey! Look at me! Medic!
 partner_grief: [quiet] [breaking] You promised me dinner. [pause] You promised.
 walk_open: [cheerful] This river is beautiful. Like you. [pause] That was too much?
