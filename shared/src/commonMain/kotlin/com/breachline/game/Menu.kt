@@ -33,6 +33,8 @@ class Menu(
     private val onSquad: () -> Unit,
     /** Into the Base: where the squad lives, and where operations start. */
     private val onBase: () -> Unit = {},
+    /** A career that hasn't won its first operation yet: pick the squad, the loadout, and deploy. */
+    private val onCampaign: () -> Unit = {},
     /** Back to the master save, to play another career. */
     private val onSaves: () -> Unit = {},
     private val onOptionsChanged: () -> Unit,
@@ -148,6 +150,10 @@ class Menu(
                         save != null -> Row("CONTINUE", "OP ${Campaign.level(save.level).operation} · ${save.name}", true) {
                             if (open(Campaign.level(save.level))) onContinue()
                         }
+                        // The Base is locked until the first operation's won: straight into it.
+                        next != null && !Campaign.baseOpen(settings.completed) -> Row("DEPLOY", "OP ${next.operation} · PICK THE SQUAD, THEN THE LOADOUT", true) {
+                            onCampaign()
+                        }
                         // Nothing in progress: the next operation starts from the Base's ops room.
                         next != null -> Row("CONTINUE", "TO THE BASE · NEXT: OP ${next.operation}", true) {
                             settings.level = next.number
@@ -158,7 +164,11 @@ class Menu(
                     }
                 },
                 // The squad lives at the Base; every operation is picked and manned there.
-                Row("THE BASE", "THE SQUAD · OPERATIONS START HERE", true) { onBase() },
+                if (Campaign.baseOpen(settings.completed)) Row("THE BASE", "THE SQUAD · OPERATIONS START HERE", true) { onBase() }
+                else Row("THE BASE", "OPENS ONCE YOU'VE WON OP ${Campaign.level(Campaign.BASE_AFTER).operation}", true, stamp = "LOCKED") {
+                    notice = "THE BASE OPENS ONCE YOU'VE WON OP ${Campaign.level(Campaign.BASE_AFTER).operation}."
+                    noticeAt = time
+                },
                 // Online 1 vs 1 isn't built yet: the order is on the list so players know it's coming.
                 Row("PLAY ONLINE", "1 VS 1 · SQUAD AGAINST SQUAD", true, stamp = "SOON") {
                     notice = "ONLINE 1 VS 1 IS COMING SOON. STAND BY, SOLDIER."

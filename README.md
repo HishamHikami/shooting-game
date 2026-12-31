@@ -7,10 +7,20 @@ signing and uploading the iPhone app to TestFlight.
 
 ## What's in it
 
-- **Careers (the master save)**, before the menu: three slots, each a whole game of its own (the
+- **Campaign start** (`IntroPanel`, `Game.startCareer`): every time the game opens, the intro plays first
+  (a map table, the radio coming on, the name stamped down, then LOADING with where the career picks up;
+  sound effects only, a tap skips it). Then the last career played picks up:
+  - **New career:** pick the squad (NEXT: LOADOUT), then the loadout (every gun and part is open), then
+    DEPLOY goes straight into chapter 1, Op Dust Gate. Back on the loadout goes back to the squad.
+  - **Mid-mission in chapter 1:** straight back to the last checkpoint.
+  - **Chapter 1 won:** the Base opens (`Campaign.BASE_AFTER`). Until then it's locked: THE BASE on the menu
+    is stamped LOCKED, CONTINUE reads DEPLOY, and the end screen's button says MENU. Winning it puts
+    THE BASE IS OPEN · GO HOME on the end screen, and from then on the game opens at the Base.
+- **Careers (the master save)**: three slots, each a whole game of its own (the
   campaign, the squad and the fallen, the Base and everyone's trust, the mission checkpoint, the service
   record). Options and the loadout are shared. A save from before slots becomes career 1. ERASE wipes a
-  career after a second tap. CAREERS on the menu comes back here.
+  career after a second tap. CAREERS on the menu opens them; picking one picks it up the same way (a new one
+  starts with the squad).
 - **The Base**, where all ten soldiers live between operations, and where you (Command) get to know them:
   - **Places:** ops room, your quarters, the fortress (everyone's own room), barracks, mess hall, armory, gym, range, garage, med bay, rooftop, and in town a bar, the
     market and the riverbank. Each is open at some times of day (day, evening, night); every third place

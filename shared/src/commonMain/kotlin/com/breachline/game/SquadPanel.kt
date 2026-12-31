@@ -29,6 +29,8 @@ class SquadPanel(
 
     private val cards = Roster.ALL.map { it to RectF() }
     private val doneBox = RectF()
+    /** Where the finishing button is (for the tests). */
+    internal val doneButton get() = doneBox
     /** SPLIT FOR ME / ONE TEAM, above DONE. */
     private val splitBox = RectF()
     /** The team badge in the corner of each picked card (tap: the next team). */
@@ -37,6 +39,9 @@ class SquadPanel(
     private val monoPlain = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = mono }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /** What the finishing button says: DONE, or NEXT: LOADOUT when starting a new career. */
+    var doneLabel = "DONE"
 
     fun open() {
         time = 0f
@@ -166,7 +171,7 @@ class SquadPanel(
         splitBox.set(doneBox.left, doneBox.top - 8f * d - 34f * d, doneBox.right, doneBox.top - 8f * d)
         val isSplit = squad.any { settings.teamOf(it.id) != FireTeam.ALPHA }
         if (squad.size >= 2) button(c, splitBox, if (isSplit) "ONE TEAM" else "SPLIT FOR ME", false) else splitBox.setEmpty()
-        button(c, doneBox, "DONE", true)
+        button(c, doneBox, doneLabel, true)
 
         // A notice along the bottom for a moment.
         if (time - noticeAt < 2.4f && notice.isNotEmpty()) {

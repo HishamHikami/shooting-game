@@ -1903,6 +1903,12 @@ object Campaign {
     /** Is [lv] closed while it's being improved (see [OPEN_CHAPTERS])? */
     fun inTheWorks(lv: Level, allOpen: Boolean = ALL_OPEN) = !allOpen && (lv.side || lv.number > OPEN_CHAPTERS)
 
+    /** The Base (the squad's home between operations) opens once this operation is won: until then it's locked. */
+    const val BASE_AFTER = 1
+
+    /** Is the Base open to a career that's won [completed]? */
+    fun baseOpen(completed: Set<Int>, allOpen: Boolean = ALL_OPEN) = allOpen || BASE_AFTER in completed
+
     fun careerScore(best: Map<Int, Int>) = best.values.sumOf { it.coerceAtLeast(0) }
 
     fun unlocked(lv: Level, career: Int, allOpen: Boolean = ALL_OPEN) = allOpen || career >= lv.unlockScore

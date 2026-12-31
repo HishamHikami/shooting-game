@@ -80,13 +80,68 @@ class BaseTest {
     }
 
     @Test
-    fun theAppOpensOnTheCareersAndTheBaseIsWhereOperationsStart() {
-        val g = Game(P(), 2.75f).apply { resize(w, h); settings.tips = false }
-        assertEquals(Game.Screen.SAVES, g.screen)
+    fun theGameOpensOnTheIntroThenSquadLoadoutAndTheFirstOperationAndTheBaseOpensAfterIt() {
+        val prefs = MemoryPrefs()
+        val g = Game(P(prefs), 2.75f).apply { resize(w, h); settings.tips = false }
+        // Every opening: the intro first.
+        assertEquals(Game.Screen.INTRO, g.screen)
+        g.frame(0.6f); g.frame(0.6f); g.frame(0.6f)
+        shot(g, "40a_intro_radio")
         g.frame(0.5f)
-        shot(g, "40_careers")
-        tap(g, w / 6f, h / 2f); g.frame(0.1f)
-        assertEquals(Game.Screen.TITLE, g.screen)
+        shot(g, "40b_intro_name")
+        repeat(4) { g.frame(0.6f) }
+        shot(g, "40c_intro_loading")
+        repeat(4) { g.frame(0.5f) }
+        // A new career: the squad first, then the loadout (every gun open), then straight into Dust Gate.
+        assertEquals(Game.Screen.SQUAD, g.screen)
+        assertTrue(g.settingUp)
+        g.frame(0.4f)
+        shot(g, "40d_new_squad")
+        val sq = g.squadScreen.doneButton
+        tap(g, sq.centerX(), sq.centerY()); g.frame(0.1f)
+        assertEquals(Game.Screen.LOADOUT, g.screen)
+        g.frame(0.2f)
+        shot(g, "40e_new_loadout")
+        // Back goes back to the squad, not out.
+        g.onBack(); assertEquals(Game.Screen.SQUAD, g.screen)
+        g.frame(0.4f)
+        tap(g, sq.centerX(), sq.centerY()); g.frame(0.1f)
+        val lo = g.loadoutScreen.doneButton
+        tap(g, lo.centerX(), lo.centerY()); g.frame(0.1f)
+        assertEquals(Game.Screen.PLAYING, g.screen)
+        assertEquals(1, g.world?.level?.number, "deployed to the first chapter")
+        assertFalse(g.settingUp)
+        // The Base is locked until it's won.
+        assertFalse(com.breachline.game.core.Campaign.baseOpen(g.settings.completed))
+        g.onBack(); assertEquals(Game.Screen.TITLE, g.screen)
+        g.frame(0.5f)
+        shot(g, "40f_menu_base_locked")
+        // Won: the end screen sends you home, and the Base is open.
+        g.continueMission()
+        g.world!!.phase = com.breachline.game.core.Phase.WON
+        repeat(4) { g.frame(0.5f) }
+        assertEquals(Game.Screen.END, g.screen)
+        assertTrue(com.breachline.game.core.Campaign.baseOpen(g.settings.completed))
+        repeat(3) { g.frame(0.5f) }
+        shot(g, "40g_won_base_open")
+        // Opened again: the intro, then the Base.
+        val again = Game(P(prefs), 2.75f).apply { resize(w, h); settings.tips = false }
+        assertEquals(Game.Screen.INTRO, again.screen)
+        again.frame(1.5f)
+        tap(again, w / 2f, h / 2f); again.frame(0.1f)
+        assertEquals(Game.Screen.BASE, again.screen, "a career past the first operation opens at the Base")
+        // A new career from CAREERS starts out the same way.
+        again.openSaves()
+        again.frame(0.5f)
+        shot(again, "40_careers")
+        tap(again, w / 2f, h / 2f); again.frame(0.1f)
+        assertEquals(Game.Screen.SQUAD, again.screen)
+        assertEquals(2, again.settings.slot)
+    }
+
+    @Test
+    fun theBaseIsWhereOperationsStart() {
+        val g = Game(P(), 2.75f, saves = false).apply { resize(w, h); settings.tips = false }
         g.openBase()
         assertEquals(Game.Screen.BASE, g.screen)
         g.frame(0.3f)
@@ -349,10 +404,12 @@ class BaseTest {
         assertNull(b.conversation)
         // Walk away from a talk and it ends.
         b.talkTo("vega")
-        if (b.conversation != null) {
+        val old = b.conversation
+        if (old != null) {
             b.jumpTo(Place.BAR)
             g.frame(0.1f)
-            assertNull(b.conversation, "walking away ends it")
+            // (The bar may have a talk of its own going: that one's new.)
+            assertTrue(b.conversation !== old, "walking away ends it")
         }
         assertTrue(g.settings.base.seen.isNotEmpty() || true)
     }
