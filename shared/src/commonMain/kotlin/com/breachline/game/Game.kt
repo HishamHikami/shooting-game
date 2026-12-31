@@ -131,6 +131,10 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
     }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
 
+    // A bet you're offered on an operation: take it or leave it.
+    private val betYes = RectF()
+    private val betNo = RectF()
+
     // Buttons on the end screen.
     private val checkpointBox = RectF()
     private val retryBox = RectF()
@@ -276,6 +280,7 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
         w.sparks = settings.base.sparks
         w.couples = settings.base.couples
         w.commandPartner = settings.base.partner()
+        w.bets.trust = settings.base.trust
         w.planTeams(settings.teamPlan)
         audio.resetVoices()
         tip = null
@@ -398,7 +403,11 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
             }
             Screen.PLAYING -> {
                 val t = tip
-                if (t == null) controls.onTouch(event)
+                val bw = world
+                if (t == null && bw?.bets?.offer != null && event.actionMasked == MotionEvent.ACTION_DOWN && (betYes.contains(x, y) || betNo.contains(x, y))) {
+                    audio.ui(if (betYes.contains(x, y)) SoundId.UI_CONFIRM else SoundId.UI_BACK)
+                    bw.bets.answer(betYes.contains(x, y))
+                } else if (t == null) controls.onTouch(event)
                 else if (up && tipTime > 0.7f) {
                     // Read: it won't show again (until tips are turned back on). The pause isn't a tip.
                     if (t !== SCREEN_CHANGED) {
@@ -434,6 +443,7 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
                     miniMap.draw(canvas, w)
                     controls.draw(canvas, w, frameDt)
                     guide.draw(canvas, w, width.toFloat(), topInset + 62f * density)
+                    drawBetOffer(canvas, w)
                     tip?.let { drawTip(canvas, it) }
                 } else drawEnd(canvas, w)
             }
@@ -512,6 +522,38 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
         c.drawFitted(label, box.centerX(), box.centerY() + 5.5f * d, box.width() - 16f * d, text)
     }
 
+    /** A squadmate's bet with you, waiting for your answer: who, what on, ACCEPT or PASS (it lapses into a pass). */
+    private fun drawBetOffer(c: Canvas, w: World) {
+        val o = w.bets.offer
+        betYes.setEmpty(); betNo.setEmpty()
+        if (o == null) return
+        val d = density
+        val sf = safe()
+        val bw = min(300f * d, sf.width() * 0.42f)
+        val box = RectF(sf.centerX() - bw / 2f, sf.top + 97f * d, sf.centerX() + bw / 2f, sf.top + 165f * d)
+        p.color = 0xE0101410.toInt(); c.drawRoundRect(box, 10f * d, 10f * d, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1.2f * d; p.color = 0x88E8C547.toInt(); c.drawRoundRect(box, 10f * d, 10f * d, p); p.style = Paint.Style.FILL
+        plain.textSize = 10f * d; plain.letterSpacing = 0.14f; plain.color = 0xFFE8C547.toInt()
+        val left = (w.bets.offerUntil - w.time).coerceAtLeast(0f).toInt()
+        c.drawFitted("${o.by.uppercase()} BETS YOU A GAME OF POOL · ${left}s", box.centerX(), box.top + 14f * d, box.width() - 14f * d, plain)
+        text.textSize = 12.5f * d; text.letterSpacing = 0.06f; text.color = Color.WHITE
+        c.drawFitted(o.kind.label.uppercase(), box.centerX(), box.top + 30f * d, box.width() - 14f * d, text)
+        val gap = 8f * d
+        betYes.set(box.left + 8f * d, box.top + 37f * d, box.centerX() - gap / 2f, box.bottom - 7f * d)
+        betNo.set(box.centerX() + gap / 2f, box.top + 37f * d, box.right - 8f * d, box.bottom - 7f * d)
+        smallButton(c, betYes, "ACCEPT", true)
+        smallButton(c, betNo, "PASS", false)
+    }
+
+    private fun smallButton(c: Canvas, box: RectF, label: String, main: Boolean) {
+        val d = density
+        p.color = if (main) 0xFFE8C547.toInt() else 0x33FFFFFF
+        c.drawRoundRect(box, 7f * d, 7f * d, p)
+        text.textSize = 11.5f * d; text.letterSpacing = 0.12f
+        text.color = if (main) 0xFF101010.toInt() else Color.WHITE
+        c.drawFitted(label, box.centerX(), box.centerY() + 4f * d, box.width() - 8f * d, text)
+    }
+
     private fun drawEnd(c: Canvas, w: World) {
         val d = density
         val sf = safe()
@@ -563,6 +605,13 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
             plain.color = 0xAAE8D9A8.toInt()
             c.drawFitted("LEAD FILED: ${w.level.hvtName.uppercase()} ${w.ops.hvtState.name.lowercase().replace('_', ' ').uppercase()} · FOLLOWED UP IN A LATER UPDATE",
                 cx, ly + 26f * d, split - sf.left - 20f * d, plain)
+        }
+
+        // The operation's bet, if anyone made one.
+        w.bets.summary()?.let {
+            plain.textSize = 10.5f * d
+            plain.color = 0xFFE8C547.toInt()
+            c.drawFitted(it, cx, ly + 44f * d, split - sf.left - 20f * d, plain)
         }
 
         // The squad: who came home, who didn't.

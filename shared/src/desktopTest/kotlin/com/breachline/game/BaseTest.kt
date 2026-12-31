@@ -337,4 +337,46 @@ class BaseTest {
         assertNull(b.conversation)
         assertTrue(g.settings.base.seen.isNotEmpty() || true)
     }
+
+    @Test
+    fun aGameOfPoolAtTheBarAgainstWhoeverIsThere() {
+        val g = Game(P(), 2.75f, saves = false).apply { resize(w, h); settings.tips = false }
+        g.settings.base.time = TimeOfDay.EVENING
+        // Vega lost a bet to Command on the last operation: she owes him a game.
+        g.settings.base.owed += "vega>command:kills"
+        g.openBase()
+        val b = g.base
+        b.jumpTo(Place.BAR)
+        g.frame(0.1f)
+        val table = com.breachline.game.core.BaseLevel.uses.first { it.use == com.breachline.game.core.BaseLevel.Use.POOL }
+        assertEquals(Place.BAR, com.breachline.game.core.BaseLevel.placeAt(table.x, table.y))
+        b.playPool("vega")
+        val pool = b.pool
+        assertEquals("vega", pool.opponent)
+        g.frame(0.1f)
+        shot(g, "46a_pool_break")
+        // You break; then play it out (your shots aimed the way the squad would).
+        val rnd = kotlin.random.Random(3)
+        var shots = 0
+        var rolled = false
+        g.frame(0.1f)
+        while (!pool.over && shots < 8000) {
+            if (pool.yourTurn && !pool.game.rolling) {
+                if (pool.game.ballInHand) com.breachline.game.core.PoolAi.placement(pool.game).let { (x, y) -> pool.game.place(x, y) }
+                val s = com.breachline.game.core.PoolAi.shot(pool.game, "bishop", rnd)
+                pool.shoot(s.angle, s.power)
+                if (!rolled) { rolled = true; g.frame(0.12f); shot(g, "46b_pool_rolling") }
+            }
+            g.frame(0.1f)
+            shots++
+        }
+        assertTrue(pool.over, "somebody won")
+        g.frame(0.1f)
+        shot(g, "46c_pool_over")
+        val st = g.settings.base
+        assertEquals(1, (st.poolWon["vega"] ?: 0) + (st.poolLost["vega"] ?: 0), "the game's on the record")
+        assertTrue(st.owed.none { it.startsWith("vega>command") }, "the bet's paid")
+        val back = BaseState.decode(st.encode())
+        assertEquals(st.poolWon["vega"] ?: 0, back.poolWon["vega"] ?: 0); assertEquals(st.poolLost["vega"] ?: 0, back.poolLost["vega"] ?: 0)
+    }
 }

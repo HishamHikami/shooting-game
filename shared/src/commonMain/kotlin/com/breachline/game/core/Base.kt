@@ -64,6 +64,13 @@ class BaseState(
     val couples: HashSet<String> = HashSet(),
     /** What Command wears round the Base (see [Base.OUTFITS]): picked at the wardrobe in his quarters. */
     var outfit: Int = 0,
+    /** Pool at the bar against each of them: Command's wins and losses (by callsign). */
+    val poolWon: HashMap<String, Int> = HashMap(),
+    val poolLost: HashMap<String, Int> = HashMap(),
+    /** Bets lost on operations and not yet settled at the pool table: "loser>winner:kind" (winner may be "command"). */
+    val owed: ArrayList<String> = ArrayList(),
+    /** Bets won, by pair: "winner>loser" to how many times (the chalkboard in the bar). */
+    val betTally: HashMap<String, Int> = HashMap(),
 ) {
     fun trustOf(who: String) = trust[who] ?: 0
     fun trustStep(who: String) = trustStepFor(trustOf(who))
@@ -80,7 +87,17 @@ class BaseState(
         visits.toString(), mood.name, lastFallen, time.name, beats.toString(),
         today.joinToString(";"),
         sparks.joinToString(";"), couples.joinToString(";"), outfit.toString(),
+        (poolWon.keys + poolLost.keys).toSet().joinToString(";") { "$it:${poolWon[it] ?: 0}:${poolLost[it] ?: 0}" },
+        owed.joinToString(";"),
+        betTally.entries.joinToString(";") { "${it.key}:${it.value}" },
     ).joinToString("|")
+
+    /** Who owes whom a game of pool (see [owed]). */
+    fun owedGames(): List<Triple<String, String, String>> = owed.mapNotNull { o ->
+        val (pair, kind) = o.split(':').let { (it.getOrNull(0) ?: return@mapNotNull null) to (it.getOrNull(1) ?: "") }
+        val (loser, winner) = pair.split('>').let { (it.getOrNull(0) ?: return@mapNotNull null) to (it.getOrNull(1) ?: return@mapNotNull null) }
+        Triple(loser, winner, kind)
+    }
 
     /** A new visit to the Base: nobody's been talked to yet. */
     fun newVisit() { visits++; today.clear() }
@@ -109,6 +126,11 @@ class BaseState(
             f.getOrNull(10)?.let { v -> st.sparks.clear(); v.split(';').filter { '+' in it }.forEach { st.sparks.add(it) } }
             f.getOrNull(11)?.split(';')?.filter { '+' in it }?.forEach { st.couples.add(it) }
             st.outfit = f.getOrNull(12)?.toIntOrNull() ?: 0
+            f.getOrNull(13)?.split(';')?.forEach { e ->
+                val p = e.split(':'); if (p.size == 3) { p[1].toIntOrNull()?.let { st.poolWon[p[0]] = it }; p[2].toIntOrNull()?.let { st.poolLost[p[0]] = it } }
+            }
+            f.getOrNull(14)?.split(';')?.filter { '>' in it }?.forEach { st.owed.add(it) }
+            map(15, st.betTally)
             return st
         }
     }
@@ -206,6 +228,8 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
             val pull = when { couple(who, other) -> 3f; bond(who, other) >= 7 -> 1.6f; bond(who, other) >= 3 -> 0.8f; else -> 0f }
             w[pl] = (w[pl] ?: 0f) + pull
         }
+        // A pool game owed on a bet: the two of them end up at the bar to settle it (Command's are settled with him).
+        if (Place.BAR.openAt(t) && state.owedGames().any { (l, wn, _) -> wn != Base.COMMAND && (l == who || wn == who) }) w[Place.BAR] = (w[Place.BAR] ?: 0f) + 2.2f
         when (state.mood) {
             BaseMood.GOOD -> listOf(Place.BAR, Place.MESS).forEach { if (it.openAt(t)) w[it] = (w[it] ?: 0f) + 1.2f }
             BaseMood.ROUGH -> listOf(Place.MEDBAY, Place.GYM).forEach { if (it.openAt(t)) w[it] = (w[it] ?: 0f) + 1f }
@@ -253,7 +277,8 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
             Place.GARAGE -> if (who.contains("drake")) "building something that might explode" else "fixing a truck"
             Place.MEDBAY -> if (alone) "getting stitched up" else "the medics talking shop"
             Place.ROOF -> if (alone) "smoking, looking at nothing" else if (t == TimeOfDay.NIGHT) "under the stars" else "watching the sunset"
-            Place.BAR -> if (alone) "drinking alone" else if (t == TimeOfDay.NIGHT) "the last round" else "drinks and pool"
+            Place.BAR -> if (!alone && state.owedGames().any { (l, wn, _) -> l in who && wn in who }) "settling a bet at the pool table"
+                else if (alone) "drinking alone" else if (t == TimeOfDay.NIGHT) "the last round" else "drinks and pool"
             Place.MARKET -> if (alone) "calling home" else "shopping"
             Place.RIVER -> if (alone) "walking" else "a walk, just the two of them"
             Place.QUARTERS -> "waiting for you"
@@ -288,6 +313,37 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
 }
 
 object Base {
+    /** Command in the bets and the pool games (everyone else by callsign). */
+    const val COMMAND = "command"
+
+    /**
+     * An operation's bet, settled ([Bets.settle]): the loser owes the winner a game of pool, the win goes on the
+     * bar's chalkboard, and two of the squad who bet each other are a little closer for it ([bonds]).
+     */
+    fun settleBet(state: BaseState, bonds: HashMap<String, Int>, b: Bet) {
+        val win = b.winner ?: return
+        val lose = b.loser ?: return
+        state.owed += "$lose>$win:${b.kind.name.lowercase()}"
+        while (state.owed.size > 12) state.owed.removeAt(0)
+        state.betTally["$win>$lose"] = (state.betTally["$win>$lose"] ?: 0) + 1
+        if (win != COMMAND && lose != COMMAND) SquadTalk.pairKey(win, lose).let { bonds[it] = (bonds[it] ?: 0) + 1 }
+    }
+
+    /** A game of pool between Command and [who] is over: the record, and any bet between them is paid. */
+    fun poolPlayed(state: BaseState, who: String, commandWon: Boolean) {
+        if (commandWon) state.poolWon[who] = (state.poolWon[who] ?: 0) + 1 else state.poolLost[who] = (state.poolLost[who] ?: 0) + 1
+        val i = state.owed.indexOfFirst { o -> o.substringBefore(':').let { it == "$who>$COMMAND" || it == "$COMMAND>$who" } }
+        if (i >= 0) state.owed.removeAt(i)
+    }
+
+    /** A visit's start: two of the squad who ended up at the bar together settle what's owed between them. */
+    fun settleAtTheBar(state: BaseState, atTheBar: Collection<String>) {
+        state.owed.removeAll { o ->
+            val (l, w) = o.substringBefore(':').split('>').let { (it.getOrNull(0) ?: "") to (it.getOrNull(1) ?: "") }
+            w != COMMAND && l != COMMAND && l in atTheBar && w in atTheBar
+        }
+    }
+
     /** What Command can wear round the Base: his fatigues, off duty, his dress uniform. */
     val OUTFITS: List<Pair<String, Look>> = listOf(
         "FATIGUES" to Look.COMMANDER,

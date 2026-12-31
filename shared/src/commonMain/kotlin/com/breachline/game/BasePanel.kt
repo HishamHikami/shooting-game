@@ -2,6 +2,7 @@ package com.breachline.game
 
 import com.breachline.game.core.Actor
 import com.breachline.game.core.Base
+import com.breachline.game.core.BetLines
 import com.breachline.game.core.BaseDay
 import com.breachline.game.core.BaseLevel
 import com.breachline.game.core.Campaign
@@ -75,7 +76,7 @@ class BasePanel(
     private var walkWho: String? = null
     private var walkUse: BaseLevel.UsePoint? = null
 
-    private enum class Panel { NONE, OPS, MAP }
+    private enum class Panel { NONE, OPS, MAP, POOL }
     private var panel = Panel.NONE
     private val view = RectF()
     private val stick = Controls.Stick()
@@ -98,6 +99,48 @@ class BasePanel(
     private val monoPlain = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = mono }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /** The pool table at the bar, when you're playing. */
+    val pool = PoolTable(density, onClick,
+        say = { who, sit -> poolLine(who, sit) },
+        onResult = { who, won -> Base.poolPlayed(settings.base, who, won); settings.save() },
+        onLeave = { leavePool() })
+    private var poolGames = 0
+
+    /** One of the pool lines ([BetLines]) of [who] ("command" for you), in the room: how long it takes. */
+    private fun poolLine(who: String, situation: String): Float {
+        val takes = BetLines.of(who, situation)
+        if (takes.isEmpty()) return 0f
+        val n = (time * 1000f).toInt().let { (it + poolGames * 7 + situation.length) % takes.size }
+        val (tag, words) = takes[n]
+        return say(SceneLine(who, words, words, tag, "${situation}_${n + 1}"))
+    }
+
+    /** Who'd play you: whoever's in the bar and nearest the table (someone who owes you a game, or you them, first). */
+    fun poolOpponent(): String? {
+        if (world == null) return null
+        val u = BaseLevel.uses.firstOrNull { it.use == BaseLevel.Use.POOL } ?: return null
+        val owed = settings.base.owedGames().filter { it.first == Base.COMMAND || it.second == Base.COMMAND }.map { if (it.first == Base.COMMAND) it.second else it.first }
+        return residents.entries.filter { !it.value.boarded && BaseLevel.placeAt(it.value.x, it.value.y) == Place.BAR }
+            .minByOrNull { hypot(it.value.x - u.x, it.value.y - u.y) - (if (it.key in owed) 100f else 0f) }?.key
+    }
+
+    /** Picks up a cue: against whoever's there ([poolOpponent]), or alone. */
+    fun playPool(who: String? = poolOpponent()) {
+        panel = Panel.POOL
+        onClick(SoundId.UI_CONFIRM)
+        val owes = who != null && settings.base.owedGames().any { it.first == who && it.second == Base.COMMAND }
+        val owed = who != null && settings.base.owedGames().any { it.first == Base.COMMAND && it.second == who }
+        pool.start(who, settings.base.visits * 977L + poolGames++ * 31L + settings.slot, opening = when { owes -> "base_pool_owe"; owed -> "base_pool_collect"; else -> "base_pool_yes" })
+        // They come round to the far end of the table.
+        who?.let { residents[it] }?.let { (it.brain as? HomeBrain)?.goTo(113.6f, 13f, kotlin.math.PI.toFloat()) }
+    }
+
+    private fun leavePool() {
+        panel = Panel.NONE
+        settings.save()
+        retarget(snap = false)
+    }
 
     private fun standing() = Roster.ALL.filter { it.id !in settings.fallen }.map { it.callsign.lowercase() }
 
@@ -279,6 +322,7 @@ class BasePanel(
             }
             BaseLevel.Use.DESK -> { onClick(SoundId.UI_CONFIRM); onSquad() }
             BaseLevel.Use.RACK -> { onClick(SoundId.UI_CONFIRM); onLoadout() }
+            BaseLevel.Use.POOL -> playPool()
         }
     }
 
@@ -313,6 +357,7 @@ class BasePanel(
         fade = max(0f, fade - dt)
         val w = world ?: return
         val pl = w.player
+        if (panel == Panel.POOL) pool.update(dt)
         input.moveX = 0f; input.moveY = 0f
         if (talk == null && panel == Panel.NONE) {
             if (stick.active) { walking = false; input.moveX = stick.vx; input.moveY = stick.vy }
@@ -364,6 +409,7 @@ class BasePanel(
 
     /** False if the touch wasn't for us. */
     fun onTouch(e: MotionEvent): Boolean {
+        if (panel == Panel.POOL) { pool.onTouch(e); return true }
         val i = e.actionIndex
         val id = e.getPointerId(i)
         val x = e.getX(i); val y = e.getY(i)
@@ -411,7 +457,7 @@ class BasePanel(
                 }
                 return
             }
-            Panel.NONE -> {}
+            Panel.POOL, Panel.NONE -> {}
         }
         if (mapBtn.contains(x, y)) { panel = Panel.MAP; onClick(SoundId.UI_CLICK); return }
         if (actionBox.contains(x, y)) {
@@ -436,7 +482,10 @@ class BasePanel(
         if (deployBox.contains(x, y)) {
             val lv = Campaign.level(settings.level)
             if (Campaign.inTheWorks(lv) || (!lv.side && !Campaign.unlocked(lv, settings.career))) { onClick(SoundId.UI_BACK); return }
-            onClick(SoundId.UI_CONFIRM); panel = Panel.NONE; onDeploy(); return
+            onClick(SoundId.UI_CONFIRM); panel = Panel.NONE
+            // Off on an operation: two who owed each other a game and found themselves at the bar have played it.
+            day?.let { Base.settleAtTheBar(settings.base, it.at(Place.BAR)) }
+            onDeploy(); return
         }
         opRows.firstOrNull { it.second.contains(x, y) }?.let { (n, _) -> settings.level = n; settings.save(); onClick(SoundId.UI_CLICK) }
     }
@@ -462,6 +511,7 @@ class BasePanel(
         } else c.drawColor(BG)
         light(c, w, h, dy.time, r)
         if (r != null) tags(c, r, dy)
+        if (panel == Panel.POOL) { pool.draw(c, w, h, safe); return }
 
         // Where you are, and when.
         val pad = 14f * d
@@ -501,7 +551,13 @@ class BasePanel(
         if (talk == null && panel == Panel.NONE) {
             val who = beside()
             val u = if (who == null) atHand() else null
-            val label = who?.let { "TALK · ${it.uppercase()}" } ?: u?.use?.label?.let { if (u.use == BaseLevel.Use.WARDROBE) "$it · ${Base.OUTFITS[(settings.base.outfit + 1) % Base.OUTFITS.size].first}" else it }
+            val label = who?.let { "TALK · ${it.uppercase()}" } ?: u?.use?.label?.let {
+                when (u.use) {
+                    BaseLevel.Use.WARDROBE -> "$it · ${Base.OUTFITS[(settings.base.outfit + 1) % Base.OUTFITS.size].first}"
+                    BaseLevel.Use.POOL -> poolOpponent()?.let { o -> "$it · ${o.uppercase()}" } ?: "$it · ALONE"
+                    else -> it
+                }
+            }
             if (label != null) {
                 val bw = min(230f * d, w * 0.3f)
                 actionBox.set(safe.right - pad - bw, safe.bottom - pad - 56f * d, safe.right - pad, safe.bottom - pad)
@@ -528,6 +584,7 @@ class BasePanel(
                 ops(c, box, box.top + 34f * d)
             }
             Panel.MAP -> drawFullMap(c, w, h, safe, dy)
+            Panel.POOL -> pool.draw(c, w, h, safe)
             Panel.NONE -> {}
         }
 

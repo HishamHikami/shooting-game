@@ -214,6 +214,7 @@ class Settings(private val prefs: Prefs) {
         takedowns += w.stats.takedowns
         blastKills += w.stats.environmentKills
         for ((k, n) in w.bondGains) bonds[k] = (bonds[k] ?: 0) + n
+        w.bets.settle(w.phase == Phase.WON)?.let { com.breachline.game.core.Base.settleBet(base, bonds, it) }
         // The Base takes its mood from how it went: who fell, a loss, a hard win or a clean one.
         com.breachline.game.core.Base.afterMission(base, w.phase == Phase.WON,
             w.fallen.lastOrNull()?.let { id -> Roster.byId(id)?.callsign?.lowercase() },

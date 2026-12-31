@@ -181,5 +181,13 @@ leader's `lead_follow` / `lead_hold` / `lead_down` / `lead_cover` / `lead_relay`
 A new line written for approval goes on a sheet in `proposed/` first: `VoiceTest` lets a line on a proposed
 sheet be missing until it's recorded.
 
-No proposed sheets are waiting now (OTHER WAY, `order_other_way` and its whisper for Command and an answer
-for each soldier, was approved and recorded once on 31 Dec 2026).
+OTHER WAY (`order_other_way` and its whisper for Command and an answer for each soldier) was approved and
+recorded once on 31 Dec 2026.
+
+**Waiting for approval: `proposed/pool_bets.txt`** (330 lines: 312 for the squad, 18 for Command). The bets
+on operations (`bet_*`, over the radio: a squadmate challenges another, or you, and the loser owes a game of
+pool) and the talk at the bar's pool table (`base_pool_*`, in the room, packed clean like the other `base_`
+lines). `tools/bets_kt.py` turns them into `core/BetLines.kt` (the words, so the game can babble them with
+subtitles till they're recorded, and knows take n is clip `<situation>_<n>`). Once approved, each soldier's
+lines move into their own sheet in `lines/` in the same order, Command's into `command.txt`, the proposed
+sheet goes, and `bets_kt.py` is run again.

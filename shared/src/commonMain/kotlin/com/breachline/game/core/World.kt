@@ -215,6 +215,7 @@ class World(
         a.facing = atan2(dy, dx)
         sound(SoundId.KNIFE, t.x, t.y, 0.6f)
         if (a === player) { stats.takedowns++; award(Merit.TAKEDOWN) }
+        if (a.team == playerTeam) bets.onTakedown(a)
         t.lastZone = null
         applyDamage(t, 999f, a, dx / len, dy / len, quiet = true)
         emitNoise(t.x, t.y, 2f, NoiseKind.STEP, a)
@@ -1451,6 +1452,36 @@ class World(
 
     /** The mission's other jobs (hostage, HVT, charges) and the lights at night. */
     val ops = Ops(this)
+    /** This operation's bet, if one of them makes one (see [Bets]). */
+    val bets = Bets(this)
+    private class BetSoon(val at: Float, val who: Actor, val situation: String)
+    private val betSoon = ArrayList<BetSoon>()
+
+    /**
+     * [a] says one of their pool or bet lines ([BetLines], [situation]), now or after [delay] seconds: their
+     * recorded take if it's in the app, else babble with the words on screen.
+     */
+    fun betLine(a: Actor, situation: String, delay: Float = 0f) {
+        if (delay > 0f) { betSoon += BetSoon(time + delay, a, situation); return }
+        if (!a.alive || a.downed) return
+        val takes = BetLines.of(a.callsign.lowercase(), situation)
+        if (takes.isEmpty()) return
+        val n = rnd.nextInt(takes.size)
+        val (tag, words) = takes[n]
+        a.lastSpoke = time
+        lastVoiceTime = time
+        voices.add(VoiceEvent(a, VoiceLine.TALK, situation, TalkLine("${situation}_${n + 1}", words, words, tag, a.callsign.lowercase())))
+        a.emote(Emote.TALK, time)
+    }
+
+    private fun updateBets() {
+        if (betSoon.isNotEmpty()) {
+            val due = betSoon.filter { it.at <= time }
+            betSoon.removeAll(due)
+            for (b in due) betLine(b.who, b.situation)
+        }
+        bets.update()
+    }
     val lights = Lights(this)
     val floors = Floors(this)
     val facility = Facility(this)
@@ -1885,6 +1916,7 @@ class World(
         updateDowned(dt)
         updateThreats(dt)
         updateSquadJobs(dt)
+        updateBets()
         teamLeaders()
         warnOtherTeams()
         separate()
@@ -2497,6 +2529,7 @@ class World(
         val dy = sin(a.facing)
         if (unaware) {
             if (a === player && !t.surrendered) { stats.takedowns++; award(Merit.TAKEDOWN) }
+            if (a.team == playerTeam && !t.surrendered) bets.onTakedown(a)
             applyDamage(t, 999f, a, dx, dy)
         } else applyDamage(t, spec.damage.base, a, dx, dy)
         repeat(5) {
@@ -2717,6 +2750,7 @@ class World(
         v.downed = true
         v.hp = 0f
         v.bleedOut = BLEED_OUT
+        bets.onDowned(v)
         v.reviveProgress = 0f
         v.crouching = false
         v.sprinting = false
@@ -2750,6 +2784,7 @@ class World(
         d.draggedBy?.let { it.dragging = null }
         d.draggedBy = null
         stats.revives++
+        bets.onRevive(by)
         award(if (by === player) Merit.REVIVE else Merit.SQUAD_REVIVE)
         d.emote(Emote.OK, time)
         if (d !== player) say(d, VoiceLine.BACK_UP, 1f, 0f)
@@ -2889,6 +2924,8 @@ class World(
                 stats.squadKills++
                 award(Merit.SQUAD_KILL)
             }
+            if (src != null && src.team == playerTeam && !v.surrendered && v.role != Role.SCIENTIST && v.role != Role.HOSTAGE)
+                bets.onKill(v, src, hypot(v.x - src.x, v.y - src.y))
             if (src === player && !v.surrendered && (v.burning > 0f || blastActive)) {
                 stats.environmentKills++
                 award(Merit.ENVIRONMENT)

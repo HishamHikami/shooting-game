@@ -27,6 +27,7 @@ object BaseLevel {
     /** What you can use at the Base, and where you stand to use it. */
     enum class Use(val label: String) {
         OPS_TABLE("OPERATIONS"), BED("SLEEP"), WARDROBE("CHANGE CLOTHES"), DESK("SQUAD FILES"), RACK("LOADOUT"),
+        POOL("PLAY POOL"),
     }
     class UsePoint(val use: Use, val place: Place, val x: Float, val y: Float)
 
@@ -370,6 +371,7 @@ object BaseLevel {
         f(Furn.BAR_COUNTER, 105, 6, 11, 1)
         for (k in 0 until 6) f(Furn.STOOL, 105.5 + k * 1.9, 7.2, 1, 1, solid = false)
         f(Furn.POOL_TABLE, 109, 12, 4, 2)
+        use(Use.POOL, Place.BAR, 111, 11.3)
         for (y in listOf(8, 12, 16)) f(Furn.BOOTH, 119, y, 2, 3)
         f(Furn.JUKEBOX, 121, 4, 1, 1)
         f(Furn.DARTBOARD, 102, 18, 1, 1)
