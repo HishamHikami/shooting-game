@@ -270,7 +270,7 @@ def mix(shots, total, music):
         if "voice" in s and not s.get("carry"): add(vo, voice(s["voice"])[0] * (.9 if s["kind"] == "game" else 1), s["start"] + s["at"])
         if "also" in s: add(vo, voice(s["also"])[0], s["start"] + s["at"])
         if s["kind"] == "game":
-            a = load(f"{HERE}/assets/scenes/{s['scene']}.wav")[int(s["from"] * SR):][:int(s["len"] * SR)]; a[:300] *= np.linspace(0, 1, 300); a[-900:] *= np.linspace(1, 0, 900); add(gm, a, s["start"])
+            a = load(f"{HERE}/assets/scenes/{s['scene']}.wav")[int(s["from"] * SR):][:int(s["len"] * SR)]; a[:300] *= np.linspace(0, 1, 300); a[-900:] *= np.linspace(1, 0, 900); add(gm, a * s.get("guns", 1), s["start"])
         for a in np.arange(*s["beat"]) if "beat" in s else ():   # a heart
             for o, v in ((0, .5), (.17, .34)): x = np.arange(int(.2 * SR)) / SR; add(fx, np.sin(2 * np.pi * 58 * x) * np.exp(-19 * x) * np.minimum(1, x / .008) * v, s["start"] + a + o)
         if s["kind"] == "end":     # one warm low note

@@ -239,6 +239,7 @@ private class Scenes(private val out: File, private val only: Set<String>) {
         episode5()
         episode6()
         episode7()
+        episode8()
 
         // Podcast episode "Very quiet": the squad creeps up on a post, and Rook opens up with the machine gun.
         scene("quiet", listOf(3, 2, 4), 6f, 3.4f, skip = 0.4f, lift = 0f,
@@ -914,6 +915,82 @@ private class Scenes(private val out: File, private val only: Set<String>) {
                 crew(w).forEachIndexed { i, a -> a.boarded = true; put(a, x + at[i].first, y + at[i].second, UP); a.brain = null }
                 mate(w, 3).facing = UP; face(mate(w, 4), mate(w, 3)); face(her(w), mate(w, 3)); w.player.facing = -UP; mate(w, 6).facing = if (t < 3.4f) 3.0f else UP
                 if (n < 3 && t >= floatArrayOf(1.7f, 2.05f, 2.4f)[n]) { val (bx, by) = listOf(134.6f to 50f, 133.6f to 47f, 134.8f to 44f)[n]; n++; w.chem.explode(bx, by, 4f, 0f, null, fireRadius = 2.2f); w.sound(SoundId.EXPLOSION, bx, by, 1f) }
+            })
+    }
+
+    /** "Say please": the villa of Ash Trail, by day. Knox and Sable are stuck in a room of the east wing; Drake's outside. */
+    private fun episode8() {
+        val port = Campaign.ASH_TRAIL; val squad = listOf(6, 7); var last = 0f; var n = 0
+        lateinit var foes: List<Actor>
+        fun charge(w: World) = w.grenades.firstOrNull { it.kind == GrenadeKind.BREACH }
+        fun begin(w: World, planted: Boolean = true) {
+            last = -0.6f; n = 0; foes = guards(w, 65f, 27f).filter { it.role == Role.RIFLEMAN }.take(4); stage(w, foes.toSet())
+            w.player.rosterId = 1; w.player.disguise = Roster.byId(1)!!.look
+            for (y in 31..37) for (x in 63..67) if (w.map.tile(x, y) !in setOf(w.map.tile(64, 32))) w.map.setTile(x, y, w.map.tile(64, 32))
+            for ((x, y) in listOf(62 to 33, 68 to 33, 68 to 34, 63 to 30, 64 to 30, 66 to 30, 67 to 30, 63 to 38, 67 to 38)) w.map.setTile(x, y, com.breachline.game.core.Tile.WALL)
+            for (x in 64..66) w.map.setTile(x, 38, com.breachline.game.core.Tile.THIN_WALL)                     // where a door could be
+            w.map.doors.removeAll { it.y in 33..34 && it.x in 60..69 }
+            for ((x, y) in listOf(63 to 35, 63 to 36, 67 to 36)) w.map.setTile(x, y, w.map.tile(64, 24))
+            val grass = w.map.tile(64, 39)
+            for (y in 40..46) for (x in 57..70) w.map.setTile(x, y, grass)
+            for (x in 60..64) w.map.setTile(x, 45, com.breachline.game.core.Tile.HEDGE)
+            put(w.player, 63.7f, 31.7f, 0.5f); put(mate(w, 6), 67.3f, 31.7f, 2.6f); put(mate(w, 7), 62.7f, 39.55f, -UP)
+            foes.forEachIndexed { i, a -> put(a, 64.2f + i * 0.9f, 28.6f - (i % 2) * 0.9f, -UP) }
+            if (planted) w.grenades.add(com.breachline.game.core.Grenade(65.5f, 39.05f, 0f, 0f, mate(w, 7), GrenadeKind.BREACH).apply { targetX = 65; targetY = 38 })
+            w.raiseAlarmAt(65f, 31f)
+        }
+        fun tick(w: World, t: Float): Float {
+            val dt = t - last; last = t; healthy(w); w.actors.forEach { it.emote = null; if (it.team == w.playerTeam) it.stunTimer = 0f }; charge(w)?.fuse = 9f; foes.forEach { it.hp = it.maxHp }; return dt
+        }
+        /** Everything they have, at the doorway. */
+        fun storm(w: World, t: Float, every: Int = 8, x: Float = 65.5f) = foes.forEachIndexed { i, a ->
+            a.facing = atan2(34.5f - a.y, x + 0.35f * sin(t * 3f + i) - a.x)
+            if (((t * fps).toInt() + i * 5) % (every * 2) < every && ((t * fps).toInt() + i * 3) % 3 == 0) { a.weapon.mag = 30; a.cooldown = 0f; w.tryFire(a) }
+        }
+        fun wait(w: World, t: Float) {
+            w.player.facing = 0.35f + 0.08f * sin(t * 1.7f); mate(w, 6).facing = 2.7f + 0.1f * sin(t * 2.1f); mate(w, 7).facing = -UP + 0.15f * sin(t * 0.9f)
+        }
+        val room = { _: Float -> floatArrayOf(65.5f, 31.3f, 3.9f) }
+        scene("ep8-shut", squad, 13f, 3f, skip = 0.6f, lift = 0f, level = port, cam = room, setup = { begin(it) },
+            drive = { w, input, t -> tick(w, t); input.crouch = true; mate(w, 6).crouching = true; wait(w, t); w.map.door(65, 30)?.hp = 100f; storm(w, t) })
+        scene("ep8-lean", squad, 14f, 3f, skip = 0.6f, lift = 0f, level = port, cam = { floatArrayOf(64f, 38.2f, 4.6f) }, setup = { begin(it) },
+            drive = { w, input, t -> tick(w, t); input.crouch = true; mate(w, 6).crouching = true; wait(w, t); w.map.door(65, 30)?.hp = 100f; storm(w, t, 12) })
+        scene("ep8-busy", squad, 16f, 3f, skip = 0.6f, lift = 0f, level = port, cam = room, setup = { begin(it) },
+            drive = { w, input, t ->
+                tick(w, t); input.crouch = true; mate(w, 6).crouching = true; wait(w, t); val d = w.map.door(65, 30)!!
+                if (t < 0.7f) d.hp = 100f else if (!d.destroyed) w.damageDoor(d, 500f, foes[0])
+                storm(w, t)
+            })
+        scene("ep8-boom", squad, 17f, 3f, skip = 0.6f, lift = 0f, level = port,
+            cam = { t -> floatArrayOf(64.9f + (if (t > 1f && t < 1.7f) 0.09f * sin(t * 80f) else 0f), 36.4f + 9.2f * ease(1.7f, 4.8f, t), 4.1f + 0.5f * ease(3.4f, 5.4f, t)) },
+            setup = { w -> begin(w); w.map.door(65, 30)!!.destroyed = true },
+            drive = { w, input, t ->
+                val dt = tick(w, t); val knox = w.player; val sable = mate(w, 6); val drake = mate(w, 7); if (t < 1.4f) { wait(w, t); input.crouch = true; sable.crouching = true } else sable.crouching = false
+                if (n == 0 && t >= 1f) { n = 1; charge(w)?.fuse = 0f; w.breakWall(64, 38); w.breakWall(66, 38) }
+                if (n == 1 && t >= 1.5f) { n = 2; w.sound(SoundId.HISS, 65f, 35f, 0.8f); w.chem.smokes.add(com.breachline.game.core.Smoke(65.5f, 34.6f)) }
+                fun run(a: Actor, from: Float, x: Float, vararg path: Pair<Float, Float>) {
+                    if (t < from) return
+                    val to = path.firstOrNull { it.second > a.y + 0.15f } ?: (x to 46.5f)
+                    if (dist(a.x, a.y, to.first, to.second) > 0.1f) { a.facing = turn(a.facing, atan2(to.second - a.y, to.first - a.x), dt * 14f); walk(w, a, to.first, to.second, 4.6f, dt) }
+                    else a.facing = turn(a.facing, when (a) { knox -> 0f; drake -> 3.14f; else -> -0.6f }, dt * 6f)
+                }
+                run(sable, 1.35f, 63.1f, 66.2f to 36.6f, 65.9f to 39.6f, 65.9f to 45.9f)
+                run(knox, 1.75f, 64.7f, 65f to 36.6f, 65.3f to 39.6f, 65.7f to 45.9f)
+                run(drake, 3.1f, 66.5f, 64f to 41f, 65.6f to 45.9f)
+                if (t < 4f) storm(w, t, x = if (t < 1.3f) 65.5f else 61.5f)
+            })
+        // Before any of it: the first shots, and what Drake did about them.
+        scene("ep8-before", squad, 9f, 3f, skip = 0.6f, lift = 0f, level = port, cam = { floatArrayOf(64.6f, 40.4f, 4.3f) }, setup = { w -> begin(w, planted = false); put(mate(w, 7), 62.6f, 43.6f, -UP) },
+            drive = { w, input, t ->
+                val dt = tick(w, t); val drake = mate(w, 7); input.crouch = true; mate(w, 6).crouching = true; w.player.facing = 0.35f; mate(w, 6).facing = 2.7f; w.map.door(65, 30)?.hp = 100f
+                if (t > 0.9f) storm(w, t)
+                when {
+                    t < 1.2f -> drake.facing = -UP
+                    t < 1.5f -> drake.facing = turn(drake.facing, UP + 0.6f, dt * 14f)
+                    n == 0 -> { if (walk(w, drake, 65.5f, 39.75f, 5.2f, dt) || drake.y < 39.85f) { drake.facing = UP; if (t > 2.6f) { n = 1; w.plantCharge(drake) } } else drake.facing = atan2(39.7f - drake.y, 65.5f - drake.x) }
+                    t < 3.2f -> drake.facing = UP
+                    else -> { if (dist(drake.x, drake.y, 62.7f, 39.55f) > 0.1f) { drake.facing = 3.14f; walk(w, drake, 62.7f, 39.55f, 2.6f, dt) } else drake.facing = turn(drake.facing, -UP, dt * 6f) }
+                }
             })
     }
 
