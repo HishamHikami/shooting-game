@@ -134,6 +134,9 @@ class Level(
     val hatchLz: Pair<Int, Int>? = null,
     /** The satellite only sees the surface: the briefing's map stops this many rows down (0: all of it). */
     val surfaceRows: Int = 0,
+    /** The Base (no one to fight: see [BaseLevel]) and its furniture. */
+    val home: Boolean = false,
+    val furniture: List<Furnishing> = emptyList(),
 ) {
     val side get() = sideOf > 0
 }

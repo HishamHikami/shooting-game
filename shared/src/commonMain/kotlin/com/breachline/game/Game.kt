@@ -86,6 +86,8 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
         onSquad = { openSquad(fromBase = true) },
         onDeploy = { openBriefing() },
         onMenu = { goTitle() },
+        onLoadout = { openLoadout(fromBase = true) },
+        renderer = renderer,
     )
     /** Where the loadout goes back to when you're done with it. */
     private var loadoutReturn = Screen.TITLE
@@ -346,9 +348,9 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
         controls.reset()
     }
 
-    fun openLoadout(fromBriefing: Boolean = false) {
+    fun openLoadout(fromBriefing: Boolean = false, fromBase: Boolean = false) {
         loadoutPanel.reload()
-        loadoutReturn = if (fromBriefing) Screen.BRIEFING else Screen.TITLE
+        loadoutReturn = if (fromBriefing) Screen.BRIEFING else if (fromBase) Screen.BASE else Screen.TITLE
         screen = Screen.LOADOUT
         screenTime = 0f
     }
@@ -368,7 +370,7 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
     }
 
     private fun leaveLoadout() {
-        if (loadoutReturn == Screen.BRIEFING) openBriefing() else goTitle()
+        if (loadoutReturn == Screen.BRIEFING) openBriefing() else if (loadoutReturn == Screen.BASE) openBase(fresh = false) else goTitle()
     }
 
     fun onTouchEvent(event: MotionEvent): Boolean {
@@ -418,7 +420,7 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
             Screen.LOADOUT -> loadoutPanel.draw(canvas, width.toFloat(), height.toFloat(), safe())
             Screen.SQUAD -> squadPanel.draw(canvas, width.toFloat(), height.toFloat(), safe())
             Screen.SAVES -> savesPanel.draw(canvas, width.toFloat(), height.toFloat(), safe())
-            Screen.BASE -> basePanel.draw(canvas, width.toFloat(), height.toFloat(), safe())
+            Screen.BASE -> basePanel.draw(canvas, width.toFloat(), height.toFloat(), safe(), frameDt)
             Screen.PLAYING, Screen.END -> {
                 val w = world ?: return
                 renderer.hudHidden = screen == Screen.PLAYING && controls.mapOpen

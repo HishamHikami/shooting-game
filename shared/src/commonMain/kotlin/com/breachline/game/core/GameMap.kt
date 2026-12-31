@@ -73,7 +73,9 @@ enum class Tile(
     /** An air duct: only someone crouched can crawl along it, and nobody outside sees who's in it (see [World.pushOut]). */
     VENT(false, false, true),
     /** A blast door slammed shut across a corridor in a lockdown: steel, nothing passes. */
-    BLAST(true, true, true);
+    BLAST(true, true, true),
+    /** Furniture at the Base (a bed, a table, a truck in the garage): stops you, not your eyes; see [Furnishing]. */
+    FIXTURE(true, false, false);
 
     val isFloor: Boolean
         get() = this == CONCRETE || this == WOOD || this == CARPET || this == MARBLE ||
@@ -100,6 +102,28 @@ class Door(val x: Int, val y: Int, val horizontal: Boolean) {
     val blocksMove get() = !destroyed && open < 0.7f
 }
 
+/** What a piece of furniture is (the Base's rooms; drawn from above, see MapArt). */
+enum class Furn {
+    BED, BUNK, LOCKER, TABLE, CHAIR, DESK, MAP_TABLE, RADIO, SCREENS, WARDROBE, RUG, FOOTLOCKER, NIGHTSTAND,
+    SHOWER, TOILET, SINK, SOFA, ARMCHAIR, TV, PLANT, SHELF, FILES,
+    LONG_TABLE, BENCH, COUNTER, STOVE, FRIDGE, COFFEE,
+    BAR_COUNTER, BOTTLES, STOOL, POOL_TABLE, BOOTH, JUKEBOX, DARTBOARD, ROUND_TABLE,
+    RING, POST, WEIGHTS, BENCH_PRESS, PUNCH_BAG, TREADMILL, MAT, DUMBBELLS,
+    MED_BED, CURTAIN, CABINET, IV_STAND, OP_LIGHT,
+    TRUCK, JEEP, WORKBENCH, TOOL_WALL, DRUMS, TYRES, HOIST, PROJECT,
+    TARGET, SHOOTING_BENCH, AMMO, RACK,
+    WATER_TANK, PLASTIC_CHAIR, ANTENNA, COOLER, STAIRS,
+    FLAGPOLE, GUARD_BOOTH, BARRIER, PALM, GENERATOR, LAMP,
+    STALL, CAFE_TABLE, PHONE, FOUNTAIN, PARK_BENCH, TREE, BOAT, CRATES, HOUSE_ROOF,
+}
+
+/**
+ * A piece of furniture: [kind] in the rectangle [x], [y] (top-left, tiles) to [x]+[w], [y]+[h], facing [rot]
+ * (0 up, 1 right, 2 down, 3 left: where a bed's foot or a chair's front points). [solid] ones stand on
+ * [Tile.FIXTURE] tiles; the rest (a rug, a bench, the ring) you walk over. [tint] picks a colour where it has one.
+ */
+class Furnishing(val kind: Furn, val x: Float, val y: Float, val w: Float, val h: Float, val rot: Int = 0, val solid: Boolean = true, val tint: Int = 0)
+
 enum class SpawnKind { RIFLEMAN, SHOTGUNNER, HEAVY, SNIPER, HANDLER, HVT, BODYGUARD, SCIENTIST }
 
 class Spawn(val x: Float, val y: Float, val kind: SpawnKind)
@@ -122,13 +146,15 @@ class PropSpawn(val x: Float, val y: Float, val kind: PropKind)
  */
 const val DOOR_HP = 100f
 
-class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
+class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY, furniture: List<Furnishing> = emptyList()) {
     val w = rows[0].length
     val h = rows.size
     val tiles = Array(w * h) { Tile.WALL }
     /** Floor drawn under doors and markers. */
     val underlay = Array(w * h) { Tile.CONCRETE }
     val doors = ArrayList<Door>()
+    /** The furniture (the Base), drawn into the map's picture; the solid pieces stand on [Tile.FIXTURE] over the floor. */
+    val furniture: List<Furnishing> = furniture
     private val doorAt = HashMap<Int, Door>()
     val explored = BooleanArray(w * h)
     var exploredVersion = 0
@@ -234,6 +260,7 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
                 'B' -> Tile.BEDROCK
                 in '1'..'9' -> Tile.LIFT
                 't' -> Tile.VENT
+                '+' -> Tile.FIXTURE
                 else -> Tile.CONCRETE // markers are resolved below
             }
             underlay[i] = tiles[i]
@@ -284,6 +311,11 @@ class GameMap(val rows: List<String>, val theme: Theme = Theme.CITY) {
                     doorAt[i] = d
                 }
             }
+        }
+        for (f in furniture) if (f.solid) {
+            for (ty in kotlin.math.floor(f.y + 0.25f).toInt()..kotlin.math.floor(f.y + f.h - 0.25f).toInt())
+                for (tx in kotlin.math.floor(f.x + 0.25f).toInt()..kotlin.math.floor(f.x + f.w - 0.25f).toInt())
+                    if (inBounds(tx, ty) && tiles[ty * w + tx].isFloor) tiles[ty * w + tx] = Tile.FIXTURE
         }
         var ex = 0f; var ey = 0f; var en = 0
         for (i in tiles.indices) if (tiles[i] == Tile.EXTRACT) { ex += i % w + 0.5f; ey += i / w + 0.5f; en++ }

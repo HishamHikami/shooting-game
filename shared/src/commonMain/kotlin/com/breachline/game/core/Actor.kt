@@ -117,6 +117,8 @@ class Actor(
     var dragging: Actor? = null
     /** A hostile who's given up: hands up, out of the fight. */
     var surrendered = false
+    /** Off duty at the Base: no gun in the hands. */
+    var offDuty = false
     /** Tied up after surrendering: out for good. */
     var restrained = false
     var restrainProgress = 0f

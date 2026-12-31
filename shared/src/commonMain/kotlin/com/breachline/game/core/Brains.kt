@@ -9,6 +9,39 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
+/**
+ * Someone at the Base, off duty: walks to where they're going ([goTo]) at an easy pace and stays there,
+ * facing the way the spot faces (the table, the ring, the river), or whoever is talking to them.
+ */
+class HomeBrain : Brain() {
+    var tx = Float.NaN
+        private set
+    var ty = 0f
+        private set
+    private var face = 0f
+    var arrived = true
+        private set
+    /** Turned to face them (Command, in a conversation). */
+    var lookAt: Actor? = null
+    /** Walking a little faster (out of the gate, back in). */
+    var hurry = false
+
+    fun goTo(x: Float, y: Float, faceTo: Float) {
+        tx = x; ty = y; face = faceTo; arrived = false
+        resetNav()
+    }
+
+    override fun update(w: World, a: Actor, dt: Float) {
+        if (tx.isNaN()) return
+        if (!arrived) {
+            if (navigate(w, a, tx, ty, if (hurry) 2.4f else 1.6f, dt, far = true)) arrived = true
+            return
+        }
+        val target = lookAt?.let { kotlin.math.atan2(it.y - a.y, it.x - a.x) } ?: face
+        a.facing = turnTowards(a.facing, target, 5f * dt)
+    }
+}
+
 abstract class Brain {
     open fun update(w: World, a: Actor, dt: Float) {}
     open fun onNoise(w: World, a: Actor, x: Float, y: Float, kind: NoiseKind, source: Actor?) {}
@@ -33,7 +66,7 @@ abstract class Brain {
      * Walks along an A* route towards (gx, gy). Returns true once there.
      * When [faceMove] is set the actor turns to look where it walks.
      */
-    fun navigate(w: World, a: Actor, gx0: Float, gy0: Float, speed: Float, dt: Float, faceMove: Boolean = true, around: Int = -1): Boolean {
+    fun navigate(w: World, a: Actor, gx0: Float, gy0: Float, speed: Float, dt: Float, faceMove: Boolean = true, around: Int = -1, far: Boolean = false): Boolean {
         // On another floor: make for the lift or stairs on the way (and ride it once there).
         val via = w.floors.waypoint(a, gx0, gy0)
         val gx = via?.first ?: gx0
@@ -47,7 +80,7 @@ abstract class Brain {
         repath -= dt
         if (goal != navGoal || repath <= 0f || path == null) {
             // Making for a lift can be a long walk across a big map: search further.
-            path = w.paths.find(floor(a.x).toInt(), floor(a.y).toInt(), gtx, gty, if (via != null || around >= 0) 40000 else 6000, ducts = a.team == w.playerTeam,
+            path = w.paths.find(floor(a.x).toInt(), floor(a.y).toInt(), gtx, gty, if (via != null || around >= 0 || far) 40000 else 6000, ducts = a.team == w.playerTeam,
                 around = if (around >= 0) w.roofs.building else null, aroundId = around)
             pathIdx = 0
             navGoal = goal

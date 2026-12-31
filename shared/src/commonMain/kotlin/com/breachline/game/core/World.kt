@@ -113,7 +113,7 @@ class World(
     /** The soldiers you picked from the [Roster] (the campaign), or null for a squad made up on the spot. */
     val squad: List<Recruit>? = null,
 ) {
-    val map = GameMap(level.rows, level.theme)
+    val map = GameMap(level.rows, level.theme, level.furniture)
     val rnd = Random(seed)
     val paths = Pathfinder(map)
     val chem = Chem(this)
@@ -1829,9 +1829,42 @@ class World(
 
     // ------------------------------------------------------------------ update
 
+    /** The Base: nobody to fight, the squad off duty (see [BaseLevel]). */
+    val home get() = level.home
+
+    /** A soldier living at the Base, walked round by a [HomeBrain]. */
+    fun addResident(r: Recruit, x: Float, y: Float): Actor {
+        val t = Actor(nextId++, Role.TEAMMATE, playerTeam, x, y, r.callsign, r.female, r.look)
+        t.squadRole = r.role
+        t.rosterId = r.id
+        t.weapons.add(WeaponState(r.role.gun))
+        t.offDuty = true
+        t.brain = HomeBrain()
+        actors.add(t)
+        return t
+    }
+
+    /** A frame at the Base: you and the squad walk about; doors, roofs and the light, nothing else. */
+    private fun updateHome(dt: Float, input: Input) {
+        updatePlayer(dt, input)
+        input.clearEdges()
+        for (i in actors.indices) {
+            val a = actors[i]
+            if (a.alive && !a.boarded && a !== player) a.brain?.update(this, a, dt)
+        }
+        for (a in actors) updateActor(a, dt)
+        separate()
+        for (d in map.doors) if (d.opening) {
+            d.open = min(1f, d.open + d.speed * dt)
+            if (d.open >= 1f) d.opening = false
+        }
+        computeVisibility()
+    }
+
     fun update(dt: Float, input: Input) {
         time += dt
         updateFx(dt)
+        if (home) { updateHome(dt, input); return }
         if (phase != Phase.PLAYING) {
             phaseTime += dt
             input.clearEdges()

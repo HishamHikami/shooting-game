@@ -12,7 +12,7 @@ signing and uploading the iPhone app to TestFlight.
   record). Options and the loadout are shared. A save from before slots becomes career 1. ERASE wipes a
   career after a second tap. CAREERS on the menu comes back here.
 - **The Base**, where all ten soldiers live between operations, and where you (Command) get to know them:
-  - **Places:** ops room, barracks, mess hall, gym, range, garage, med bay, rooftop, and in town a bar, the
+  - **Places:** ops room, your quarters, barracks, mess hall, armory, gym, range, garage, med bay, rooftop, and in town a bar, the
     market and the riverbank. Each is open at some times of day (day, evening, night); every third place
     you go to, the time moves on.
   - **Nobody is fixed to a place.** Each one has tastes, friends pull friends along, couples go off
@@ -35,12 +35,22 @@ signing and uploading the iPhone app to TestFlight.
     close to them, or an enemy grenade between them that they both live through), a few seconds after the shooting stops she says something about it (Vega, Sable, Echo
     and Wren, three ways each), and he answers. Couples only, Command and the woman he's with included;
     once a mission, never during HUSH. Suggestive, never explicit.
-  - **The ops room** is where operations start: pick the operation and the squad (the squad screen moved
-    here from the menu), then DEPLOY. After an operation, BASE on the end screen goes home.
-  - **The map** is the Base drawn from above: the compound inside its wall (ops room, mess hall, range,
-    barracks, rooftop, med bay, gym, garage), the gate, and the town beyond it (the bar, the market, the
-    riverbank). Tap a place and Command walks there across the yard; the squad walks between places and out
-    through the gate, and lit windows and the dark come with the evening and the night.
+  - **You walk the Base** (`core/BaseLevel.kt`), seen from above like an operation's map, every room
+    furnished in detail: the ops room (map table, screens, radio), **your quarters** (bed, wardrobe, desk,
+    armchairs, a washroom with a shower), the mess hall (kitchen, long tables, the card table), the barracks
+    (ten bunks and lockers), the armory (racks, the cleaning bench), the rooftop, the med bay, the gym (the
+    ring, weights, bags), the garage (trucks, hoist, Drake's project), the range, the parade ground and the
+    gate; and through the gate the town: the bar (pool table, booths, jukebox), the market and the riverbank.
+    Move with the stick on the left, or tap where to go (tap someone to walk over and talk to them). The
+    roof comes off the building you're in. The squad walks from place to place by themselves (out of the
+    gate when they're away), their names over them; whoever wants a word has a green light.
+  - **The button bottom right** does what's at hand: TALK to whoever's beside you, OPERATIONS at the map
+    table (the operation, SQUAD, DEPLOY; after an operation, BASE on the end screen goes home), SLEEP in
+    your bed (on to the next part of the day), CHANGE CLOTHES at your wardrobe (fatigues, off duty, dress
+    uniform; the career remembers), SQUAD FILES at your desk, LOADOUT at the armory's racks.
+  - **MAP** shows the whole Base: every place (shut ones dimmed), how many are in each, who's away; tap a
+    place and Command walks there. Evening warms the light; at night it's dark but for the lamps and the
+    room you're in.
   - The words are on approved sheets in `voice/base`, all recorded: the squad in the room with you (no
     radio), and Command in his own voice (Damyen, deep and gravelly, slow).
 - **You are Command, and you speak** (Damyen's voice): every order and ask, in a whisper while the squad's

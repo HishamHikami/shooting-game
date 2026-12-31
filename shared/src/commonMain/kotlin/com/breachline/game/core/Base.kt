@@ -21,7 +21,10 @@ enum class Place(val label: String, val blurb: String, val town: Boolean, vararg
     ROOF("ROOFTOP", "The water tank, two plastic chairs, the whole sky.", false, TimeOfDay.EVENING, TimeOfDay.NIGHT),
     BAR("THE BAR", "In town. Cheap beer, loud music, a pool table.", true, TimeOfDay.EVENING, TimeOfDay.NIGHT),
     MARKET("MARKET", "In town. Stalls, spices, a café with a phone line home.", true, TimeOfDay.DAY),
-    RIVER("RIVERBANK", "In town. Where people go to walk, or not to be found.", true, TimeOfDay.EVENING);
+    RIVER("RIVERBANK", "In town. Where people go to walk, or not to be found.", true, TimeOfDay.EVENING),
+    /** Command's own room: the bed, the wardrobe, the desk. Nobody comes in but the one he's with. */
+    QUARTERS("YOUR QUARTERS", "Your room: the bed, the wardrobe, the desk, a shower that works on a good day.", false, TimeOfDay.DAY, TimeOfDay.EVENING, TimeOfDay.NIGHT),
+    ARMORY("ARMORY", "Racks of rifles, the bench where they're cleaned, the smell of gun oil.", false, TimeOfDay.DAY, TimeOfDay.EVENING);
 
     fun openAt(t: TimeOfDay) = t in open
 }
@@ -57,6 +60,8 @@ class BaseState(
     val sparks: HashSet<String> = Base.rollSparks(),
     /** The couples so far this career (pair keys). */
     val couples: HashSet<String> = HashSet(),
+    /** What Command wears round the Base (see [Base.OUTFITS]): picked at the wardrobe in his quarters. */
+    var outfit: Int = 0,
 ) {
     fun trustOf(who: String) = trust[who] ?: 0
     fun trustStep(who: String) = trustStepFor(trustOf(who))
@@ -72,7 +77,7 @@ class BaseState(
         secrets.joinToString(";"),
         visits.toString(), mood.name, lastFallen, time.name, beats.toString(),
         today.joinToString(";"),
-        sparks.joinToString(";"), couples.joinToString(";"),
+        sparks.joinToString(";"), couples.joinToString(";"), outfit.toString(),
     ).joinToString("|")
 
     /** A new visit to the Base: nobody's been talked to yet. */
@@ -101,6 +106,7 @@ class BaseState(
             // (A save from before careers had chemistry keeps the sparks just rolled for it.)
             f.getOrNull(10)?.let { v -> st.sparks.clear(); v.split(';').filter { '+' in it }.forEach { st.sparks.add(it) } }
             f.getOrNull(11)?.split(';')?.filter { '+' in it }?.forEach { st.couples.add(it) }
+            st.outfit = f.getOrNull(12)?.toIntOrNull() ?: 0
             return st
         }
     }
@@ -160,6 +166,13 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
         return changed
     }
 
+    /** Command sleeps till the next part of the day (night turns to morning); everyone's moved on by then. */
+    fun sleep() {
+        state.beats = 0
+        state.time = TimeOfDay.entries[(state.time.ordinal + 1) % TimeOfDay.entries.size]
+        roll(everyone = true)
+    }
+
     /** A soldier the conversations say is waiting to talk to Command; set by the screen each move. */
     var seeker: String? = null
 
@@ -181,7 +194,9 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
         // Bishop cooks for everyone when it gets bad.
         if (who == "bishop" && (state.mood == BaseMood.LOST || state.mood == BaseMood.GRIEF) && Place.MESS.openAt(t) && rnd.nextFloat() < 0.8f) return Place.MESS
         val w = HashMap<Place, Float>()
-        for (pl in Place.entries) if (pl.openAt(t) && pl != Place.OPS) w[pl] = 0.3f
+        for (pl in Place.entries) if (pl.openAt(t) && pl != Place.OPS && pl != Place.QUARTERS) w[pl] = 0.3f
+        // Command's room: only the one he's with, and only once it's dark.
+        if (who == state.partner() && t != TimeOfDay.DAY) w[Place.QUARTERS] = 0.9f
         TASTES[who]?.get(t)?.forEach { (pl, n) -> if (pl.openAt(t)) w[pl] = (w[pl] ?: 0f) + n }
         for ((other, pl) in where) if (pl != null && other != who && pl.openAt(t)) {
             val pull = when { couple(who, other) -> 3f; bond(who, other) >= 7 -> 1.6f; bond(who, other) >= 3 -> 0.8f; else -> 0f }
@@ -223,6 +238,8 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
             Place.BAR -> if (alone) "drinking alone" else if (t == TimeOfDay.NIGHT) "the last round" else "drinks and pool"
             Place.MARKET -> if (alone) "calling home" else "shopping"
             Place.RIVER -> if (alone) "walking" else "a walk, just the two of them"
+            Place.QUARTERS -> "waiting for you"
+            Place.ARMORY -> if (alone) "cleaning a rifle" else "stripping guns, talking shop"
         }
     }
 
@@ -252,6 +269,13 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
 }
 
 object Base {
+    /** What Command can wear round the Base: his fatigues, off duty, his dress uniform. */
+    val OUTFITS: List<Pair<String, Look>> = listOf(
+        "FATIGUES" to Look.COMMANDER,
+        "OFF DUTY" to Look(0xFF4A5662.toInt(), 0xFF3E4852.toInt(), 0xFF3C4429.toInt(), 0xFFC99A76.toInt(), 3, false, 0xFF2A211B.toInt(), 1, 0),
+        "DRESS UNIFORM" to Look(0xFF2E3828.toInt(), 0xFF262E22.toInt(), 0xFF6A1E1E.toInt(), 0xFFC99A76.toInt(), 1, false, 0xFF2A211B.toInt(), 1, 0),
+    )
+
     /**
      * Couples within the squad are never scripted: each career rolls its own chemistry ([rollSparks]), and a
      * pair with a spark becomes a couple at [COUPLE_BOND] points of bond (missions together, saving each

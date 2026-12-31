@@ -1,30 +1,42 @@
 package com.breachline.game
 
+import com.breachline.game.core.Actor
+import com.breachline.game.core.Base
 import com.breachline.game.core.BaseDay
-import com.breachline.game.core.BaseMap
+import com.breachline.game.core.BaseLevel
 import com.breachline.game.core.Campaign
 import com.breachline.game.core.Conversation
 import com.breachline.game.core.Effect
+import com.breachline.game.core.Furn
+import com.breachline.game.core.GameMap
+import com.breachline.game.core.HomeBrain
+import com.breachline.game.core.Input
+import com.breachline.game.core.Loadout
 import com.breachline.game.core.Place
 import com.breachline.game.core.Roster
-import com.breachline.game.core.SceneKind
 import com.breachline.game.core.SceneLine
 import com.breachline.game.core.Scenes
 import com.breachline.game.core.SoundId
 import com.breachline.game.core.TimeOfDay
+import com.breachline.game.core.World
+import com.siegeline.gfx.Bitmap
 import com.siegeline.gfx.Canvas
 import com.siegeline.gfx.MotionEvent
 import com.siegeline.gfx.Paint
 import com.siegeline.gfx.RectF
 import com.siegeline.gfx.Typeface
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The Base screen. On the left, the map: the base's places and the town's, with who's in each right now
- * (they move as you go about). On the right, where you are: the groups there and what they're doing; tap
- * someone to talk. Walking in on people plays what they're saying to each other. The ops room is where
- * operations start: pick the operation, pick who goes, DEPLOY.
+ * The Base, walked round from above like an operation's map (see [BaseLevel]): you (Command) and all ten
+ * soldiers, off duty, every room furnished. Move with the stick, or tap where to go (tap someone to go and
+ * talk to them). The soldiers walk from place to place on their own as the day goes on; walk into a room and
+ * you may catch what they're saying. The button bottom right does what's at hand: talk to whoever's beside
+ * you, the map table in the ops room (operations, the squad, DEPLOY), your bed (sleep till the next part of
+ * the day), the wardrobe (change), your desk (the squad's files), the armory's racks (loadout). MAP shows the
+ * whole Base, who's where, and takes you to a place.
  */
 class BasePanel(
     private val settings: Settings,
@@ -35,37 +47,52 @@ class BasePanel(
     private val onSquad: () -> Unit,
     private val onDeploy: () -> Unit,
     private val onMenu: () -> Unit,
+    private val onLoadout: () -> Unit = {},
+    /** Draws the world (the game's renderer); the Base asks it for the camera to place taps and tags. */
+    private val renderer: Renderer? = null,
 ) {
     private var time = 0f
     private var day: BaseDay? = null
+    /** The place you were last in (the yard and the street don't count). */
     var here = Place.OPS
         private set
+    /** The place you're standing in right now, or null outside. */
+    private var inside: Place? = Place.OPS
     private var talk: Conversation? = null
     private var lineLeft = 0f
     private var fade = 0f
     private var idlePick = 0
 
-    /** Someone on the map: where they are, where they're walking to, and which place they're in or bound for. */
-    private class Walker(var x: Float, var y: Float, var place: Place?) {
-        val path = ArrayDeque<Pair<Float, Float>>()
-        var gone = false
-        val walking get() = path.isNotEmpty()
-    }
-    private val walkers = HashMap<String, Walker>()
-    private var me = Walker(0f, 0f, Place.OPS)
-    /** Where Command is walking to (on arrival, that place's scene plays). */
-    private var heading: Place? = null
-    private val mapArea = RectF()
-    private var ms = 1f
-    private var mx = 0f
-    private var my = 0f
-    private val people = HashMap<String, RectF>()
-    private val choiceBoxes = ArrayList<RectF>()
-    private val opRows = ArrayList<Pair<Int, RectF>>()
+    var world: World? = null
+        private set
+    private val input = Input()
+    private val residents = HashMap<String, Actor>()
+    /** Where each one was sent: their place (null: away) and their spot in it. */
+    private val sent = HashMap<String, Pair<Place?, Int>>()
+    private val nav = HomeBrain().apply { hurry = true }
+    /** Walking there by itself (a tap on the map or on the ground); who to talk to, or what to use, on arrival. */
+    private var walking = false
+    private var walkWho: String? = null
+    private var walkUse: BaseLevel.UsePoint? = null
+
+    private enum class Panel { NONE, OPS, MAP }
+    private var panel = Panel.NONE
+    private val view = RectF()
+    private val stick = Controls.Stick()
+    private val actionBox = RectF()
+    private val mapBtn = RectF()
     private val menuBox = RectF()
+    private val closeBox = RectF()
     private val squadBox = RectF()
     private val deployBox = RectF()
     private val talkBox = RectF()
+    private val mapArea = RectF()
+    private val choiceBoxes = ArrayList<RectF>()
+    private val opRows = ArrayList<Pair<Int, RectF>>()
+    private var overview: Bitmap? = null
+    private var downX = 0f
+    private var downY = 0f
+    private var downId = -1
 
     private val mono = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
     private val monoPlain = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
@@ -77,80 +104,117 @@ class BasePanel(
     /** Into the Base (from the menu, or back from the squad screen with [fresh] false). */
     fun open(fresh: Boolean = true) {
         time = 0f
-        if (fresh || day == null) {
+        if (fresh || day == null || world == null) {
             val b = settings.base
             if (fresh) b.newVisit()
-            day = BaseDay(b, settings.bonds, standing(), b.visits * 7919L + settings.slot)
+            val d = BaseDay(b, settings.bonds, standing(), b.visits * 7919L + settings.slot)
+            day = d
             here = Place.OPS
-            heading = null
+            inside = Place.OPS
             talk = null
-            walkers.clear()
-            val d = day!!
-            for (p in d.people) {
-                val pl = d.where[p]
-                val (x, y) = if (pl != null) BaseMap.spot(pl, d.at(pl).indexOf(p)) else BaseMap.GATE_OUT
-                walkers[p] = Walker(x, y, pl).also { it.gone = pl == null }
+            panel = Panel.NONE
+            walking = false
+            val w = World(BaseLevel.level, Loadout.decode(settings.loadout), seed = b.visits * 31L + settings.slot)
+            world = w
+            w.player.offDuty = true
+            dress()
+            residents.clear(); sent.clear()
+            for (who in d.people) {
+                val r = Roster.ALL.first { it.callsign.lowercase() == who }
+                val a = w.addResident(r, BaseLevel.GATE_X, BaseLevel.GATE_Y)
+                residents[who] = a
             }
-            val (x, y) = BaseMap.mine(Place.OPS)
-            me = Walker(x, y, Place.OPS)
+            // Everyone starts where they are, not walking there.
+            retarget(snap = true)
             settings.save()
         }
+        snap = true
     }
 
-    /** Sends everyone whose place has changed walking to it (and those away out through the gate). */
-    private fun retarget() {
+    /** Command in what he picked at the wardrobe. */
+    private fun dress() {
+        val w = world ?: return
+        val o = Base.OUTFITS[settings.base.outfit.coerceIn(0, Base.OUTFITS.size - 1)].second
+        w.player.disguise = if (settings.base.outfit == 0) null else o
+    }
+
+    /**
+     * Sends everyone where the day says they are: to their spot in their place (friends side by side, see
+     * [BaseDay.groups]), or out of the gate if they're away. [snap] puts them there at once.
+     */
+    private fun retarget(snap: Boolean = false) {
         val d = day ?: return
-        for (p in d.people) {
-            val w = walkers.getOrPut(p) { Walker(BaseMap.GATE_OUT.first, BaseMap.GATE_OUT.second, null).also { it.gone = true } }
-            val pl = d.where[p]
-            if (pl == w.place) continue
-            w.path.clear()
+        val order = HashMap<String, Pair<Place?, Int>>()
+        for (pl in Place.entries) {
+            var who = d.groups(pl).flatMap { it.who }
+            // Bishop at the stove when he's cooking for everyone.
+            if (pl == Place.MESS && "bishop" in who && d.groups(pl).any { "cooking" in it.doing }) who = listOf("bishop") + (who - "bishop")
+            who.forEachIndexed { i, c -> order[c] = pl to i }
+        }
+        for (who in d.people) {
+            val a = residents[who] ?: continue
+            val brain = a.brain as? HomeBrain ?: continue
+            val want = order[who] ?: (null to 0)
+            if (!snap && sent[who] == want) continue
+            sent[who] = want
+            val (pl, i) = want
             if (pl == null) {
                 // Off out of the gate: calling home, asleep in town, out of reach.
-                w.place?.let { w.path += BaseMap.door(it) }
-                w.path += BaseMap.YARD; w.path += BaseMap.GATE_OUT
+                if (snap) { a.boarded = true; a.x = BaseLevel.GATE_X + 2f; a.y = BaseLevel.GATE_Y; continue }
+                brain.hurry = true
+                brain.goTo(BaseLevel.GATE_X + 2f, BaseLevel.GATE_Y, 0f)
             } else {
-                if (w.gone) { w.x = BaseMap.GATE_OUT.first; w.y = BaseMap.GATE_OUT.second; w.gone = false }
-                w.path.addAll(BaseMap.route(w.x, w.y, w.place, pl, d.at(pl).indexOf(p)))
+                val s = BaseLevel.spot(pl, i)
+                if (a.boarded) { a.boarded = false; a.x = BaseLevel.GATE_X + 2f; a.y = BaseLevel.GATE_Y }
+                brain.hurry = false
+                if (snap) { a.x = s.x; a.y = s.y; a.lastX = s.x; a.lastY = s.y; a.facing = s.face }
+                brain.goTo(s.x, s.y, s.face)
             }
-            w.place = pl
         }
     }
 
-    /** Command walks to [place]; when he gets there, it's as if he'd gone (see [goTo]). */
-    fun walkTo(place: Place) {
-        val d = day ?: return
-        if (place == here || !place.openAt(d.time) || talk != null) return
-        heading = place
-        me.path.clear()
-        me.path.addAll(BaseMap.route(me.x, me.y, me.place, place, 0).dropLast(1)); me.path += BaseMap.mine(place)
-        me.place = place
-    }
+    /** Is anyone still walking? (For the tests and screenshots.) */
+    val anyoneWalking get() = residents.values.any { !it.boarded && (it.brain as? HomeBrain)?.arrived == false }
 
-    /** Is anyone (or Command) still walking? (For the tests and screenshots.) */
-    val walking get() = me.walking || walkers.values.any { it.walking }
-
-    /** Goes to [place] (for the screen and the screenshots): people move, and anything said there plays. */
+    /** You've walked into [place]: the day moves on a little, people move, and anything said there plays. */
     fun goTo(place: Place) {
         val d = day ?: return
-        if (place == here || !place.openAt(d.time)) return
+        if (place == here) return
+        here = place
+        if (!place.openAt(d.time)) return
         talk = null
         d.seeker = Scenes.seeker(settings.base, settings.bonds, settings.outcomes, standing())
         d.move(place)
-        here = place
-        heading = null
-        me.place = place
-        if (!me.walking) { val (x, y) = BaseMap.mine(place); if (me.x != x || me.y != y) me.path += x to y }
         retarget()
-        if (!here.openAt(d.time)) here = Place.OPS
         Scenes.overheard(here, d.at(here), settings.base, settings.bonds, settings.outcomes, standing())?.let { start(Conversation(it)) }
         settings.save()
+    }
+
+    /** Puts you in [place] at once (for the tests and screenshots), as if you'd walked in. */
+    fun jumpTo(place: Place) {
+        val w = world ?: return
+        val s = BaseLevel.uses.firstOrNull { it.place == place }?.let { it.x to it.y }
+            ?: BaseLevel.area(place).let { a -> clearNear(w, a.cx, a.cy) }
+        w.player.x = s.first; w.player.y = s.second
+        w.player.lastX = s.first; w.player.lastY = s.second
+        inside = place
+        snap = true
+        goTo(place)
+    }
+
+    private fun clearNear(w: World, x: Float, y: Float): Pair<Float, Float> {
+        for (r in 0..6) for (dy in -r..r) for (dx in -r..r) {
+            val tx = (x + dx).toInt(); val ty = (y + dy).toInt()
+            if (!w.map.tile(tx, ty).blocksMove && BaseLevel.placeAt(tx + 0.5f, ty + 0.5f) == BaseLevel.placeAt(x, y)) return (tx + 0.5f) to (ty + 0.5f)
+        }
+        return x to y
     }
 
     /** Talks to [who] (for the screen and the screenshots). */
     fun talkTo(who: String) {
         if (talk != null) return
-        Scenes.talkWith(who, here, settings.base, settings.bonds, settings.outcomes, standing(), idlePick++)?.let { start(Conversation(it)) }
+        val place = sent[who]?.first ?: inside ?: here
+        Scenes.talkWith(who, place, settings.base, settings.bonds, settings.outcomes, standing(), idlePick++)?.let { start(Conversation(it)) }
     }
 
     /** The conversation playing, if any. */
@@ -169,6 +233,9 @@ class BasePanel(
 
     private fun start(c: Conversation) {
         talk = c
+        walking = false
+        val w = world
+        for (who in c.scene.who) (residents[who]?.brain as? HomeBrain)?.lookAt = w?.player
         speak()
     }
 
@@ -182,6 +249,7 @@ class BasePanel(
     private fun end() {
         val t = talk ?: return
         Scenes.finish(t.scene, settings.base)
+        for (who in t.scene.who) (residents[who]?.brain as? HomeBrain)?.lookAt = null
         talk = null
         settings.save()
     }
@@ -193,141 +261,270 @@ class BasePanel(
         if (t.done) end() else speak()
     }
 
+    /** Uses [u] (the map table, the bed, the wardrobe, the desk, the racks). */
+    fun use(u: BaseLevel.UsePoint) {
+        when (u.use) {
+            BaseLevel.Use.OPS_TABLE -> { panel = Panel.OPS; onClick(SoundId.UI_CONFIRM) }
+            BaseLevel.Use.BED -> sleep()
+            BaseLevel.Use.WARDROBE -> {
+                settings.base.outfit = (settings.base.outfit + 1) % Base.OUTFITS.size
+                dress(); settings.save(); onClick(SoundId.UI_CLICK)
+                world?.toast(Base.OUTFITS[settings.base.outfit].first)
+            }
+            BaseLevel.Use.DESK -> { onClick(SoundId.UI_CONFIRM); onSquad() }
+            BaseLevel.Use.RACK -> { onClick(SoundId.UI_CONFIRM); onLoadout() }
+        }
+    }
+
+    /** Sleep till the next part of the day (night turns to morning): everyone's somewhere else by then. */
+    fun sleep() {
+        val d = day ?: return
+        onClick(SoundId.UI_CONFIRM)
+        fade = 2.5f
+        d.sleep()
+        retarget(snap = true)
+        world?.toast(when (d.time) { TimeOfDay.DAY -> "Morning"; TimeOfDay.EVENING -> "Evening"; TimeOfDay.NIGHT -> "Night" })
+        settings.save()
+    }
+
+    /** Whoever's beside you to talk to, if anyone. */
+    private fun beside(): String? {
+        val w = world ?: return null
+        val pl = w.player
+        return residents.entries.filter { !it.value.boarded && hypot(it.value.x - pl.x, it.value.y - pl.y) < TALK_REACH }
+            .minByOrNull { hypot(it.value.x - pl.x, it.value.y - pl.y) }?.key
+    }
+
+    /** What you're standing at to use, if anything. */
+    private fun atHand(): BaseLevel.UsePoint? {
+        val w = world ?: return null
+        val pl = w.player
+        return BaseLevel.uses.firstOrNull { hypot(it.x - pl.x, it.y - pl.y) < USE_REACH }
+    }
+
     fun update(dt: Float) {
         time += dt
         fade = max(0f, fade - dt)
-        for (w in walkers.values) step(w, dt, 9f)
-        if (step(me, dt, 12f)) heading?.let { goTo(it) }
+        val w = world ?: return
+        val pl = w.player
+        input.moveX = 0f; input.moveY = 0f
+        if (talk == null && panel == Panel.NONE) {
+            if (stick.active) { walking = false; input.moveX = stick.vx; input.moveY = stick.vy }
+        }
+        w.update(dt, input)
+        if (walking && talk == null && panel == Panel.NONE) {
+            // Walking there by itself: a target beside someone, or at something to use.
+            val who = walkWho
+            val tgt = residents[who]
+            val (gx, gy) = if (tgt != null) tgt.x to tgt.y else nav.tx to nav.ty
+            val near = if (tgt != null) TALK_REACH * 0.7f else 0.4f
+            if (hypot(gx - pl.x, gy - pl.y) <= near || (tgt == null && nav.arrived)) {
+                walking = false
+                if (who != null) talkTo(who)
+                walkUse?.let { use(it) }
+            } else {
+                if (tgt != null && hypot(nav.tx - tgt.x, nav.ty - tgt.y) > 0.8f) nav.goTo(tgt.x, tgt.y, 0f)
+                nav.update(w, pl, dt)
+            }
+        }
+        // Which place you're in.
+        val now = BaseLevel.placeAt(pl.x, pl.y)
+        if (now != inside) {
+            inside = now
+            if (now != null) goTo(now)
+        }
         val t = talk ?: return
         if (t.choosing) return
         lineLeft -= dt
         if (lineLeft <= 0f) advance()
     }
 
-    /** Moves [w] along its path; true the moment it arrives. */
-    private fun step(w: Walker, dt: Float, speed: Float): Boolean {
-        if (w.path.isEmpty()) return false
-        var left = speed * dt
-        while (left > 0f && w.path.isNotEmpty()) {
-            val (tx, ty) = w.path.first()
-            val dx = tx - w.x; val dy = ty - w.y
-            val d = kotlin.math.sqrt(dx * dx + dy * dy)
-            if (d <= left) { w.x = tx; w.y = ty; w.path.removeFirst(); left -= d }
-            else { w.x += dx / d * left; w.y += dy / d * left; left = 0f }
-        }
-        if (w.path.isEmpty() && w.place == null) w.gone = true
-        return w.path.isEmpty()
+    /** Walks you by yourself to (x, y), then talks to [who] or uses [u] when you get there. */
+    fun walkTo(x: Float, y: Float, who: String? = null, u: BaseLevel.UsePoint? = null) {
+        if (talk != null) return
+        walking = true
+        walkWho = who
+        walkUse = u
+        nav.goTo(x, y, 0f)
+    }
+
+    /** Walks you to [place] (from the map). */
+    fun walkTo(place: Place) {
+        val w = world ?: return
+        val u = BaseLevel.uses.firstOrNull { it.place == place }
+        val (x, y) = u?.let { it.x to it.y } ?: BaseLevel.spot(place, 0).let { clearNear(w, it.x, it.y) }
+        walkTo(x, y)
     }
 
     /** False if the touch wasn't for us. */
     fun onTouch(e: MotionEvent): Boolean {
-        if (e.actionMasked != MotionEvent.ACTION_UP) return true
-        val x = e.x; val y = e.y
-        val t = talk
-        if (t != null) {
-            if (t.choosing) choiceBoxes.forEachIndexed { i, b -> if (b.contains(x, y)) { onClick(SoundId.UI_CONFIRM); choose(i); return true } }
-            else if (talkBox.contains(x, y)) advance()
-            return true
-        }
-        if (menuBox.contains(x, y)) { onClick(SoundId.UI_BACK); onMenu(); return true }
-        if (here == Place.OPS) {
-            if (squadBox.contains(x, y)) { onClick(SoundId.UI_CONFIRM); onSquad(); return true }
-            if (deployBox.contains(x, y)) {
-                val lv = Campaign.level(settings.level)
-                if (Campaign.inTheWorks(lv) || (!lv.side && !Campaign.unlocked(lv, settings.career))) { onClick(SoundId.UI_BACK); return true }
-                onClick(SoundId.UI_CONFIRM); onDeploy(); return true
+        val i = e.actionIndex
+        val id = e.getPointerId(i)
+        val x = e.getX(i); val y = e.getY(i)
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                if (downId < 0) { downId = id; downX = x; downY = y }
+                // The left of the screen is the move stick (but for the buttons on it).
+                if (talk == null && panel == Panel.NONE && !stick.active && x < view.width() * 0.42f && y > view.height() * 0.3f && !mapBtn.contains(x, y)) {
+                    stick.begin(id, x, y)
+                }
             }
-            opRows.firstOrNull { it.second.contains(x, y) }?.let { (n, _) ->
-                settings.level = n; settings.save(); onClick(SoundId.UI_CLICK); return true
+            MotionEvent.ACTION_MOVE -> {
+                for (k in 0 until e.pointerCount) if (e.getPointerId(k) == stick.pointer) stick.drag(e.getX(k), e.getY(k))
             }
-        }
-        people.entries.firstOrNull { it.value.contains(x, y) }?.let { onClick(SoundId.UI_CLICK); talkTo(it.key); return true }
-        if (mapArea.contains(x, y)) {
-            val pl = BaseMap.placeAt((x - mx) / ms, (y - my) / ms) ?: return true
-            val d = day ?: return true
-            if (pl.openAt(d.time) && pl != here) { onClick(SoundId.UI_CLICK); walkTo(pl) } else if (pl != here) onClick(SoundId.UI_BACK)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
+                if (id == stick.pointer) {
+                    val tap = stick.strayed < 0.15f && com.siegeline.gfx.Gfx.backend.uptimeMillis() - stick.downAt < 300
+                    stick.release()
+                    if (tap) tapAt(x, y)
+                } else if (id == downId && hypot(x - downX, y - downY) < 24f * density) tapAt(x, y)
+                if (id == downId) downId = -1
+            }
         }
         return true
     }
 
-    fun draw(c: Canvas, w: Float, h: Float, safe: RectF) {
+    /** A tap (not a drag): a button, a choice, someone to talk to, somewhere to go. */
+    fun tapAt(x: Float, y: Float) {
+        val t = talk
+        if (t != null) {
+            if (t.choosing) choiceBoxes.forEachIndexed { i, b -> if (b.contains(x, y)) { onClick(SoundId.UI_CONFIRM); choose(i); return } }
+            else if (talkBox.contains(x, y)) advance()
+            return
+        }
+        if (menuBox.contains(x, y)) { onClick(SoundId.UI_BACK); onMenu(); return }
+        when (panel) {
+            Panel.OPS -> { opsTap(x, y); return }
+            Panel.MAP -> {
+                if (closeBox.contains(x, y)) { panel = Panel.NONE; onClick(SoundId.UI_BACK); return }
+                if (mapArea.contains(x, y)) {
+                    val mx = (x - mapArea.left) / mapArea.width() * BaseLevel.W
+                    val my = (y - mapArea.top) / mapArea.height() * BaseLevel.H
+                    val pl = BaseLevel.placeAt(mx, my)
+                    if (pl != null) { onClick(SoundId.UI_CLICK); panel = Panel.NONE; walkTo(pl) }
+                }
+                return
+            }
+            Panel.NONE -> {}
+        }
+        if (mapBtn.contains(x, y)) { panel = Panel.MAP; onClick(SoundId.UI_CLICK); return }
+        if (actionBox.contains(x, y)) {
+            beside()?.let { onClick(SoundId.UI_CLICK); talkTo(it); return }
+            atHand()?.let { use(it); return }
+            return
+        }
+        // On the ground: someone there (go and talk), or just go there.
+        val r = renderer ?: return
+        val w = world ?: return
+        val wx = r.worldX(x, view); val wy = r.worldY(y, view)
+        val who = residents.entries.filter { !it.value.boarded && hypot(it.value.x - wx, it.value.y - wy) < 0.9f }.minByOrNull { hypot(it.value.x - wx, it.value.y - wy) }?.key
+        if (who != null) { onClick(SoundId.UI_CLICK); val a = residents.getValue(who); walkTo(a.x, a.y, who = who); return }
+        val u = BaseLevel.uses.firstOrNull { hypot(it.x - wx, it.y - wy) < 1.4f }
+        if (u != null) { walkTo(u.x, u.y, u = u); return }
+        if (!w.map.tile(wx.toInt(), wy.toInt()).blocksMove) walkTo(wx, wy)
+    }
+
+    private fun opsTap(x: Float, y: Float) {
+        if (closeBox.contains(x, y)) { panel = Panel.NONE; onClick(SoundId.UI_BACK); return }
+        if (squadBox.contains(x, y)) { onClick(SoundId.UI_CONFIRM); onSquad(); return }
+        if (deployBox.contains(x, y)) {
+            val lv = Campaign.level(settings.level)
+            if (Campaign.inTheWorks(lv) || (!lv.side && !Campaign.unlocked(lv, settings.career))) { onClick(SoundId.UI_BACK); return }
+            onClick(SoundId.UI_CONFIRM); panel = Panel.NONE; onDeploy(); return
+        }
+        opRows.firstOrNull { it.second.contains(x, y) }?.let { (n, _) -> settings.level = n; settings.save(); onClick(SoundId.UI_CLICK) }
+    }
+
+    /** The ops table's panel is open (for the tests). */
+    val opsOpen get() = panel == Panel.OPS
+    fun openOps() { panel = Panel.OPS }
+    fun openMap() { panel = Panel.MAP }
+
+    /** The camera goes straight to you on the next frame (into the Base, a jump, waking up). */
+    private var snap = true
+
+    fun draw(c: Canvas, w: Float, h: Float, safe: RectF, dt: Float = 1f / 60f) {
         val d = density
         val dy = day ?: return
-        val night = dy.time == TimeOfDay.NIGHT
-        c.drawColor(if (night) 0xFF07080C.toInt() else if (dy.time == TimeOfDay.EVENING) 0xFF0E0A08.toInt() else BG)
-        val pad = 14f * d
+        val wd = world ?: return
+        view.set(0f, 0f, w, h)
+        val r = renderer
+        if (r != null) {
+            r.hudHidden = true
+            if (snap || hypot(r.camX - wd.player.x, r.camY - wd.player.y) > 30f) { r.settle(wd); snap = false }
+            r.draw(c, wd, view, dt, false)
+        } else c.drawColor(BG)
+        light(c, w, h, dy.time, r)
+        if (r != null) tags(c, r, dy)
 
-        // Heading.
-        var y = safe.top + 24f * d
+        // Where you are, and when.
+        val pad = 14f * d
+        var y = safe.top + 22f * d
         text.textAlign = Paint.Align.LEFT
         text.typeface = monoPlain; text.textSize = 10.5f * d; text.letterSpacing = 0.2f; text.color = DIM
-        c.drawText("THE BASE · VISIT ${settings.base.visits} · ${dy.time.label}", safe.left + pad, y, text)
+        shadowText(c, "THE BASE · VISIT ${settings.base.visits} · ${dy.time.label}", safe.left + pad, y)
         y += 24f * d
-        text.typeface = mono; text.textSize = 20f * d; text.letterSpacing = 0.08f; text.color = AMBER
-        c.drawText(here.label, safe.left + pad, y, text)
-        menuBox.set(safe.right - pad - 92f * d, safe.top + 10f * d, safe.right - pad, safe.top + 42f * d)
-        button(c, menuBox, "MENU", false)
-
-        // The map, on the left: the compound, the gate, the town.
-        val mapTop = y + 12f * d
-        val mapBottom = safe.bottom - pad
-        mapArea.set(safe.left + pad, mapTop, safe.left + pad + (safe.width() - pad * 2) * 0.56f, mapBottom)
-        drawMap(c, dy)
-
-        // Where you are, on the right.
-        val px = mapArea.right + 14f * d
-        val panel = RectF(px, mapTop, safe.right - pad, mapBottom)
-        p.color = PANEL
-        c.drawRoundRect(panel, 10f * d, 10f * d, p)
-        text.typeface = monoPlain; text.textSize = 10f * d; text.letterSpacing = 0.02f; text.color = TEXT
-        var ty = panel.top + 18f * d
-        c.drawFitted(here.blurb, panel.left + 12f * d, ty, panel.width() - 24f * d, text)
-        ty += 10f * d
-        people.clear()
-        if (here == Place.OPS) ty = ops(c, panel, ty)
-        val groups = dy.groups(here)
-        val convoTop = if (talk != null) panel.bottom - 128f * d else panel.bottom
-        if (groups.isEmpty() && here != Place.OPS) {
-            text.color = DIM; text.textAlign = Paint.Align.CENTER
-            c.drawText("NOBODY HERE RIGHT NOW", panel.centerX(), panel.centerY(), text)
+        val where = inside
+        text.typeface = mono; text.textSize = 19f * d; text.letterSpacing = 0.08f; text.color = AMBER
+        shadowText(c, where?.label ?: if (wd.player.x > BaseLevel.GATE_X - 1f) "THE TOWN" else "THE YARD", safe.left + pad, y)
+        if (where != null) {
+            y += 16f * d
+            text.typeface = monoPlain; text.textSize = 9.5f * d; text.letterSpacing = 0.02f; text.color = TEXT
+            shadowText(c, if (!where.openAt(dy.time)) "Closed at this hour." else where.blurb, safe.left + pad, y, w * 0.5f)
         }
-        // The groups, side by side: a figure each, and what they're doing.
-        val gTop = ty + 6f * d
-        val gBottom = min(convoTop - 8f * d, gTop + 150f * d)
-        if (groups.isNotEmpty() && gBottom - gTop > 50f * d) {
-            val n = groups.sumOf { it.who.size }
-            val fw = min(76f * d, (panel.width() - 24f * d) / n)
-            var fx = panel.left + 12f * d
-            for (g in groups) {
-                val gx = fx
-                for (who in g.who) {
-                    val r = Roster.ALL.first { it.callsign.lowercase() == who }
-                    val fig = RectF(fx, gTop + 4f * d, fx + fw - 4f * d, gBottom - 28f * d)
-                    Soldiers.draw(c, r.look, r.role, fig, time, r.id)
-                    people[who] = RectF(fx, gTop, fx + fw, gBottom)
-                    text.textAlign = Paint.Align.CENTER
-                    text.typeface = mono; text.textSize = 10f * d; text.letterSpacing = 0.08f
-                    text.color = if (who == dy.seeker) LIVE else TEXT
-                    c.drawFitted(r.callsign, fig.centerX(), gBottom - 15f * d, fw - 4f * d, text)
-                    if (who == dy.seeker && Scenes.talkWith(who, here, settings.base, settings.bonds, settings.outcomes, standing(), 0)?.seeks == true) {
-                        p.color = LIVE; c.drawCircle(fig.right - 6f * d, fig.top + 6f * d, 5f * d, p)
-                    }
-                    fx += fw
-                }
-                text.textAlign = Paint.Align.LEFT
-                text.typeface = monoPlain; text.textSize = 8.5f * d; text.letterSpacing = 0.02f; text.color = DIM
-                c.drawFitted(g.doing.uppercase(), gx + 2f * d, gBottom - 3f * d, fx - gx - 4f * d, text)
+        menuBox.set(safe.right - pad - 86f * d, safe.top + 10f * d, safe.right - pad, safe.top + 42f * d)
+        button(c, menuBox, "MENU", false)
+        mapBtn.set(menuBox.left - 8f * d - 86f * d, menuBox.top, menuBox.left - 8f * d, menuBox.bottom)
+        button(c, mapBtn, "MAP", false)
+
+        // The move stick.
+        val sr = min(h * 0.14f, 58f * d)
+        stick.radius = sr
+        stick.homeX = safe.left + 30f * d + sr; stick.homeY = safe.bottom - 24f * d - sr
+        if (!stick.active) { stick.baseX = stick.homeX; stick.baseY = stick.homeY; stick.knobX = stick.homeX; stick.knobY = stick.homeY }
+        if (talk == null && panel == Panel.NONE) {
+            p.style = Paint.Style.STROKE; p.strokeWidth = 2f * d; p.color = 0x55FFFFFF
+            c.drawCircle(stick.baseX, stick.baseY, sr, p); p.style = Paint.Style.FILL
+            p.color = if (stick.active) 0x99FFFFFF.toInt() else 0x44FFFFFF
+            c.drawCircle(stick.knobX, stick.knobY, sr * 0.42f, p)
+        }
+
+        // What's at hand.
+        actionBox.setEmpty()
+        if (talk == null && panel == Panel.NONE) {
+            val who = beside()
+            val u = if (who == null) atHand() else null
+            val label = who?.let { "TALK · ${it.uppercase()}" } ?: u?.use?.label?.let { if (u.use == BaseLevel.Use.WARDROBE) "$it · ${Base.OUTFITS[(settings.base.outfit + 1) % Base.OUTFITS.size].first}" else it }
+            if (label != null) {
+                val bw = min(230f * d, w * 0.3f)
+                actionBox.set(safe.right - pad - bw, safe.bottom - pad - 56f * d, safe.right - pad, safe.bottom - pad)
+                button(c, actionBox, label, true)
             }
         }
-        val away = dy.away()
-        if (away.isNotEmpty() && talk == null) {
-            text.textAlign = Paint.Align.LEFT
-            text.typeface = monoPlain; text.textSize = 8.5f * d; text.letterSpacing = 0.04f; text.color = DIM
-            c.drawFitted("AWAY: " + away.joinToString(" · ") { it.uppercase() }, panel.left + 12f * d, panel.bottom - 10f * d, panel.width() - 24f * d, text)
-        }
-        talk?.let { conversation(c, RectF(panel.left + 8f * d, convoTop, panel.right - 8f * d, panel.bottom - 8f * d), it) }
 
-        // A fade to black, for when it goes further.
+        talk?.let {
+            val bw = min(safe.width() - 2 * pad, 640f * d)
+            conversation(c, RectF(w / 2f - bw / 2f, safe.bottom - pad - 132f * d, w / 2f + bw / 2f, safe.bottom - pad), it)
+        }
+        when (panel) {
+            Panel.OPS -> {
+                val pw = min(safe.width() - 2 * pad, 560f * d)
+                val ph = min(safe.height() - 2 * pad, 250f * d)
+                val box = RectF(w / 2f - pw / 2f, h / 2f - ph / 2f, w / 2f + pw / 2f, h / 2f + ph / 2f)
+                dim(c, w, h)
+                p.color = PANEL; c.drawRoundRect(box, 10f * d, 10f * d, p)
+                text.textAlign = Paint.Align.LEFT
+                text.typeface = mono; text.textSize = 13f * d; text.letterSpacing = 0.12f; text.color = AMBER
+                c.drawText("THE MAP TABLE · OPERATIONS", box.left + 12f * d, box.top + 22f * d, text)
+                closeBox.set(box.right - 90f * d, box.top + 8f * d, box.right - 10f * d, box.top + 34f * d)
+                button(c, closeBox, "CLOSE", false)
+                ops(c, box, box.top + 34f * d)
+            }
+            Panel.MAP -> drawFullMap(c, w, h, safe, dy)
+            Panel.NONE -> {}
+        }
+
+        // A fade to black, for when it goes further, or for sleep.
         if (fade > 0f) {
             val a = if (fade > 1.5f) (2.5f - fade) else min(1f, fade / 1.5f)
             p.color = 0xFF000000.toInt(); p.alpha = (255 * a.coerceIn(0f, 1f)).toInt()
@@ -335,145 +532,129 @@ class BasePanel(
         }
     }
 
-    /** The ops room: the operations open now, the squad, DEPLOY. Returns where the groups can start. */
-    private fun ops(c: Canvas, panel: RectF, top: Float): Float {
+    /** Evening's warmth, night's dark, and the lamps and lit rooms against it. */
+    private fun light(c: Canvas, w: Float, h: Float, t: TimeOfDay, r: Renderer?) {
+        if (t == TimeOfDay.DAY) return
+        p.color = if (t == TimeOfDay.NIGHT) 0x9A050A18.toInt() else 0x4A3A1A06
+        c.drawRect(0f, 0f, w, h, p)
+        if (r == null || t == TimeOfDay.EVENING) return
+        val ppm = r.ppm
+        for (f in BaseLevel.furniture) {
+            if (f.kind != Furn.LAMP) continue
+            val sx = r.screenX(f.x + 0.5f, view); val sy = r.screenY(f.y + 0.5f, view)
+            if (sx < -200 || sy < -200 || sx > w + 200 || sy > h + 200) continue
+            for (k in 3 downTo 1) { p.color = 0x14FFD890; c.drawCircle(sx, sy, ppm * (1.2f + k * 1.2f), p) }
+        }
+        // The room you're in has its lights on.
+        val here = inside ?: return
+        val a = BaseLevel.area(here)
+        if (here == Place.ROOF || here == Place.RANGE || here == Place.MARKET || here == Place.RIVER) return
+        p.color = 0x30FFE0A0
+        c.drawRect(r.screenX(a.l.toFloat(), view), r.screenY(a.t.toFloat(), view), r.screenX(a.r + 1f, view), r.screenY(a.b + 1f, view), p)
+    }
+
+    /** Names over the squad near you, and a light over whoever has something to say to you. */
+    private fun tags(c: Canvas, r: Renderer, dy: BaseDay) {
+        val d = density
+        val w = world ?: return
+        text.textAlign = Paint.Align.CENTER
+        text.typeface = mono; text.textSize = 10f * d; text.letterSpacing = 0.1f
+        for ((who, a) in residents) {
+            if (a.boarded || hypot(a.x - w.player.x, a.y - w.player.y) > 14f) continue
+            if (w.roofs.at(a.x, a.y) >= 0 && w.roofs.at(a.x, a.y) != w.roofs.at(w.player.x, w.player.y)) continue
+            val sx = r.screenX(a.x, view); val sy = r.screenY(a.y, view) - r.ppm * 0.75f
+            text.color = if (who == dy.seeker) LIVE else 0xEEF4ECD8.toInt()
+            shadowText(c, who.uppercase(), sx, sy)
+            if (who == dy.seeker) { p.color = LIVE; c.drawCircle(sx, sy - 14f * d, 4f * d, p) }
+        }
+    }
+
+    /** The whole Base from above: every place (shut ones dimmed), who's where, and you. Tap a place to go there. */
+    private fun drawFullMap(c: Canvas, w: Float, h: Float, safe: RectF, dy: BaseDay) {
+        val d = density
+        dim(c, w, h)
+        val pad = 16f * d
+        val ow = safe.width() - 2 * pad
+        val oh = safe.height() - 2 * pad - 30f * d
+        val s = min(ow / BaseLevel.W, oh / BaseLevel.H)
+        val mw = BaseLevel.W * s; val mh = BaseLevel.H * s
+        mapArea.set(w / 2f - mw / 2f, safe.top + pad + 30f * d, w / 2f + mw / 2f, safe.top + pad + 30f * d + mh)
+        val bmp = overview ?: MapArt.overview(GameMap(BaseLevel.rows, BaseLevel.level.theme, BaseLevel.furniture), 8f).also { overview = it }
+        c.drawBitmap(bmp, null, mapArea, null)
+        text.textAlign = Paint.Align.LEFT
+        text.typeface = mono; text.textSize = 13f * d; text.letterSpacing = 0.12f; text.color = AMBER
+        c.drawText("THE BASE · TAP A PLACE TO GO THERE", mapArea.left, safe.top + pad + 18f * d, text)
+        closeBox.set(mapArea.right - 90f * d, safe.top + pad, mapArea.right, safe.top + pad + 26f * d)
+        button(c, closeBox, "CLOSE", false)
+        fun X(v: Float) = mapArea.left + v * s
+        fun Y(v: Float) = mapArea.top + v * s
+        for (a in BaseLevel.areas) {
+            val open = a.place.openAt(dy.time)
+            if (!open) { p.color = 0x88000000.toInt(); c.drawRect(X(a.l.toFloat()), Y(a.t.toFloat()), X(a.r + 1f), Y(a.b + 1f), p) }
+            if (a.place == here) { p.style = Paint.Style.STROKE; p.strokeWidth = 2f * d; p.color = AMBER; c.drawRect(X(a.l.toFloat()), Y(a.t.toFloat()), X(a.r + 1f), Y(a.b + 1f), p); p.style = Paint.Style.FILL }
+            text.textAlign = Paint.Align.CENTER
+            text.typeface = mono; text.textSize = 9f * d; text.letterSpacing = 0.06f
+            text.color = if (open) 0xFFF4ECD8.toInt() else 0xFF8A806C.toInt()
+            val n = dy.at(a.place).size
+            shadowText(c, a.place.label + if (n > 0 && open) " · $n" else "", X(a.cx), Y(a.cy), (a.r - a.l + 1) * s - 4f)
+            if (!open) { text.typeface = monoPlain; text.textSize = 7.5f * d; shadowText(c, "CLOSED", X(a.cx), Y(a.cy) + 11f * d) }
+        }
+        val wd = world ?: return
+        for ((who, a) in residents) {
+            if (a.boarded) continue
+            p.color = if (who == dy.seeker) LIVE else 0xFF6AB8FF.toInt()
+            c.drawCircle(X(a.x), Y(a.y), 3.2f * d, p)
+        }
+        p.color = AMBER; c.drawCircle(X(wd.player.x), Y(wd.player.y), 4.5f * d, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d; p.color = 0xFF000000.toInt(); c.drawCircle(X(wd.player.x), Y(wd.player.y), 4.5f * d, p); p.style = Paint.Style.FILL
+        val away = dy.away()
+        if (away.isNotEmpty()) {
+            text.textAlign = Paint.Align.LEFT; text.typeface = monoPlain; text.textSize = 9f * d; text.letterSpacing = 0.04f; text.color = TEXT
+            shadowText(c, "AWAY: " + away.joinToString(" · ") { it.uppercase() }, mapArea.left, mapArea.bottom + 14f * d)
+        }
+    }
+
+    /** The ops table: the operations open now, the squad, DEPLOY. */
+    private fun ops(c: Canvas, panel: RectF, top: Float) {
         val d = density
         var y = top + 8f * d
         opRows.clear()
         val ops = (Campaign.levels + Campaign.sideMissions.filter { Campaign.sideOpen(it, settings.earnedSide) && Campaign.sideMissionsVisible(settings.completed) })
         text.textAlign = Paint.Align.LEFT
-        for (lv in ops.take(4)) {
-            val row = RectF(panel.left + 10f * d, y, panel.left + panel.width() * 0.62f, y + 22f * d)
+        for (lv in ops.take(6)) {
+            val row = RectF(panel.left + 10f * d, y, panel.left + panel.width() * 0.62f, y + 24f * d)
+            if (row.bottom > panel.bottom - 8f * d) break
             val sel = lv.number == settings.level
             val shut = Campaign.inTheWorks(lv) || (!lv.side && !Campaign.unlocked(lv, settings.career))
             p.color = if (sel) 0xFF2B2513.toInt() else 0xFF1C1A14.toInt()
             c.drawRoundRect(row, 5f * d, 5f * d, p)
-            text.typeface = mono; text.textSize = 10f * d; text.letterSpacing = 0.06f
+            text.typeface = mono; text.textSize = 10.5f * d; text.letterSpacing = 0.06f
             text.color = if (shut) DIM else if (sel) AMBER else TEXT
             val tag = if (Campaign.inTheWorks(lv)) " · IN THE WORKS" else if (lv.number in settings.completed) " ✓" else ""
             c.drawFitted("OP ${lv.operation}$tag", row.left + 8f * d, row.centerY() + 4f * d, row.width() - 16f * d, text)
             if (!shut) opRows += lv.number to row
-            y += 26f * d
+            y += 28f * d
         }
         val bx = panel.left + panel.width() * 0.64f
         val squad = settings.squad()
-        squadBox.set(bx, top + 8f * d, panel.right - 10f * d, top + 44f * d)
+        squadBox.set(bx, top + 8f * d, panel.right - 10f * d, top + 46f * d)
         button(c, squadBox, "SQUAD · ${squad.size}", false)
-        deployBox.set(bx, top + 50f * d, panel.right - 10f * d, top + 86f * d)
+        deployBox.set(bx, top + 54f * d, panel.right - 10f * d, top + 92f * d)
         val lv = Campaign.level(settings.level)
         button(c, deployBox, if (Campaign.inTheWorks(lv)) "IN THE WORKS" else "DEPLOY", !Campaign.inTheWorks(lv))
         text.textAlign = Paint.Align.LEFT
         text.typeface = monoPlain; text.textSize = 9f * d; text.letterSpacing = 0.04f; text.color = DIM
-        c.drawFitted(squad.joinToString(" · ") { it.callsign }, bx, top + 102f * d, panel.right - 10f * d - bx, text)
-        return max(y, top + 108f * d)
+        c.drawFitted(squad.joinToString(" · ") { it.callsign }, bx, top + 110f * d, panel.right - 10f * d - bx, text)
     }
 
-    /** The Base from above, with everyone where they are (or walking), and you. */
-    private fun drawMap(c: Canvas, dy: BaseDay) {
-        val d = density
-        val a = mapArea
-        ms = min(a.width() / BaseMap.W, a.height() / BaseMap.H)
-        mx = a.left + (a.width() - BaseMap.W * ms) / 2f
-        my = a.top + (a.height() - BaseMap.H * ms) / 2f
-        fun X(v: Float) = mx + v * ms
-        fun Y(v: Float) = my + v * ms
-        fun box(b: BaseMap.Box) = RectF(X(b.l), Y(b.t), X(b.r), Y(b.b))
-        val t = dy.time
-        // Ground: sand in the compound, dust outside, the road, the river.
-        p.color = 0xFF6E5E44.toInt(); c.drawRoundRect(RectF(X(0f), Y(0f), X(BaseMap.W), Y(BaseMap.H)), 8f * d, 8f * d, p)
-        p.color = 0xFF8A7656.toInt(); c.drawRect(box(BaseMap.WALL), p)
-        p.color = 0xFF55504A.toInt(); c.drawRect(X(101f), Y(41f), X(130f), Y(49f), p)
-        c.drawRect(X(122f), Y(0f), X(130f), Y(BaseMap.H), p)
-        p.color = 0xFF2F5A73.toInt(); c.drawRect(X(BaseMap.W - 4f), Y(0f), X(BaseMap.W), Y(BaseMap.H), p)
-        p.color = 0xFF3E6E86.toInt(); c.drawRect(X(BaseMap.W - 3f), Y(0f), X(BaseMap.W - 1.5f), Y(BaseMap.H), p)
-        // The yard's paths.
-        p.color = 0xFF9A8664.toInt()
-        c.drawRect(X(31f), Y(42f), X(101f), Y(48f), p)
-        c.drawRect(X(61f), Y(27f), X(67f), Y(61f), p)
-        c.drawRect(X(31f), Y(27f), X(67f), Y(31f), p)
-        c.drawRect(X(31f), Y(58f), X(97f), Y(61f), p)
-        // Palms and scrub.
-        for ((tx, ty) in listOf(34f to 54f, 98f to 6f, 64f to 85f, 106f to 70f, 110f to 18f, 145f to 12f, 150f to 78f, 104f to 32f)) {
-            p.color = 0xFF3F5A2E.toInt(); c.drawCircle(X(tx), Y(ty), 2.2f * ms, p)
-            p.color = 0xFF56763C.toInt(); c.drawCircle(X(tx - 0.6f), Y(ty - 0.6f), 1.3f * ms, p)
-        }
-        // The wall, with the gate open in the east side.
-        p.style = Paint.Style.STROKE; p.strokeWidth = 1.4f * ms; p.color = 0xFFB9A57E.toInt()
-        val wl = BaseMap.WALL
-        c.drawLine(X(wl.l), Y(wl.t), X(wl.r), Y(wl.t), p); c.drawLine(X(wl.l), Y(wl.b), X(wl.r), Y(wl.b), p)
-        c.drawLine(X(wl.l), Y(wl.t), X(wl.l), Y(wl.b), p)
-        c.drawLine(X(wl.r), Y(wl.t), X(wl.r), Y(BaseMap.GATE.first - 4f), p); c.drawLine(X(wl.r), Y(BaseMap.GATE.first + 4f), X(wl.r), Y(wl.b), p)
-        p.style = Paint.Style.FILL
-        text.textAlign = Paint.Align.CENTER
-        text.typeface = monoPlain; text.textSize = 8f * d; text.letterSpacing = 0.25f; text.color = 0xCCE6DCC4.toInt()
-        c.drawText("GATE", X(105f), Y(39f), text)
-        c.drawText("TOWN", X(126f), Y(BaseMap.H - 2f), text)
+    private fun dim(c: Canvas, w: Float, h: Float) { p.color = 0xAA000000.toInt(); c.drawRect(0f, 0f, w, h, p) }
 
-        // The places.
-        for ((pl, b) in BaseMap.BOX) {
-            val r = box(b)
-            val open = pl.openAt(t)
-            val fill = when (pl) {
-                Place.RANGE -> 0xFF7C6A48.toInt(); Place.ROOF -> 0xFF5B5550.toInt(); Place.RIVER -> 0xFF5E7A52.toInt()
-                Place.MARKET -> 0xFF7E5E3E.toInt(); Place.BAR -> 0xFF5A3A30.toInt(); Place.GARAGE -> 0xFF4E5254.toInt()
-                Place.MEDBAY -> 0xFF9C9A90.toInt(); Place.OPS -> 0xFF4C5A46.toInt(); else -> 0xFFA08C68.toInt()
-            }
-            p.color = fill; c.drawRoundRect(r, 2f * d, 2f * d, p)
-            // A roof's ridge, the range's lanes, the tank, the stalls.
-            when (pl) {
-                Place.RANGE -> { p.color = 0xFF5C4E36.toInt(); for (k in 0..4) c.drawRect(X(b.l + 2f + k * 5.4f), Y(b.t + 2f), X(b.l + 3f + k * 5.4f), Y(b.b - 2f), p) }
-                Place.ROOF -> { p.color = 0xFF8A9AA6.toInt(); c.drawCircle(X(b.cx + 3f), Y(b.t + 5f), 3.2f * ms, p) }
-                Place.MARKET -> { for (k in 0..3) { p.color = if (k % 2 == 0) 0xFFB0463A.toInt() else 0xFFD9B26A.toInt(); c.drawRect(X(b.l + 2f + k * 6.5f), Y(b.t + 2f), X(b.l + 7f + k * 6.5f), Y(b.t + 6f), p) } }
-                Place.RIVER -> {}
-                else -> { p.color = 0x22000000; c.drawRect(r.left, r.centerY() - 0.4f * ms, r.right, r.centerY() + 0.4f * ms, p) }
-            }
-            // Lit windows when it's dark and the place is open.
-            if (t != TimeOfDay.DAY && open && pl != Place.RANGE && pl != Place.RIVER && pl != Place.ROOF) {
-                p.color = 0xFFF2C76A.toInt()
-                for (k in 0..2) c.drawRect(X(b.l + 3f + k * (b.r - b.l - 8f) / 2f), Y(b.t + 1.2f), X(b.l + 5f + k * (b.r - b.l - 8f) / 2f), Y(b.t + 2.4f), p)
-            }
-            if (!open) { p.color = 0x99000000.toInt(); c.drawRoundRect(r, 2f * d, 2f * d, p) }
-            if (pl == here || pl == heading) {
-                p.style = Paint.Style.STROKE; p.strokeWidth = 2f * d; p.color = if (pl == here) AMBER else 0x99E8C547.toInt()
-                c.drawRoundRect(r, 2f * d, 2f * d, p); p.style = Paint.Style.FILL
-            }
-            text.textAlign = Paint.Align.CENTER
-            text.typeface = mono; text.textSize = 8.5f * d; text.letterSpacing = 0.06f
-            text.color = if (!open) 0xFF7A705C.toInt() else if (pl == here) AMBER else 0xFFF4ECD8.toInt()
-            c.drawFitted(pl.label, r.centerX(), r.bottom - 3f * d, r.width() - 4f * d, text)
-            if (!open) { text.typeface = monoPlain; text.textSize = 7f * d; c.drawText("CLOSED", r.centerX(), r.top + 10f * d, text) }
-        }
-
-        // The squad, where they are or on the way, and you.
-        for ((who, w) in walkers) {
-            if (w.gone) continue
-            val r = Roster.ALL.first { it.callsign.lowercase() == who }
-            val bob = if (w.walking) kotlin.math.sin(time * 12f + r.id) * 0.25f else 0f
-            person(c, X(w.x), Y(w.y + bob), r.look.uniform, r.look.skin, if (who == dy.seeker) LIVE else null)
-            if (w.walking) {
-                text.textAlign = Paint.Align.CENTER; text.typeface = monoPlain; text.textSize = 7f * d; text.letterSpacing = 0.04f
-                text.color = 0xEEF4ECD8.toInt()
-                c.drawText(r.callsign, X(w.x), Y(w.y) - 2.6f * ms, text)
-            }
-        }
-        person(c, X(me.x), Y(me.y), 0xFF1E2226.toInt(), 0xFFC99A76.toInt(), LIVE)
-        text.textAlign = Paint.Align.CENTER; text.typeface = mono; text.textSize = 7.5f * d; text.color = LIVE
-        c.drawText("YOU", X(me.x), Y(me.y) - 2.6f * ms, text)
-
-        // Evening and night darken it all.
-        if (t != TimeOfDay.DAY) {
-            p.color = if (t == TimeOfDay.NIGHT) 0x8808101E.toInt() else 0x44301808
-            c.drawRoundRect(RectF(X(0f), Y(0f), X(BaseMap.W), Y(BaseMap.H)), 8f * d, 8f * d, p)
-        }
-    }
-
-    /** Someone from above: a body in their colours, a head, and a ring if they're marked. */
-    private fun person(c: Canvas, x: Float, y: Float, body: Int, skin: Int, ring: Int?) {
-        val r = 1.5f * ms
-        p.color = 0x55000000; c.drawCircle(x + 0.3f * ms, y + 0.4f * ms, r, p)
-        p.color = body; c.drawCircle(x, y, r, p)
-        p.color = skin; c.drawCircle(x, y - 0.2f * ms, r * 0.55f, p)
-        if (ring != null) { p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * density; p.color = ring; c.drawCircle(x, y, r + 1.2f * density, p); p.style = Paint.Style.FILL }
+    private fun shadowText(c: Canvas, s: String, x: Float, y: Float, maxW: Float = 0f) {
+        val col = text.color
+        text.color = 0xCC000000.toInt()
+        if (maxW > 0f) c.drawFitted(s, x + 1.2f * density, y + 1.2f * density, maxW, text) else c.drawText(s, x + 1.2f * density, y + 1.2f * density, text)
+        text.color = col
+        if (maxW > 0f) c.drawFitted(s, x, y, maxW, text) else c.drawText(s, x, y, text)
     }
 
     private fun conversation(c: Canvas, box: RectF, t: Conversation) {
@@ -496,7 +677,7 @@ class BasePanel(
                 p.color = 0x33E8C547
                 c.drawRoundRect(b, 6f * d, 6f * d, p)
                 text.typeface = mono; text.textSize = 11f * d; text.letterSpacing = 0.02f; text.color = AMBER
-                wrap(c, "\u201C${choice.line.subtitle}\u201D", b.left + 10f * d, b.top + 17f * d, b.width() - 20f * d, 13f * d, b.bottom - 4f * d)
+                wrap(c, "\u201C${choice.line.subtitle}\u201D", b.left + 10f * d, b.top + 16f * d, b.width() - 20f * d, 13f * d, b.bottom - 4f * d)
             }
             return
         }
@@ -528,19 +709,23 @@ class BasePanel(
 
     private fun button(c: Canvas, box: RectF, label: String, main: Boolean) {
         val d = density
-        p.color = if (main) AMBER else 0x22E8C547
-        c.drawRoundRect(box, 6f * d, 6f * d, p)
+        p.color = if (main) AMBER else 0xCC1A1812.toInt()
+        c.drawRoundRect(box, 8f * d, 8f * d, p)
+        if (!main) { p.style = Paint.Style.STROKE; p.strokeWidth = 1.2f * d; p.color = 0x88E8C547.toInt(); c.drawRoundRect(box, 8f * d, 8f * d, p); p.style = Paint.Style.FILL }
         text.typeface = mono; text.textAlign = Paint.Align.CENTER; text.textSize = 12f * d; text.letterSpacing = 0.12f
         text.color = if (main) BG else AMBER
-        c.drawFitted(label, box.centerX(), box.centerY() + 4f * d, box.width() - 10f * d, text)
+        c.drawFitted(label, box.centerX(), box.centerY() + 4f * d, box.width() - 12f * d, text)
     }
 
     companion object {
         private const val BG = 0xFF0A0C0A.toInt()
-        private const val PANEL = 0xFF16140F.toInt()
+        private const val PANEL = 0xF216140F.toInt()
         private const val AMBER = 0xFFE8C547.toInt()
         private const val DIM = 0xFF8C7A52.toInt()
         private const val TEXT = 0xFFE6DCC4.toInt()
         private const val LIVE = 0xFF8FD18F.toInt()
+        /** How close you need to be to talk to someone, or use something (metres). */
+        const val TALK_REACH = 1.9f
+        const val USE_REACH = 1.3f
     }
 }

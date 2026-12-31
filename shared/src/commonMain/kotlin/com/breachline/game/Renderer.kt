@@ -98,6 +98,14 @@ class Renderer(private val density: Float) {
         colorFilter = com.siegeline.gfx.PorterDuffColorFilter(Color.BLACK, com.siegeline.gfx.PorterDuff.Mode.SRC_IN)
     }
 
+    /** Straight to where the player is, with the roof off the building they're in (no easing in). */
+    fun settle(w: World) {
+        bind(w)
+        camX = w.player.x; camY = w.player.y
+        val inside = w.roofs.at(w.player.x, w.player.y)
+        for (b in roofAlpha.indices) roofAlpha[b] = if (b == inside) 0f else 1f
+    }
+
     private fun bind(w: World) {
         if (boundWorld !== w) {
             boundWorld = w
@@ -1531,7 +1539,12 @@ class Renderer(private val density: Float) {
         val reloadDip = if (a.reloading) -0.12f else 0f
         c.save()
         c.rotate(reloadDip * 57f)
-        if (a.surrendered) {
+        if (a.offDuty) {
+            // Off duty: empty hands at the sides.
+            p.color = lk.skin; p.alpha = al
+            c.drawCircle(0.06f + sway * 0.004f, -0.25f, 0.055f, p)
+            c.drawCircle(0.06f - sway * 0.004f, 0.25f, 0.055f, p)
+        } else if (a.surrendered) {
             // Hands up and empty (or, tied, behind the back).
             p.color = lk.skin; p.alpha = al
             if (a.restrained) {
@@ -2384,6 +2397,12 @@ class Renderer(private val density: Float) {
     }
 
     // ------------------------------------------------------------------ HUD
+
+    /** Where the world point (x, y) is on the screen, and the other way (for the Base's taps). */
+    fun screenX(x: Float, view: RectF) = worldToScreenX(x, view)
+    fun screenY(y: Float, view: RectF) = worldToScreenY(y, view)
+    fun worldX(sx: Float, view: RectF) = camX + shakeX + (sx - view.centerX()) / ppm
+    fun worldY(sy: Float, view: RectF) = camY + shakeY + (sy - view.top - view.height() * 0.5f) / ppm
 
     private fun worldToScreenX(x: Float, view: RectF) = view.centerX() + (x - camX - shakeX) * ppm
     private fun worldToScreenY(y: Float, view: RectF) = view.top + view.height() * 0.5f + (y - camY - shakeY) * ppm

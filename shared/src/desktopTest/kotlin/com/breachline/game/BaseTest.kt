@@ -268,19 +268,43 @@ class BaseTest {
     }
 
     @Test
-    fun theMapHoldsEveryPlaceAndTheWayToTownIsThroughTheGate() {
-        val boxes = com.breachline.game.core.BaseMap.BOX
-        assertEquals(Place.entries.toSet(), boxes.keys)
-        val wall = com.breachline.game.core.BaseMap.WALL
-        for ((pl, b) in boxes) {
-            val inside = b.l >= wall.l && b.r <= wall.r && b.t >= wall.t && b.b <= wall.b
-            assertEquals(!pl.town, inside, "$pl is ${if (pl.town) "in town" else "inside the wall"}")
-            for ((o, ob) in boxes) if (o != pl) assertFalse(b.l < ob.r && ob.l < b.r && b.t < ob.b && ob.t < b.b, "$pl overlaps $o")
-        }
-        val (bx, by) = com.breachline.game.core.BaseMap.spot(Place.BARRACKS, 0)
-        val way = com.breachline.game.core.BaseMap.route(bx, by, Place.BARRACKS, Place.BAR, 0)
-        assertTrue(way.contains(com.breachline.game.core.BaseMap.GATE_OUT), "to town through the gate")
-        assertEquals(Place.BAR, com.breachline.game.core.BaseMap.placeAt(way.last().first, way.last().second))
+    fun theSquadWalksToWhereTheDaySendsThemAndTheThingsInTheRoomsWork() {
+        val g = Game(P(), 2.75f, saves = false).apply { resize(w, h); settings.tips = false }
+        g.settings.base.time = TimeOfDay.DAY
+        g.openBase()
+        val b = g.base
+        val world = assertNotNull(b.world)
+        assertTrue(world.home)
+        assertEquals(Place.OPS, com.breachline.game.core.BaseLevel.placeAt(world.player.x, world.player.y), "you start in the ops room")
+        // Everyone there is at their place (or out of the gate) from the start.
+        for (a in world.actors) if (a !== world.player && !a.boarded) assertNotNull(com.breachline.game.core.BaseLevel.placeAt(a.x, a.y), "${a.callsign} is somewhere")
+        g.frame(0.1f)
+        shot(g, "41b_base_walk_ops")
+        // The map table opens the ops panel.
+        val table = com.breachline.game.core.BaseLevel.uses.first { it.use == com.breachline.game.core.BaseLevel.Use.OPS_TABLE }
+        b.use(table)
+        assertTrue(b.opsOpen)
+        g.frame(0.1f)
+        shot(g, "41c_base_map_table")
+        b.tapAt(-1f, -1f)
+        // Walk to the mess: people move as you go.
+        b.jumpTo(Place.MESS)
+        var n = 0
+        while (b.anyoneWalking && n++ < 600) g.frame(0.1f)
+        assertFalse(b.anyoneWalking, "everyone got where they were going")
+        assertEquals(Place.MESS, b.here)
+        // Sleep in your quarters: the day moves on.
+        val before = g.settings.base.time
+        b.sleep()
+        assertTrue(g.settings.base.time != before, "sleeping moves the day on")
+        // The wardrobe changes what you wear, and the career remembers it.
+        val wardrobe = com.breachline.game.core.BaseLevel.uses.first { it.use == com.breachline.game.core.BaseLevel.Use.WARDROBE }
+        b.use(wardrobe)
+        assertEquals(1, g.settings.base.outfit)
+        assertEquals(1, BaseState.decode(g.settings.base.encode()).outfit)
+        b.openMap()
+        g.frame(0.1f)
+        shot(g, "41d_base_full_map")
     }
 
     @Test
@@ -296,7 +320,7 @@ class BaseTest {
         g.frame(0.4f)
         shot(g, "42_base_walking")
         var n = 0
-        while (b.here != Place.ROOF && n++ < 100) g.frame(0.1f)
+        while (b.here != Place.ROOF && n++ < 600) g.frame(0.1f)
         assertEquals(Place.ROOF, b.here, "Command got to the roof")
         repeat(4) { g.frame(0.5f) }
         shot(g, "42_base_place")
