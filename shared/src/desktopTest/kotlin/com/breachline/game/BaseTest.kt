@@ -163,6 +163,12 @@ class BaseTest {
         assertEquals(st.sparks, back.sparks); assertEquals(st.couples, back.couples)
         // Hawk and Echo's own lines only play in a career where they have the spark.
         assertTrue(TalkLines.talks.filter { it.id.startsWith("hawk_echo") }.all { it.spark == "echo+hawk" })
+        // So does the barracks gossip about him walking her home.
+        val gossip = Scenes.ALL.first { it.id == "barracks_the_gossip" }
+        assertTrue(gossip.needs.any { it.kind == com.breachline.game.core.Need.Kind.SPARK && it.who == "hawk+echo" }, "the gossip needs their spark")
+        val noSpark = BaseState(sparks = hashSetOf("drake+wren")).also { it.time = TimeOfDay.DAY }
+        assertFalse(Scenes.ready(gossip, noSpark, emptyMap(), emptyMap(), all), "no spark, no gossip")
+        assertTrue(Scenes.ready(gossip, BaseState(sparks = hashSetOf("echo+hawk")).also { it.time = TimeOfDay.DAY }, emptyMap(), emptyMap(), all), "with the spark it can play")
         val walk = Scenes.ALL.first { it.id == "river_the_walk" }
         assertFalse(Scenes.ready(walk, st, mapOf("echo+hawk" to 9), emptyMap(), all))
     }

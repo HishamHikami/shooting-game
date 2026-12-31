@@ -62,7 +62,7 @@ WREN: [laughing] That's very kind. Tell him yes.
 ECHO: [softly] [pause] He also says you look like you've been crying.
 WREN: [softly] [pause] Tell him just the bread.
 
-## barracks_the_gossip · overhear · barracks · day evening
+## barracks_the_gossip · overhear · barracks · day evening · needs spark hawk+echo
 SABLE: [whispering] He walked her home again. Third time.
 ECHO: [amused] Who walked who?
 SABLE: [confident] Don't. I'm faster than you at this too.

@@ -51,7 +51,7 @@ object BaseLines {
             listOf(),
             listOf(), seeks = false),
         BaseScene("barracks_the_gossip", SceneKind.OVERHEAR, listOf("sable", "echo"),
-            setOf(Place.BARRACKS), setOf(TimeOfDay.DAY, TimeOfDay.EVENING), listOf(),
+            setOf(Place.BARRACKS), setOf(TimeOfDay.DAY, TimeOfDay.EVENING), listOf(Need(Need.Kind.SPARK, "hawk+echo")),
             listOf(SceneLine("sable", "He walked her home again. Third time.", "He walked her home again. Third time.", "whispering", "base_barracks_the_gossip_1_1"), SceneLine("echo", "Who walked who?", "Who walked who?", "amused", "base_barracks_the_gossip_1_1"), SceneLine("sable", "Don't. I'm faster than you at this too.", "Don't. I'm faster than you at this too.", "confident", "base_barracks_the_gossip_2_1"), SceneLine("echo", "Fine. Yes. Now stop counting.", "Fine. Yes. Now stop counting.", "amused", "base_barracks_the_gossip_2_1")),
             listOf(),
             listOf(), seeks = false),
