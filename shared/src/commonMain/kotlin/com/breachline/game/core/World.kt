@@ -642,6 +642,10 @@ class World(
         /** Stopped on the way to its spot by a fight ("Get down!"): goes on once it's over. */
         var resumeGo = false
         var quietSince = -99f
+        /** OTHER WAY: through (viaX, viaY) first, then on to the spot. */
+        var via = false
+        var viaX = 0f
+        var viaY = 0f
     }
     val teamOrders = FireTeam.values().associateWith { TeamOrders() }
     fun ordersOf(a: Actor): TeamOrders = teamOrders.getValue(a.fireTeam)
@@ -762,6 +766,55 @@ class World(
         (c.brain as? TeammateBrain)?.coverFor(this, a)
     }
 
+    /** The spot you're looking at, for GO THERE: up to [GO_RANGE] ahead, short of the first wall. */
+    fun lookSpot(): Pair<Float, Float> {
+        val d = max(1.5f, map.castRay(player.x, player.y, cos(player.facing), sin(player.facing), GO_RANGE, Block.MOVE) - 1f)
+        return player.x + cos(player.facing) * d to player.y + sin(player.facing) * d
+    }
+
+    /**
+     * OTHER WAY: a point for [from] to go through on the way to (x, y) so the route isn't the direct one: just
+     * outside another way into the building there, or out round the side. The one whose route shares least with
+     * the direct one (and isn't too long) wins; null if every way there is the same way.
+     */
+    fun otherWay(from: Actor, x: Float, y: Float): Pair<Float, Float>? {
+        val sx = floor(from.x).toInt(); val sy = floor(from.y).toInt()
+        val gx = floor(x).toInt(); val gy = floor(y).toInt()
+        val direct = paths.find(sx, sy, gx, gy, maxNodes = 8000) ?: return null
+        // The direct route and the tiles beside it, except near either end (every way shares those).
+        val near = HashSet<Int>()
+        val end = min(OTHER_END, dist(from.x, from.y, x, y) * 0.3f)
+        for (i in direct) {
+            val tx = i % map.w; val ty = i / map.w
+            if (dist(tx + 0.5f, ty + 0.5f, from.x, from.y) < end || dist(tx + 0.5f, ty + 0.5f, x, y) < end) continue
+            for (oy in -1..1) for (ox in -1..1) near += (ty + oy) * map.w + tx + ox
+        }
+        if (near.isEmpty()) return null
+        val cands = ArrayList<Pair<Float, Float>>()
+        val b = roofs.at(x, y)
+        if (b >= 0) for (o in roofs.openings) if (o.building == b) cands += o.x + 0.5f + o.dx * 1.6f to o.y + 0.5f + o.dy * 1.6f
+        val mx = (from.x + x) / 2f; val my = (from.y + y) / 2f
+        val span = dist(from.x, from.y, x, y)
+        for (k in 0 until 16) for (f in floatArrayOf(0.45f, 0.7f)) {
+            val r = k * PI_F / 8f
+            cands += mx + cos(r) * span * f to my + sin(r) * span * f
+        }
+        var best: Pair<Float, Float>? = null
+        var bestScore = Float.MAX_VALUE
+        for ((cx, cy) in cands) {
+            if (!map.inBounds(floor(cx).toInt(), floor(cy).toInt()) || !walkable(cx, cy) || !floors.same(cx, cy, from.x, from.y)) continue
+            val a = paths.find(sx, sy, floor(cx).toInt(), floor(cy).toInt(), maxNodes = 8000) ?: continue
+            val c = paths.find(floor(cx).toInt(), floor(cy).toInt(), gx, gy, maxNodes = 8000) ?: continue
+            val len = a.size + c.size
+            if (len > direct.size * 2.5f + 30f) continue
+            val shared = (a.count { it in near } + c.count { it in near }).toFloat() / max(1, len)
+            if (shared > OTHER_SHARED) continue
+            val score = shared * 100f + len * 0.3f
+            if (score < bestScore) { bestScore = score; best = cx to cy }
+        }
+        return best
+    }
+
     /** Puts the squad in the teams planned in the ops room (by roster id); anyone not in the plan is ALPHA. */
     fun planTeams(plan: Map<Int, FireTeam>) {
         for (m in squadmates()) {
@@ -800,19 +853,31 @@ class World(
                 clearSync()
                 if (ops.hostageGuard != null) ops.recallHostage()
             }
+            Order.OTHER_WAY -> {
+                val t = team?.takeIf { it != FireTeam.ALPHA } ?: run { toast("Pick BRAVO or CHARLIE first: ALPHA's with you"); return }
+                val l = teamLeader(t) ?: run { toast("Nobody in ${t.label}"); return }
+                val o = ordersOf(t)
+                // On its way somewhere: the same spot, another way. Otherwise the spot you're looking at.
+                val (tx, ty) = if (o.move == Order.GO_THERE && !o.inPosition) o.goX to o.goY else lookSpot()
+                val (vx, vy) = otherWay(l, tx, ty) ?: run { toast("No other way there from ${t.label}"); return }
+                if (!(o.move == Order.GO_THERE && !o.inPosition)) o.goFace = player.facing
+                o.move = Order.GO_THERE; o.goX = tx; o.goY = ty; o.inPosition = false
+                o.via = true; o.viaX = vx; o.viaY = vy
+                goX = tx; goY = ty
+            }
             Order.GO_THERE -> {
                 // The spot you're looking at: up to 25 m ahead, short of the first wall.
                 val d = max(1.5f, map.castRay(player.x, player.y, cos(player.facing), sin(player.facing), GO_RANGE, Block.MOVE) - 1f)
                 goX = player.x + cos(player.facing) * d
                 goY = player.y + sin(player.facing) * d
-                for (t in ts) ordersOf(t).let { it.move = o; it.goX = goX; it.goY = goY; it.goFace = player.facing; it.inPosition = false }
+                for (t in ts) ordersOf(t).let { it.move = o; it.goX = goX; it.goY = goY; it.goFace = player.facing; it.inPosition = false; it.via = false }
             }
             Order.COVER -> ts.forEach { ordersOf(it).move = o; ordersOf(it).silent = false }
             Order.ON_MY_MARK -> waiting = true
             Order.EXECUTE -> if (!waiting) { toast("Nothing's waiting for your go"); return } else execute()
             Order.BOUND -> if (!startBound(who)) return
             Order.SUPPRESS -> if (!startSuppress(who)) return
-            else -> if (o.movement) ts.forEach { ordersOf(it).move = o } else ts.forEach { ordersOf(it).silent = o == Order.SILENT }
+            else -> if (o.movement) ts.forEach { ordersOf(it).move = o; ordersOf(it).via = false } else ts.forEach { ordersOf(it).silent = o == Order.SILENT }
         }
         if (o == Order.PUSH) ts.forEach { ordersOf(it).silent = false }
         award(Merit.ORDER)
@@ -835,8 +900,8 @@ class World(
         // A team that's away hears it from its leader as well ("You heard him. Move.").
         if (team != null && team != FireTeam.ALPHA && o != Order.EXECUTE) teamLeader(team)?.let { l ->
             // Sent somewhere: "On me, move." Told to hold: "Holding." Anything else, far off: "You heard him."
-            val key = when (o) { Order.GO_THERE -> "lead_follow"; Order.HOLD -> "rep_holding"; else -> "lead_relay" }
-            if (o == Order.GO_THERE || dist(l.x, l.y, player.x, player.y) > LEADER_RELAY) {
+            val key = when (o) { Order.GO_THERE, Order.OTHER_WAY -> "lead_follow"; Order.HOLD -> "rep_holding"; else -> "lead_relay" }
+            if (o == Order.GO_THERE || o == Order.OTHER_WAY || dist(l.x, l.y, player.x, player.y) > LEADER_RELAY) {
                 talk.sayOwn(l, key, gap = 2.5f)
                 ordersOf(team).calledAt = time
             }
@@ -3595,6 +3660,9 @@ class World(
         const val BOUND_LEG_TIME = 10f
         /** SUPPRESS: how far, how long, and how close to where the rounds land a hostile keeps his head down. */
         const val SUPPRESS_RANGE = 40f
+        /** OTHER WAY: how near either end the routes may share (less on a short trip), and how much of the rest at most. */
+        const val OTHER_END = 5f
+        const val OTHER_SHARED = 0.35f
         const val SUPPRESS_TIME = 8f
         const val SUPPRESS_RADIUS = 4f
         /** ON MY MARK: how many marked men can be lined up for one GO. */

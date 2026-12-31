@@ -1821,6 +1821,20 @@ class Renderer(private val density: Float) {
     private fun drawTeams(c: Canvas, w: World) {
         if (!w.teamsSplit) return
         val bs = bubbleScale.coerceAtMost(1.6f)
+        // OTHER WAY: the point a team's going round by, until its leader's past it.
+        for (t in w.teamsInUse) {
+            val o = w.ordersOf(t)
+            if (!o.via || o.move != com.breachline.game.core.Order.GO_THERE || o.inPosition) continue
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 0.05f * bs
+            p.color = t.color.toInt()
+            c.drawCircle(o.viaX, o.viaY, 0.45f, p)
+            c.drawLine(o.viaX, o.viaY, o.goX, o.goY, p)
+            p.style = Paint.Style.FILL
+            glyph.textSize = 0.28f * bs
+            glyph.color = t.color.toInt()
+            c.drawText("${t.label} · THIS WAY", o.viaX, o.viaY - 0.7f * bs, glyph)
+        }
         for (m in w.squadmates()) {
             if (m.fireTeam == com.breachline.game.core.FireTeam.ALPHA) continue
             p.style = Paint.Style.STROKE

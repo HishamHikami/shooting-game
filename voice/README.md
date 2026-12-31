@@ -180,3 +180,6 @@ leader's `lead_follow` / `lead_hold` / `lead_down` / `lead_cover` / `lead_relay`
 
 A new line written for approval goes on a sheet in `proposed/` first: `VoiceTest` lets a line on a proposed
 sheet be missing until it's recorded.
+
+`proposed/other_way.txt` (waiting for approval, not recorded): Command's OTHER WAY order (`order_other_way` and
+its whisper) and each soldier's answer.

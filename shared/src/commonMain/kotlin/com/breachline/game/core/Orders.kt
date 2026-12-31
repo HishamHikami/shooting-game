@@ -17,6 +17,7 @@ package com.breachline.game.core
  *    are lined up (one each) but not taken, a flank waits at its door. GO: all of it at once.
  *  - BOUND: two groups (two fire teams, or the squad in halves) leapfrog the way you're looking:
  *    one moves while the other covers, then they swap, as far as 30 m.
+ *  - OTHER WAY: the team picked (not yours) goes the long way round, by another way in.
  *  - SUPPRESS: keep firing at the spot you're looking at for a while, so whoever's there keeps their
  *    head down (and shoots badly) while someone else moves.
  *
@@ -30,7 +31,9 @@ enum class Order(val label: String) {
     SILENT("SILENT"), LOUD("LOUD"), ON_ME("FOLLOW"), SPREAD("SPREAD"), HOLD("HOLD"), PUSH("PUSH"),
     COVER("COVER ME"), GO_THERE("GO THERE"), REGROUP("REGROUP"), FLANK("FLANK DOOR"), BREACH("BREACH"),
     REGROUP_ALL("REGROUP ALL"),
-    ON_MY_MARK("ON MY MARK"), EXECUTE("GO"), BOUND("BOUND"), SUPPRESS("SUPPRESS");
+    ON_MY_MARK("ON MY MARK"), EXECUTE("GO"), BOUND("BOUND"), SUPPRESS("SUPPRESS"),
+    /** A team (BRAVO or CHARLIE) goes where it's going, or where you're looking, by another way than the direct one. */
+    OTHER_WAY("OTHER WAY");
 
     /** Whether this sets how the squad moves from now on (SILENT and LOUD set how it shoots; the rest are jobs). */
     val movement get() = this == ON_ME || this == SPREAD || this == HOLD || this == PUSH || this == COVER || this == GO_THERE

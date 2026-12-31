@@ -1180,7 +1180,11 @@ class TeammateBrain(private val slot: Int) : Brain() {
     }
 
     /** GO THERE: side by side across the spot the team was sent to. */
+    /** OTHER WAY: past the point the team goes round by. */
+    private var viaPassed = false
+
     private fun goSpot(w: World, a: Actor, o: World.TeamOrders) {
+        viaPassed = false
         val side = (slot % 3 - 1) * 1.3f
         val px = o.goX + cos(o.goFace + PI_F / 2f) * side
         val py = o.goY + sin(o.goFace + PI_F / 2f) * side
@@ -1197,7 +1201,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
         if (errand == Errand.WATCH || errand == Errand.DOOR || o == Order.REGROUP) { errand = null; body = null }
         when (o) {
             Order.HOLD, Order.COVER, Order.SPREAD, Order.PUSH -> { holdX = a.x; holdY = a.y }
-            Order.GO_THERE -> goSpot(w, a, w.ordersOf(a))
+            Order.GO_THERE, Order.OTHER_WAY -> goSpot(w, a, w.ordersOf(a))
             Order.REGROUP -> { regroupUntil = w.time + REGROUP_TIME; dropTask(); target = null }
             else -> Unit
         }
@@ -1349,7 +1353,13 @@ class TeammateBrain(private val slot: Int) : Brain() {
         val offOnItsOwn = a.fireTeam != FireTeam.ALPHA && dist(a.x, a.y, w.player.x, w.player.y) > TEAM_NEAR
         when (ord.move) {
             Order.HOLD, Order.COVER, Order.GO_THERE -> if (t != null && takeCover(w, a, t, holdX, holdY, dt)) Unit
-                else if (dist(a.x, a.y, holdX, holdY) > 0.5f) navigate(w, a, holdX, holdY, 3f, dt, faceMove = idle)
+                else {
+                    // Going the other way round: through that point first.
+                    val o = w.ordersOf(a)
+                    if (ord.move == Order.GO_THERE && o.via && !viaPassed && dist(a.x, a.y, o.viaX, o.viaY) < 1.8f) { viaPassed = true; resetNav() }
+                    if (ord.move == Order.GO_THERE && o.via && !viaPassed) navigate(w, a, o.viaX, o.viaY, 3f, dt, faceMove = idle)
+                    else if (dist(a.x, a.y, holdX, holdY) > 0.5f) navigate(w, a, holdX, holdY, 3f, dt, faceMove = idle)
+                }
             Order.SPREAD -> if (offOnItsOwn) { if (t == null || !takeCover(w, a, t, holdX, holdY, dt)) { if (dist(a.x, a.y, holdX, holdY) > 0.8f) navigate(w, a, holdX, holdY, 3f, dt, faceMove = idle) } }
                 else if (t == null || !takeCover(w, a, t, a.x, a.y, dt)) follow(w, a, dt, idle, spread = true)
             Order.PUSH -> if (offOnItsOwn) { if (t != null && dist(a.x, a.y, t.x, t.y) > 5f) navigate(w, a, t.x, t.y, 3.2f, dt, faceMove = false)

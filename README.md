@@ -403,6 +403,14 @@ signing and uploading the iPhone app to TestFlight.
     mate under fire calls "Cover me!" and the nearest one does. One team seeing
     a hostile heading for another calls it ("Heads up, one coming your way") and
     that team turns to face him.
+  - **OTHER WAY** (right of GO THERE, for BRAVO or CHARLIE; greyed "PICK A TEAM"
+    otherwise): the team goes the long way round, by another way in. On its way
+    somewhere, it keeps the spot and takes another route; otherwise it goes to
+    the spot you're looking at. The route avoids the direct one (another door of
+    the building there, or out round the side); the point it goes round by shows
+    on the map ("BRAVO · THIS WAY") until it's past. No other way there: it says so.
+  - The team tabs sit under the pictures, between the two columns of orders (just
+    the letter and how many, "B 2", on a narrow screen).
   - A team you sent off counts as away: REGROUP (to everyone) leaves it be;
     REGROUP with that team picked brings it back; REGROUP ALL brings everyone.
 - **Talk to one of them:** with SQUAD open, each squadmate's picture shows
@@ -438,7 +446,7 @@ signing and uploading the iPhone app to TestFlight.
 - **Ammo and guns off the dead:** walk over a body and you take its spare
   rounds, but only if they fit a gun you carry (a shotgunner's shells only if
   you have a shotgun). Standing over a body with a gun you don't have, tap
-  **TAKE GUN** to swap it for the gun in your hands; yours stays on the body,
+  **TAKE GUN** (bottom left, beside LIGHT, clear of the view) to swap it for the gun in your hands; yours stays on the body,
   so you can swap back.
 - **No footstep sounds.** Guards still hear your steps (louder in water and on
   broken glass), but you don't.

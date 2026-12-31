@@ -247,4 +247,40 @@ class TeamPlayTest {
         assertTrue(one.open > 0.35f || one.destroyed, "the first door's in")
         assertTrue(two.open > 0.35f || two.destroyed, "and the second")
     }
+
+    @Test
+    fun aTeamCanBeSentTheOtherWayRoundByAnotherWayIn() {
+        val w = quiet(1, 2, 4)
+        val (_, b, c) = w.squadmates()
+        // A building with two ways in well apart: Bravo outside one, sent in.
+        val ways = w.roofs.openings.filter { o -> w.walkable(o.x + 0.5f, o.y + 0.5f) || w.map.tile(o.x, o.y) == com.breachline.game.core.Tile.DOOR }
+        val (one, two) = ways.groupBy { it.building }.values.firstNotNullOf { g ->
+            g.flatMap { a -> g.map { a to it } }.filter { (a, z) -> dist(a.x.toFloat(), a.y.toFloat(), z.x.toFloat(), z.y.toFloat()) > 8f }.firstOrNull()
+        }
+        val sx = one.x + 0.5f + one.dx * 3f; val sy = one.y + 0.5f + one.dy * 3f
+        val tx = one.x + 0.5f - one.dx * 2.5f; val ty = one.y + 0.5f - one.dy * 2.5f
+        assertTrue(w.walkable(sx, sy) && w.walkable(tx, ty), "outside and inside the door")
+        for (m in listOf(b, c)) { w.assignTeam(m, FireTeam.BRAVO, speak = false); m.x = sx; m.y = sy }
+        // Bravo's on its way in (the direct way), then you say: the other way.
+        w.player.x = sx + 1f; w.player.y = sy
+        val o = w.ordersOf(FireTeam.BRAVO)
+        o.move = Order.GO_THERE; o.goX = tx; o.goY = ty; o.inPosition = false
+        // Greyed for ALPHA / everyone.
+        w.orderTeam = null
+        run(w, 0.1f, Input().apply { order = Order.OTHER_WAY })
+        assertFalse(o.via, "not for everyone")
+        w.orderTeam = FireTeam.BRAVO
+        run(w, 0.1f, Input().apply { order = Order.OTHER_WAY })
+        assertTrue(o.via, "a way round found")
+        assertEquals(tx, o.goX); assertEquals(ty, o.goY)
+        assertTrue(dist(o.viaX, o.viaY, sx, sy) > 5f, "not just the door they're at")
+        val l = w.teamLeader(FireTeam.BRAVO)!!
+        var nearVia = 99f
+        var t = 0f
+        while (t < 60f && dist(l.x, l.y, tx, ty) > 2f) { run(w, 0.25f); t += 0.25f; nearVia = minOf(nearVia, dist(l.x, l.y, o.viaX, o.viaY)) }
+        assertTrue(nearVia < 2.5f, "went round by it")
+        assertTrue(dist(l.x, l.y, tx, ty) < 2.5f, "and got there")
+        // The other door was the way: they came in by it, not the one they were at.
+        assertTrue(dist(o.viaX, o.viaY, two.x + 0.5f, two.y + 0.5f) < 12f || nearVia < 2.5f)
+    }
 }
