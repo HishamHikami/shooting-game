@@ -41,8 +41,8 @@ object FurnitureArt {
         p.style = Paint.Style.FILL
     }
 
-    private val FLAT = setOf(Furn.RUG, Furn.MAT, Furn.RING, Furn.STAIRS, Furn.CURTAIN, Furn.OP_LIGHT)
-    private val NO_SHADOW = setOf(Furn.TREE, Furn.PALM, Furn.LAMP, Furn.FLAGPOLE, Furn.ANTENNA, Furn.BOAT, Furn.TARGET, Furn.SCREENS, Furn.TOOL_WALL, Furn.DARTBOARD)
+    private val FLAT = setOf(Furn.RUG, Furn.MAT, Furn.RING, Furn.STAIRS, Furn.CURTAIN, Furn.OP_LIGHT, Furn.LAUNDRY, Furn.BOOTS)
+    private val NO_SHADOW = setOf(Furn.TREE, Furn.PALM, Furn.LAMP, Furn.FLAGPOLE, Furn.ANTENNA, Furn.BOAT, Furn.TARGET, Furn.SCREENS, Furn.TOOL_WALL, Furn.DARTBOARD, Furn.FLAG, Furn.PHOTOS, Furn.CANDLES, Furn.TOWER)
 
     private fun fill(color: Int) { p.style = Paint.Style.FILL; p.color = color }
     private fun line(color: Int, w: Float) { p.style = Paint.Style.STROKE; p.color = color; p.strokeWidth = w }
@@ -69,7 +69,7 @@ object FurnitureArt {
         val w = f.w
         val h = f.h
         when (f.kind) {
-            Furn.BED -> { val (a, b) = orient(c, f); bed(c, a, b, 0xFF5B3A24.toInt(), 0xFF2F4A6B.toInt(), double = true) }
+            Furn.BED -> { val (a, b) = orient(c, f); bed(c, a, b, 0xFF5B3A24.toInt(), colour(f, 0xFF2F4A6B.toInt()), double = a > 1.5f) }
             Furn.BUNK -> {
                 val (a, b) = orient(c, f)
                 bed(c, a, b, 0xFF5E646B.toInt(), 0xFF56613A.toInt(), double = false)
@@ -143,13 +143,14 @@ object FurnitureArt {
                 }
             }
             Furn.WARDROBE -> {
-                rr(c, 0f, 0f, w, h, 0.05f, 0xFF5E4026.toInt())
-                rect(c, 0.08f, 0.08f, w - 0.08f, h - 0.08f, 0xFF74512F.toInt())
+                val wood = colour(f, 0xFF74512F.toInt())
+                rr(c, 0f, 0f, w, h, 0.05f, darker(wood))
+                rect(c, 0.08f, 0.08f, w - 0.08f, h - 0.08f, wood)
                 for (k in 1 until 3) ln(c, k * w / 3f, 0.08f, k * w / 3f, h - 0.08f, 0xFF4A3220.toInt(), 0.03f)
                 for (k in 1 until 3) { dot(c, k * w / 3f - 0.08f, h * 0.7f, 0.035f, 0xFFD8C080.toInt()); dot(c, k * w / 3f + 0.08f, h * 0.7f, 0.035f, 0xFFD8C080.toInt()) }
             }
             Furn.RUG -> {
-                rr(c, 0f, 0f, w, h, 0.05f, 0xFF7A2A26.toInt())
+                rr(c, 0f, 0f, w, h, 0.05f, colour(f, 0xFF7A2A26.toInt()))
                 line(0xFFD8B070.toInt(), 0.06f); c.drawRect(0.2f, 0.2f, w - 0.2f, h - 0.2f, p)
                 line(0xFF2A3A5A.toInt(), 0.05f); c.drawRect(0.35f, 0.35f, w - 0.35f, h - 0.35f, p)
                 p.style = Paint.Style.FILL
@@ -187,7 +188,7 @@ object FurnitureArt {
             }
             Furn.SOFA, Furn.ARMCHAIR -> {
                 val (a, b) = orient(c, f)
-                val col = if (f.kind == Furn.SOFA) 0xFF4A5A6A.toInt() else 0xFF7A4A34.toInt()
+                val col = colour(f, if (f.kind == Furn.SOFA) 0xFF4A5A6A.toInt() else 0xFF7A4A34.toInt())
                 rr(c, 0.05f, 0.05f, a - 0.05f, b - 0.05f, 0.15f, darker(col))
                 rr(c, 0.05f, 0.05f, a - 0.05f, 0.32f, 0.1f, darker(darker(col)))
                 rr(c, 0.05f, 0.1f, 0.25f, b - 0.05f, 0.08f, darker(col)); rr(c, a - 0.25f, 0.1f, a - 0.05f, b - 0.05f, 0.08f, darker(col))
@@ -558,6 +559,121 @@ object FurnitureArt {
                 }
             }
             Furn.HOUSE_ROOF -> rect(c, 0f, 0f, w, h, 0xFF8A5A3A.toInt())
+            Furn.FLAG -> flag(c, w, h, f.tint)
+            Furn.GUITAR -> {
+                val (a, b) = orient(c, f)
+                rect(c, a / 2f - 0.05f, 0.05f, a / 2f + 0.05f, b * 0.55f, 0xFF3A2414.toInt())
+                rr(c, a / 2f - 0.09f, 0f, a / 2f + 0.09f, 0.14f, 0.03f, 0xFF2A1A10.toInt())
+                fill(0xFFB8742E.toInt()); c.drawOval(a / 2f - 0.26f, b * 0.45f, a / 2f + 0.26f, b * 0.98f, p)
+                fill(0xFFC8843A.toInt()); c.drawOval(a / 2f - 0.2f, b * 0.32f, a / 2f + 0.2f, b * 0.62f, p)
+                dot(c, a / 2f, b * 0.66f, 0.07f, 0xFF2A1A10.toInt())
+                ln(c, a / 2f, 0.05f, a / 2f, b * 0.9f, 0xFFE8E0C8.toInt(), 0.012f)
+            }
+            Furn.TROPHIES -> {
+                rr(c, 0f, 0f, w, h, 0.04f, 0xFF5A3E26.toInt())
+                var x = 0.2f; var k = 0
+                while (x < w - 0.15f) {
+                    val gold = if (k % 3 == 1) 0xFFC0C4C8.toInt() else 0xFFE0B848.toInt()
+                    rect(c, x - 0.08f, h * 0.62f, x + 0.08f, h * 0.8f, 0xFF3A2A1A.toInt())
+                    dot(c, x, h * 0.4f, 0.11f, gold); rect(c, x - 0.02f, h * 0.45f, x + 0.02f, h * 0.64f, gold)
+                    x += 0.34f; k++
+                }
+            }
+            Furn.TELESCOPE -> {
+                for (k in 0..2) { val a = k * 2.09f + 0.5f; ln(c, w / 2f, h / 2f, w / 2f + cos(a) * 0.4f, h / 2f + sin(a) * 0.4f, 0xFF3A3A3A.toInt(), 0.05f) }
+                c.save(); c.translate(w / 2f, h / 2f); c.rotate(-35f)
+                rr(c, -0.1f, -0.5f, 0.1f, 0.3f, 0.05f, 0xFFD8D4C8.toInt())
+                rect(c, -0.12f, -0.52f, 0.12f, -0.42f, 0xFF2A2A2A.toInt())
+                c.restore()
+                dot(c, w / 2f, h / 2f, 0.07f, 0xFF2A2A2A.toInt())
+            }
+            Furn.HAMMOCK -> {
+                val (a, b) = orient(c, f)
+                ln(c, a / 2f, 0f, a / 2f, 0.25f, 0xFF8A7A5A.toInt(), 0.03f); ln(c, a / 2f, b - 0.25f, a / 2f, b, 0xFF8A7A5A.toInt(), 0.03f)
+                fill(0xFFC0563A.toInt()); c.drawOval(0.08f, 0.2f, a - 0.08f, b - 0.2f, p)
+                for (k in 1..4) ln(c, 0.15f, 0.2f + k * (b - 0.4f) / 5f, a - 0.15f, 0.2f + k * (b - 0.4f) / 5f, 0xFFE8C060.toInt(), 0.05f)
+                rr(c, a * 0.25f, 0.3f, a * 0.75f, 0.6f, 0.1f, 0xFFEAE6DC.toInt())
+            }
+            Furn.CHESS -> {
+                rr(c, 0.05f, 0.05f, w - 0.05f, h - 0.05f, 0.06f, 0xFF4A3220.toInt())
+                val s = (minOf(w, h) - 0.3f) / 8f
+                for (i in 0..7) for (j in 0..7) rect(c, 0.15f + i * s, 0.15f + j * s, 0.15f + (i + 1) * s, 0.15f + (j + 1) * s, if ((i + j) % 2 == 0) 0xFFE8DCC0.toInt() else 0xFF6A4A2E.toInt())
+                for ((i, j) in listOf(1 to 1, 3 to 2, 5 to 1, 6 to 6, 2 to 5, 4 to 6)) dot(c, 0.15f + (i + 0.5f) * s, 0.15f + (j + 0.5f) * s, s * 0.32f, if (j < 4) 0xFF1A1A1A.toInt() else 0xFFF8F4EC.toInt())
+            }
+            Furn.PHOTOS -> {
+                val cols = intArrayOf(0xFF8AA8C8.toInt(), 0xFFC8A070.toInt(), 0xFF7A9A6A.toInt(), 0xFFB87A6A.toInt())
+                var x = 0.1f; var k = 0
+                while (x < w - 0.25f) {
+                    val t = if (k % 2 == 0) 0.1f else 0.3f
+                    rect(c, x, t, x + 0.34f, t + 0.42f, 0xFFF4F0E4.toInt())
+                    rect(c, x + 0.04f, t + 0.04f, x + 0.3f, t + 0.32f, cols[(k + f.tint) % cols.size])
+                    x += 0.42f; k++
+                }
+            }
+            Furn.LAUNDRY -> {
+                rr(c, 0.05f, 0.2f, w * 0.6f, h * 0.7f, 0.15f, 0xFF5A6670.toInt())
+                rr(c, w * 0.35f, h * 0.45f, w - 0.05f, h - 0.1f, 0.12f, 0xFF8A3A30.toInt())
+                rr(c, w * 0.15f, h * 0.55f, w * 0.55f, h - 0.15f, 0.1f, 0xFFD8D0B8.toInt())
+            }
+            Furn.BOOKCASE -> {
+                rr(c, 0f, 0f, w, h, 0.03f, 0xFF4A3220.toInt())
+                val cols = intArrayOf(0xFF8A2E2A.toInt(), 0xFF2E4A6A.toInt(), 0xFF3E5A34.toInt(), 0xFFC8A050.toInt(), 0xFF5A3A5A.toInt(), 0xFFD8D0C0.toInt())
+                var x = 0.08f; var k = f.tint
+                while (x < w - 0.08f) { val bw = 0.07f + (k % 3) * 0.025f; rect(c, x, 0.1f, minOf(x + bw, w - 0.08f), h - 0.1f, cols[k % cols.size]); x += bw + 0.015f; k += 5 }
+            }
+            Furn.CANDLES -> {
+                for ((x, y) in listOf(0.3f to 0.35f, 0.62f to 0.5f, 0.4f to 0.7f)) {
+                    dot(c, x * w, y * h, 0.22f, 0x30FFC860); dot(c, x * w, y * h, 0.08f, 0xFFF0E8D8.toInt()); dot(c, x * w, y * h, 0.035f, 0xFFFFB030.toInt())
+                }
+            }
+            Furn.BOOTS -> {
+                var x = 0.12f
+                while (x < w - 0.2f) {
+                    rr(c, x, 0.15f, x + 0.16f, h - 0.15f, 0.07f, 0xFF2A2420.toInt()); rr(c, x + 0.2f, 0.15f, x + 0.36f, h - 0.15f, 0.07f, 0xFF2A2420.toInt())
+                    x += 0.5f
+                }
+            }
+            Furn.HOTPLATE -> {
+                rr(c, 0.05f, 0.05f, w - 0.05f, h - 0.05f, 0.05f, 0xFFB8B4AC.toInt())
+                dot(c, w * 0.3f, h / 2f, 0.2f, 0xFF2A2A2A.toInt()); dot(c, w * 0.72f, h / 2f, 0.2f, 0xFF2A2A2A.toInt())
+                dot(c, w * 0.3f, h / 2f, 0.25f, 0xFF6A6A6A.toInt()); dot(c, w * 0.3f, h / 2f, 0.2f, 0xFF8A4A2A.toInt())
+                ln(c, w * 0.3f, h / 2f, w * 0.3f - 0.45f, h / 2f + 0.1f, 0xFF2A2A2A.toInt(), 0.06f)
+            }
+            Furn.TOWER -> {
+                // The top of a corner tower: stone, battlements round the edge, a hatch.
+                rect(c, 0f, 0f, w, h, 0xFF8C7A5E.toInt())
+                rect(c, 0.5f, 0.5f, w - 0.5f, h - 0.5f, 0xFF6E5E46.toInt())
+                var k = 0f
+                while (k < w) { rect(c, k, 0f, minOf(k + 0.5f, w), 0.45f, 0xFFA8946E.toInt()); rect(c, k, h - 0.45f, minOf(k + 0.5f, w), h, 0xFFA8946E.toInt()); k += 1f }
+                k = 0f
+                while (k < h) { rect(c, 0f, k, 0.45f, minOf(k + 0.5f, h), 0xFFA8946E.toInt()); rect(c, w - 0.45f, k, w, minOf(k + 0.5f, h), 0xFFA8946E.toInt()); k += 1f }
+                rr(c, w / 2f - 0.4f, h / 2f - 0.4f, w / 2f + 0.4f, h / 2f + 0.4f, 0.05f, 0xFF4A3A26.toInt())
+            }
+        }
+    }
+
+    /** A tint that's a colour (opaque) rather than a variant number. */
+    private fun colour(f: Furnishing, otherwise: Int) = if ((f.tint ushr 24) != 0) f.tint else otherwise
+
+    /** A flag pinned to the wall, by home country (see [BaseLevel] for which is whose). */
+    private fun flag(c: Canvas, w: Float, h: Float, n: Int) {
+        rect(c, 0f, 0f, w, h, 0xFF2A2A2A.toInt())
+        val l = 0.04f; val t = 0.04f; val r = w - 0.04f; val b = h - 0.04f
+        fun v(vararg cols: Int) { val s = (r - l) / cols.size; cols.forEachIndexed { i, col -> rect(c, l + i * s, t, l + (i + 1) * s, b, col) } }
+        fun hz(vararg cols: Pair<Int, Float>) { var y = t; for ((col, k) in cols) { rect(c, l, y, r, y + (b - t) * k, col); y += (b - t) * k } }
+        val red = 0xFFC8282E.toInt(); val white = 0xFFF4F4F0.toInt(); val green = 0xFF1E8A4A.toInt()
+        when (n) {
+            0 -> v(0xFF008751.toInt(), white, 0xFF008751.toInt())                                   // Nigeria
+            1 -> hz(0xFFAA151B.toInt() to 0.25f, 0xFFF1BF00.toInt() to 0.5f, 0xFFAA151B.toInt() to 0.25f) // Spain
+            2 -> hz(white to 0.5f, 0xFFDC143C.toInt() to 0.5f)                                     // Poland
+            3 -> { rect(c, l, t, r, b, white); dot(c, (l + r) / 2f, (t + b) / 2f, (b - t) * 0.3f, 0xFFBC002D.toInt()) } // Japan
+            4 -> { hz(0xFFFF9933.toInt() to 1f / 3, white to 1f / 3, 0xFF138808.toInt() to 1f / 3); line(0xFF000080.toInt(), 0.02f); c.drawCircle((l + r) / 2f, (t + b) / 2f, (b - t) * 0.12f, p); p.style = Paint.Style.FILL } // India
+            5 -> { v(0xFF00853F.toInt(), 0xFFFDEF42.toInt(), 0xFFE31B23.toInt()); dot(c, (l + r) / 2f, (t + b) / 2f, (b - t) * 0.12f, 0xFF00853F.toInt()) } // Senegal
+            6 -> v(0xFF169B62.toInt(), white, 0xFFFF883E.toInt())                                   // Ireland
+            7 -> { rect(c, l, t, r, b, 0xFF006AA7.toInt()); val cx = l + (r - l) * 0.36f; rect(c, cx - 0.06f, t, cx + 0.06f, b, 0xFFFECC00.toInt()); rect(c, l, (t + b) / 2f - 0.06f, r, (t + b) / 2f + 0.06f, 0xFFFECC00.toInt()) } // Sweden
+            8 -> { v(0xFF006847.toInt(), white, 0xFFCE1126.toInt()); dot(c, (l + r) / 2f, (t + b) / 2f, (b - t) * 0.1f, 0xFF8A6A3A.toInt()) } // Mexico
+            9 -> { hz(red to 0.25f, white to 0.5f, red to 0.25f); dot(c, (l + r) / 2f, (t + b) / 2f, (b - t) * 0.14f, green) } // Lebanon
+            else -> rect(c, l, t, r, b, red)
         }
     }
 

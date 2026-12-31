@@ -24,7 +24,9 @@ enum class Place(val label: String, val blurb: String, val town: Boolean, vararg
     RIVER("RIVERBANK", "In town. Where people go to walk, or not to be found.", true, TimeOfDay.EVENING),
     /** Command's own room: the bed, the wardrobe, the desk. Nobody comes in but the one he's with. */
     QUARTERS("YOUR QUARTERS", "Your room: the bed, the wardrobe, the desk, a shower that works on a good day.", false, TimeOfDay.DAY, TimeOfDay.EVENING, TimeOfDay.NIGHT),
-    ARMORY("ARMORY", "Racks of rifles, the bench where they're cleaned, the smell of gun oil.", false, TimeOfDay.DAY, TimeOfDay.EVENING);
+    ARMORY("ARMORY", "Racks of rifles, the bench where they're cleaned, the smell of gun oil.", false, TimeOfDay.DAY, TimeOfDay.EVENING),
+    /** The keep at the back of the compound: a room of their own for each of the ten (see [BaseLevel.rooms]). */
+    KEEP("THE FORTRESS", "Thick walls, a door that shuts, a room of their own and the things they brought from home.", false, TimeOfDay.DAY, TimeOfDay.EVENING, TimeOfDay.NIGHT);
 
     fun openAt(t: TimeOfDay) = t in open
 }
@@ -198,6 +200,8 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
         // Command's room: only the one he's with, and only once it's dark.
         if (who == state.partner() && t != TimeOfDay.DAY) w[Place.QUARTERS] = 0.9f
         TASTES[who]?.get(t)?.forEach { (pl, n) -> if (pl.openAt(t)) w[pl] = (w[pl] ?: 0f) + n }
+        // Their own room in the fortress: more so as it gets late.
+        w[Place.KEEP] = (w[Place.KEEP] ?: 0f) + when (t) { TimeOfDay.DAY -> 0.2f; TimeOfDay.EVENING -> 0.6f; TimeOfDay.NIGHT -> 1.6f }
         for ((other, pl) in where) if (pl != null && other != who && pl.openAt(t)) {
             val pull = when { couple(who, other) -> 3f; bond(who, other) >= 7 -> 1.6f; bond(who, other) >= 3 -> 0.8f; else -> 0f }
             w[pl] = (w[pl] ?: 0f) + pull
@@ -206,7 +210,7 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
             BaseMood.GOOD -> listOf(Place.BAR, Place.MESS).forEach { if (it.openAt(t)) w[it] = (w[it] ?: 0f) + 1.2f }
             BaseMood.ROUGH -> listOf(Place.MEDBAY, Place.GYM).forEach { if (it.openAt(t)) w[it] = (w[it] ?: 0f) + 1f }
             BaseMood.LOST, BaseMood.GRIEF -> {
-                listOf(Place.ROOF, Place.BARRACKS).forEach { if (it.openAt(t)) w[it] = (w[it] ?: 0f) + 1.2f }
+                listOf(Place.ROOF, Place.BARRACKS, Place.KEEP).forEach { if (it.openAt(t)) w[it] = (w[it] ?: 0f) + 1.2f }
                 if (Place.BAR.openAt(t)) w[Place.BAR] = (w[Place.BAR] ?: 0f) + 0.8f
             }
             BaseMood.NONE -> {}
@@ -221,6 +225,20 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
 
     /** A couple among the squad, this career (see [Base.updateCouples]). */
     private fun couple(a: String, b: String) = SquadTalk.pairKey(a, b) in state.couples
+
+    /** What each of them does in their own room, on their own. */
+    private val ALONE_IN_ROOM = mapOf(
+        "knox" to "push-ups, then the boots, then the push-ups",
+        "vega" to "cleaning the rifle she keeps on the wall",
+        "rook" to "the TV loud, a cold one",
+        "nova" to "reading, very still",
+        "hawk" to "at the telescope by the window",
+        "sable" to "in the hammock, eyes shut, not asleep",
+        "drake" to "taking something apart at his bench",
+        "wren" to "knitting by the lamp",
+        "bishop" to "cooking something on the hotplate",
+        "echo" to "the radio low, a book in another language",
+    )
 
     private fun doing(place: Place, who: List<String>): String {
         val alone = who.size == 1
@@ -240,6 +258,7 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
             Place.RIVER -> if (alone) "walking" else "a walk, just the two of them"
             Place.QUARTERS -> "waiting for you"
             Place.ARMORY -> if (alone) "cleaning a rifle" else "stripping guns, talking shop"
+            Place.KEEP -> if (alone) (ALONE_IN_ROOM[who.first()] ?: "in their room") else "in ${who.first().replaceFirstChar { it.uppercase() }}'s room"
         }
     }
 

@@ -149,7 +149,13 @@ class BasePanel(
             var who = d.groups(pl).flatMap { it.who }
             // Bishop at the stove when he's cooking for everyone.
             if (pl == Place.MESS && "bishop" in who && d.groups(pl).any { "cooking" in it.doing }) who = listOf("bishop") + (who - "bishop")
-            who.forEachIndexed { i, c -> order[c] = pl to i }
+            if (pl == Place.KEEP) {
+                // In the fortress each goes to their own room; a friend with them, to the host's.
+                for (g in d.groups(pl)) {
+                    val host = Roster.ALL.indexOfFirst { it.callsign.lowercase() == g.who.first() }
+                    g.who.forEachIndexed { j, c -> order[c] = pl to (host * KEEP_STRIDE + j) }
+                }
+            } else who.forEachIndexed { i, c -> order[c] = pl to i }
         }
         for (who in d.people) {
             val a = residents[who] ?: continue
@@ -164,7 +170,7 @@ class BasePanel(
                 brain.hurry = true
                 brain.goTo(BaseLevel.GATE_X + 2f, BaseLevel.GATE_Y, 0f)
             } else {
-                val s = BaseLevel.spot(pl, i)
+                val s = if (pl == Place.KEEP) BaseLevel.roomSpot(Roster.ALL[i / KEEP_STRIDE].callsign.lowercase(), i % KEEP_STRIDE) else BaseLevel.spot(pl, i)
                 if (a.boarded) { a.boarded = false; a.x = BaseLevel.GATE_X + 2f; a.y = BaseLevel.GATE_Y }
                 brain.hurry = false
                 if (snap) { a.x = s.x; a.y = s.y; a.lastX = s.x; a.lastY = s.y; a.facing = s.face }
@@ -466,11 +472,12 @@ class BasePanel(
         y += 24f * d
         val where = inside
         text.typeface = mono; text.textSize = 19f * d; text.letterSpacing = 0.08f; text.color = AMBER
-        shadowText(c, where?.label ?: if (wd.player.x > BaseLevel.GATE_X - 1f) "THE TOWN" else "THE YARD", safe.left + pad, y)
+        val room = if (where == Place.KEEP) BaseLevel.roomAt(wd.player.x, wd.player.y) else null
+        shadowText(c, room?.label ?: where?.label ?: if (wd.player.x > BaseLevel.GATE_X - 1f) "THE TOWN" else "THE YARD", safe.left + pad, y)
         if (where != null) {
             y += 16f * d
             text.typeface = monoPlain; text.textSize = 9.5f * d; text.letterSpacing = 0.02f; text.color = TEXT
-            shadowText(c, if (!where.openAt(dy.time)) "Closed at this hour." else where.blurb, safe.left + pad, y, w * 0.5f)
+            shadowText(c, if (!where.openAt(dy.time)) "Closed at this hour." else room?.blurb ?: where.blurb, safe.left + pad, y, w * 0.5f)
         }
         menuBox.set(safe.right - pad - 86f * d, safe.top + 10f * d, safe.right - pad, safe.top + 42f * d)
         button(c, menuBox, "MENU", false)
@@ -596,8 +603,15 @@ class BasePanel(
             text.typeface = mono; text.textSize = 9f * d; text.letterSpacing = 0.06f
             text.color = if (open) 0xFFF4ECD8.toInt() else 0xFF8A806C.toInt()
             val n = dy.at(a.place).size
-            shadowText(c, a.place.label + if (n > 0 && open) " · $n" else "", X(a.cx), Y(a.cy), (a.r - a.l + 1) * s - 4f)
+            val ly = if (a.place == Place.KEEP) Y(92.8f) else Y(a.cy)
+            shadowText(c, a.place.label + if (n > 0 && open) " · $n" else "", X(a.cx), ly, (a.r - a.l + 1) * s - 4f)
             if (!open) { text.typeface = monoPlain; text.textSize = 7.5f * d; shadowText(c, "CLOSED", X(a.cx), Y(a.cy) + 11f * d) }
+        }
+        // Whose room is whose in the fortress.
+        text.textAlign = Paint.Align.CENTER; text.typeface = monoPlain; text.textSize = 7f * d; text.letterSpacing = 0.04f; text.color = 0xFFE8DCC0.toInt()
+        for (rm in BaseLevel.rooms) {
+            val name = if (rm.owner.isEmpty()) rm.label.substringBefore(' ') else rm.owner.uppercase()
+            shadowText(c, name, X((rm.l + rm.r + 1) / 2f), Y((rm.t + rm.b + 1) / 2f) + 3f * d, (rm.r - rm.l + 1) * s - 2f)
         }
         val wd = world ?: return
         for ((who, a) in residents) {
@@ -727,5 +741,7 @@ class BasePanel(
         /** How close you need to be to talk to someone, or use something (metres). */
         const val TALK_REACH = 1.9f
         const val USE_REACH = 1.3f
+        /** How a fortress spot is numbered: the host's place in the roster, then who's visiting. */
+        private const val KEEP_STRIDE = 16
     }
 }

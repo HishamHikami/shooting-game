@@ -12,7 +12,7 @@ signing and uploading the iPhone app to TestFlight.
   record). Options and the loadout are shared. A save from before slots becomes career 1. ERASE wipes a
   career after a second tap. CAREERS on the menu comes back here.
 - **The Base**, where all ten soldiers live between operations, and where you (Command) get to know them:
-  - **Places:** ops room, your quarters, barracks, mess hall, armory, gym, range, garage, med bay, rooftop, and in town a bar, the
+  - **Places:** ops room, your quarters, the fortress (everyone's own room), barracks, mess hall, armory, gym, range, garage, med bay, rooftop, and in town a bar, the
     market and the riverbank. Each is open at some times of day (day, evening, night); every third place
     you go to, the time moves on.
   - **Nobody is fixed to a place.** Each one has tastes, friends pull friends along, couples go off
@@ -44,6 +44,15 @@ signing and uploading the iPhone app to TestFlight.
     Move with the stick on the left, or tap where to go (tap someone to walk over and talk to them). The
     roof comes off the building you're in. The squad walks from place to place by themselves (out of the
     gate when they're away), their names over them; whoever wants a word has a green light.
+  - **The fortress** at the back of the compound (`BaseLevel.fortress`): thick walls, a tower at each corner,
+    a gatehouse, and a great hall with a room off it for each of the ten, plus an entrance hall and a
+    common room (chessboard, sofa, washroom). No two rooms are alike: each has its own floor, colours and
+    layout, the flag of home, and what that soldier is about (Knox's inspection-ready bed and row of boots,
+    Vega's medals and rifle, Rook's TV, cooler and laundry, Nova's mat and bonsai, Hawk's telescope and
+    mountain photos, Sable's hammock and heavy bag, Drake's workbench and half-built project, Wren's
+    candles and books, Bishop's hotplate, guitar and family photos, Echo's bookcases and radio). The squad
+    go to their rooms, mostly at night, and a friend may be round at theirs; the screen says whose room
+    you're in.
   - **The button bottom right** does what's at hand: TALK to whoever's beside you, OPERATIONS at the map
     table (the operation, SQUAD, DEPLOY; after an operation, BASE on the end screen goes home), SLEEP in
     your bed (on to the next part of the day), CHANGE CLOTHES at your wardrobe (fatigues, off duty, dress

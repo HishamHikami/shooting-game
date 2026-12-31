@@ -54,4 +54,26 @@ class BaseMapTest {
         val rug = BaseLevel.furniture.first { it.kind == com.breachline.game.core.Furn.RUG }
         assertTrue(!map.tile(rug.x.toInt() + 1, rug.y.toInt() + 1).blocksMove, "you walk over a rug")
     }
+
+    @Test
+    fun everySoldierHasARoomOfTheirOwnInTheFortressAndNoTwoAreAlike() {
+        val owners = BaseLevel.rooms.map { it.owner }.filter { it.isNotEmpty() }
+        assertEquals(com.breachline.game.core.Roster.ALL.map { it.callsign.lowercase() }.toSet(), owners.toSet(), "a room for each of the ten")
+        assertEquals(owners.size, owners.toSet().size, "one each")
+        val looks = HashSet<String>()
+        for (rm in BaseLevel.rooms) {
+            assertTrue(rm.spots.size >= 3, "${rm.label} has room for a visitor")
+            for ((i, sp) in rm.spots.withIndex()) {
+                reach(sp.x, sp.y, "${rm.label} spot $i")
+                assertEquals(rm, BaseLevel.roomAt(sp.x, sp.y), "${rm.label} spot $i is in the room")
+            }
+            if (rm.owner.isEmpty()) continue
+            // What's in it, and in what colours: each room its own.
+            val inside = BaseLevel.furniture.filter { rm.contains(it.x + it.w / 2f, it.y + it.h / 2f) || (it.kind == com.breachline.game.core.Furn.FLAG && it.x >= rm.l - 1 && it.x < rm.r + 1 && it.y >= rm.t - 1.5f && it.y < rm.b + 1.5f) }
+            assertTrue(inside.any { it.kind == com.breachline.game.core.Furn.BED }, "${rm.label} has a bed")
+            assertTrue(inside.any { it.kind == com.breachline.game.core.Furn.FLAG }, "${rm.label} has the flag from home")
+            val key = inside.map { "${it.kind}:${it.tint}" }.sorted().joinToString()
+            assertTrue(looks.add(key), "${rm.label} isn't a copy of another room")
+        }
+    }
 }

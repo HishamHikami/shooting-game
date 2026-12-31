@@ -12,7 +12,7 @@ package com.breachline.game.core
  */
 object BaseLevel {
     const val W = 132
-    const val H = 80
+    const val H = 106
 
     /** A place's floor, in tiles (inclusive). */
     class Area(val place: Place, val l: Int, val t: Int, val r: Int, val b: Int) {
@@ -30,6 +30,16 @@ object BaseLevel {
     }
     class UsePoint(val use: Use, val place: Place, val x: Float, val y: Float)
 
+    /**
+     * A room in the fortress: whose it is ([owner], a callsign in lower case, or empty for the shared rooms),
+     * what it's called, a line about it, its floor (inclusive) and where people stand or sit in it (the owner
+     * first; a friend visiting gets the next).
+     */
+    class Room(val owner: String, val label: String, val blurb: String, val l: Int, val t: Int, val r: Int, val b: Int) {
+        val spots = ArrayList<Spot>()
+        fun contains(x: Float, y: Float) = x >= l && x < r + 1 && y >= t && y < b + 1
+    }
+
     private const val E = 0f
     private const val S = 1.5708f
     private const val Wst = 3.1416f
@@ -40,6 +50,22 @@ object BaseLevel {
     private val areaList = ArrayList<Area>()
     private val spotMap = HashMap<Place, ArrayList<Spot>>()
     private val useList = ArrayList<UsePoint>()
+    private val roomList = ArrayList<Room>()
+    private var current: Room? = null
+
+    /** A fortress room (walls round [l]..[r], [t]..[b], [floor] inside); what follows is furnished into it. */
+    private fun keepRoom(owner: String, label: String, blurb: String, l: Int, t: Int, r: Int, b: Int, floor: Char) {
+        room(l, t, r, b, floor)
+        val rm = Room(owner, label, blurb, l + 1, t + 1, r - 1, b - 1)
+        roomList += rm
+        current = rm
+    }
+    /** Somewhere to be in the room just started. */
+    private fun at(x: Number, y: Number, face: Float) {
+        val s = Spot(x.toFloat(), y.toFloat(), face)
+        current!!.spots += s
+        spotMap.getOrPut(Place.KEEP) { ArrayList() } += s
+    }
 
     private fun fill(l: Int, t: Int, r: Int, b: Int, c: Char) { for (y in t..b) for (x in l..r) g[y][x] = c }
     private fun set(x: Int, y: Int, c: Char) { g[y][x] = c }
@@ -73,6 +99,7 @@ object BaseLevel {
 
         ops(); quarters(); mess(); range(); barracks(); armory(); roof(); parade(); medbay(); gym(); garage(); gate()
         town(); bar(); market(); river()
+        fortress()
     }
 
     /** The ops room: the map table, the radios, the screens, your desk. */
@@ -386,6 +413,183 @@ object BaseLevel {
         spot(Place.RIVER, 124.5, 52.5, E); spot(Place.RIVER, 123.5, 60, S)
     }
 
+    /**
+     * The fortress at the back of the compound: thick walls, a tower at each corner, the gatehouse, and inside,
+     * the great hall with a room off it for each of the ten, each their own: what they brought from home, how
+     * they keep it (Knox's like a barracks inspection, Rook's like a laundry exploded), their country's flag.
+     * Off the hall too: the entrance hall and the common room.
+     */
+    private fun fortress() {
+        // The way there from the yard, past the garage.
+        fill(52, 71, 53, 78, 'd'); fill(37, 72, 53, 74, 'd'); fill(37, 72, 39, 78, 'd')
+        // The walls, two thick, and the towers.
+        fill(4, 79, 86, 104, '#')
+        fill(1, 75, 6, 80, '#'); fill(84, 75, 89, 80, '#'); fill(1, 99, 5, 104, '#'); fill(85, 99, 89, 104, '#')
+        fill(33, 75, 36, 80, '#'); fill(40, 75, 43, 80, '#')
+        for ((l, t, r, b) in listOf(listOf(1, 75, 6, 80), listOf(84, 75, 89, 80), listOf(1, 99, 5, 104), listOf(85, 99, 89, 104), listOf(33, 75, 36, 80), listOf(40, 75, 43, 80)))
+            f(Furn.TOWER, l, t, r - l + 1, b - t + 1, solid = false)
+        f(Furn.FLAGPOLE, 34, 76, 1, 1, solid = false); f(Furn.FLAGPOLE, 41, 76, 1, 1, solid = false)
+        f(Furn.LAMP, 36, 72, 1, 1); f(Furn.LAMP, 40, 72, 1, 1)
+        f(Furn.PALM, 30, 73, 1, 1); f(Furn.PALM, 46, 73, 1, 1)
+        // The great hall, end to end, a runner down it.
+        fill(6, 91, 84, 93, '=')
+        area(Place.KEEP, 6, 79, 84, 102)
+        f(Furn.RUG, 8, 91.6, 75, 1.8, solid = false, tint = 0xFF5A1E22.toInt())
+        f(Furn.PLANT, 6, 91, 1, 1); f(Furn.PLANT, 6, 93, 1, 1); f(Furn.PLANT, 84, 91, 1, 1); f(Furn.PLANT, 84, 93, 1, 1)
+
+        // North side, left to right.
+        keepRoom("knox", "KNOX'S ROOM", "Bed made tight enough to bounce a coin. Boots in a row. Nothing out of place.", 5, 80, 18, 90, '.')
+        set(11, 90, 'D')
+        f(Furn.BED, 6, 81, 1, 2, rot = 2, tint = 0xFF4E5A34.toInt())
+        f(Furn.FOOTLOCKER, 6, 83, 1, 1)
+        f(Furn.BOOTS, 8, 81, 2, 1, solid = false)
+        f(Furn.LOCKER, 16, 81, 2, 1)
+        f(Furn.FLAG, 11.5, 80.1, 2, 0.8, solid = false, tint = 0)
+        f(Furn.PHOTOS, 14, 80.1, 1.8, 0.8, solid = false, tint = 2)
+        f(Furn.MAT, 12, 85, 3, 2, solid = false)
+        f(Furn.DUMBBELLS, 15, 85, 1, 1)
+        f(Furn.TABLE, 6, 87, 2, 1)
+        f(Furn.CHAIR, 8, 87, 1, 1, rot = 3, solid = false)
+        at(8.5, 87.5, Wst); at(13.5, 86, S); at(7.5, 84.5, Wst)
+
+        keepRoom("vega", "VEGA'S ROOM", "Her medals on a shelf, the rifle on the wall, a red blanket from home.", 18, 80, 31, 90, ',')
+        set(24, 90, 'D')
+        f(Furn.BED, 28, 81, 2, 3, rot = 2, tint = 0xFF8A2A2E.toInt())
+        f(Furn.NIGHTSTAND, 27, 81, 1, 1)
+        f(Furn.TROPHIES, 19, 81, 4, 1)
+        f(Furn.RACK, 23, 81, 2, 1)
+        f(Furn.RUG, 21, 84, 4, 3, solid = false, tint = 0xFF9A5A2A.toInt())
+        f(Furn.DESK, 19, 87, 2, 2)
+        f(Furn.CHAIR, 21, 87.5, 1, 1, rot = 3, solid = false)
+        f(Furn.ARMCHAIR, 28, 86, 1, 1, rot = 3, solid = false, tint = 0xFF8A3A2A.toInt())
+        f(Furn.PLANT, 29, 88, 1, 1)
+        f(Furn.FLAG, 25, 80.1, 2, 0.8, solid = false, tint = 1)
+        at(21.5, 88, Wst); at(28.5, 86.5, Wst); at(23, 85.5, N)
+
+        // The entrance hall, through the gatehouse.
+        keepRoom("", "ENTRANCE HALL", "Under the gatehouse: stone floor, a bench for boots, the way into the hall.", 31, 80, 45, 90, '=')
+        fill(37, 79, 39, 80, '='); fill(35, 90, 41, 90, '=')
+        f(Furn.RUG, 36, 81, 5, 9, solid = false, tint = 0xFF6A1E1E.toInt())
+        f(Furn.DESK, 32, 82, 2, 1); f(Furn.CHAIR, 32.5, 83, 1, 1, rot = 0, solid = false)
+        f(Furn.BENCH, 43, 82, 1, 3, rot = 3, solid = false)
+        f(Furn.PLANT, 32, 88, 1, 1); f(Furn.PLANT, 44, 88, 1, 1)
+        f(Furn.PHOTOS, 41.2, 80.1, 3.5, 0.8, solid = false, tint = 1)
+        at(43.5, 83.5, Wst); at(33, 83.5, N); at(43.5, 85, Wst)
+
+        keepRoom("rook", "ROOK'S ROOM", "The TV on, the cooler full, the laundry everywhere it isn't in the basket.", 45, 80, 58, 90, '.')
+        set(51, 90, 'D')
+        f(Furn.BED, 46, 81, 2, 3, rot = 2, tint = 0xFF5A6670.toInt())
+        f(Furn.LAUNDRY, 48, 84, 2, 1, solid = false); f(Furn.LAUNDRY, 54, 88, 2, 1, solid = false); f(Furn.LAUNDRY, 46.5, 88, 1.6, 1, solid = false)
+        f(Furn.TV, 52, 81, 2, 1, rot = 2)
+        f(Furn.SOFA, 51, 85, 3, 1, rot = 0, solid = false, tint = 0xFF6A5A3A.toInt())
+        f(Furn.COOLER, 55, 85, 1, 1)
+        f(Furn.DUMBBELLS, 56, 81, 1, 1)
+        f(Furn.ROUND_TABLE, 48, 86, 1, 1)
+        f(Furn.FLAG, 49, 80.1, 2, 0.8, solid = false, tint = 2)
+        at(52.5, 85.5, N); at(53.5, 85.5, N); at(47.5, 86.5, E)
+
+        keepRoom("nova", "NOVA'S ROOM", "Bare and bright: a mat, a low table, books, a bonsai she talks to.", 58, 80, 72, 90, ',')
+        set(65, 90, 'D')
+        f(Furn.BED, 69, 81, 2, 3, rot = 2, tint = 0xFFE8E2D4.toInt())
+        f(Furn.NIGHTSTAND, 68, 81, 1, 1); f(Furn.CANDLES, 68, 81, 1, 1, solid = false)
+        f(Furn.MAT, 60, 84, 4, 3, solid = false)
+        f(Furn.TABLE, 61, 85, 2, 1)
+        f(Furn.BOOKCASE, 59, 81, 3, 1, tint = 2)
+        f(Furn.PLANT, 63, 81, 1, 1); f(Furn.PLANT, 70, 88, 1, 1)
+        f(Furn.CABINET, 66, 81, 1, 1)
+        f(Furn.FLAG, 64, 80.1, 2, 0.8, solid = false, tint = 3)
+        at(61.5, 84.4, S); at(62.5, 86.6, N); at(67.5, 85.5, Wst)
+
+        keepRoom("hawk", "HAWK'S ROOM", "Photos of mountains, a telescope at the window, a blanket that smells of woodsmoke.", 72, 80, 85, 90, ':')
+        set(78, 90, 'D'); set(85, 84, 'w'); set(86, 84, 'w')
+        f(Furn.BED, 73, 81, 2, 3, rot = 2, tint = 0xFF6A4A2A.toInt())
+        f(Furn.NIGHTSTAND, 75, 81, 1, 1)
+        f(Furn.PHOTOS, 76.5, 80.1, 3.5, 0.8, solid = false, tint = 0)
+        f(Furn.WARDROBE, 80, 81, 3, 1, tint = 0xFF8A6A44.toInt())
+        f(Furn.TELESCOPE, 83, 84, 1, 1)
+        f(Furn.RUG, 77, 84, 4, 3, solid = false, tint = 0xFFB8682A.toInt())
+        f(Furn.DESK, 82, 87, 2, 2)
+        f(Furn.CHAIR, 81, 87.5, 1, 1, rot = 1, solid = false)
+        f(Furn.PLANT, 73, 88, 1, 1)
+        f(Furn.FLAG, 73.5, 90.1, 2, 0.8, solid = false, tint = 4)
+        at(81.5, 88, E); at(83.5, 85.6, N); at(78.5, 85.5, N)
+
+        // South side, left to right.
+        keepRoom("sable", "SABLE'S ROOM", "Dark and quiet. A hammock, plants everywhere, a heavy bag in the corner.", 5, 94, 20, 103, ':')
+        set(13, 94, 'D')
+        f(Furn.HAMMOCK, 6, 96, 3, 1, rot = 1, solid = false)
+        f(Furn.BED, 17, 100, 2, 3, rot = 0, tint = 0xFF2A2A30.toInt())
+        f(Furn.PUNCH_BAG, 12, 100, 1, 1)
+        f(Furn.PLANT, 6, 101, 1, 1); f(Furn.PLANT, 19, 95, 1, 1); f(Furn.PLANT, 15, 101, 1, 1); f(Furn.PLANT, 9, 95, 1, 1)
+        f(Furn.CANDLES, 8, 100, 1, 1, solid = false)
+        f(Furn.RUG, 10, 97, 3, 2, solid = false, tint = 0xFF1E5A3A.toInt())
+        f(Furn.ROUND_TABLE, 16, 96, 1, 1)
+        f(Furn.FLAG, 15, 103.1, 2, 0.8, solid = false, tint = 5)
+        at(7.5, 96.5, S); at(11.5, 98, S); at(15.5, 97.5, E)
+
+        keepRoom("drake", "DRAKE'S ROOM", "Half workshop, half bedroom, and the half that's workshop is winning.", 20, 94, 34, 103, '.')
+        set(27, 94, 'D')
+        f(Furn.BED, 21, 100, 2, 3, rot = 0, tint = 0xFF56613A.toInt())
+        f(Furn.WORKBENCH, 28, 101, 4, 1, rot = 0)
+        f(Furn.TOOL_WALL, 28, 103.1, 4, 0.8, solid = false)
+        f(Furn.CRATES, 32, 96, 2, 2)
+        f(Furn.PROJECT, 24, 96, 2, 2)
+        f(Furn.DRUMS, 21, 96, 1, 1)
+        f(Furn.STOOL, 29, 100, 1, 1, solid = false)
+        f(Furn.FLAG, 22, 94.1, 2, 0.8, solid = false, tint = 6)
+        at(29.5, 100.5, S); at(25, 98.6, N); at(23.5, 101, Wst)
+
+        // The common room, across the hall from the entrance, with the washroom off it.
+        keepRoom("", "COMMON ROOM", "Everyone's: a sofa, the chessboard, the washroom with the good shower.", 34, 94, 46, 103, '=')
+        fill(37, 94, 43, 94, '=')
+        fill(43, 95, 43, 102, '#'); set(43, 98, 'D'); fill(44, 95, 45, 102, '.')
+        f(Furn.TOILET, 44, 95, 1, 1); f(Furn.SINK, 45, 95, 1, 1); f(Furn.SHOWER, 44, 101, 2, 2)
+        f(Furn.SOFA, 36, 101, 4, 1, rot = 0, solid = false, tint = 0xFF4A3A5A.toInt())
+        f(Furn.CHESS, 38, 97, 2, 2)
+        f(Furn.CHAIR, 37, 97.5, 1, 1, rot = 1, solid = false); f(Furn.CHAIR, 40, 97.5, 1, 1, rot = 3, solid = false)
+        f(Furn.PLANT, 35, 95, 1, 1); f(Furn.BOOKCASE, 35, 102, 1, 1, tint = 3)
+        at(37.5, 98, E); at(40.5, 98, Wst); at(37.5, 101.5, N)
+
+        keepRoom("wren", "WREN'S ROOM", "Pale wood, a lamp, candles, wool and needles. It feels warmer than the rest.", 46, 94, 58, 103, ',')
+        set(52, 94, 'D')
+        f(Furn.BED, 55, 100, 2, 3, rot = 0, tint = 0xFF7AA0C8.toInt())
+        f(Furn.RUG, 49, 97, 4, 3, solid = false, tint = 0xFF6A8AB0.toInt())
+        f(Furn.ARMCHAIR, 48, 100, 1, 1, rot = 1, solid = false, tint = 0xFFB8A888.toInt())
+        f(Furn.BOOKCASE, 47, 102, 3, 1, tint = 5)
+        f(Furn.PLANT, 47, 95, 1, 1); f(Furn.PLANT, 57, 95, 1, 1); f(Furn.PLANT, 53, 101, 1, 1)
+        f(Furn.CANDLES, 50, 101, 1, 1, solid = false)
+        f(Furn.WARDROBE, 54, 95, 2, 1, tint = 0xFFC8B08A.toInt())
+        f(Furn.FLAG, 48, 94.1, 2, 0.8, solid = false, tint = 7)
+        at(48.5, 100.5, E); at(51, 98.5, S); at(54.5, 99.5, E)
+
+        keepRoom("bishop", "BISHOP'S ROOM", "Smells of chilli. A hotplate he shouldn't have, a guitar, his family on the wall.", 58, 94, 71, 103, '.')
+        set(64, 94, 'D')
+        f(Furn.BED, 59, 100, 2, 3, rot = 0, tint = 0xFF8A3A2A.toInt())
+        f(Furn.HOTPLATE, 66, 101, 2, 1)
+        f(Furn.FRIDGE, 68, 101, 1, 1)
+        f(Furn.TABLE, 63, 97, 2, 2)
+        f(Furn.CHAIR, 62, 97.5, 1, 1, rot = 1, solid = false); f(Furn.CHAIR, 65, 97.5, 1, 1, rot = 3, solid = false)
+        f(Furn.PHOTOS, 59, 94.1, 4, 0.8, solid = false, tint = 1)
+        f(Furn.GUITAR, 62, 100, 1, 2, rot = 2, solid = false)
+        f(Furn.PLANT, 70, 95, 1, 1)
+        f(Furn.FLAG, 66, 94.1, 2, 0.8, solid = false, tint = 8)
+        at(62.5, 98, E); at(65.5, 98, Wst); at(67, 100.4, S)
+
+        keepRoom("echo", "ECHO'S ROOM", "Books in six languages, a radio tuned to the news, a rug from Beirut.", 71, 94, 85, 103, ':')
+        set(77, 94, 'D')
+        f(Furn.BED, 82, 100, 2, 3, rot = 0, tint = 0xFF5A3A5A.toInt())
+        f(Furn.BOOKCASE, 72, 95, 3, 1, tint = 1); f(Furn.BOOKCASE, 80, 95, 3, 1, tint = 4)
+        f(Furn.DESK, 72, 101, 2, 2)
+        f(Furn.CHAIR, 72.5, 100, 1, 1, rot = 2, solid = false)
+        f(Furn.RADIO, 74, 102, 1, 1)
+        f(Furn.RUG, 76, 97, 4, 3, solid = false, tint = 0xFF8A2A26.toInt())
+        f(Furn.ARMCHAIR, 79, 100, 1, 1, rot = 0, solid = false, tint = 0xFF4A5A3A.toInt())
+        f(Furn.PLANT, 84, 95, 1, 1)
+        f(Furn.FLAG, 74, 94.1, 2, 0.8, solid = false, tint = 9)
+        at(73, 100.4, S); at(79.5, 100.5, N); at(78, 98.5, S)
+        current = null
+    }
+
     /** Where you come in on a new visit: the ops room, by the door. */
     const val START_X = 11.5f
     const val START_Y = 12.5f
@@ -403,6 +607,20 @@ object BaseLevel {
     fun placeAt(x: Float, y: Float): Place? = areaList.firstOrNull { it.contains(x, y) }?.place
 
     fun area(p: Place): Area = areaList.first { it.place == p }
+
+    /** The fortress's rooms. */
+    val rooms: List<Room> get() = roomList
+    /** The fortress room at (x, y), if any. */
+    fun roomAt(x: Float, y: Float): Room? = roomList.firstOrNull { it.contains(x, y) }
+    /** [owner]'s room. */
+    fun roomOf(owner: String): Room? = roomList.firstOrNull { it.owner == owner }
+
+    /** Spot [i] in [owner]'s room (a visitor gets the next one along). */
+    fun roomSpot(owner: String, i: Int): Spot {
+        val rm = roomOf(owner) ?: return spot(Place.KEEP, i)
+        val s = rm.spots[i % rm.spots.size]
+        return if (i < rm.spots.size) s else Spot(s.x + 0.6f * (i / rm.spots.size), s.y, s.face)
+    }
 
     /** Spot [i] in [p] (past the last, round again a step to the side). */
     fun spot(p: Place, i: Int): Spot {
