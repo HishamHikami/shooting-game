@@ -19,7 +19,10 @@ signing and uploading the iPhone app to TestFlight.
     together, the last operation sets the mood (Bishop cooks after a bad one, people go up to the roof or
     into the bar), and some are away. A third of them move each time you go somewhere.
   - **Walking in on people** plays what they're saying to each other. **Tap someone** to talk: you pick
-    Command's reply, and Command speaks it. Trust grows from operations won together, a word once a visit,
+    Command's reply, and Command speaks it. What's said shows in a small bubble over whoever says it (tap
+    anywhere to go on); your replies are buttons at the bottom right. Everyone in a talk stops where they are
+    and faces whoever they're talking to; walk off (a few metres, or out of the room you overheard it in) and
+    it ends. Trust grows from operations won together, a word once a visit,
     and the talks; at 3 and 7 points a soldier opens up, and the truth they've kept from Command comes out.
   - **Romance with Command** (a man): only with the women, one at a time, never two of the same sex; it
     fades to black.
@@ -58,6 +61,11 @@ signing and uploading the iPhone app to TestFlight.
     your bed (on to the next part of the day), CHANGE CLOTHES at your wardrobe (fatigues, off duty, dress
     uniform; the career remembers), SQUAD FILES at your desk, LOADOUT at the armory's racks, PLAY POOL at
     the bar, SHOOT at the range.
+  - **The pool table**: drag anywhere on the cloth to turn the cue round the white (a touch never swings it
+    to your finger); the FINE wheel on the left turns it a hair at a time. Pull the cue on the right down and
+    let go to shoot: the further back, the harder. The aim line shows where the white meets a ball, where that
+    ball goes and where the white glances off. QUIT against someone asks first (KEEP PLAYING / CONCEDE):
+    conceding hands them the game, and it counts.
   - **The firing range** (`core/Range.kt`, `RangePanel`): SHOOT at the range's middle lane takes you onto a
     range of its own, with the same controls, guns, recoil, scopes, damage and penetration as an operation
     and nobody shooting back. Targets at 5, 10, 15, 20, 30, 40 and 55 m (the far ones need VIEW, or a gun

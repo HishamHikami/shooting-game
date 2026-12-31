@@ -271,6 +271,8 @@ class BasePanel(
 
     /** The conversation playing, if any. */
     val conversation get() = talk
+    /** Where [who] is standing now (for the tests). */
+    fun whereIs(who: String) = residents[who]?.let { it.x to it.y }
 
     /** Picks Command's reply [i] in the conversation (for the screen and the tests). */
     fun choose(i: Int) {
@@ -287,7 +289,14 @@ class BasePanel(
         talk = c
         walking = false
         val w = world
-        for (who in c.scene.who) (residents[who]?.brain as? HomeBrain)?.lookAt = w?.player
+        // Everyone in it stops where they are and turns to whoever they're talking to: Command if he's in it,
+        // otherwise each other.
+        val withCommand = withCommand(c)
+        for (who in c.scene.who) (residents[who]?.brain as? HomeBrain)?.let { b ->
+            b.hold = true
+            b.lookAt = if (withCommand) w?.player else c.scene.who.firstOrNull { it != who }?.let { residents[it] } ?: w?.player
+        }
+        talkPlace = inside
         speak()
     }
 
@@ -301,9 +310,26 @@ class BasePanel(
     private fun end() {
         val t = talk ?: return
         Scenes.finish(t.scene, settings.base)
-        for (who in t.scene.who) (residents[who]?.brain as? HomeBrain)?.lookAt = null
+        for (who in t.scene.who) (residents[who]?.brain as? HomeBrain)?.let { it.lookAt = null; it.hold = false }
         talk = null
         settings.save()
+    }
+
+    /** Command's in it: he speaks in it, or answers. */
+    private fun withCommand(c: Conversation) = c.scene.choices.isNotEmpty() || (c.scene.before + c.scene.after).any { it.who == Base.COMMAND }
+
+    /** Where the conversation is (an overheard one ends when you walk out). */
+    private var talkPlace: Place? = null
+
+    /**
+     * Walked away mid-conversation: it stops. Talking with them, that's a few metres from all of them;
+     * overhearing, it's leaving the room.
+     */
+    private fun walkedAway(w: World, t: Conversation): Boolean {
+        val pl = w.player
+        if (!withCommand(t)) return BaseLevel.placeAt(pl.x, pl.y) != talkPlace
+        val near = t.scene.who.mapNotNull { residents[it] }.minOfOrNull { hypot(it.x - pl.x, it.y - pl.y) } ?: return false
+        return near > WALK_AWAY
     }
 
     private fun advance() {
@@ -363,10 +389,12 @@ class BasePanel(
         val pl = w.player
         if (panel == Panel.POOL) pool.update(dt)
         input.moveX = 0f; input.moveY = 0f
-        if (talk == null && panel == Panel.NONE) {
+        // You can walk off in the middle of a conversation (it stops; see walkedAway).
+        if (panel == Panel.NONE) {
             if (stick.active) { walking = false; input.moveX = stick.vx; input.moveY = stick.vy }
         }
         w.update(dt, input)
+        talk?.let { if (walkedAway(w, it)) end() }
         if (walking && talk == null && panel == Panel.NONE) {
             // Walking there by itself: a target beside someone, or at something to use.
             val who = walkWho
@@ -421,7 +449,7 @@ class BasePanel(
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 if (downId < 0) { downId = id; downX = x; downY = y }
                 // The left of the screen is the move stick (but for the buttons on it).
-                if (talk == null && panel == Panel.NONE && !stick.active && x < view.width() * 0.42f && y > view.height() * 0.3f && !mapBtn.contains(x, y)) {
+                if (panel == Panel.NONE && !stick.active && x < view.width() * 0.42f && y > view.height() * 0.3f && !mapBtn.contains(x, y)) {
                     stick.begin(id, x, y)
                 }
             }
@@ -564,16 +592,14 @@ class BasePanel(
                 }
             }
             if (label != null) {
-                val bw = min(230f * d, w * 0.3f)
-                actionBox.set(safe.right - pad - bw, safe.bottom - pad - 56f * d, safe.right - pad, safe.bottom - pad)
+                text.typeface = sans; text.textSize = 13f * d; text.letterSpacing = 0.08f
+                val bw = (text.measureText(label) + 40f * d).coerceIn(150f * d, min(280f * d, w * 0.34f))
+                actionBox.set(safe.right - pad - bw, safe.bottom - pad - 46f * d, safe.right - pad, safe.bottom - pad)
                 button(c, actionBox, label, true)
             }
         }
 
-        talk?.let {
-            val bw = min(safe.width() - 2 * pad, 640f * d)
-            conversation(c, RectF(w / 2f - bw / 2f, safe.bottom - pad - 132f * d, w / 2f + bw / 2f, safe.bottom - pad), it)
-        }
+        talk?.let { conversation(c, safe, wd, it) }
         when (panel) {
             Panel.OPS -> {
                 val pw = min(safe.width() - 2 * pad, 560f * d)
@@ -733,40 +759,113 @@ class BasePanel(
         if (maxW > 0f) c.drawFitted(s, x, y, maxW, text) else c.drawText(s, x, y, text)
     }
 
-    private fun conversation(c: Canvas, box: RectF, t: Conversation) {
+    private val sans = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+    private val sansPlain = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+    private val bubble = RectF()
+    private val tail = com.siegeline.gfx.Path()
+
+    /**
+     * The conversation: what's said goes in a small bubble over whoever's saying it (Command's over you),
+     * sized to the words; tap anywhere to go on. Your answers are small buttons at the bottom right, by
+     * your thumb.
+     */
+    private fun conversation(c: Canvas, safe: RectF, wd: World, t: Conversation) {
         val d = density
-        talkBox.set(box)
-        p.color = 0xF0100D08.toInt()
-        c.drawRoundRect(box, 8f * d, 8f * d, p)
-        p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f * d; p.color = 0x88E8C547.toInt()
-        c.drawRoundRect(box, 8f * d, 8f * d, p); p.style = Paint.Style.FILL
+        talkBox.set(view)
         choiceBoxes.clear()
-        text.textAlign = Paint.Align.LEFT
+        val pad = 14f * d
         if (t.choosing) {
-            text.typeface = monoPlain; text.textSize = 9f * d; text.letterSpacing = 0.2f; text.color = DIM
-            c.drawText("COMMAND · YOUR ANSWER", box.left + 12f * d, box.top + 16f * d, text)
-            val n = t.scene.choices.size
-            val ch = (box.height() - 28f * d - 6f * d * (n - 1)) / n
-            t.scene.choices.forEachIndexed { i, choice ->
-                val b = RectF(box.left + 10f * d, box.top + 22f * d + i * (ch + 6f * d), box.right - 10f * d, box.top + 22f * d + i * (ch + 6f * d) + ch)
+            val gap = 7f * d
+            val maxW = min(420f * d, safe.width() * 0.48f)
+            text.typeface = sansPlain; text.textSize = 13f * d; text.letterSpacing = 0f
+            val labels = t.scene.choices.map { "\u201C${it.line.subtitle}\u201D" }
+            val one = 38f * d
+            val bw = min(maxW, labels.maxOf { text.measureText(it) } + one + 34f * d)
+            // A long answer takes two lines (its button grows to fit).
+            val wrapped = labels.map { wrapText(it, text, bw - one - 30f * d).take(2) }
+            val heights = wrapped.map { if (it.size > 1) 54f * d else one }
+            var y = safe.bottom - pad - heights.sum() - (labels.size - 1) * gap
+            text.typeface = sans; text.textSize = 9f * d; text.letterSpacing = 0.18f; text.color = DIM
+            text.textAlign = Paint.Align.RIGHT
+            shadowText(c, "YOUR ANSWER", safe.right - pad - 4f * d, y - 8f * d)
+            wrapped.forEachIndexed { i, ls ->
+                val bh = heights[i]
+                val b = RectF(safe.right - pad - bw, y, safe.right - pad, y + bh)
                 choiceBoxes += b
-                p.color = 0x33E8C547
-                c.drawRoundRect(b, 6f * d, 6f * d, p)
-                text.typeface = mono; text.textSize = 11f * d; text.letterSpacing = 0.02f; text.color = AMBER
-                wrap(c, "\u201C${choice.line.subtitle}\u201D", b.left + 10f * d, b.top + 16f * d, b.width() - 20f * d, 13f * d, b.bottom - 4f * d)
+                val rr = one / 2f
+                p.color = 0xE6141619.toInt()
+                c.drawRoundRect(b, rr, rr, p)
+                p.style = Paint.Style.STROKE; p.strokeWidth = 1.2f * d; p.color = 0x99E8C547.toInt()
+                c.drawRoundRect(b, rr, rr, p); p.style = Paint.Style.FILL
+                // A numbered dot on the left, a chevron on the right.
+                p.color = AMBER
+                c.drawCircle(b.left + one / 2f, b.centerY(), 10f * d, p)
+                text.typeface = sans; text.textSize = 11f * d; text.letterSpacing = 0f; text.color = BG
+                text.textAlign = Paint.Align.CENTER
+                c.drawText("${i + 1}", b.left + one / 2f, b.centerY() + 4f * d, text)
+                text.typeface = sansPlain; text.textSize = 13f * d; text.color = TEXT
+                text.textAlign = Paint.Align.LEFT
+                var ty = b.centerY() + 4.5f * d - (ls.size - 1) * 8f * d
+                for (s in ls) { c.drawFitted(s, b.left + one + 2f * d, ty, b.width() - one - 26f * d, text); ty += 16f * d }
+                text.typeface = sans; text.color = AMBER; text.textAlign = Paint.Align.RIGHT
+                c.drawText("›", b.right - 12f * d, b.centerY() + 5f * d, text)
+                y += bh + gap
             }
             return
         }
         val l = t.line ?: return
-        val name = if (l.who == "command") "COMMAND" else l.who.uppercase()
-        text.typeface = mono; text.textSize = 11f * d; text.letterSpacing = 0.2f
-        text.color = if (l.who == "command") LIVE else AMBER
-        c.drawText(name, box.left + 12f * d, box.top + 20f * d, text)
-        text.typeface = monoPlain; text.textSize = 12f * d; text.letterSpacing = 0f; text.color = TEXT
-        wrap(c, l.subtitle, box.left + 12f * d, box.top + 40f * d, box.width() - 24f * d, 15f * d, box.bottom - 18f * d)
-        text.textAlign = Paint.Align.RIGHT
-        text.typeface = monoPlain; text.textSize = 8.5f * d; text.letterSpacing = 0.2f; text.color = DIM
-        c.drawText("TAP TO GO ON", box.right - 12f * d, box.bottom - 8f * d, text)
+        val command = l.who == Base.COMMAND
+        val name = if (command) "COMMAND" else l.who.uppercase()
+        val speaker = if (command) wd.player else residents[l.who]
+        // Sized to the words: up to about a third of the screen across.
+        text.typeface = sansPlain; text.textSize = 13f * d; text.letterSpacing = 0f
+        val maxW = min(300f * d, safe.width() * 0.36f)
+        val lines = wrapText(l.subtitle, text, maxW)
+        val lh = 16f * d
+        val inW = max(lines.maxOf { text.measureText(it) }, run { text.typeface = sans; text.textSize = 9.5f * d; text.letterSpacing = 0.14f; text.measureText(name) })
+        val bw = inW + 34f * d
+        val bh = 26f * d + lines.size * lh
+        val r = renderer
+        val sx = if (r != null && speaker != null) r.screenX(speaker.x, view) else Float.NaN
+        val sy = if (r != null && speaker != null) r.screenY(speaker.y, view) else Float.NaN
+        val onScreen = !sx.isNaN() && sx > safe.left && sx < safe.right && sy > safe.top + 60f * d && sy < safe.bottom
+        val left: Float
+        val top: Float
+        if (onScreen) {
+            // Over their head (their name tag sits just above them), kept on the screen.
+            left = (sx - bw / 2f).coerceIn(safe.left + pad, safe.right - pad - bw)
+            top = (sy - 40f * d - bh).coerceIn(safe.top + 56f * d, safe.bottom - pad - bh)
+        } else {
+            left = view.centerX() - bw / 2f
+            top = safe.bottom - pad - bh - 10f * d
+        }
+        bubble.set(left, top, left + bw, top + bh)
+        p.color = 0xEB111316.toInt()
+        c.drawRoundRect(bubble, 12f * d, 12f * d, p)
+        if (onScreen && sy - 40f * d - bh >= top - 1f) {
+            // A small tail down towards the speaker.
+            val tx = sx.coerceIn(bubble.left + 14f * d, bubble.right - 14f * d)
+            tail.rewind()
+            tail.moveTo(tx - 7f * d, bubble.bottom - 1f)
+            tail.lineTo(tx, bubble.bottom + 8f * d)
+            tail.lineTo(tx + 7f * d, bubble.bottom - 1f)
+            tail.close()
+            c.drawPath(tail, p)
+        }
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1f * d; p.color = if (command) 0x668FD18F else 0x66E8C547
+        c.drawRoundRect(bubble, 12f * d, 12f * d, p); p.style = Paint.Style.FILL
+        text.textAlign = Paint.Align.LEFT
+        text.typeface = sans; text.textSize = 9.5f * d; text.letterSpacing = 0.14f
+        text.color = if (command) LIVE else AMBER
+        c.drawText(name, bubble.left + 12f * d, bubble.top + 15f * d, text)
+        text.typeface = sansPlain; text.textSize = 13f * d; text.letterSpacing = 0f; text.color = TEXT
+        var y = bubble.top + 15f * d + lh
+        for (s in lines) { c.drawText(s, bubble.left + 12f * d, y, text); y += lh }
+        // A small blinking arrow: tap to go on.
+        if ((time * 2f).toInt() % 2 == 0) {
+            text.typeface = sans; text.textSize = 10f * d; text.color = DIM; text.textAlign = Paint.Align.RIGHT
+            c.drawText("▸", bubble.right - 9f * d, bubble.bottom - 7f * d, text)
+        }
     }
 
     private fun wrap(c: Canvas, s: String, x: Float, y0: Float, maxW: Float, lh: Float, bottom: Float): Float {
@@ -785,12 +884,21 @@ class BasePanel(
 
     private fun button(c: Canvas, box: RectF, label: String, main: Boolean) {
         val d = density
-        p.color = if (main) AMBER else 0xCC1A1812.toInt()
-        c.drawRoundRect(box, 8f * d, 8f * d, p)
-        if (!main) { p.style = Paint.Style.STROKE; p.strokeWidth = 1.2f * d; p.color = 0x88E8C547.toInt(); c.drawRoundRect(box, 8f * d, 8f * d, p); p.style = Paint.Style.FILL }
-        text.typeface = mono; text.textAlign = Paint.Align.CENTER; text.textSize = 12f * d; text.letterSpacing = 0.12f
+        val rr = min(box.height() / 2f, 14f * d)
+        if (main) {
+            p.color = 0xFFB8962E.toInt()
+            c.drawRoundRect(RectF(box.left, box.top + 2f * d, box.right, box.bottom + 2f * d), rr, rr, p)
+            p.color = AMBER
+            c.drawRoundRect(box, rr, rr, p)
+        } else {
+            p.color = 0xD9141619.toInt()
+            c.drawRoundRect(box, rr, rr, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = 1f * d; p.color = 0x77E8C547
+            c.drawRoundRect(box, rr, rr, p); p.style = Paint.Style.FILL
+        }
+        text.typeface = sans; text.textAlign = Paint.Align.CENTER; text.textSize = 13f * d; text.letterSpacing = 0.08f
         text.color = if (main) BG else AMBER
-        c.drawFitted(label, box.centerX(), box.centerY() + 4f * d, box.width() - 12f * d, text)
+        c.drawFitted(label, box.centerX(), box.centerY() + 4.5f * d, box.width() - 16f * d, text)
     }
 
     companion object {
@@ -803,6 +911,8 @@ class BasePanel(
         /** How close you need to be to talk to someone, or use something (metres). */
         const val TALK_REACH = 1.9f
         const val USE_REACH = 1.3f
+        /** Further than this from everyone you're talking to, and the conversation's over (metres). */
+        const val WALK_AWAY = 4.5f
         /** How a fortress spot is numbered: the host's place in the roster, then who's visiting. */
         private const val KEEP_STRIDE = 16
     }

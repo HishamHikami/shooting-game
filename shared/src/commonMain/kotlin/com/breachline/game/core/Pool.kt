@@ -53,6 +53,13 @@ class PoolGame(seed: Long = 1L, breaker: Int = 0) {
         private set
     var winner: Int? = null
         private set
+
+    /** Player [who] puts the cue down mid-game: the other one wins it. */
+    fun concede(who: Int) {
+        if (winner != null) return
+        winner = 1 - who
+        rolling = false
+    }
     var rolling = false
         private set
     var last: Outcome? = null

@@ -25,6 +25,8 @@ class HomeBrain : Brain() {
     var lookAt: Actor? = null
     /** Walking a little faster (out of the gate, back in). */
     var hurry = false
+    /** In a conversation: stays where they are (facing [lookAt]) until it's over, then walks on. */
+    var hold = false
 
     fun goTo(x: Float, y: Float, faceTo: Float) {
         tx = x; ty = y; face = faceTo; arrived = false
@@ -32,8 +34,8 @@ class HomeBrain : Brain() {
     }
 
     override fun update(w: World, a: Actor, dt: Float) {
-        if (tx.isNaN()) return
-        if (!arrived) {
+        if (tx.isNaN() && lookAt == null) return
+        if (!arrived && !hold && !tx.isNaN()) {
             if (navigate(w, a, tx, ty, if (hurry) 2.4f else 1.6f, dt, far = true)) arrived = true
             return
         }

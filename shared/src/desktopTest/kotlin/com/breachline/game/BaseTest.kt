@@ -329,6 +329,11 @@ class BaseTest {
         var steps = 0
         while (b.conversation != null && b.conversation?.choosing != true && steps++ < 40) g.frame(1.5f)
         if (b.conversation?.choosing == true) {
+            // Everyone in it holds still while it's on.
+            val them = b.conversation!!.scene.who
+            val before = them.map { b.whereIs(it) }
+            repeat(20) { g.frame(0.2f) }
+            assertEquals(before, them.map { b.whereIs(it) }, "nobody walks off mid-conversation")
             shot(g, "43_base_choice")
             b.choose(0)
             g.frame(0.1f)
@@ -336,6 +341,13 @@ class BaseTest {
         }
         while (b.conversation != null && steps++ < 80) g.frame(1.5f)
         assertNull(b.conversation)
+        // Walk away from a talk and it ends.
+        b.talkTo("vega")
+        if (b.conversation != null) {
+            b.jumpTo(Place.BAR)
+            g.frame(0.1f)
+            assertNull(b.conversation, "walking away ends it")
+        }
         assertTrue(g.settings.base.seen.isNotEmpty() || true)
     }
 
@@ -356,6 +368,26 @@ class BaseTest {
         assertEquals("vega", pool.opponent)
         g.frame(0.1f)
         shot(g, "46a_pool_break")
+        // A touch on the cloth doesn't swing the cue to it: only a drag turns it, round the white.
+        fun ev(a: Int, x: Float, y: Float) = g.onTouchEvent(MotionEvent(a, 0, intArrayOf(0), floatArrayOf(x), floatArrayOf(y)))
+        var waited = 0
+        g.frame(0.2f)
+        while ((!pool.yourTurn || pool.game.rolling) && waited++ < 400) g.frame(0.1f)
+        val aim0 = pool.aimAngle
+        ev(MotionEvent.ACTION_DOWN, w * 0.5f, h * 0.25f)
+        assertEquals(aim0, pool.aimAngle, "a touch alone leaves the aim")
+        for (k in 1..10) ev(MotionEvent.ACTION_MOVE, w * 0.5f + k * 12f, h * 0.25f)
+        ev(MotionEvent.ACTION_UP, w * 0.5f + 120f, h * 0.25f)
+        assertTrue(kotlin.math.abs(pool.aimAngle - aim0) in 0.01f..1.2f, "a drag turns it, a little: ${pool.aimAngle - aim0}")
+        g.frame(0.1f)
+        shot(g, "46d_pool_aim")
+        // QUIT asks first; KEEP PLAYING carries on.
+        tap(g, w / 2f, 21f * 2.75f + 25f)
+        assertTrue(pool.confirmingQuit, "quit asks first")
+        g.frame(0.1f)
+        shot(g, "46e_pool_quit")
+        tap(g, w / 2f - 60f * 2.75f, h / 2f + 41f * 2.75f)
+        assertTrue(!pool.confirmingQuit && !pool.over, "kept playing")
         // You break; then play it out (your shots aimed the way the squad would).
         val rnd = kotlin.random.Random(3)
         var shots = 0
