@@ -9,6 +9,7 @@ import com.breachline.game.core.Loadout
 import com.breachline.game.core.Merit
 import com.breachline.game.core.MeritGroup
 import com.breachline.game.core.Phase
+import com.breachline.game.core.RangeLevel
 import com.breachline.game.core.Role
 import com.breachline.game.core.Save
 import com.breachline.game.core.SoundId
@@ -87,8 +88,10 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
         onDeploy = { openBriefing() },
         onMenu = { goTitle() },
         onLoadout = { openLoadout(fromBase = true) },
+        onRange = { openRange() },
         renderer = renderer,
     )
+    private val rangePanel = RangePanel(settings, density, pictures, { audio.ui(it) }, onLeave = { leaveRange() })
     /** Where the loadout goes back to when you're done with it. */
     private var loadoutReturn = Screen.TITLE
     /** The checkpoint already written to storage. */
@@ -170,7 +173,7 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
             Screen.BRIEFING -> if (briefingFromBase) openBase(fresh = false) else goTitle()
             Screen.BASE -> goTitle()
             Screen.SAVES -> return false
-            Screen.PLAYING, Screen.END -> goTitle()
+            Screen.PLAYING, Screen.END -> if (world?.practice == true) { if (rangePanel.rackOpen) rangePanel.closeRack() else leaveRange() } else goTitle()
             Screen.TITLE -> return menu.back().also { if (it) audio.ui(SoundId.UI_BACK) }
         }
         return true
@@ -222,6 +225,7 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
         if (screen == Screen.BASE) basePanel.update(dt)
         if (screen != Screen.PLAYING && screen != Screen.END) return
         val w = world ?: return
+        if (w.practice) { stepRange(w, dt); return }
         // A tutorial tip is up: the mission waits until it's read.
         if (screen == Screen.PLAYING && tip != null) { tipTime += dt; return }
         controls.fill(input)
@@ -265,6 +269,54 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
             controls.reset()
             settings.record(w, stars(w))
         }
+    }
+
+    /** A frame on the firing range: like an operation, but nothing's saved, and it waits while the rack is open. */
+    private fun stepRange(w: World, dt: Float) {
+        rangePanel.pendingTry?.let { hand ->
+            rangePanel.pendingTry = null
+            w.arm(rangePanel.primary, rangePanel.secondary, rangePanel.tactical1, rangePanel.tactical2, hand)
+            controls.reset()
+        }
+        rangePanel.rackHand = w.player.weaponIndex
+        if (rangePanel.rackOpen) return
+        controls.fill(input)
+        controls.releaseToFire = settings.releaseToFire
+        w.releaseToFire = settings.releaseToFire
+        w.aimSensitivity = settings.aimSensitivity
+        w.aimAssistLevel = AimAssist.entries[settings.aimAssist.coerceIn(0, 2)]
+        val n = ceil(dt / (1f / 90f)).toInt().coerceAtLeast(1)
+        val sub = dt / n
+        repeat(n) { w.update(sub, input) }
+        miniMap.update(w)
+        audio.play(w.sounds, w.player)
+        w.sounds.clear()
+        w.voices.clear()
+    }
+
+    /** The Base's firing range: your loadout in hand, the targets out, the rack by the line. */
+    fun openRange() {
+        val w = World(RangeLevel.level, Loadout.decode(settings.loadout))
+        rangePanel.open()
+        w.arm(rangePanel.primary, rangePanel.secondary, rangePanel.tactical1, rangePanel.tactical2)
+        world = w
+        audio.resetVoices()
+        tip = null
+        tipsStarted = true
+        savedVersion = w.saveVersion
+        renderer.caption = ""
+        renderer.toastOffset = 0f
+        controls.reset()
+        screen = Screen.PLAYING
+        screenTime = 0f
+    }
+
+    /** The range's screens (for tests and screenshots). */
+    val range get() = rangePanel
+
+    private fun leaveRange() {
+        world = null
+        openBase(fresh = false)
     }
 
     /** Medals for a finished mission, by score: one for getting it done, more for how. */
@@ -401,7 +453,9 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
                 // After an operation, home to the Base, where they'll talk about it.
                 menuBox.contains(x, y) -> { audio.ui(SoundId.UI_BACK); openBase() }
             }
-            Screen.PLAYING -> {
+            Screen.PLAYING -> if (world?.practice == true) {
+                if (rangePanel.rackOpen) rangePanel.onRackTouch(event) else if (!rangePanel.onHudTouch(event)) controls.onTouch(event)
+            } else {
                 val t = tip
                 val bw = world
                 if (t == null && bw?.bets?.offer != null && event.actionMasked == MotionEvent.ACTION_DOWN && (betYes.contains(x, y) || betNo.contains(x, y))) {
@@ -442,7 +496,10 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
                 } else if (screen == Screen.PLAYING) {
                     miniMap.draw(canvas, w)
                     controls.draw(canvas, w, frameDt)
-                    guide.draw(canvas, w, width.toFloat(), topInset + 62f * density)
+                    if (w.practice) {
+                        rangePanel.drawHud(canvas, w, renderer, viewRect, safe())
+                        if (rangePanel.rackOpen) rangePanel.drawRack(canvas, width.toFloat(), height.toFloat(), safe())
+                    } else guide.draw(canvas, w, width.toFloat(), topInset + 62f * density)
                     drawBetOffer(canvas, w)
                     tip?.let { drawTip(canvas, it) }
                 } else drawEnd(canvas, w)

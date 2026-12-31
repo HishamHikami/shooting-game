@@ -27,7 +27,7 @@ object BaseLevel {
     /** What you can use at the Base, and where you stand to use it. */
     enum class Use(val label: String) {
         OPS_TABLE("OPERATIONS"), BED("SLEEP"), WARDROBE("CHANGE CLOTHES"), DESK("SQUAD FILES"), RACK("LOADOUT"),
-        POOL("PLAY POOL"),
+        POOL("PLAY POOL"), RANGE("SHOOT"),
     }
     class UsePoint(val use: Use, val place: Place, val x: Float, val y: Float)
 
@@ -206,6 +206,8 @@ object BaseLevel {
         spot(Place.RANGE, 67, 13.6, N); spot(Place.RANGE, 71, 13.6, N); spot(Place.RANGE, 75, 13.6, N)
         spot(Place.RANGE, 79, 13.6, N); spot(Place.RANGE, 83, 13.6, N); spot(Place.RANGE, 87, 13.6, N)
         spot(Place.RANGE, 80, 17.5, N); spot(Place.RANGE, 82, 17.5, N)
+        // The middle lane: step up to it and you're on the range proper (see RangeLevel).
+        use(Use.RANGE, Place.RANGE, 77, 13.4)
     }
 
     /** The barracks: ten bunks with lockers, the table in the middle, a TV and a sofa. */

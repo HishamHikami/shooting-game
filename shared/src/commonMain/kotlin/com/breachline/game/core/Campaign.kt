@@ -137,6 +137,8 @@ class Level(
     /** The Base (no one to fight: see [BaseLevel]) and its furniture. */
     val home: Boolean = false,
     val furniture: List<Furnishing> = emptyList(),
+    /** The Base's firing range: targets that don't shoot back (see [RangeLevel]). */
+    val practice: Boolean = false,
 ) {
     val side get() = sideOf > 0
 }

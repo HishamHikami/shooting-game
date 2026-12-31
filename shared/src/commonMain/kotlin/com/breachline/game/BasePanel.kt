@@ -49,6 +49,8 @@ class BasePanel(
     private val onDeploy: () -> Unit,
     private val onMenu: () -> Unit,
     private val onLoadout: () -> Unit = {},
+    /** Onto the firing range (see [RangeLevel]). */
+    private val onRange: () -> Unit = {},
     /** Draws the world (the game's renderer); the Base asks it for the camera to place taps and tags. */
     private val renderer: Renderer? = null,
 ) {
@@ -324,6 +326,7 @@ class BasePanel(
             BaseLevel.Use.DESK -> { onClick(SoundId.UI_CONFIRM); onSquad() }
             BaseLevel.Use.RACK -> { onClick(SoundId.UI_CONFIRM); onLoadout() }
             BaseLevel.Use.POOL -> playPool()
+            BaseLevel.Use.RANGE -> { onClick(SoundId.UI_CONFIRM); onRange() }
         }
     }
 
@@ -556,6 +559,7 @@ class BasePanel(
                 when (u.use) {
                     BaseLevel.Use.WARDROBE -> "$it · ${Base.OUTFITS[(settings.base.outfit + 1) % Base.OUTFITS.size].first}"
                     BaseLevel.Use.POOL -> poolOpponent()?.let { o -> "$it · ${o.uppercase()}" } ?: "$it · ALONE"
+                    BaseLevel.Use.RANGE -> "$it · TRY ANY GUN"
                     else -> it
                 }
             }

@@ -362,8 +362,8 @@ class Controls(private val density: Float) {
     private fun down(id: Int, x: Float, y: Float) {
         if (mapOpen) { mapOpen = false; return }
         if (miniBox?.contains(x, y) == true) { mapOpen = true; squadOpen = false; move.release(); aim.release(); return }
-        if (squadBtn.contains(x, y)) { squadOpen = !squadOpen; return }
-        if (!squadOpen && markBtn.contains(x, y)) { wantMark = true; return }
+        if (!solo && squadBtn.contains(x, y)) { squadOpen = !squadOpen; return }
+        if (!solo && !squadOpen && markBtn.contains(x, y)) { wantMark = true; return }
         if (!squadOpen && waitingNow && goBtn.contains(x, y)) { wantOrder = Order.EXECUTE; return }
         if (takedownShown && takedownBtn.contains(x, y)) { wantTakedown = true; return }
         if (detonateShown && takedownBtn.contains(x, y)) { wantDetonate = true; return }
@@ -491,9 +491,13 @@ class Controls(private val density: Float) {
         pinch.clear(); pinchScale = 1f
     }
 
+    /** On the firing range: no squad to order and nobody to mark, so no SQUAD or MARK. */
+    private var solo = false
+
     fun draw(c: Canvas, w: World, dt: Float) {
         clock += dt
-        drawSquad(c, w)
+        solo = w.practice
+        if (!solo) drawSquad(c, w)
         drawMates(c, w)
         drawMarkAndTakedown(c, w)
         drawStick(c, move, "MOVE", false, 0f)
@@ -618,6 +622,12 @@ class Controls(private val density: Float) {
         val d = density
         val target = if (w.squadmates().isEmpty()) null else w.markPreview()
         val aimed = target != null
+        if (!solo) drawMarkButton(c, w, target, aimed)
+        drawTakedown(c, w)
+    }
+
+    private fun drawMarkButton(c: Canvas, w: World, target: com.breachline.game.core.Actor?, aimed: Boolean) {
+        val d = density
         fill.color = if (aimed) 0xCC3A1414.toInt() else 0x99000000.toInt()
         c.drawRoundRect(markBtn, 10f * d, 10f * d, fill)
         stroke.color = if (aimed) 0xFFFF5A4A.toInt() else 0x60FF5A4A
@@ -637,7 +647,10 @@ class Controls(private val density: Float) {
             else -> "LOOK AT A HOSTILE"
         }
         c.drawText(sub, markBtn.centerX(), markBtn.top + 33f * d, text)
+    }
 
+    private fun drawTakedown(c: Canvas, w: World) {
+        val d = density
         takedownShown = w.takedownTarget() != null
         detonateShown = !takedownShown && w.ops.canDetonate
         if (detonateShown) { uniformShown = false; gunShown = false }

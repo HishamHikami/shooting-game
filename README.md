@@ -56,7 +56,24 @@ signing and uploading the iPhone app to TestFlight.
   - **The button bottom right** does what's at hand: TALK to whoever's beside you, OPERATIONS at the map
     table (the operation, SQUAD, DEPLOY; after an operation, BASE on the end screen goes home), SLEEP in
     your bed (on to the next part of the day), CHANGE CLOTHES at your wardrobe (fatigues, off duty, dress
-    uniform; the career remembers), SQUAD FILES at your desk, LOADOUT at the armory's racks.
+    uniform; the career remembers), SQUAD FILES at your desk, LOADOUT at the armory's racks, PLAY POOL at
+    the bar, SHOOT at the range.
+  - **The firing range** (`core/Range.kt`, `RangePanel`): SHOOT at the range's middle lane takes you onto a
+    range of its own, with the same controls, guns, recoil, scopes, damage and penetration as an operation
+    and nobody shooting back. Targets at 5, 10, 15, 20, 30, 40 and 55 m (the far ones need VIEW, or a gun
+    that opens the view out), an armoured one, one walking back and forth, and three behind cover (a door,
+    a crate, a thin wall) to see which rounds go through what. A dropped target stands up again; ammo and
+    grenades never run out. What each hit did rises off the target (head hits gold, armour soaking blue, a
+    drop red), and a tally down the left lists the last hits (distance, where, damage, what armour took)
+    with your shots and how many landed. **GUN RACK** (the range waits while it's open): every gun in the
+    game by kind, plus the blades, each with what it is, its picture with the parts on, its real numbers
+    (damage, rounds a minute, full damage out to and lowest by, hip and aimed spread, kick, magazine,
+    reloads, how far it's heard, move speed), and how many body and head hits drop a man at each distance.
+    Every part it takes, slot by slot: tap one to fit it and read how it works and exactly what it changes
+    on that gun (green better, red worse). The grenades (pick both slots and throw them on the line) and
+    the basics (hip and aim, holding still, recoil, range, where it hits, cover, noise, fire modes). TRY IT
+    puts the gun in your hands on the line; USE ON OPERATIONS makes it your loadout. Nothing on the range
+    touches your checkpoint.
   - **MAP** shows the whole Base: every place (shut ones dimmed), how many are in each, who's away; tap a
     place and Command walks there. Evening warms the light; at night it's dark but for the lamps and the
     room you're in.

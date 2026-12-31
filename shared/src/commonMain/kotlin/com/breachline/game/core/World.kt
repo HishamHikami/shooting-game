@@ -1228,8 +1228,32 @@ class World(
         }
     }
 
-    val tactical1 = loadout.tactical1
-    val tactical2 = loadout.tactical2
+    var tactical1 = loadout.tactical1
+        private set
+    var tactical2 = loadout.tactical2
+        private set
+
+    /**
+     * On the range: put [primary] and [secondary] in your hands (full magazines, [hand] of them held) and
+     * [t1]/[t2] in the tactical slots.
+     */
+    fun arm(primary: Build, secondary: Build, t1: Tactical, t2: Tactical, hand: Int = 0) {
+        val p = player
+        p.weapons.clear()
+        p.weapons.add(WeaponState(primary.spec))
+        p.weapons.add(WeaponState(secondary.spec))
+        p.weaponIndex = hand.coerceIn(0, 1)
+        p.reloadTimer = 0f
+        p.cooldown = 0.2f
+        p.bloom = 0f
+        tactical1 = t1; tactical2 = t2
+        tactical1Left = 2; tactical2Left = 2
+        viewWidth = VIEW_WIDTH
+        pendingShot = false
+        // A new gun, a new tally.
+        rangeHits.clear()
+        rangeShots = 0
+    }
     var tactical1Left = 2
     var tactical2Left = 2
 
@@ -1863,6 +1887,67 @@ class World(
     /** The Base: nobody to fight, the squad off duty (see [BaseLevel]). */
     val home get() = level.home
 
+    /** The firing range (see [RangeLevel]): targets, your hits on them, a target dropped and when. */
+    val practice get() = level.practice
+    val rangeHits = ArrayList<RangeHit>()
+    /** Which range target (index in [RangeLevel.targets]) each target actor is. */
+    val rangeTargets = HashMap<Actor, Int>()
+    private val rangeDown = HashMap<Int, Float>()
+    var rangeShots = 0
+        private set
+
+    private fun addRangeTarget(i: Int) {
+        val t = RangeLevel.targets[i]
+        val enemyTeam = if (playerTeam == Team.BLUE) Team.RED else Team.BLUE
+        val armoured = t.kind == RangeLevel.Kind.ARMOURED
+        val a = Actor(nextId++, if (armoured) Role.HEAVY else Role.RIFLEMAN, enemyTeam, t.x, t.y, "TARGET", false, Look.random(rnd))
+        a.weapons.add(WeaponState(Arsenal.FANG))
+        a.facing = kotlin.math.PI.toFloat()
+        if (armoured) { a.armor = HEAVY_ARMOR; a.maxArmor = HEAVY_ARMOR }
+        a.seen = 1f
+        actors.add(a)
+        rangeTargets[a] = i
+    }
+
+    /** A frame on the range: you shoot, the targets stand (one walks), a dropped one stands up again. */
+    private fun updatePractice(dt: Float, input: Input) {
+        if (rangeTargets.isEmpty()) for (i in RangeLevel.targets.indices) addRangeTarget(i)
+        val before = player.weapon.mag
+        val wasCool = player.cooldown <= 0f
+        updatePlayer(dt, input)
+        input.clearEdges()
+        if (wasCool && player.weapon.mag < before) rangeShots++
+        // Plenty to shoot: the reserve never runs out here.
+        for (ws in player.weapons) if (!ws.spec.melee) ws.reserve = max(ws.reserve, ws.spec.magSize * 3)
+        // Grenades too: two of each again as soon as one's out.
+        tactical1Left = 2; tactical2Left = 2
+        for ((a, i) in rangeTargets) {
+            val t = RangeLevel.targets[i]
+            if (t.kind == RangeLevel.Kind.MOVING && a.alive) {
+                a.y = t.y + sin(time * 0.9f) * 2.6f
+                a.facing = if (cos(time * 0.9f) > 0f) kotlin.math.PI.toFloat() / 2f else -kotlin.math.PI.toFloat() / 2f
+            }
+            if (!a.alive && i !in rangeDown) rangeDown[i] = time
+        }
+        // Down for a moment, then up again (fresh, armour and all).
+        for ((i, at) in rangeDown.entries.toList()) if (time - at > TARGET_RESET) {
+            rangeDown.remove(i)
+            val old = rangeTargets.entries.firstOrNull { it.value == i }?.key
+            if (old != null) { rangeTargets.remove(old); actors.remove(old); decals.removeAll { it.actor === old } }
+            addRangeTarget(i)
+        }
+        for (a in actors) updateActor(a, dt)
+        for (d in map.doors) if (d.opening) {
+            d.open = min(1f, d.open + d.speed * dt)
+            if (d.open >= 1f) d.opening = false
+        }
+        updateGrenades(dt)
+        chem.update(dt)
+        computeVisibility()
+        for (a in rangeTargets.keys) a.seen = 1f
+        while (rangeHits.size > 200) rangeHits.removeAt(0)
+    }
+
     /** A soldier living at the Base, walked round by a [HomeBrain]. */
     fun addResident(r: Recruit, x: Float, y: Float): Actor {
         val t = Actor(nextId++, Role.TEAMMATE, playerTeam, x, y, r.callsign, r.female, r.look)
@@ -1896,6 +1981,7 @@ class World(
         time += dt
         updateFx(dt)
         if (home) { updateHome(dt, input); return }
+        if (practice) { updatePractice(dt, input); return }
         if (phase != Phase.PLAYING) {
             phaseTime += dt
             input.clearEdges()
@@ -2696,6 +2782,9 @@ class World(
         }
         v.hp -= dmg
         v.timeSinceHit = 0f
+        if (practice && src === player) rangeTargets[v]?.let { i ->
+            rangeHits += RangeHit(time, i, hypot(v.x - player.x, v.y - player.y), zone, dmg, dmg0 - dmg, v.hp <= 0f, player.weapon.spec.name)
+        }
         if (v.hp > 0f) when (zone) {
             HitZone.LEG -> if (!v.legWound) { v.legWound = true; if (v === player) toast("Hit in the leg: you're limping") }
             HitZone.ARM -> if (!v.armWound) { v.armWound = true; if (v === player) toast("Hit in the arm: your aim's shaky") }
@@ -2716,7 +2805,7 @@ class World(
             } else {
                 sound(SoundId.HIT, v.x, v.y, 0.7f)
                 if (v.hp > 0f && v.role != Role.DOG) {
-                    if (v.team == playerTeam) { say(v, VoiceLine.HIT, 0.35f, 5f); talk.onHit(v) } else say(v, VoiceLine.H_HIT, 0.3f, 4f)
+                    if (v.team == playerTeam) { say(v, VoiceLine.HIT, 0.35f, 5f); talk.onHit(v) } else if (!practice) say(v, VoiceLine.H_HIT, 0.3f, 4f)
                 }
             }
             if (src === player && v.team != playerTeam) {
@@ -3713,6 +3802,8 @@ class World(
         const val THREAT_RANGE = 40f
         /** The heavy's armour, and how much slower he moves. */
         const val HEAVY_ARMOR = 150f
+        /** Seconds a range target stays down before it stands up again. */
+        const val TARGET_RESET = 2.5f
         const val HEAVY_SPEED = 0.8f
         /** Damage of the enemy sniper's rifle, per hit (head hits double). */
         const val SNIPER_DAMAGE = 70f

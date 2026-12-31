@@ -1760,6 +1760,7 @@ class Renderer(private val density: Float) {
      * pointing to it when it isn't, with how far it is.
      */
     private fun drawWaypoint(c: Canvas, w: World, view: RectF) {
+        if (w.practice) return
         val (gx, gy) = goalPoint(w) ?: return
         if (!w.player.alive || w.phase != Phase.PLAYING) return
         val d = density
@@ -2497,14 +2498,15 @@ class Renderer(private val density: Float) {
         hud.textSize = 10.5f * d
         hud.color = 0xFFE8C547.toInt()
         val obj = "◆ " + currentGoal(w)
-        c.drawFitted(obj, tx, top + 4f * d, leftW, hud, 1.1f * d)
+        // The firing range has its own strip along the top (RangePanel): no goal, no clock, no score.
+        if (!w.practice) c.drawFitted(obj, tx, top + 4f * d, leftW, hud, 1.1f * d)
         hud.textSize = 9f * d
         hud.color = 0xB0FFFFFF.toInt()
         val mins = (w.time / 60).toInt()
         val secs = (w.time % 60).toInt()
         // On a level with floors, which one you're on.
         val floorName = w.floors.name(pl.x, pl.y)?.let { "$it · " } ?: ""
-        c.drawFitted("OP ${w.level.operation} · $floorName%d:%02d · SCORE %,d".format(mins, secs, w.score.total), tx, top + 16f * d, leftW, hud, 1.1f * d)
+        if (!w.practice) c.drawFitted("OP ${w.level.operation} · $floorName%d:%02d · SCORE %,d".format(mins, secs, w.score.total), tx, top + 16f * d, leftW, hud, 1.1f * d)
         var ly = top + 28f * d
         val extra: Pair<String, Int>? = when {
             side != null -> side
@@ -2567,6 +2569,7 @@ class Renderer(private val density: Float) {
         hud.textSize = 10f * d
         var py = top + 4f * d
         for ((m, at) in w.score.recent) {
+            if (w.practice) break
             val age = w.time - at
             if (age > SCORE_POPUP) continue
             val k = 1f - age / SCORE_POPUP
