@@ -106,3 +106,13 @@ Oya, two of them! || Come on, two of them!
 | e11-brazil | Gustavo, `AZftAtDnuzxbjoIJP1c8` | Brazilian Portuguese |
 | e12-fr-woman | Elodie, `n9w8pJiXGGWBHpXrLmAm` | French (a woman) |
 | e13-us-woman | Juliet, `Zcmn5ok6KSaf2Tikziif` | American English (a woman), cold |
+
+## Waiting for approval: the squad talking *(proposed)*
+
+`proposed/`: 676 new lines for the next feature, not recorded yet. They move into `lines/` (and a new
+`talk/`) once approved, and each is recorded once.
+- `proposed/<speaker>.txt`: new situations for each squadmate: scouting ahead when you ask, a job of their
+  own, answering "You okay?", checking on you, reacting to what they see.
+- `proposed/talk/`: conversations between two squadmates (`NAME: line` per line): chit-chat for every pair
+  (`calm`), the relationship stories in three steps (`stories`), where they are (`places`), reacting to
+  each other (`reactions`) and grief when someone dies for good (`grief`).

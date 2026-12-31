@@ -1,0 +1,50 @@
+# When someone dies for good, the one closest to them (proposed). One line, played after the KIA call.
+# Other squadmates use their own "kia" and "ask_okay_sad" lines.
+
+## grief_echo_for_hawk · Hawk is killed
+ECHO: [quiet] [breaking] Hawk? [pause] Hawk, answer me. [long pause] Please.
+
+## grief_hawk_for_echo · Echo is killed
+HAWK: [quiet] I was watching. I was watching the whole time.
+
+## grief_nova_for_rook · Rook is killed
+NOVA: [quiet] [breaking] You idiot. You stupid, brave idiot.
+
+## grief_rook_for_nova · Nova is killed
+ROOK: [quiet] Who will shout at me now?
+
+## grief_vega_for_rook · Rook is killed (if Nova isn't there)
+VEGA: [quiet] [long pause] I'll tell them. Everything. I promised I wouldn't. But I'll tell them.
+
+## grief_rook_for_vega · Vega is killed
+ROOK: [quiet] She never laughed. I was so close.
+
+## grief_bishop_for_rook · Rook is killed (if Nova and Vega aren't there)
+BISHOP: [quiet] Mijo. [long pause] I'll cook for you anyway. || Kid. I'll cook for you anyway.
+
+## grief_rook_for_bishop · Bishop is killed
+ROOK: [quiet] Bishop? Wake up. [pause] You're only resting your eyes. Yes?
+
+## grief_knox_for_drake · Drake is killed
+KNOX: [quiet] [long pause] Make the door, Drake. Just once more.
+
+## grief_drake_for_knox · Knox is killed
+DRAKE: [quiet] It's too quiet, boss. Say something. Say door.
+
+## grief_wren_for_nova · Nova is killed (if Rook isn't there)
+WREN: [quiet] It's okay to not be calm. [pause] I'm not calm.
+
+## grief_nova_for_wren · Wren is killed
+NOVA: [quiet] She'd tell me to breathe. [shaky breath] I'm breathing.
+
+## grief_sable_for_echo · Echo is killed (if Hawk isn't there)
+SABLE: [quiet] Forget the count. Forget it. Just get up.
+
+## grief_echo_for_sable · Sable is killed
+ECHO: [quiet] You win, Sable. You win. Come back.
+
+## grief_vega_for_hawk · Hawk is killed (if Echo isn't there)
+VEGA: [quiet] The wind's changing, Hawk. [pause] You'd know.
+
+## grief_hawk_for_vega · Vega is killed (if Rook isn't there)
+HAWK: [quiet] [long pause] It's so quiet up here without you.

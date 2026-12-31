@@ -1,0 +1,138 @@
+# The pairs with a story (relationships.md in the content center) (proposed).
+# Each pair has three steps. "bond 0" is where it stands now; the next steps play once they've been through more
+# together (missions side by side, saving each other). Each step plays in a quiet moment, once per mission at most.
+# Later steps follow "Where it could go" in relationships.md: they tease what's coming in the posts, never show it done.
+
+## rook_nova_0 · calm · bond 0
+NOVA: [annoyed] Rook, you got shot again.
+ROOK: [cheerful] Only a little!
+NOVA: [tired] There is no little. There's shot and not shot.
+
+## rook_nova_1 · calm · bond 1
+NOVA: [quiet] Rook. Why did you step in front of that bullet?
+ROOK: [nervous laugh] I tripped! I'm clumsy!
+NOVA: [softly] [pause] You don't trip, Rook.
+
+## rook_nova_2 · calm · bond 2
+NOVA: [softly] Rook. Please stop getting hurt.
+ROOK: [surprised] You're not angry?
+NOVA: [quiet] I'm scared. It's worse.
+
+## rook_vega_0 · calm · bond 0
+ROOK: [cheerful] Vega! Why didn't the skeleton go to the party?
+VEGA: [deadpan] No body to go with. You told me yesterday. And the day before.
+ROOK: [sad] It's still funny.
+
+## rook_vega_1 · calm · bond 1
+ROOK: [whispers] Vega. You won't tell anyone? About, you know.
+VEGA: [deadpan] I never tell anyone anything.
+ROOK: [relieved] You're the best.
+VEGA: [deadpan] I know.
+
+## rook_vega_2 · calm · bond 2
+ROOK: [cheerful] Vega, why did the sniper bring a ladder?
+VEGA: [deadpan] Why.
+ROOK: [proud] To reach new heights!
+VEGA: [pause] [small laugh] Stop it.
+ROOK: [amazed] You laughed! She laughed! Everybody, she laughed!
+
+## hawk_echo_0 · calm · bond 0
+ECHO: [amused] Hawk, thanks for covering me back there.
+HAWK: [nervous] What? I wasn't— I was covering everyone.
+ECHO: [amused] Only me. For an hour.
+
+## hawk_echo_1 · calm · bond 1
+ECHO: [amused] Hawk. Are you free after this?
+HAWK: [nervous] Free? Like— like free free?
+ECHO: [amused] Like coffee free.
+HAWK: [softly] [pause] Yes. Very free.
+
+## hawk_echo_2 · calm · bond 2
+HAWK: [softly] Echo, be careful in there.
+ECHO: [softly] I'm always careful.
+HAWK: [quiet] I know. Be more careful. For me.
+ECHO: [softly] [pause] Okay. For you.
+
+## drake_knox_0 · calm · bond 0
+DRAKE: [excited] Knox! Wall or door?
+KNOX: [firm] Door.
+DRAKE: [disappointed] You always say door.
+
+## drake_knox_1 · calm · bond 1
+KNOX: [firm] Drake.
+DRAKE: [excited] Yes?
+KNOX: [dry] [pause] That wall.
+DRAKE: [delighted] Are you asking me? Is the boss asking me?
+KNOX: [dry] Don't make it a thing.
+
+## drake_knox_2 · calm · bond 2
+KNOX: [dry] Drake. [pause] Please. Blow it up.
+DRAKE: [emotional] I've waited my whole life to hear that word.
+KNOX: [dry] Now, Drake.
+
+## nova_wren_0 · calm · bond 0
+NOVA: [annoyed] Wren, how are you so calm? Everyone's bleeding.
+WREN: [calm] Panicking doesn't stop bleeding.
+NOVA: [annoyed] I know. It's still annoying.
+
+## nova_wren_1 · calm · bond 1
+NOVA: [tired] I'm so tired, Wren.
+WREN: [calm] Then rest your hands. I'll do the next one.
+NOVA: [quiet] [pause] Thanks.
+
+## nova_wren_2 · calm · bond 2
+NOVA: [quiet] Wren. On the bad day, you were there.
+WREN: [warm] Of course I was.
+NOVA: [softly] I never said thank you.
+WREN: [warm] You just did.
+
+## sable_echo_0 · calm · bond 0
+SABLE: [confident] Five.
+ECHO: [amused] Six.
+SABLE: [annoyed] The last one doesn't count, he gave up.
+ECHO: [amused] Six.
+
+## sable_echo_1 · calm · bond 1
+SABLE: [teasing] So. Hawk.
+ECHO: [amused] What about Hawk?
+SABLE: [teasing] Don't. I'm fast. I see everything.
+ECHO: [amused] [pause] Don't tell anyone.
+
+## sable_echo_2 · calm · bond 2
+SABLE: [quiet] If you go down, I'm coming for you. Before anyone.
+ECHO: [softly] Even if it costs you the count?
+SABLE: [quiet] Forget the count.
+
+## rook_bishop_0 · calm · bond 0
+BISHOP: [relaxed] Rook. Hold the gun lower.
+ROOK: [cheerful] Okay! [pause] Higher, got it.
+BISHOP: [sigh] Every time.
+
+## rook_bishop_1 · calm · bond 1
+ROOK: [quiet] Bishop. How do you hold a corridor so long without being scared?
+BISHOP: [relaxed] Who said I'm not scared?
+ROOK: [surprised] You're scared?
+BISHOP: [warm] Always. I just breathe slower.
+
+## rook_bishop_2 · calm · bond 2
+ROOK: [quiet] Bishop. I need real advice. For real this time.
+BISHOP: [warm] Finally. Sit down, mijo. || Finally. Sit down, kid.
+ROOK: [nervous] How do you tell people the truth?
+BISHOP: [warm] Slowly. Over food.
+
+## vega_hawk_0 · calm · bond 0
+HAWK: [calm] [long pause] Nice wind.
+VEGA: [calm] [long pause] Yes.
+HAWK: [calm] [long pause] Good talk.
+
+## vega_hawk_1 · calm · bond 1
+HAWK: [nervous] Vega, how do you tell someone something?
+VEGA: [deadpan] With words.
+HAWK: [nervous] Which words?
+VEGA: [deadpan] Not yours. Yours are terrible.
+
+## vega_hawk_2 · calm · bond 2
+VEGA: [calm] Hawk. About Echo.
+HAWK: [nervous] What about Echo?
+VEGA: [calm] Stop aiming. Take the shot.
+HAWK: [softly] [pause] That's actually good advice.

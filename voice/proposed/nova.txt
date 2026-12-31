@@ -1,0 +1,70 @@
+# NOVA · Satsuki PMywtDIkmVxlM8xUM9s8 · new lines for talking (proposed)
+
+## ask_go
+[tired] Fine. If I get shot, I fix myself.
+Hai, hai. Going. || Yes, yes. Going.
+
+## ask_go_push
+[annoyed] Send the medic ahead. Smart. Very smart.
+[sigh] Mou... okay. Watch my back. || Geez... okay. Watch my back.
+
+## scout_one
+[whispers] One. He looks unhealthy.
+[whispers] One guard. Coughing. Not my problem.
+
+## scout_few
+[whispers] Three of them. Too many for my patience.
+[whispers] A group. Bring everyone.
+
+## scout_clear
+[whispers] Clear. Come before I change my mind.
+[whispers] Daijoubu. Nobody. || It's okay. Nobody.
+
+## scout_seen
+[urgent] They saw me. Of course they did.
+[urgent] Spotted! Somebody shoot something!
+
+## scout_back
+[tired] I'm back. I want tea.
+
+## ask_job
+[tired] Yes, yes, I'll watch it.
+[tired] Door. Mine. Fine.
+
+## ask_okay_fine
+[tired] I'm tired. That's normal.
+[sigh] I'm fine. Everyone else is the problem.
+
+## ask_okay_hurt
+[pained] I'm the medic. Who fixes the medic?
+[pained] Don't look. It's fine. I'll stitch it later.
+
+## ask_okay_sad
+[quiet] I couldn't fix it. [pause] Don't talk to me yet.
+[quiet] I'll be okay. Not today.
+
+## ask_okay_good
+[surprised] Nobody's bleeding. Strange. Nice.
+Yokatta. Nobody's hurt. || Thank goodness. Nobody's hurt.
+
+## to_boss
+[annoyed] Stop. Let me look. Stop moving.
+[worried] Boss, you're pale. Drink something.
+
+## react_headshot
+[tired] Good. Less work for me.
+[dry] Hm. Not bad.
+
+## react_close
+[annoyed] Do that again and I won't patch you.
+[annoyed] My blood pressure. Thank you.
+
+## react_boom
+[annoyed] Urusai! My ears! || Too loud! My ears!
+[tired] Who was that. I need names.
+
+## react_dog
+[softly] A dog. Don't hurt him. Please.
+
+## react_body
+[quiet] Nothing I can do for him. Move him.
