@@ -246,3 +246,67 @@
 [low] [pause] I'll hold you to that.
 [low] Name the time.
 [warm] Focus. [pause] But yes.
+
+# Team play (approved 31 Dec 2026)
+## call_alpha
+[firm] Alpha.
+[firm] Alpha, listen up.
+## call_bravo
+[firm] Bravo.
+[firm] Bravo, listen up.
+## call_charlie
+[firm] Charlie.
+[firm] Charlie, listen up.
+## team_alpha
+[firm] You're with me.
+[firm] Stay with me. Alpha.
+## team_bravo
+[firm] You're Bravo.
+[firm] Go with Bravo.
+## team_charlie
+[firm] You're Charlie.
+[firm] Go with Charlie.
+## order_on_my_mark
+[firm] On my mark. Nobody moves till I say.
+[firm] Wait for my go.
+## order_on_my_mark_whisper
+[whisper] On my mark.
+[whisper] Hold. Wait for my go.
+## order_execute
+[urgent] Go. Go. Go.
+[urgent] Now! Go!
+## order_execute_whisper
+[whisper] Go.
+[whisper] Now.
+## order_bound
+[firm] Bound up. One moves, one covers.
+[firm] Leapfrog forward. By groups.
+## order_bound_whisper
+[whisper] Bound up. Quietly.
+## order_suppress
+[urgent] Suppress that position!
+[urgent] Keep their heads down!
+## order_suppress_whisper
+[whisper] Suppress. On my target.
+## mark_sync
+[firm] Take him on my go.
+[firm] He's yours. Wait for it.
+## mark_sync_whisper
+[whisper] Yours. On my go.
+## ask_door
+[firm] Hold this door. Nobody comes through.
+[firm] Watch that door for me.
+## ask_door_whisper
+[whisper] Hold the door.
+## ask_body
+[firm] Get that body out of sight.
+[firm] Hide him. Somewhere they won't look.
+## ask_body_whisper
+[whisper] Hide the body.
+## order_regroup_all
+[firm] All of you, back to me. Now.
+[firm] Everyone, wherever you are. Regroup on me.
+[urgent] Drop what you're doing. All of you, back to me.
+## order_regroup_all_whisper
+[whisper] Everyone. Back to me. Quietly.
+[whisper] All of you. Regroup on me.

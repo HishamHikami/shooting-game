@@ -327,3 +327,53 @@
 ## love_answer
 [cheerful] Ah, go on. It's a date.
 [laughing] Focus, would you. [pause] But yes.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[cheerful] Grand. On your word.
+[firm] Holding for the go.
+## order_bound
+[cheerful] Leapfrog it is, lads.
+[firm] Bounding up.
+## order_suppress
+[urgent] Suppressing! Get your heads down, lads!
+[firm] Lighting them up!
+## team_join
+[cheerful] Grand, moving over.
+[cheerful] New lads. Sound.
+## rep_position
+[cheerful] In position, boss.
+[firm] We're set.
+## rep_holding
+[cheerful] Holding.
+[cheerful] Not going anywhere.
+## rep_clear
+[cheerful] Clear, lads.
+[firm] Room clear.
+## rep_ready
+[firm] Ready when you are.
+[cheerful] Set, boss.
+## bound_move
+[urgent] Moving!
+[cheerful] Off we go!
+## bound_cover
+[firm] Covering!
+[cheerful] Go on, I've got you.
+## lead_follow
+[cheerful] On me, lads.
+[firm] With me. Let's go.
+## lead_hold
+[cheerful] Hold here, lads.
+[firm] Hold up. Eyes out.
+## lead_down
+[urgent] Down, lads! Cover!
+[urgent] Contact! Get your heads down!
+## lead_cover
+[urgent] Cover me, I'm going for them!
+[urgent] Cover me!
+## lead_relay
+[cheerful] You heard the man, lads.
+[firm] You heard him.
+## warn_other
+[urgent] Heads up, lads! One coming your way!
+[firm] Watch yourselves, one coming!

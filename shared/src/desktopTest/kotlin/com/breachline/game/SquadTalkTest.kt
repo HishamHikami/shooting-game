@@ -39,7 +39,9 @@ class SquadTalkTest {
     fun everyoneHasEveryLineTheGameAsksFor() {
         val needed = listOf("ask_go", "ask_go_push", "scout_one", "scout_few", "scout_clear", "scout_seen", "scout_back", "ask_job",
             "ask_okay_fine", "ask_okay_hurt", "ask_okay_sad", "ask_okay_good", "to_boss",
-            "react_headshot", "react_close", "react_boom", "react_dog", "react_body")
+            "react_headshot", "react_close", "react_boom", "react_dog", "react_body",
+            "team_join", "rep_position", "rep_holding", "rep_clear", "rep_ready", "bound_move", "bound_cover",
+            "lead_follow", "lead_hold", "lead_down", "lead_cover", "lead_relay", "warn_other")
         for (r in Roster.ALL) for (s in needed) assertTrue(TalkLines.solo[r.callsign.lowercase()]?.get(s)?.isNotEmpty() == true, "${r.callsign}: no $s")
         val names = Roster.ALL.map { it.callsign.lowercase() }.toSet()
         for (t in TalkLines.talks) {

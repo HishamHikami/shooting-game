@@ -325,3 +325,53 @@
 ## love_answer
 [warm] Ay. Then I'd better stay alive.
 [calm] [pause] I'll be there.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[calm] On your mark, jefe.
+[warm] We wait. Easy.
+## order_bound
+[calm] Bounding. Ándale.
+[warm] One moves, one watches. Got it.
+## order_suppress
+[firm] Suppressing. Órale.
+[urgent] Keeping them down!
+## team_join
+[calm] Moving over.
+[warm] Sure. I go with them.
+## rep_position
+[calm] In position.
+[warm] We're here, jefe. All good.
+## rep_holding
+[calm] Holding.
+[warm] We're right here.
+## rep_clear
+[calm] Clear.
+[warm] Clear. Breathe.
+## rep_ready
+[calm] Ready, jefe.
+[warm] Set. Whenever you want.
+## bound_move
+[firm] Moving.
+[urgent] Ándale, moving!
+## bound_cover
+[calm] Covering.
+[warm] Go. I'm watching.
+## lead_follow
+[calm] On me. Vámonos.
+[warm] Follow me. Easy.
+## lead_hold
+[calm] Hold here.
+[warm] Quiet now. We hold.
+## lead_down
+[urgent] Down! Cover, cover!
+[firm] Contact. Get low.
+## lead_cover
+[urgent] Cover me! I've got them!
+[firm] Cover me, compa.
+## lead_relay
+[calm] You heard him.
+[warm] Ya oyeron. Let's go.
+## warn_other
+[urgent] Aguas! One coming your way!
+[firm] Watch out, your side.

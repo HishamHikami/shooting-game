@@ -331,3 +331,53 @@ Je recharge. || Reloading.
 [confident] Faster again. Loser buys dinner. [pause] And breakfast.
 [teasing] You owe me a night. Don't make me wait, I hate waiting.
 [confident] That's two for me. Tonight we settle the count.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[frustrated] Waiting. Fine. But say it fast.
+[firm] On your mark.
+## order_bound
+[confident] Bounding. My group goes first.
+[firm] Allez. By groups.
+## order_suppress
+[confident] Suppressing! Nobody looks up!
+[urgent] Covering fire, allez!
+## team_join
+[confident] Moving over. They need me.
+[firm] Copy.
+## rep_position
+[confident] In position. First, of course.
+[firm] We're set.
+## rep_holding
+[frustrated] Holding. Again.
+[firm] Holding.
+## rep_clear
+[confident] Clear. Easy.
+[firm] Room clear.
+## rep_ready
+[confident] Ready. Don't keep me waiting.
+[firm] Set.
+## bound_move
+[confident] Moving! Keep up!
+[urgent] Allez!
+## bound_cover
+[confident] Covering. Move.
+[firm] Covered!
+## lead_follow
+[confident] On me. Fast.
+[firm] Allez, follow.
+## lead_hold
+[firm] Hold here. Watch.
+[frustrated] We hold. I know. I hate it too.
+## lead_down
+[urgent] Down! Cover, allez!
+[firm] Contact! Get down!
+## lead_cover
+[urgent] Cover me! I'm faster!
+[urgent] Cover me!
+## lead_relay
+[firm] You heard him. Allez.
+[confident] You heard. Move.
+## warn_other
+[urgent] Heads up! Coming to you!
+[firm] One on your side, watch it!

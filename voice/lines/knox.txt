@@ -325,3 +325,53 @@ Make we go. || Let's go.
 ## love_answer
 [low] [pause] Name the time.
 [low] Deal.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[firm] On your mark. Nobody moves.
+[low] Waiting on you, boss.
+## order_bound
+[firm] Bounding. Oya, by groups.
+[firm] Copy. Leapfrog.
+## order_suppress
+[urgent] Suppressing! Keep dem down!
+[firm] Rounds going in!
+## team_join
+[firm] Moving over.
+[low] Copy. New team.
+## rep_position
+[firm] In position.
+[low] We're set. Eyes on.
+## rep_holding
+[firm] Holding.
+[low] We hold here. No shaking.
+## rep_clear
+[firm] Room clear.
+[low] Clear. No wahala.
+## rep_ready
+[low] Ready on your go.
+[firm] Set. Say the word.
+## bound_move
+[urgent] Moving!
+[firm] Moving up!
+## bound_cover
+[firm] Covering!
+[firm] Got you covered!
+## lead_follow
+[firm] On me. Move.
+[firm] Oya, follow me.
+## lead_hold
+[firm] Hold here. Eyes out.
+[low] We hold. Watch your side.
+## lead_down
+[urgent] Contact! Get down, find cover!
+[urgent] Down! Down!
+## lead_cover
+[urgent] Cover me! I'm going for them!
+[urgent] Cover me!
+## lead_relay
+[firm] You heard him. Move.
+[firm] You heard the man.
+## warn_other
+[urgent] Heads up! One coming your way!
+[firm] Watch out, one coming to you!

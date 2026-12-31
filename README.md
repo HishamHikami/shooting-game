@@ -356,8 +356,7 @@ signing and uploading the iPhone app to TestFlight.
     their own (round the other door, out ahead, watching a way, after a marked
     man, guarding the hostage) keeps at it. **REGROUP ALL**, beside it:
     everyone, wherever they are, back to you (the hostage too). It's greyed out
-    ("NONE AWAY") unless the squad's split. Until Command's own line for it is
-    recorded he says "Regroup".
+    ("NONE AWAY") unless the squad's split.
   - **SUPPRESS** (beside PUSH): those it's for put rounds down where you're
     looking for 8 s; anyone within 4 m of where they land keeps his head down
     and shoots wild.

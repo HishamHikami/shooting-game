@@ -333,3 +333,53 @@ Ja, okej. || Yes, okay.
 [calm] You're fine. Nothing broken. [pause] You owe me a night, though.
 [calm] Breathe slowly. Good. [pause] We'll do the rest tonight.
 [calm] I kept you alive. Now you have to keep your promise. Tonight.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[calm] On your mark.
+[calm] Okej. We wait.
+## order_bound
+[calm] Bounding.
+[calm] Okej. One moves, one covers.
+## order_suppress
+[firm] Suppressing.
+[calm] Keeping them down.
+## team_join
+[calm] Moving over.
+[calm] Okej.
+## rep_position
+[calm] In position.
+[calm] We're set. Quiet here.
+## rep_holding
+[calm] Holding.
+[calm] Lugnt. We stay.
+## rep_clear
+[calm] Clear.
+[calm] Room clear.
+## rep_ready
+[calm] Ready.
+[calm] Set. Your go.
+## bound_move
+[firm] Moving.
+[calm] Moving up.
+## bound_cover
+[calm] Covering.
+[calm] Go. I see you.
+## lead_follow
+[calm] On me.
+[calm] Follow me. Quietly.
+## lead_hold
+[calm] Hold here.
+[calm] We stay. Listen.
+## lead_down
+[firm] Down. Find cover.
+[urgent] Contact. Get down.
+## lead_cover
+[firm] Cover me. I'm going.
+[urgent] Cover me!
+## lead_relay
+[calm] You heard him.
+[calm] Okej. You heard.
+## warn_other
+[firm] One coming your way.
+[calm] Heads up. Your side.

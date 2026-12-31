@@ -15,7 +15,10 @@ TALK = os.path.join(ROOT, "voice", "talk")
 # The situations the game's talk uses (the rest of each sheet is played by situation, see VoiceBank).
 SOLO = {"ask_go", "ask_go_push", "scout_one", "scout_few", "scout_clear", "scout_seen", "scout_back", "ask_job",
         "ask_okay_fine", "ask_okay_hurt", "ask_okay_sad", "ask_okay_good", "to_boss",
-        "react_headshot", "react_close", "react_boom", "react_dog", "react_body"}
+        "react_headshot", "react_close", "react_boom", "react_dog", "react_body",
+        # Team play: joining a team, reports, bounding, and a leader's own orders and calls between teams.
+        "team_join", "rep_position", "rep_holding", "rep_clear", "rep_ready", "bound_move", "bound_cover",
+        "lead_follow", "lead_hold", "lead_down", "lead_cover", "lead_relay", "warn_other"}
 OUT = os.path.join(ROOT, "shared", "src", "commonMain", "kotlin", "com", "breachline", "game", "core", "TalkLines.kt")
 SQUAD = ["knox", "vega", "rook", "nova", "hawk", "sable", "drake", "wren", "bishop", "echo"]
 

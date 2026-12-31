@@ -331,3 +331,53 @@ Vale. Going. || Okay. Going.
 [deadpan] You owe me a night. I'll tell you when.
 [low] That's one. I'm keeping score, and I collect.
 [deadpan] Stay alive. I have plans for you, and they're not out here.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[calm] On your mark.
+[dry] Waiting. I'm good at waiting.
+## order_bound
+[calm] Bounding. I'll take the high side.
+[dry] Leapfrog. Very athletic.
+## order_suppress
+[firm] Suppressing.
+[dry] Making them keep their heads down.
+## team_join
+[calm] Moving over.
+[dry] New team. Same me.
+## rep_position
+[calm] In position.
+[dry] In position. Nice view.
+## rep_holding
+[calm] Holding.
+[dry] Holding. Still good at it.
+## rep_clear
+[calm] Clear.
+[dry] Clear. That was quick.
+## rep_ready
+[calm] On him. Your call.
+[dry] Ready. He doesn't know.
+## bound_move
+[firm] Moving.
+[calm] Going.
+## bound_cover
+[calm] Covering.
+[dry] I've got you.
+## lead_follow
+[calm] On me.
+[dry] Follow me. Try to keep up.
+## lead_hold
+[calm] Hold here.
+[dry] We stay. Watch everything.
+## lead_down
+[firm] Contact. Cover. Now.
+[urgent] Get down!
+## lead_cover
+[firm] Cover me. I'm going.
+[urgent] Cover me!
+## lead_relay
+[calm] You heard him.
+[dry] You heard him. Let's do it.
+## warn_other
+[firm] One heading your way.
+[calm] Heads up. Coming to you.

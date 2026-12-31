@@ -168,11 +168,15 @@ packed clean (in the room); the rest over the radio. Echo's romance with Command
 `love_saved` / `love_saving` (Vega, Sable, Echo, Wren) and `love_answer` (the men and Command): "I owe you a
 night", after a save between two who are together (`SquadTalk.onSave`). Approved and recorded 31 Dec 2026.
 
-## Team play (proposed, waiting for approval: not recorded)
+## Team play (approved and recorded, 31 Dec 2026)
 
-`proposed/command_teams.txt` (Command: a team's name before the order, moving one into a team, ON MY MARK,
-GO, BOUND, SUPPRESS, a lined-up mark, HOLD DOOR, HIDE BODY, REGROUP ALL) and `proposed/squad_teams.txt` (every
-soldier: the answers to the new orders, joining a team, the reports, bounding, and the leaders' own orders and
-calls between teams). Until they're approved and recorded the game says nothing for them (REGROUP ALL falls
-back to "Regroup"). `VoiceTest` lets a line that's on a proposed sheet be missing. Once approved, record each
-line once, move them into `lines/<speaker>.txt`, and delete the proposed sheets.
+In `lines/command.txt`: a team's name before the order (`call_alpha` / `call_bravo` / `call_charlie`), moving
+one into a team (`team_<x>`), ON MY MARK, GO (`order_execute`), BOUND, SUPPRESS, a lined-up mark (`mark_sync`),
+HOLD DOOR and HIDE BODY (`ask_door`, `ask_body`) and REGROUP ALL, most with a `_whisper`. Command's lines queue
+one after another, so "Bravo," comes before the order. In every soldier's sheet: the answers to the new orders
+(`order_on_my_mark`, `order_bound`, `order_suppress`), and their own calls, played through `TalkLines.solo`:
+`team_join`, `rep_position` / `rep_holding` / `rep_clear` / `rep_ready`, `bound_move` / `bound_cover`, and a
+leader's `lead_follow` / `lead_hold` / `lead_down` / `lead_cover` / `lead_relay`, and `warn_other`.
+
+A new line written for approval goes on a sheet in `proposed/` first: `VoiceTest` lets a line on a proposed
+sheet be missing until it's recorded.

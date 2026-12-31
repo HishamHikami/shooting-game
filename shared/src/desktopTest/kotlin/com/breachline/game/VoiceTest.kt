@@ -72,17 +72,16 @@ class VoiceTest {
     @Test
     fun commandHasALineForEveryMomentHeSpeaks() {
         val bank = VoiceBank(repo("app/src/main/assets/voice/index.tsv").readText())
-        // Lines still on a sheet waiting for approval aren't recorded yet (REGROUP ALL says "regroup" till then).
+        // Lines still on a sheet waiting for approval aren't recorded yet.
         val waiting = proposed.filter { it.first == "command" }.map { it.second }.toSet()
-        assertTrue("order_regroup_all" in waiting && "order_execute" in waiting, "the team play sheet is read: $waiting")
-        val moments = com.breachline.game.core.Order.values().map { it.voiceKey }.filter { it !in waiting } + listOf("ask_scout", "ask_watch", "ask_okay") +
+        val moments = com.breachline.game.core.Order.values().map { it.voiceKey }.filter { it !in waiting } + listOf("ask_scout", "ask_watch", "ask_okay", "ask_door", "ask_body") +
             listOf("fine", "hurt", "sad", "good").map { "okay_$it" } +
             listOf("mission_start", "hush", "mark", "detonate", "man_down", "alarm", "radio_cut", "intel", "extract",
                 "mission_done", "mission_failed", "answer_boss", "scout_back") +
             com.breachline.game.core.Roster.ALL.map { "kia_" + it.callsign.lowercase() }
         for (m in moments) assertNotNull(bank.pick("command", m), "command/$m")
         // Whispered, for every order (the movement ones and the jobs) and every ask but SILENT and LOUD.
-        // Every moment he has is either recorded or on a sheet waiting.
+        // The team play lines too (or, for a new one, on a sheet waiting).
         for (k in listOf("ask_door", "ask_body", "mark_sync") + com.breachline.game.core.FireTeam.values().flatMap { listOf("call_" + it.key, "team_" + it.key) })
             assertTrue(k in waiting || bank.pick("command", k) != null, "command/$k: neither recorded nor on a sheet")
         for (m in moments.filter { (it.startsWith("order_") || it.startsWith("ask_")) && it != "order_silent" && it != "order_loud" })

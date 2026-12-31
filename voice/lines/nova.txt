@@ -321,3 +321,53 @@ Yokatta. Nobody's hurt. || Thank goodness. Nobody's hurt.
 
 ## love_crush_wait
 [tired] [pause] Good. I've had enough surprises this year.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[calm] Understood. On your mark.
+[calm] Hai. Waiting for your go.
+## order_bound
+[calm] Bounding. Stay together.
+[firm] Understood. By groups.
+## order_suppress
+[firm] Suppressing!
+[urgent] Covering fire!
+## team_join
+[calm] Understood. Moving over.
+[calm] Hai. On my way.
+## rep_position
+[calm] In position. Everyone's fine.
+[calm] We're set.
+## rep_holding
+[calm] Holding.
+[calm] We stay here.
+## rep_clear
+[calm] Room clear.
+[calm] Clear. Nobody hurt.
+## rep_ready
+[calm] Ready.
+[calm] Ready on your go.
+## bound_move
+[firm] Moving!
+[urgent] Moving up!
+## bound_cover
+[firm] Covering!
+[calm] Go. I've got you.
+## lead_follow
+[calm] On me. Stay close.
+[firm] Follow me.
+## lead_hold
+[calm] Hold here. Check yourselves.
+[calm] Stay. Anyone hurt?
+## lead_down
+[urgent] Down! Get to cover!
+[urgent] Contact! Cover!
+## lead_cover
+[urgent] Cover me! I'm getting them!
+[urgent] Cover me, I'm going in!
+## lead_relay
+[calm] You heard him.
+[firm] You heard. Let's go.
+## warn_other
+[urgent] Heads up! One coming at you!
+[firm] Watch out, your side!

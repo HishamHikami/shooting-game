@@ -325,3 +325,53 @@ Przeładowuję! || Reloading!
 ## love_answer
 [nervous] Oh. Oh! Yes. Okay. Yes.
 [cheerful] I'm free! Tonight I'm very free!
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[excited] Waiting! Not moving! Totally still!
+[cheerful] Dobra. On your mark.
+## order_bound
+[excited] Leapfrog! I love leapfrog!
+[cheerful] Bounding! Tak!
+## order_suppress
+[excited] Suppressing! So many bullets!
+[urgent] Firing! Heads down, you!
+## team_join
+[cheerful] New team! Hello, new team!
+[cheerful] Moving over!
+## rep_position
+[excited] In position! We made it!
+[cheerful] We are here!
+## rep_holding
+[cheerful] Holding! We are walls!
+[cheerful] Holding!
+## rep_clear
+[excited] Clear! Room is clear!
+[cheerful] All clear!
+## rep_ready
+[excited] Ready! Ready ready ready.
+[cheerful] Set! Waiting!
+## bound_move
+[excited] Moving! Moving!
+[urgent] Going!
+## bound_cover
+[excited] Covering! Go go!
+[urgent] I cover!
+## lead_follow
+[excited] Follow me! This way!
+[cheerful] On me! Dobra!
+## lead_hold
+[cheerful] We hold here! Watch!
+[cheerful] Stop. Hold. Look around.
+## lead_down
+[urgent] Down! Everybody down!
+[excited] Contact! Hide! Cover!
+## lead_cover
+[urgent] Cover me! I go get them!
+[excited] Cover me! Please!
+## lead_relay
+[cheerful] You heard him! Go!
+[cheerful] Orders! You heard!
+## warn_other
+[urgent] Hey! One coming to you!
+[excited] Look out! Coming your way!

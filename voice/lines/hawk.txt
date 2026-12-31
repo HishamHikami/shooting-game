@@ -325,3 +325,53 @@ Achha hoon. Thanks for asking. || I'm good. Thanks for asking.
 ## love_answer
 [nervous] I— [pause] Yes. Please.
 [softly] I'll hold you to that.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[softly] On your mark.
+[calm] Theek hai. Waiting.
+## order_bound
+[calm] Bounding.
+[softly] Chalo. By groups.
+## order_suppress
+[firm] Suppressing.
+[urgent] Covering fire!
+## team_join
+[softly] Moving over.
+[calm] Okay. With them.
+## rep_position
+[softly] In position.
+[calm] Set. Watching.
+## rep_holding
+[softly] Holding.
+[calm] We stay.
+## rep_clear
+[softly] Clear.
+[calm] Room clear.
+## rep_ready
+[softly] Ready.
+[calm] On target. Your go.
+## bound_move
+[firm] Moving.
+[urgent] Moving up!
+## bound_cover
+[firm] Covering.
+[calm] Go. Covered.
+## lead_follow
+[softly] On me.
+[calm] Chalo. Follow me.
+## lead_hold
+[softly] Hold here.
+[calm] We stay. Eyes open.
+## lead_down
+[urgent] Get down!
+[firm] Contact. Into cover.
+## lead_cover
+[urgent] Cover me!
+[firm] Cover me, I'm going.
+## lead_relay
+[softly] You heard him.
+[calm] Chalo. You heard.
+## warn_other
+[firm] One heading your way.
+[urgent] Heads up!

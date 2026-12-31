@@ -331,3 +331,53 @@ Tayyib. Mine. || Okay. Mine.
 [amused] You owe me a night. I'll whisper the time.
 [softly] Don't thank me now. Thank me later, quietly.
 [amused] Keep breathing. I want to hear it up close tonight.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[calm] On your mark.
+[amused] I'll be listening for it.
+## order_bound
+[confident] Bounding. Yalla.
+[calm] By groups. Copy.
+## order_suppress
+[urgent] Suppressing!
+[confident] Khalas, heads down!
+## team_join
+[calm] Moving over.
+[amused] New team. I'll learn their footsteps.
+## rep_position
+[calm] In position.
+[confident] Set. Listening.
+## rep_holding
+[calm] Holding.
+[amused] Holding. Ears open.
+## rep_clear
+[calm] Clear.
+[confident] Clear. Nothing breathing in there.
+## rep_ready
+[calm] Ready.
+[confident] Ready. Say it and it's done.
+## bound_move
+[urgent] Moving!
+[confident] Yalla, moving!
+## bound_cover
+[calm] Covering.
+[confident] Go. I've got your back.
+## lead_follow
+[calm] On me.
+[confident] Yalla. Follow me.
+## lead_hold
+[calm] Hold here.
+[amused] We stay. Listen to the quiet.
+## lead_down
+[urgent] Down! Into cover!
+[firm] Contact. Get low.
+## lead_cover
+[urgent] Cover me!
+[firm] Cover me. I'm going for them.
+## lead_relay
+[calm] You heard him.
+[confident] Yalla. You heard.
+## warn_other
+[urgent] Heads up! I hear one coming to you!
+[firm] One heading your way.
