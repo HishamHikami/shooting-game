@@ -146,6 +146,125 @@ bishop	react_boom	1	3325	Okay, now I'm awake.
 bishop	react_boom	2	2149	Hm. Somebody's having fun.
 bishop	react_dog	1	3226	Ay, a dog. I miss my dog.
 bishop	react_body	1	2497	Cover him up. Somebody loved him.
+command	mission_start	1	2066	Ledger first. Then home.
+command	mission_start	2	3115	Quiet as long as we can. Loud when we must.
+command	mission_start	3	2559	Same as always. Everybody comes back.
+command	order_silent	1	2838	Weapons tight. Nobody fires unless I do.
+command	order_silent	2	741	Quiet now.
+command	order_silent	3	2609	Silent. Low and slow.
+command	order_loud	1	906	Weapons free.
+command	order_loud	2	2123	They know we're here. Go loud.
+command	order_loud	3	938	Fire at will.
+command	order_follow	1	458	On me.
+command	order_follow	2	897	Stay close.
+command	order_follow	3	1618	With me. Let's move.
+command	order_follow_whisper	1	722	On me.
+command	order_follow_whisper	2	1533	Close. Follow.
+command	order_spread	1	1602	Spread out. Find cover.
+command	order_spread	2	1848	Wide. Don't bunch up.
+command	order_spread	3	1952	Spread. Give them nothing.
+command	order_spread_whisper	1	1000	Spread out.
+command	order_spread_whisper	2	1663	Wide. Quiet.
+command	order_hold	1	816	Hold here.
+command	order_hold	2	2195	Hold this. Nobody gets past.
+command	order_hold	3	852	Stay put.
+command	order_hold_whisper	1	593	Hold.
+command	order_hold_whisper	2	1795	Stay here. Don't move.
+command	order_push	1	1577	Push. Take it to them.
+command	order_push	2	1303	Move up. Now.
+command	order_push	3	1786	Forward. Keep the pressure on.
+command	order_push_whisper	1	733	Move up.
+command	order_push_whisper	2	1733	Forward. Slowly.
+command	order_cover	1	1340	Cover me. I'm moving.
+command	order_cover	2	1292	Keep their heads down.
+command	order_cover	3	1832	Watch my back. I'm going up.
+command	order_cover_whisper	1	553	Cover me.
+command	order_cover_whisper	2	1578	Watch me. I'm going.
+command	order_go	1	1677	There. Take that spot.
+command	order_go	2	1400	Move there. Hold it.
+command	order_go	3	1352	Over there. Go.
+command	order_go_whisper	1	1193	There. Go.
+command	order_go_whisper	2	1858	That spot. Quiet.
+command	order_regroup	1	2017	Regroup. On me, now.
+command	order_regroup	2	1265	Everybody back to me.
+command	order_regroup	3	1364	Drop it. Come back.
+command	order_regroup_whisper	1	717	Back to me.
+command	order_regroup_whisper	2	1541	Regroup. Now.
+command	order_flank	1	2361	One of you, round the back. Wait for me.
+command	order_flank	2	2604	Take the other door. Go when I go.
+command	order_flank	3	1545	Flank it. Other side.
+command	order_flank_whisper	1	1916	Other door. Wait for me.
+command	order_flank_whisper	2	2224	Round the back. Go when I go.
+command	order_breach	1	1793	Stack up. We're going in.
+command	order_breach	2	2114	On the door. Bang and clear.
+command	order_breach	3	700	Breach it.
+command	order_breach_whisper	1	776	Stack up.
+command	order_breach_whisper	2	2189	On the door. Wait for it.
+command	ask_scout	1	2107	Go and look. Come back and tell me.
+command	ask_scout	2	1993	Take a look ahead. Don't get seen.
+command	ask_scout	3	2081	Eyes forward. Then back to me.
+command	ask_scout_whisper	1	1615	Go look. Come back.
+command	ask_scout_whisper	2	1734	Ahead. Don't get seen.
+command	ask_watch	1	858	Watch that way.
+command	ask_watch	2	2131	Eyes on that. Tell me what moves.
+command	ask_watch	3	1459	That's yours. Watch it.
+command	ask_watch_whisper	1	959	Watch that way.
+command	ask_watch_whisper	2	828	Eyes there.
+command	ask_okay	1	613	You okay?
+command	ask_okay	2	1492	Talk to me. You good?
+command	ask_okay	3	1129	How are you holding up?
+command	ask_okay_whisper	1	589	You okay?
+command	ask_okay_whisper	2	754	Still with me?
+command	okay_fine	1	1479	Good. Stay that way.
+command	okay_fine	2	428	Good.
+command	okay_hurt	1	2167	Get it looked at. That's an order.
+command	okay_hurt	2	1260	Stay behind me for a bit.
+command	okay_sad	1	2257	I know. Later. We'll talk.
+command	okay_sad	2	1862	Me too. Keep your head in it.
+command	okay_good	1	1612	That's what I like to hear.
+command	okay_good	2	562	Keep it up.
+command	answer_boss	1	1668	I'm fine. Keep moving.
+command	answer_boss	2	2056	It's nothing. Eyes front.
+command	answer_boss	3	1062	I've had worse.
+command	scout_back	1	635	Good work.
+command	scout_back	2	1437	Copy. Back in line.
+command	hush	1	902	Cut the chatter.
+command	hush	2	1063	Quiet on the line.
+command	hush	3	781	Enough talk.
+command	talk_freely	1	1771	Okay. Talk if you want.
+command	talk_freely	2	1421	At ease. Talk.
+command	mark	1	772	That one.
+command	mark	2	1671	Marked. He's yours.
+command	mark	3	508	Take him.
+command	detonate	1	824	Fire in the hole.
+command	detonate	2	824	Blowing it.
+command	man_down	1	1570	Man down! Get to them!
+command	man_down	2	1125	Medic! Now!
+command	man_down	3	1276	They're hit. Cover them!
+command	alarm	1	1850	That's the alarm. Here they come.
+command	alarm	2	1543	We're blown. Get ready.
+command	radio_cut	1	2916	Radio's dead. Nobody's calling for help now.
+command	radio_cut	2	1907	They can't call it in. Good.
+command	intel	1	2171	Ledger's ours. To the helicopter.
+command	intel	2	1617	Got it. Now we leave.
+command	extract	1	1486	Pad's north. Move.
+command	extract	2	1725	Get to the helicopter. Go.
+command	extract	3	872	Time to go home.
+command	mission_done	1	1661	Good work. All of you.
+command	mission_done	2	1756	That's it. We're going home.
+command	mission_done	3	1542	Clean. Well done.
+command	mission_failed	1	1608	Pull back. It's over.
+command	mission_failed	2	1655	We're done here. Get out.
+command	kia_knox	1	2197	Knox. Rest now.
+command	kia_vega	1	1880	Vega. No.
+command	kia_rook	1	2301	Rook. Not you.
+command	kia_nova	1	2342	Nova. I'm sorry.
+command	kia_hawk	1	1991	Hawk. Rest easy.
+command	kia_sable	1	2321	Sable. Rest.
+command	kia_drake	1	2211	Drake. Not like this.
+command	kia_wren	1	2132	Wren. I'm sorry.
+command	kia_bishop	1	2332	Bishop. Rest now.
+command	kia_echo	1	1682	Echo. No.
 drake	contact	1	1605	Contact! Up front!
 drake	contact	2	1392	Lads, contact!
 drake	contact	3	3582	There's one. Two. Ah, there's loads.

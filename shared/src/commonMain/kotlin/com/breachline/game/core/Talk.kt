@@ -248,7 +248,7 @@ class SquadTalk(private val w: World) {
         if (p.alive && p.hp < p.maxHp * 0.35f) {
             if (!saidHurt && calm()) {
                 saidHurt = true
-                w.squadmates().minByOrNull { dist(it.x, it.y, p.x, p.y) }?.let { sayOwn(it, "to_boss") }
+                w.squadmates().minByOrNull { dist(it.x, it.y, p.x, p.y) }?.let { if (sayOwn(it, "to_boss")) w.commandSays("answer_boss", whisper = false, delay = 2.8f) }
             }
         } else if (p.hp > p.maxHp * 0.7f) saidHurt = false
     }

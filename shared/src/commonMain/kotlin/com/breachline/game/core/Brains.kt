@@ -1081,7 +1081,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
             Errand.SCOUT_BACK -> {
                 if (dist(a.x, a.y, p.x, p.y) < 2.5f) {
                     errand = null
-                    w.talk.sayOwn(a, "scout_back", gap = 2f)
+                    if (w.talk.sayOwn(a, "scout_back", gap = 2f)) w.commandSays("scout_back", whisper = false, delay = 2.4f)
                     return false
                 }
                 navigate(w, a, p.x, p.y, 3.4f, dt, faceMove = idle)

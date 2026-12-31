@@ -1,3 +1,230 @@
 # COMMAND · Damyen cLZJjgQQOC6OGbBGwVS6 · English, American, deep and gravelly, slow and deliberate
 # The player. The voice on the radio, in the videos and in the game: few words, deep, slow; warm when it's earned.
 # Command's lines are in voice/base (his replies at the Base) and, from chapter 1, his orders (sheet to come).
+# Chapter 1, Dust Gate: approved 31 Dec 2026. A [whisper] section (<moment>_whisper) is used instead of the plain one while the squad is SILENT and unseen.
+
+## mission_start
+# when: the mission starts, before the squad's own line.
+[calm] Ledger first. Then home.
+[low] Quiet as long as we can. Loud when we must.
+[calm] Same as always. Everybody comes back.
+
+## order_silent
+# when: you press SILENT.
+[low] Weapons tight. Nobody fires unless I do.
+[low] Quiet now.
+[calm] Silent. Low and slow.
+
+## order_loud
+# when: you press LOUD.
+[firm] Weapons free.
+[firm] They know we're here. Go loud.
+[firm] Fire at will.
+
+## order_follow
+[calm] On me.
+[calm] Stay close.
+[calm] With me. Let's move.
+## order_follow_whisper
+[whisper] On me.
+[whisper] Close. Follow.
+
+## order_spread
+[firm] Spread out. Find cover.
+[calm] Wide. Don't bunch up.
+[firm] Spread. Give them nothing.
+## order_spread_whisper
+[whisper] Spread out.
+[whisper] Wide. Quiet.
+
+## order_hold
+[firm] Hold here.
+[calm] Hold this. Nobody gets past.
+[firm] Stay put.
+## order_hold_whisper
+[whisper] Hold.
+[whisper] Stay here. Don't move.
+
+## order_push
+[firm] Push. Take it to them.
+[firm] Move up. Now.
+[firm] Forward. Keep the pressure on.
+## order_push_whisper
+[whisper] Move up.
+[whisper] Forward. Slowly.
+
+## order_cover
+[firm] Cover me. I'm moving.
+[firm] Keep their heads down.
+[calm] Watch my back. I'm going up.
+## order_cover_whisper
+[whisper] Cover me.
+[whisper] Watch me. I'm going.
+
+## order_go
+[calm] There. Take that spot.
+[firm] Move there. Hold it.
+[calm] Over there. Go.
+## order_go_whisper
+[whisper] There. Go.
+[whisper] That spot. Quiet.
+
+## order_regroup
+[firm] Regroup. On me, now.
+[firm] Everybody back to me.
+[urgent] Drop it. Come back.
+## order_regroup_whisper
+[whisper] Back to me.
+[whisper] Regroup. Now.
+
+## order_flank
+[calm] One of you, round the back. Wait for me.
+[calm] Take the other door. Go when I go.
+[firm] Flank it. Other side.
+## order_flank_whisper
+[whisper] Other door. Wait for me.
+[whisper] Round the back. Go when I go.
+
+## order_breach
+[firm] Stack up. We're going in.
+[firm] On the door. Bang and clear.
+[firm] Breach it.
+## order_breach_whisper
+[whisper] Stack up.
+[whisper] On the door. Wait for it.
+
+## ask_scout
+# when: you ask one of them to GO AHEAD.
+[calm] Go and look. Come back and tell me.
+[calm] Take a look ahead. Don't get seen.
+[calm] Eyes forward. Then back to me.
+## ask_scout_whisper
+[whisper] Go look. Come back.
+[whisper] Ahead. Don't get seen.
+
+## ask_watch
+# when: you ask one of them to WATCH THERE.
+[calm] Watch that way.
+[calm] Eyes on that. Tell me what moves.
+[calm] That's yours. Watch it.
+## ask_watch_whisper
+[whisper] Watch that way.
+[whisper] Eyes there.
+
+## ask_okay
+# when: you ask one of them YOU OKAY?
+[calm] You okay?
+[low] Talk to me. You good?
+[warm] How are you holding up?
+## ask_okay_whisper
+[whisper] You okay?
+[whisper] Still with me?
+
+## okay_fine
+# when: they've answered that they're fine.
+[calm] Good. Stay that way.
+[calm] Good.
+## okay_hurt
+# when: they've answered that they're hurt.
+[low] Get it looked at. That's an order.
+[warm] Stay behind me for a bit.
+## okay_sad
+# when: they've answered that they're down (after someone was lost).
+[low] I know. Later. We'll talk.
+[warm] Me too. Keep your head in it.
+## okay_good
+# when: they've answered that they're feeling good.
+[warm] That's what I like to hear.
+[calm] Keep it up.
+
+## answer_boss
+# when: one of them asks if you're okay (you're hurt).
+[low] I'm fine. Keep moving.
+[pained] It's nothing. Eyes front.
+[low] I've had worse.
+
+## scout_back
+# when: the one you sent ahead comes back and reports.
+[calm] Good work.
+[calm] Copy. Back in line.
+
+## hush
+# when: you press HUSH (no chatter).
+[low] Cut the chatter.
+[low] Quiet on the line.
+[firm] Enough talk.
+## talk_freely
+# when: you press TALK FREELY.
+[calm] Okay. Talk if you want.
+[warm] At ease. Talk.
+
+## mark
+# when: you mark the hostile you're aiming at.
+[low] That one.
+[low] Marked. He's yours.
+[firm] Take him.
+
+## detonate
+# when: you set off the charges (the hole in the mud brick).
+[firm] Fire in the hole.
+[firm] Blowing it.
+
+## man_down
+# when: one of the squad goes down.
+[urgent] Man down! Get to them!
+[urgent] Medic! Now!
+[urgent] They're hit. Cover them!
+
+## alarm
+# when: the alarm goes off.
+[firm] That's the alarm. Here they come.
+[firm] We're blown. Get ready.
+
+## radio_cut
+# when: the radio in the comms shed is cut.
+[calm] Radio's dead. Nobody's calling for help now.
+[calm] They can't call it in. Good.
+
+## intel
+# when: the ledger is downloaded from the laptop.
+[calm] Ledger's ours. To the helicopter.
+[calm] Got it. Now we leave.
+
+## extract
+# when: the way out is open (the helicopter pad).
+[firm] Pad's north. Move.
+[firm] Get to the helicopter. Go.
+[calm] Time to go home.
+
+## mission_done
+# when: everyone left alive is on board.
+[calm] Good work. All of you.
+[warm] That's it. We're going home.
+[calm] Clean. Well done.
+
+## mission_failed
+# when: the mission is lost.
+[low] Pull back. It's over.
+[low] We're done here. Get out.
+
+## kia_knox
+# when: a squadmate is killed (one each, by name).
+[low] [pause] Knox. [pause] Rest now.
+## kia_vega
+[low] [pause] Vega. [pause] No.
+## kia_rook
+[low] [pause] Rook. [pause] Not you.
+## kia_nova
+[low] [pause] Nova. [pause] I'm sorry.
+## kia_hawk
+[low] [pause] Hawk. [pause] Rest easy.
+## kia_sable
+[low] [pause] Sable. [pause] Rest.
+## kia_drake
+[low] [pause] Drake. [pause] Not like this.
+## kia_wren
+[low] [pause] Wren. [pause] I'm sorry.
+## kia_bishop
+[low] [pause] Bishop. [pause] Rest now.
+## kia_echo
+[low] [pause] Echo. [pause] No.

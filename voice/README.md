@@ -147,3 +147,11 @@ romance.txt, idle.txt). `python3 voice/tools/base_kt.py` turns them into `core/B
 is `voice/<speaker>/base_<id>_<n>_1.m4a`; Command's are under `voice/command/` (his voice: `lines/command.txt`,
 Damyen). `generate.py` and `pack.py` take them in with the rest; at the Base nobody is on the radio, so
 they're packed clean.
+
+## Command in the missions (approved and recorded, 31 Dec 2026)
+
+`lines/command.txt`: your own voice (Damyen). One section per moment: every order (`order_<x>`, the same keys
+the squad answers from), the three asks, HUSH / TALK FREELY, marking, the charges, man down, the alarm, the
+radio, the ledger and the way out (Dust Gate only), the end, and a line by name for each of the ten if they're
+killed. `<moment>_whisper` is used instead while the squad is SILENT and no alarm is up. In the game
+`World.commandSays(moment)` says it; the squad's answer waits until you've finished (Audio).

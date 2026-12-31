@@ -297,6 +297,7 @@ class World(
         markedBy = who
         (who.brain as TeammateBrain).takeDown(this, who, t, shoot)
         say(who, VoiceLine.ON_IT, 1f, 0f)
+        commandSays("mark", whisper = false)
         return true
     }
 
@@ -442,6 +443,7 @@ class World(
     /** HUSH (true) or TALK FREELY (false): no words back, just a nod from each of them. */
     fun hushSquad(on: Boolean) {
         talk.hush(on)
+        commandSays(if (on) "hush" else "talk_freely", whisper = false)
         player.emote(Emote.ORDER, time)
         player.emoteText = if (on) "HUSH" else "TALK FREELY"
         for (m in squadmates()) if (!m.downed) m.emote(Emote.OK, time)
@@ -462,7 +464,10 @@ class World(
             Ask.WATCH -> b.watchThere(this, m, player.facing)
             Ask.OKAY -> {}
         }
+        commandSays("ask_" + when (what) { Ask.SCOUT -> "scout"; Ask.WATCH -> "watch"; Ask.OKAY -> "okay" })
         talk.answer(m, what)
+        // When they've told you how they are, you say something back.
+        if (what == Ask.OKAY) commandSays("okay_" + talk.mood(m), delay = 3.4f) { m.alive && !m.downed }
     }
 
     val tracers = ArrayList<Tracer>()
@@ -527,6 +532,7 @@ class World(
         }
         if (o == Order.PUSH) squadSilent = false
         award(Merit.ORDER)
+        commandSays(o.voiceKey)
         player.emote(Emote.ORDER, time)
         player.emoteText = o.label
         voices.add(VoiceEvent(player, VoiceLine.ORDER))
@@ -680,6 +686,33 @@ class World(
     private var clearPending = false
     private var saidMoving = false
     private var saidStart = false
+    private var commandStarted = false
+
+    /** Command's lines still to come: when, the moment, and (if any) what must still be true by then. */
+    private class CommandLine(val at: Float, val moment: String, val still: (() -> Boolean)?)
+    private val commandSoon = ArrayList<CommandLine>()
+
+    /**
+     * You, Command, say something: a line from [moment] in voice/lines/command.txt, in a whisper ([moment]_whisper,
+     * when there's one) while the squad's SILENT and no alarm is up. [delay] seconds from now, if [still] holds then.
+     * The squad's answer waits until you've finished (see Audio).
+     */
+    fun commandSays(moment: String, whisper: Boolean = true, delay: Float = 0f, still: (() -> Boolean)? = null) {
+        if (delay > 0f) { commandSoon += CommandLine(time + delay, moment, still); return }
+        val sit = if (whisper && squadSilent && !alarm) moment + "_whisper" else moment
+        voices.add(VoiceEvent(player, VoiceLine.COMMAND, sit))
+    }
+
+    /** Dust Gate's own lines (the ledger, the helicopter pad) are for Dust Gate only. */
+    private val dustGate get() = level === Campaign.DUST_GATE
+
+    private fun commandLines() {
+        if (!commandStarted && time > 0.8f) { commandStarted = true; if (dustGate) commandSays("mission_start", whisper = false) }
+        if (commandSoon.isEmpty()) return
+        val due = commandSoon.filter { it.at <= time }
+        commandSoon.removeAll(due)
+        for (c in due) if (c.still?.invoke() != false && player.alive && !player.downed) commandSays(c.moment, whisper = false)
+    }
     /** When the squad or a guard last talked in a quiet moment. */
     private var lastIdleTalk = 0f
     private var lastGuardTalk = 0f
@@ -922,6 +955,7 @@ class World(
         if (phase != Phase.PLAYING) return
         phase = Phase.LOST
         phaseTime = 0f
+        commandSays("mission_failed", whisper = false)
     }
 
     // ------------------------------------------------------------------ checkpoints
@@ -1295,6 +1329,7 @@ class World(
                 if (stats.alerts == 0) award(Merit.GHOST)
                 phaseTime = 0f
                 toast("Mission complete")
+                commandSays("mission_done", whisper = false)
                 actors.firstOrNull { it.role == Role.TEAMMATE && it.alive && it.boarded }?.let { say(it, VoiceLine.MISSION_DONE, 1f, 0f) }
             }
         }
@@ -1302,6 +1337,7 @@ class World(
     }
 
     private fun squadChatter() {
+        commandLines()
         // "Let's go", once things are under way, unless the squad's already talking (answering an order).
         if (!saidStart && time > 2.5f) { saidStart = true; if (lastVoiceTime < 0f) randomTeammate()?.let { say(it, VoiceLine.MISSION_START, 1f, 0f) } }
         quietTalk()
@@ -2096,6 +2132,7 @@ class World(
         award(if (v === player) Merit.YOU_DOWN else Merit.SQUAD_DOWN)
         sound(SoundId.DEATH, v.x, v.y, 0.6f)
         nearestTeammate(v.x, v.y)?.takeIf { it !== v }?.let { say(it, VoiceLine.MAN_DOWN, 1f, 0f) }
+        if (v.role == Role.TEAMMATE && player.alive && !player.downed) commandSays("man_down", whisper = false)
         if (v === player) toast("You're down! Hold on, the squad's coming")
         else toast("${v.callsign} is down! Get to them")
         return true
@@ -2282,6 +2319,7 @@ class World(
             // A squadmate gone for good gets the serious line; anyone else, "man down".
             nearestTeammate(v.x, v.y)?.takeIf { it !== v }?.let { say(it, if (v.role == Role.TEAMMATE) VoiceLine.KIA else VoiceLine.MAN_DOWN, 1f, 0f) }
             talk.onKia(v)
+            if (v.role == Role.TEAMMATE) commandSays("kia_" + v.callsign.lowercase(), delay = 1.8f)
             if (v.role == Role.TEAMMATE) {
                 toast("${v.callsign} is KIA")
                 award(Merit.SQUAD_KIA)
@@ -2793,6 +2831,7 @@ class World(
             particles.add(Particle(map.radioX, map.radioY, cos(a) * 3f, sin(a) * 3f, 0.3f, PKind.SPARK, 0.1f))
         }
         toast(if (alarm) "Radio destroyed: the alarm's silenced" else "Radio cut: nobody can call the alarm in")
+        commandSays("radio_cut", whisper = false, delay = 1f)
     }
 
     private fun updateAlarm(dt: Float) {
@@ -2829,6 +2868,7 @@ class World(
         if (alarm) return
         alarm = true
         alarmRing = 0f
+        commandSays("alarm", whisper = false)
         toast("Alarm raised: the guards are searching for you")
         // A few more guards go to where you were seen; the rest tighten up at their posts.
         actors.filter { it.alive && it.team != playerTeam && it !== c && it.brain?.alerted != true && it.brain is EnemyBrain }
@@ -2880,6 +2920,11 @@ class World(
         toast(level.intelDone)
         sound(SoundId.PICKUP, player.x, player.y)
         randomTeammate()?.let { say(it, VoiceLine.INTEL, 1f, 0f) }
+        if (dustGate) {
+            commandSays("intel", whisper = false, delay = 2.2f)
+            // And if you're not on your way out a while later, the way out.
+            commandSays("extract", delay = 14f) { heli == null && phase == Phase.PLAYING }
+        }
     }
 
     /** A body of [a]'s side that [a] can see and nobody has found yet (and marks it found). */

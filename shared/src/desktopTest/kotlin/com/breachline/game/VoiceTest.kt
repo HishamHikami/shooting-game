@@ -32,7 +32,7 @@ class VoiceTest {
     private fun situations(speaker: String) =
         repo("voice/lines/$speaker.txt").readLines().filter { it.startsWith("## ") }.map { it.removePrefix("## ").trim() }.toSet()
 
-    private val squadAsks = VoiceLine.values().filter { !it.hostile && it != VoiceLine.ORDER && it != VoiceLine.TALK }.map { it.key }.toSet() +
+    private val squadAsks = VoiceLine.values().filter { !it.hostile && it != VoiceLine.ORDER && it != VoiceLine.TALK && it != VoiceLine.COMMAND }.map { it.key }.toSet() +
         Order.values().map { it.voiceKey }
     private val enemyAsks = VoiceLine.values().filter { it.hostile }.map { it.key }.toSet()
 
@@ -46,6 +46,30 @@ class VoiceTest {
             val missing = enemyAsks - situations(s)
             assertTrue(missing.isEmpty(), "$s has no lines for $missing")
         }
+    }
+
+    @Test
+    fun commandHasALineForEveryMomentHeSpeaks() {
+        val bank = VoiceBank(repo("app/src/main/assets/voice/index.tsv").readText())
+        val moments = com.breachline.game.core.Order.values().map { it.voiceKey } + listOf("ask_scout", "ask_watch", "ask_okay") +
+            listOf("fine", "hurt", "sad", "good").map { "okay_$it" } +
+            listOf("mission_start", "hush", "talk_freely", "mark", "detonate", "man_down", "alarm", "radio_cut", "intel", "extract",
+                "mission_done", "mission_failed", "answer_boss", "scout_back") +
+            com.breachline.game.core.Roster.ALL.map { "kia_" + it.callsign.lowercase() }
+        for (m in moments) assertNotNull(bank.pick("command", m), "command/$m")
+        // Whispered, for every order (the movement ones and the jobs) and every ask but SILENT and LOUD.
+        for (m in moments.filter { (it.startsWith("order_") || it.startsWith("ask_")) && it != "order_silent" && it != "order_loud" })
+            assertNotNull(bank.pick("command", m + "_whisper"), "command/${m}_whisper")
+    }
+
+    @Test
+    fun youSpeakWhenYouGiveAnOrderAndWhisperWhenSilent() {
+        val w = com.breachline.game.core.World(seed = 3L)
+        w.command(com.breachline.game.core.Order.SPREAD)
+        assertEquals("order_spread", w.voices.last { it.line == VoiceLine.COMMAND }.situation)
+        w.command(com.breachline.game.core.Order.SILENT)
+        w.command(com.breachline.game.core.Order.HOLD)
+        assertEquals("order_hold_whisper", w.voices.last { it.line == VoiceLine.COMMAND }.situation)
     }
 
     @Test

@@ -72,7 +72,9 @@ enum class VoiceLine(val text: String, val mood: Mood, val emote: Emote, val hos
     /** A guard talking to himself on patrol. */
     H_IDLE("...", Mood.CHAT, Emote.TALK, true, "idle"),
     /** The squad's own talk (see [SquadTalk]): the words are in the event's [VoiceEvent.talk]. */
-    TALK("...", Mood.CHAT, Emote.TALK);
+    TALK("...", Mood.CHAT, Emote.TALK),
+    /** You, Command, saying something (voice/lines/command.txt): [VoiceEvent.situation] is the moment. */
+    COMMAND("...", Mood.URGENT, Emote.ORDER);
 
     /** The situation in the voice sheets this line is recorded under. */
     val key: String = key ?: name.removePrefix("H_").lowercase()

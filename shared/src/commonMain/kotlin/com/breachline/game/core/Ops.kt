@@ -222,6 +222,7 @@ class Ops(private val w: World) {
     fun detonate() {
         if (!canDetonate) return
         detonated = true
+        w.commandSays("detonate", whisper = false)
         for (c in charges) {
             c.blown = true
             w.blastActive = true

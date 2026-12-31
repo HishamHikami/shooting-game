@@ -40,6 +40,8 @@ class Audio(private val out: SoundOut, private val voiceIndex: () -> String? = {
         const val BABBLE_VARIANTS = 3
         /** Voices heard in the world at once (each enemy line takes the next of these channels). */
         const val WORLD_CHANNELS = 3
+        /** Your voice, Command's (voice/lines/command.txt). */
+        const val COMMAND = "command"
     }
 
     private val ids = IntArray(SoundId.values().size)
@@ -55,6 +57,9 @@ class Audio(private val out: SoundOut, private val voiceIndex: () -> String? = {
     @Volatile private var bank: VoiceBank? = null
     /** When the squad radio is free again (game time), and the next world channel to use. */
     private var radioFreeAt = -99f
+    /** Until when you (Command) are speaking, and the squad line that waits for you to finish. */
+    private var commandUntil = -99f
+    private var waiting: VoiceEvent? = null
     private var nextWorld = 0
 
     /** What was last said over the radio, for the subtitle ("VEGA: Contact, front."), and until when. */
@@ -75,7 +80,7 @@ class Audio(private val out: SoundOut, private val voiceIndex: () -> String? = {
     }
 
     /** A new mission: nothing is still being said. */
-    fun resetVoices() { radioFreeAt = -99f; captionUntil = -99f }
+    fun resetVoices() { radioFreeAt = -99f; captionUntil = -99f; commandUntil = -99f; waiting = null }
 
     private fun key(female: Boolean, m: Mood, n: Int) = (if (female) 100 else 0) + m.ordinal * 10 + n
 
@@ -87,7 +92,10 @@ class Audio(private val out: SoundOut, private val voiceIndex: () -> String? = {
     fun playVoices(events: List<VoiceEvent>, listener: Actor, playerTeam: Team, now: Float = 0f) {
         if (!ready || !voices) return
         val bank = bank?.takeIf { realVoices && !it.empty }
+        if (bank != null && now >= commandUntil) waiting?.let { waiting = null; speak(bank, it, listener, playerTeam, now) }
         for (e in events) {
+            // You, Command, in your own voice (with real voices off, the order bubble is enough).
+            if (e.line == com.breachline.game.core.VoiceLine.COMMAND) { if (bank != null) sayCommand(bank, e, now); continue }
             if (bank != null && speak(bank, e, listener, playerTeam, now)) continue
             // You don't talk, with real voices on: your orders show over your head and the squad answers.
             if (bank != null && e.speaker.role == Role.PLAYER) continue
@@ -111,6 +119,16 @@ class Audio(private val out: SoundOut, private val voiceIndex: () -> String? = {
         }
     }
 
+    /** You say [e]: Command's line for the moment (its whisper if asked for and there is one), over anything on the radio. */
+    private fun sayCommand(bank: VoiceBank, e: VoiceEvent, now: Float) {
+        val clip = bank.pick(COMMAND, e.situation) ?: bank.pick(COMMAND, e.situation.removeSuffix("_whisper")) ?: return
+        if (!out.playClip(clip.path, 0.95f, 0.95f, 0)) return
+        commandUntil = now + clip.ms / 1000f + 0.2f
+        radioFreeAt = commandUntil
+        caption = "YOU: ${clip.subtitle}"
+        captionUntil = now + max(1.6f, clip.ms / 1000f + 0.8f)
+    }
+
     /**
      * Says [e] with the speaker's own recorded voice. The squad is on the radio: one at a time (a new line
      * waits its turn and is dropped if the radio's busy, unless it's urgent and cuts in), always clear, with
@@ -119,6 +137,8 @@ class Audio(private val out: SoundOut, private val voiceIndex: () -> String? = {
     private fun speak(bank: VoiceBank, e: VoiceEvent, listener: Actor, playerTeam: Team, now: Float): Boolean {
         val voice = bank.voiceOf(e.speaker) ?: return false
         if (e.speaker.team == playerTeam && e.speaker.role == Role.TEAMMATE) {
+            // While you're talking they wait (the last of them answers when you've finished).
+            if (now < commandUntil) { waiting = e; return true }
             if (now < radioFreeAt && !e.line.urgent) return true
             val clip = (if (e.talk != null) bank.exact(voice, e.talk.clip) else bank.pick(voice, e.situation) ?: bank.pick(voice, e.line.key))
                 ?: return false

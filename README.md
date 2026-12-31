@@ -31,6 +31,9 @@ signing and uploading the iPhone app to TestFlight.
     through the gate, and lit windows and the dark come with the evening and the night.
   - The words are on approved sheets in `voice/base`, all recorded: the squad in the room with you (no
     radio), and Command in his own voice (Damyen, deep and gravelly, slow).
+- **You are Command, and you speak** (Damyen's voice): every order and ask, in a whisper while the squad's
+  SILENT and unseen, your answers when they tell you how they are, the alarm, man down, the ledger and the
+  way out in Dust Gate, and a word for each of them by name if they're killed. The squad answers after you.
 - **Home screen** in an old arcade/console style (amber CRT text, scanlines, a
   framed menu of numbered orders, and a dispatch ticker):
   1. **CONTINUE** goes back to the last checkpoint.
