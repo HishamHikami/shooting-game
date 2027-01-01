@@ -79,20 +79,31 @@ def panels():
     out.append(("8. The ending", graphics(im, "EVERYTHING IS UNDER CONTROL", cap="That's the news.")))
     return out
 
+def old(im):
+    """Like a game from long ago: big pixels, few colours, a curved screen."""
+    im = im.convert("RGB").resize((W // 12, H // 12), Image.BOX).quantize(20).convert("RGB").resize((W, H), Image.NEAREST); d = ImageDraw.Draw(im)
+    for y in range(0, H, 12): d.line((0, y, W, y), fill=(18, 22, 18), width=3)
+    return im
+
 def same():
-    """Episode 11: not all enemies are the same."""
-    out = []; tick = "ROOK IS ON HIS WAY WITH SANDWICHES"
-    im = studio().copy(); who(im, "journalist", "anchor", "knees", W / 2, 1900, 12.5); desk(im); out.append(("1. The hook", graphics(im, "NOT ALL ENEMIES ARE THE SAME", cap="Breaking news.", ticker=tick)))
-    im = studio().copy(); [guard(im, 190 + 350 * i, 1620, 6.2) for i in range(3)]; d = ImageDraw.Draw(im)
-    for i in range(3): d.rounded_rectangle((110 + 350 * i, 820, 270 + 350 * i, 900), 12, fill=GOLD); T(d, (190 + 350 * i, 862), f"No. {i + 1}", 54, DARK, "mm")
-    out.append(("2. Three guards", graphics(im, "CAN YOU TELL WHO IS WHO?", kind="THE GUARDS", cap="They look the same.", ticker=tick)))
+    """Episode 11: enemies then, and now."""
+    out = []; tick = "ROOK IS MISSING. SO ARE THE SANDWICHES"
+    im = studio().copy(); who(im, "journalist", "anchor", "knees", W / 2, 1900, 12.5); desk(im); out.append(("1. The hook", graphics(im, "ENEMIES ARE NOT THE SAME", cap="Breaking news.", ticker=tick)))
+    im = Image.new("RGB", (W, H), (112, 126, 84)); d = ImageDraw.Draw(im)
+    for x in range(0, W, 180):
+        for y in range(0, H, 180):
+            if (x + y) // 180 % 2: d.rectangle((x, y, x + 180, y + 180), fill=(102, 116, 76))
+    [guard(im, 200 + 340 * i, 1300, 5.6) for i in range(3)]; im = old(im); d = ImageDraw.Draw(im)
+    for i in range(3):
+        x = 200 + 340 * i; d.rectangle((x - 152, 400, x + 152, 560), fill=WHITE, outline=(20, 20, 20), width=10); d.polygon([(x - 24, 552), (x + 24, 552), (x, 604)], fill=WHITE); T(d, (x, 450), "MUST BE", 52, DARK, "mm"); T(d, (x, 510), "THE WIND", 52, DARK, "mm")
+    d.rectangle((40, 90, 330, 200), fill=(20, 20, 20)); T(d, (185, 147), "BEFORE", 84, (150, 220, 120), "mm"); out.append(("2. Before", graphics(im, "ALL OF THEM. EVERY TIME.", kind="OLD GAMES", ticker=tick)))
     im = Image.new("RGB", (W, H), NAVY)
-    for i, (m, n) in enumerate((("bold", "RUNS AT YOU"), ("careful", "WAITS. AND WAITS."), ("scared", "EYES CLOSED. BANG."))):
-        q = studio().copy(); guard(q, 300, 1560, 9, m); q = q.crop((0, 470, 1080, 900)); im.paste(q, (0, 40 + 442 * i)); d = ImageDraw.Draw(im); s = 76
-        while font(s).getlength(n) > 440: s -= 2
-        T(d, (590, 250 + 442 * i), n, s, GOLD, stroke_width=5, stroke_fill=(10, 10, 12)); T(d, (590, 170 + 442 * i), f"No. {i + 1}", 60, WHITE)
-    out.append(("3. Three answers", graphics(im, "\"WHAT DID YOU DO?\"", kind="THE GUARDS", ticker=tick)))
-    im = studio().copy(); who(im, "rook", "caught", "knees", W / 2, 1480, 8.2); guard(im, 150, 1640, 6.4, "bold"); guard(im, 930, 1640, 6.4, "scared"); desk(im); guard(im, 540, 1960, 5.6, "careful"); d = ImageDraw.Draw(im); d.rectangle((300, 1480, 780, H), fill=(36, 56, 110)); out.append(("4. Rook walks in", graphics(im, "\"I ONLY BROUGHT SANDWICHES\"", live="THE STUDIO", ticker=tick)))
+    for i, (m, n) in enumerate((("bold", "\"I'M GOING IN!\""), ("careful", "\"I'M STAYING HERE.\""), ("scared", "\"I HAVE A FAMILY!\""))):
+        q = studio().copy(); guard(q, 290, 1560, 9, m); q = q.crop((0, 470, 1080, 900)); im.paste(q, (0, 40 + 442 * i)); d = ImageDraw.Draw(im); s = 76
+        while font(s).getlength(n) > 470: s -= 2
+        T(d, (565, 255 + 442 * i), n, s, GOLD, stroke_width=5, stroke_fill=(10, 10, 12))
+    d.rectangle((820, 60, 1040, 170), fill=GOLD); T(d, (930, 117), "NOW", 84, DARK, "mm"); out.append(("3. Now", graphics(im, "THREE GUARDS. THREE BRAINS.", kind="SIEGE LINE", ticker=tick)))
+    im = studio().copy(); who(im, "rook", "caught", "knees", W / 2, 1330, 7.4); [guard(im, 190 + 350 * i, 1900, 7, m) for i, m in enumerate(("careful", "careful", "scared"))]; desk(im); out.append(("4. The ending", graphics(im, "\"YES. THE WIND.\"", live="THE STUDIO", ticker=tick)))
     return out
 
 if __name__ == "__main__":
