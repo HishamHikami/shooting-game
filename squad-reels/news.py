@@ -39,11 +39,14 @@ def graphics(im, headline, kind="BREAKING NEWS", live=None, cap=None, ticker="RO
     if cap: T(d, (W / 2, 290), cap, 100, WHITE, "mm", stroke_width=9, stroke_fill=(10, 10, 12))
     return im
 
-def guard(im, x, ground, k):
-    """A guard who'd rather not be recognised."""
-    p = acting.soldier("knox", "neutral", "knees"); d = ImageDraw.Draw(p); rr = lambda l, t, r, b, f, q=4: casual.rr(d, l, t, r, b, f, q); px = p.getpixel((960, 1100))
-    rr(-26, -112, 26, -56, (40, 42, 46), 11); rr(-20, -86, 20, -73, (214, 164, 126), 4)
-    for s in (-1, 1): rr(s * 9 - 3.6, -84, s * 9 + 3.6, -76, WHITE, 2); rr(s * 9 - 2, -83, s * 9 + 2, -77, DARK, 1.5); d.line((casual.X(s * 4), casual.Y(-88.5), casual.X(s * 15), casual.Y(-86)), fill=(24, 24, 26), width=26)
+def guard(im, x, ground, k, mood="plain", pose="knees"):
+    """A guard. They all look the same; only the eyes tell you which one he is."""
+    p = acting.soldier("knox", "neutral", pose); d = ImageDraw.Draw(p); rr = lambda l, t, r, b, f, q=4: casual.rr(d, l, t, r, b, f, q); wide = dict(scared=1.6, bold=-.6).get(mood, 0); gx = dict(careful=2).get(mood, 0)
+    rr(-26, -112, 26, -56, (40, 42, 46), 11); rr(-21, -87.5, 21, -72, (214, 164, 126), 4); inner, outer = dict(plain=(0, 0), bold=(-2.6, 1.6), careful=(1, 0), scared=(2.6, -1.4)).get(mood, (0, 0))
+    for s in (-1, 1):
+        rr(s * 9 - 3.8, -84 - wide, s * 9 + 3.8, -76 + wide, WHITE, 2.4); rr(s * 9 - 2 + gx, -82.4, s * 9 + 2 + gx, -77.4, DARK, 1.5); d.line((casual.X(s * 4), casual.Y(-88.6 - inner), casual.X(s * 15), casual.Y(-88.6 - outer)), fill=(24, 24, 26), width=30)
+    if mood == "scared": casual.po(d, [(19, -96), (16.6, -90), (21.4, -90)], (128, 200, 240)); casual.el(d, 19, -89.6, 2.5, (128, 200, 240))
+    if mood == "surrender": pass
     q = p.resize((round(1920 * k / 16), round(2048 * k / 16)), Image.LANCZOS); im.paste(q, (round(x - q.width / 2), round(ground - 1952 * k / 16)), q)
 
 def who(im, n, e, pose, x, g, k): ep.draw_person(im, n, e, pose, x, g, k, 1.0, 0.)
@@ -76,7 +79,23 @@ def panels():
     out.append(("8. The ending", graphics(im, "EVERYTHING IS UNDER CONTROL", cap="That's the news.")))
     return out
 
+def same():
+    """Episode 11: not all enemies are the same."""
+    out = []; tick = "ROOK IS ON HIS WAY WITH SANDWICHES"
+    im = studio().copy(); who(im, "journalist", "anchor", "knees", W / 2, 1900, 12.5); desk(im); out.append(("1. The hook", graphics(im, "NOT ALL ENEMIES ARE THE SAME", cap="Breaking news.", ticker=tick)))
+    im = studio().copy(); [guard(im, 190 + 350 * i, 1620, 6.2) for i in range(3)]; d = ImageDraw.Draw(im)
+    for i in range(3): d.rounded_rectangle((110 + 350 * i, 820, 270 + 350 * i, 900), 12, fill=GOLD); T(d, (190 + 350 * i, 862), f"No. {i + 1}", 54, DARK, "mm")
+    out.append(("2. Three guards", graphics(im, "CAN YOU TELL WHO IS WHO?", kind="THE GUARDS", cap="They look the same.", ticker=tick)))
+    im = Image.new("RGB", (W, H), NAVY)
+    for i, (m, n) in enumerate((("bold", "RUNS AT YOU"), ("careful", "WAITS. AND WAITS."), ("scared", "EYES CLOSED. BANG."))):
+        q = studio().copy(); guard(q, 300, 1560, 9, m); q = q.crop((0, 470, 1080, 900)); im.paste(q, (0, 40 + 442 * i)); d = ImageDraw.Draw(im); s = 76
+        while font(s).getlength(n) > 440: s -= 2
+        T(d, (590, 250 + 442 * i), n, s, GOLD, stroke_width=5, stroke_fill=(10, 10, 12)); T(d, (590, 170 + 442 * i), f"No. {i + 1}", 60, WHITE)
+    out.append(("3. Three answers", graphics(im, "\"WHAT DID YOU DO?\"", kind="THE GUARDS", ticker=tick)))
+    im = studio().copy(); who(im, "rook", "caught", "knees", W / 2, 1480, 8.2); guard(im, 150, 1640, 6.4, "bold"); guard(im, 930, 1640, 6.4, "scared"); desk(im); guard(im, 540, 1960, 5.6, "careful"); d = ImageDraw.Draw(im); d.rectangle((300, 1480, 780, H), fill=(36, 56, 110)); out.append(("4. Rook walks in", graphics(im, "\"I ONLY BROUGHT SANDWICHES\"", live="THE STUDIO", ticker=tick)))
+    return out
+
 if __name__ == "__main__":
-    ep.use("10-three"); ps = panels(); w, h = 405, 720; s = Image.new("RGB", (4 * w + 100, 2 * (h + 80) + 20), (18, 20, 26)); d = ImageDraw.Draw(s)
+    ep.use("10-three"); ps = same(); w, h = 405, 720; s = Image.new("RGB", (4 * w + 100, h + 100), (18, 20, 26)); d = ImageDraw.Draw(s)
     for i, (t, im) in enumerate(ps): x, y = 20 + i % 4 * (w + 20), 20 + i // 4 * (h + 80); T(d, (x, y + 26), t.upper(), 42, GOLD); s.paste(im.resize((w, h), Image.LANCZOS), (x, y + 56))
-    s.save(ep.HERE + "/out/news-storyboard.png")
+    s.save(ep.HERE + "/out/news-not-the-same.png")
