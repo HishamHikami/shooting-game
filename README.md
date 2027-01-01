@@ -441,7 +441,9 @@ signing and uploading the iPhone app to TestFlight.
     every lined-up man is taken at once. Two teams on two doors, one GO.
   - **FLANK DOOR:** near a building with two ways in, a squadmate (the pointman
     if he's up) goes round to the other one and waits there; when you go in,
-    open fire, or they spot you inside, he goes in from his side.
+    open fire, or they spot you inside, he goes in from his side. A door with a
+    live cable (or its electrified water, or fire) outside it is never the other
+    way in, and he never waits on one: cut the power and the door counts again.
   - **BREACH:** at a closed door, the squad stacks up either side of it; one
     kicks it open and throws a flashbang in (the squad carries two), then they
     go in. Out of flashbangs, they go in straight after the kick.
@@ -477,7 +479,8 @@ signing and uploading the iPhone app to TestFlight.
     otherwise): the team goes the long way round, by another way in. On its way
     somewhere, it keeps the spot and takes another route; otherwise it goes to
     the spot you're looking at. The route avoids the direct one (another door of
-    the building there, or out round the side); the point it goes round by shows
+    the building there, or out round the side; never by a door with a live cable
+    or fire outside it, nor through a point on one); the point it goes round by shows
     on the map ("BRAVO · THIS WAY") until it's past. No other way there: it says so.
     Command says it ("Bravo, go the other way round", whispered while silent) and
     the team answers, each in their own voice.
@@ -640,7 +643,10 @@ signing and uploading the iPhone app to TestFlight.
 - **Surrender:** a guard on his own who's hurt, or caught off guard at a few
   metres, may give up when you have him at gunpoint (aimed at him, within
   6 m). He puts his hands up (white-flag bubble). Walk up to him to tie him;
-  that counts as captured. Leave him unwatched for 10 s and he picks his gun
+  that counts as captured. Or leave him to the squad: with nobody to fight, the
+  nearest free squadmate (within 14 m, or 5 m of a spot he was told to hold;
+  not the one on a flank or a breach, or the hostage's guard) walks over and
+  ties him, the same 1.5 s as you ("KNOX tied him up"). Leave him unwatched for 10 s and he picks his gun
   back up. Your squad doesn't shoot guards who've given up.
 - **New hostiles:**
   - **Heavy:** bigger, in plate armour with a visor, carrying an ANVIL-60.

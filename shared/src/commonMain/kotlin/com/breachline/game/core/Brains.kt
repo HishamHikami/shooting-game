@@ -1350,6 +1350,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
             else if (idle) a.facing = turnTowards(a.facing, w.player.facing + PI_F, 2f * dt)
             return
         }
+        if (tieUp(w, a, dt, idle)) return
         // A job of our own: the flank, or the breach.
         w.flank?.takeIf { it.mate === a }?.let { f ->
             val (x, y) = if (f.going) f.inX to f.inY else f.waitX to f.waitY
@@ -1402,6 +1403,38 @@ class TeammateBrain(private val slot: Int) : Brain() {
                 else push(w, a, dt, idle)
             else -> follow(w, a, dt, idle, spread = false)
         }
+    }
+
+    /** The guard with his hands up we're going to tie. */
+    var tying: Actor? = null
+        private set
+
+    /**
+     * A guard's given up and nobody's tied him: with nobody to fight, the nearest of us who's free goes
+     * over and ties him (as you would, walking up to him). Not while on a flank or a breach, or far from a
+     * spot we were told to hold. True while busy with it.
+     */
+    private fun tieUp(w: World, a: Actor, dt: Float, idle: Boolean): Boolean {
+        if (!idle || w.flank?.mate === a || w.breaches.any { a in it.mates } || w.boundSpot(a) != null) { tying = null; return false }
+        val ord = w.ordersOf(a)
+        val holding = ord.move == Order.HOLD || ord.move == Order.COVER || ord.move == Order.GO_THERE
+        fun free(m: Actor) = m.active && m.dragging == null && m !== w.ops.hostageGuard && w.flank?.mate !== m && w.breaches.none { m in it.mates }
+        val g = tying?.takeIf { it.alive && it.surrendered && !it.restrained } ?: w.actors.filter { g ->
+            g.alive && g.surrendered && !g.restrained && g.team != a.team &&
+                dist(g.x, g.y, a.x, a.y) < (if (holding) TIE_HOLD_REACH else TIE_REACH) && w.floors.same(g.x, g.y, a.x, a.y) &&
+                // Ours to do: we're the nearest free one of the squad, and nobody else has it.
+                w.squadmates().none { it !== a && (it.brain as? TeammateBrain)?.tying === g } &&
+                w.squadmates().filter { free(it) }.minByOrNull { dist2(it.x, it.y, g.x, g.y) } === a
+        }.minByOrNull { dist2(it.x, it.y, a.x, a.y) }
+        if (g == null) { tying = null; return false }
+        tying = g
+        a.crouching = false
+        if (dist(a.x, a.y, g.x, g.y) > World.GRAB_RANGE * 0.9f) {
+            navigate(w, a, g.x, g.y, 3.2f, dt)
+            return true
+        }
+        if (w.restrainStep(a, g, dt)) tying = null
+        return true
     }
 
     /** Where we're pulling a downed mate to (null: patch them up where they are). */
@@ -1559,6 +1592,9 @@ class TeammateBrain(private val slot: Int) : Brain() {
         const val TASK_TIME = 45f
         /** Further from you than this, a team you sent off fights where it is rather than round you. */
         const val TEAM_NEAR = 12f
+        /** How far a squadmate goes to tie a guard who gave up (following you; holding a spot). */
+        const val TIE_REACH = 14f
+        const val TIE_HOLD_REACH = 5f
         /** How long a REGROUP sends us running back to you, at most. */
         const val REGROUP_TIME = 8f
         /** Creeping up behind someone. */

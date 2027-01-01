@@ -794,7 +794,7 @@ class World(
         if (near.isEmpty()) return null
         val cands = ArrayList<Pair<Float, Float>>()
         val b = roofs.at(x, y)
-        if (b >= 0) for (o in roofs.openings) if (o.building == b) cands += o.x + 0.5f + o.dx * 1.6f to o.y + 0.5f + o.dy * 1.6f
+        if (b >= 0) for (o in roofs.openings) if (o.building == b && approachSafe(o)) cands += o.x + 0.5f + o.dx * 1.6f to o.y + 0.5f + o.dy * 1.6f
         val mx = (from.x + x) / 2f; val my = (from.y + y) / 2f
         val span = dist(from.x, from.y, x, y)
         for (k in 0 until 16) for (f in floatArrayOf(0.45f, 0.7f)) {
@@ -804,7 +804,7 @@ class World(
         var best: Pair<Float, Float>? = null
         var bestScore = Float.MAX_VALUE
         for ((cx, cy) in cands) {
-            if (!map.inBounds(floor(cx).toInt(), floor(cy).toInt()) || !walkable(cx, cy) || !floors.same(cx, cy, from.x, from.y)) continue
+            if (!map.inBounds(floor(cx).toInt(), floor(cy).toInt()) || !safeSpot(cx, cy) || !floors.same(cx, cy, from.x, from.y)) continue
             val a = paths.find(sx, sy, floor(cx).toInt(), floor(cy).toInt(), maxNodes = 8000) ?: continue
             val c = paths.find(floor(cx).toInt(), floor(cy).toInt(), gx, gy, maxNodes = 8000) ?: continue
             val len = a.size + c.size
@@ -1109,6 +1109,22 @@ class World(
     }
 
     /**
+     * Somewhere a squadmate can be sent to stand: walkable, and not burning, not a live cable or the
+     * electrified water round one (a cable counts even with its power off: the guards can put it back on).
+     */
+    fun safeSpot(x: Float, y: Float): Boolean {
+        if (!walkable(x, y)) return false
+        val i = floor(y).toInt() * map.w + floor(x).toInt()
+        return !map.hazard[i] && !power.shocking[i] && i !in map.wires
+    }
+
+    /** Whether the way in [o] can be reached from outside without stepping into a fire or a live cable. */
+    private fun approachSafe(o: Roofs.Opening): Boolean {
+        val ox = o.x + 0.5f; val oy = o.y + 0.5f
+        return safeSpot(ox + o.dx, oy + o.dy) && !map.hazard[o.y * map.w + o.x] && !power.shocking[o.y * map.w + o.x]
+    }
+
+    /**
      * The building you're at (in, or near one of its ways in) and, on its far side, another way in for a
      * flank: (building, the way in by you, the other one). Null if there's no such second way in.
      */
@@ -1119,7 +1135,8 @@ class World(
         val near = ways.filter { inside < 0 || it.building == inside }
             .minByOrNull { dist2(it.x + 0.5f, it.y + 0.5f, p.x, p.y) } ?: return null
         if (inside < 0 && dist(near.x + 0.5f, near.y + 0.5f, p.x, p.y) > FLANK_NEAR) return null
-        val other = ways.filter { it.building == near.building && dist(it.x.toFloat(), it.y.toFloat(), near.x.toFloat(), near.y.toFloat()) > 4f }
+        // A door with a live cable across it (or fire in it) is no way in for a flank.
+        val other = ways.filter { it.building == near.building && dist(it.x.toFloat(), it.y.toFloat(), near.x.toFloat(), near.y.toFloat()) > 4f && approachSafe(it) }
             .maxByOrNull { dist2(it.x.toFloat(), it.y.toFloat(), near.x.toFloat(), near.y.toFloat()) } ?: return null
         return Triple(near.building, near, other)
     }
@@ -1128,7 +1145,9 @@ class World(
         val (b, _, other) = flankPlan() ?: run { toast("No other way in here: get near a building with two doors"); return false }
         val ox = other.x + 0.5f
         val oy = other.y + 0.5f
-        val wait = listOf(1.6f, 1.1f, 2.2f).map { k -> ox + other.dx * k to oy + other.dy * k }.firstOrNull { (x, y) -> walkable(x, y) }
+        // Outside the door, beside it, never on a live cable or in its water.
+        val wait = listOf(1.6f, 1.1f, 2.2f).map { k -> ox + other.dx * k to oy + other.dy * k }.firstOrNull { (x, y) -> safeSpot(x, y) }
+            ?: flankWaitNear(ox + other.dx * 1.6f, oy + other.dy * 1.6f, b)
             ?: run { toast("Nobody can get round to the other door"); return false }
         val inn = listOf(2.5f, 1.6f, 1f).map { k -> ox - other.dx * k to oy - other.dy * k }.firstOrNull { (x, y) -> walkable(x, y) } ?: (ox to oy)
         val free = who.filter { it.active && it !== ops.hostageGuard && it.dragging == null && breaches.none { b -> b.mates.firstOrNull() === it } }
@@ -1138,6 +1157,21 @@ class World(
         (mate.brain as? TeammateBrain)?.dropTask()
         flank = Flank(mate, b, wait.first, wait.second, inn.first, inn.second)
         return true
+    }
+
+    /** The nearest safe spot outside building [b] within a few steps of (x, y), for a flank to wait at. */
+    private fun flankWaitNear(x: Float, y: Float, b: Int): Pair<Float, Float>? {
+        var best: Pair<Float, Float>? = null
+        for (r in 1..3) {
+            for (dy in -r..r) for (dx in -r..r) {
+                if (max(abs(dx), abs(dy)) != r) continue
+                val cx = floor(x) + dx + 0.5f; val cy = floor(y) + dy + 0.5f
+                if (!safeSpot(cx, cy) || roofs.at(cx, cy) == b || !map.lineClear(x, y, cx, cy, Block.MOVE)) continue
+                if (best == null || dist2(cx, cy, x, y) < dist2(best.first, best.second, x, y)) best = cx to cy
+            }
+            if (best != null) return best
+        }
+        return null
     }
 
     /** The closed door near (x, y) (within reach, nobody breaching it already), for a breach. */
@@ -2192,7 +2226,7 @@ class World(
             if (dist(g.x, g.y, p.x, p.y) < GRAB_RANGE) {
                 g.restrainProgress = min(1f, g.restrainProgress + dt / RESTRAIN_TIME)
                 if (g.restrainProgress >= 1f) restrain(g)
-            } else g.restrainProgress = max(0f, g.restrainProgress - dt)
+            } else if (time - g.restrainAt > 0.25f) g.restrainProgress = max(0f, g.restrainProgress - dt)
         }
 
         // Holding still on the aim steadies it; moving, sprinting or turning hard throws it off.
@@ -2978,17 +3012,30 @@ class World(
             player.emote(Emote.ORDER, time)
             player.emoteText = "HANDS UP!"
             nearestTeammate(g.x, g.y)?.let { say(it, VoiceLine.SURRENDER, 0.7f, 0f) }
-            toast("He's given up: walk up to him to tie him")
+            toast("He's given up: walk up to him to tie him, or leave him to the squad")
         }
     }
 
+    /**
+     * [by], a squadmate, at a guard with his hands up: a step of tying him ([RESTRAIN_TIME] in all, the
+     * same as yours). True once he's tied.
+     */
+    fun restrainStep(by: Actor, g: Actor, dt: Float): Boolean {
+        if (!g.alive || !g.surrendered || g.restrained) return g.restrained
+        g.restrainAt = time
+        by.facing = turnTowards(by.facing, atan2(g.y - by.y, g.x - by.x), 6f * dt)
+        g.restrainProgress = min(1f, g.restrainProgress + dt / RESTRAIN_TIME)
+        if (g.restrainProgress >= 1f) restrain(g, by)
+        return g.restrained
+    }
+
     /** Ties up a guard who surrendered: out of the mission for good. */
-    private fun restrain(g: Actor) {
+    private fun restrain(g: Actor, by: Actor = player) {
         g.restrained = true
         stats.captured++
         award(Merit.CAPTURE)
         sound(SoundId.SWITCH, g.x, g.y, 0.8f)
-        toast("Hostile restrained")
+        toast(if (by === player) "Hostile restrained" else "${by.callsign} tied him up")
         if (hostilesLeft == 0) toast("Area clear")
     }
 

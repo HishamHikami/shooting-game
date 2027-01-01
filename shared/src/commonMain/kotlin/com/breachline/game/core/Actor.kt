@@ -122,6 +122,8 @@ class Actor(
     /** Tied up after surrendering: out for good. */
     var restrained = false
     var restrainProgress = 0f
+    /** When a squadmate last worked on tying him (the progress holds while one is at it). */
+    var restrainAt = -99f
 
     /**
      * Your side: weapon light switched on. You see in the dark, and so does anyone looking your way:
