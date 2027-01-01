@@ -243,6 +243,7 @@ private class Scenes(private val out: File, private val only: Set<String>) {
         episode9()
         episode10()
         episode11()
+        episode12()
 
         // Podcast episode "Very quiet": the squad creeps up on a post, and Rook opens up with the machine gun.
         scene("quiet", listOf(3, 2, 4), 6f, 3.4f, skip = 0.4f, lift = 0f,
@@ -1130,6 +1131,38 @@ private class Scenes(private val out: File, private val only: Set<String>) {
                 val all = listOf(1, 2, 3, 4).map { mate(w, it) }
                 all.forEachIndexed { i, m -> val x = 91f - i * 1.5f + 2.9f * (t - 1.1f); if (t > 0f) { if (n < 4) { n++; put(m, x, 83.1f + i % 2 * 0.5f, 0f) }; if (x < 105f) { w.moveActor(m, x - m.x, 0f); m.facing = 0.15f * sin(t * 2f + i) } else put(m, 90f, 96f, UP) } }
             })
+    }
+
+    /** Episode 12, "Nine minutes": how Maya was taken, and the eleven days. The night itself is episode 7's. */
+    private fun episode12() {
+        val port = Campaign.NIGHT_TIDE; val road = com.breachline.game.core.Tile.ASPHALT; val dirt = com.breachline.game.core.Tile.DIRT; var last = 0f; lateinit var foes: List<Actor>
+        fun her(w: World) = w.ops.hostage!!
+        fun begin(w: World, g: Int) {
+            foes = guards(w, 60f, 60f).filter { it.role == Role.RIFLEMAN }.take(g); stage(w, foes.toSet()); last = -0.6f; w.setLight(true, quiet = true)
+            w.lights.searchlights.forEach { it.broken = true }; her(w).captive = false; her(w).brain = null; her(w).crouching = false; for (i in 0..2) put(squadOf(w)[i], 20f + i, 66f, UP)
+        }
+        fun tick(w: World, t: Float): Float { val dt = t - last; last = t; healthy(w); her(w).hp = her(w).maxHp; w.actors.forEach { it.emote = null }; w.toasts.clear(); return dt }
+        val rain = com.breachline.game.core.Level::class.java.getDeclaredField("rain").apply { isAccessible = true }; rain.setBoolean(port, false)
+        // A road at night. The van itself is drawn by episode12.py: it stands at (66, 51) from 1.1 until 4.6.
+        scene("ep12-van", listOf(3, 6, 4), 7f, 3f, skip = 0.6f, lift = 0f, level = port, cam = { floatArrayOf(66f, 54f, 4.2f) },
+            setup = { w ->
+                begin(w, 3); for (x in 54..78) for (y in 38..70) w.map.setTile(x, y, if (x in 63..68) road else dirt); w.chem.props.removeAll { it.x in 54f..79f && it.y in 38f..71f }; w.chem.oil.fill(0f)
+                put(w.player, 69.8f, 57.5f, UP); w.player.alive = true; put(her(w), 65.6f, 60.5f, UP); foes.forEachIndexed { i, a -> put(a, 4f, 4f + i, 0f) }
+            },
+            drive = { w, _, t ->
+                val dt = tick(w, t); val h = her(w); put(w.player, 66f, 72f, -UP)
+                if (t < 1.1f) { walk(w, h, 65.6f, 57f, 2f, dt); h.facing = UP }
+                if (t > 1.5f && foes[0].y < 10f) foes.forEachIndexed { i, a -> put(a, 64.5f + i * 1.5f, 53f, -UP) }
+                if (t in 1.5f..2.7f) { val at = listOf(64.6f to 56.6f, 65.7f to 55.9f, 66.7f to 56.9f); foes.forEachIndexed { i, a -> walk(w, a, at[i].first, at[i].second, 4.6f, dt); face(a, h) } }
+                if (t > 1.3f && t < 2.5f) { h.facing = UP; w.moveActor(h, 0f, 0.5f * dt) }
+                if (t in 2.7f..4f) { for (a in foes + h) { walk(w, a, a.x + (66f - a.x) * 0.02f, 53f, 3.1f, dt); a.facing = UP } }
+                if (t > 2.7f) for ((i, a) in (foes + h).withIndex()) if ((a.y < 53.7f || t > 3.6f) && a.y > 20f) put(a, 4f, 4f + i, 0f)
+            })
+        // Round and round. The same room they found her in.
+        scene("ep12-room", listOf(3, 6, 4), 8f, 3f, skip = 0.6f, lift = 0f, level = port, cam = { floatArrayOf(48.6f, 94.4f, 5f) },
+            setup = { w -> begin(w, 1); w.player.disguise = her(w).look; w.player.offDuty = true; put(her(w), 20f, 70f, 0f); put(w.player, 50f, 95.7f, 0f); put(foes[0], 47.5f, 89.2f, UP) },
+            drive = { w, _, t -> tick(w, t); val a = t * 1.25f; val x = 48.7f + 1.5f * cos(a); val y = 94.3f + 1.2f * sin(a); put(w.player, x, y, a + 1.57f); put(foes[0], 47.5f, 89.2f, UP + 0.3f * sin(t)) })
+        rain.setBoolean(port, true)
     }
 
     /** Episode 10, "Three": the pass, the storm, and who's missing. */
