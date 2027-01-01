@@ -677,6 +677,49 @@ signing and uploading the iPhone app to TestFlight.
     corner), and the snipers the two towers (not always facing the same way). At Night Tide a heavy
     holds the quay and another the warehouse door, a handler walks the fuel
     tanks and the sniper watches the quay from the bridge wing.
+- **No two guards alike.** Every guard rolls his own hidden abilities at the
+  start of a mission (`core/Traits.kt`): how straight he shoots, how fast he
+  reacts, how much he takes (80 to 125 health, and whether a hit sends him to
+  ground), his nerve under fire, how careful he is, and how far he sees and
+  hears. Nothing on him shows it: a green recruit and a veteran look the same
+  until the shooting starts. Later chapters have more veterans and fewer
+  green ones; a VIP's bodyguards are picked men. Snipers are steady and
+  patient, shotgunners quick and reckless, heavies tough and hard to rattle.
+  Some wear a soft vest under the shirt (never shown) that takes a fifth off
+  a body hit.
+- **Guards look after themselves in a fight** (`EnemyBrain`):
+  - They fight from cover, and prefer a wall or a truck to a crate or a table
+    that rounds go through. They lean out from more than one spot (a careful
+    man moves his peek after you've shot at him) and for longer or shorter
+    looks depending on the man. Nobody fights from a doorway.
+  - **Rounds cracking past** (or smacking into their cover) put heads down for
+    a moment, longer for shaky ones, who also shoot wild or, too scared to
+    lean out, **fire blind** round the edge.
+  - **Cover to cover:** a bold man works up closer, one dash at a time, while
+    his mates keep firing; a careful one keeps his distance. Reloading, a
+    guard calls it and the man next to him leans out to cover him.
+  - **Hurt badly,** a man with sense pulls back (asking for cover), somewhere
+    hidden further back, patches himself up and comes back into it. The
+    reckless (and heavies and shotgunners) fight on.
+  - **Shot down, not always dead:** hit badly but not cleanly (not the head, not
+    a blast, not a knife), a guard may go down wounded, out of the fight and
+    bleeding out for 35 s. One of his mates with the nerve for it asks for
+    cover, runs out, drags him behind cover and patches him up (5 s), and he's
+    back on his feet with a third of his health. Shoot the one dragging him, or
+    finish the wounded man from close (within 6 m; rounds go over a man on the
+    ground further off). If he bleeds out, the kill is whoever put him down.
+  - **Indoors,** a careful guard who hears trouble doesn't wander out to it: he
+    sets up in a corner with his gun on the door. Having lost you, the careful
+    hold their angle while a bolder mate goes to look.
+  - **Morale:** when half of a group is down (two at least), the green and the
+    shaky break: they give up if you're right there, otherwise run for it. The
+    old hands dig in and get more careful.
+- **Your squad fights the same way:** with you in a fight they get behind the
+  nearest cover (within 5 m of you) instead of standing in the open, lean out
+  from different spots, duck back behind it to reload ("Reloading! Cover me!",
+  and the nearest of them covers), and, badly hurt (a third of their health or
+  less), pull back to cover a few metres away asking for cover, and stay low
+  there for a few seconds (or till they're patched up) before coming back.
 - **Zoom out with the right gun:** the **VIEW** button (left of the weapon
   name) steps the view out and back, and pinching on the map zooms smoothly.
   - **How far each gun goes** (metres across; normal is 26):

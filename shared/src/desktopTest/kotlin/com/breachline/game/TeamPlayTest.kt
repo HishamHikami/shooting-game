@@ -141,7 +141,7 @@ class TeamPlayTest {
         // Waiting: nobody fires.
         run(w, 6f)
         for (f in foes) { f.seen = 1f }
-        assertTrue(foes.all { it.alive && it.hp == 100f }, "they hold till GO")
+        assertTrue(foes.all { it.alive && it.hp == it.maxHp }, "they hold till GO")
         assertTrue(w.syncMarks.all { (it.by.brain as TeammateBrain).syncReady }, "sights on, ready")
         run(w, 0.1f, Input().apply { order = Order.EXECUTE })
         assertFalse(w.waiting)

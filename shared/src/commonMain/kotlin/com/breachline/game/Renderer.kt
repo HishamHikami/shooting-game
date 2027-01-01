@@ -1470,11 +1470,13 @@ class Renderer(private val density: Float) {
     }
 
     /**
-     * Someone on your side who's down: lying there, a red ring running down as they bleed out, and a
+     * Someone who's down: lying there. On your side, a red ring running down as they bleed out, and a
      * green one filling as they're patched up.
      */
     private fun drawDowned(c: Canvas, w: World, a: Actor) {
         drawCorpse(c, Decal(a.x, a.y, a.facing, DecalKind.CORPSE, 1f, a))
+        // A hostile down: just a man on the ground (no rings, nothing to tell you he's still breathing).
+        if (a.team != w.playerTeam) return
         val pulse = 0.5f + 0.5f * sin(w.time * 6f)
         p.style = Paint.Style.STROKE
         p.strokeWidth = 0.05f

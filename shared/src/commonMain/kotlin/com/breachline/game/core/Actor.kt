@@ -90,8 +90,11 @@ class Actor(
     /** On your side: which soldier of the roster this is (see [Roster]), or -1. */
     var rosterId = -1
     val radius = if (role == Role.DOG) 0.22f else 0.3f
-    val maxHp = if (role == Role.DOG) 45f else 100f
+    /** Full health: 100, a dog 45; a hostile's own toughness moves it (see [Traits]). */
+    var maxHp = if (role == Role.DOG) 45f else 100f
     var hp = maxHp
+    /** What kind of fighter this is (a hostile's are rolled; everyone else is [Traits.AVERAGE]). */
+    var traits = Traits.AVERAGE
     /** On your side: what this squadmate is for. */
     var squadRole: SquadRole? = null
     /** Where the last round that hit them landed (for headshots). */
@@ -104,10 +107,12 @@ class Actor(
     var legWound = false
     var armWound = false
     /**
-     * Your side only: knocked down instead of killed. Lying there bleeding out until someone patches
-     * them up, or until they're hit again.
+     * Knocked down instead of killed. Lying there bleeding out until someone patches them up, or until
+     * they're hit again. Your side always (short of overkill); a hostile now and then, when it wasn't clean.
      */
     var downed = false
+    /** A hostile who's down: who put him there (theirs, the kill, if he bleeds out). */
+    var downedBy: Actor? = null
     /** Seconds left before a downed soldier bleeds out. */
     var bleedOut = 0f
     /** 0..1 of being patched up. */

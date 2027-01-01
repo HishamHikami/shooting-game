@@ -9,6 +9,11 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
+/** What a crate, door or thin wall costs as cover (rounds come through it), in metres of walking. */
+private const val SOFT_COVER = 4f
+/** How long a blind burst round the edge of cover shows him. */
+private const val BLIND_TIME = 0.45f
+
 /**
  * Someone at the Base, off duty: walks to where they're going ([goTo]) at an easy pace and stays there,
  * facing the way the spot faces (the table, the ring, the river), or whoever is talking to them.
@@ -142,8 +147,10 @@ abstract class Brain {
     private var warnedAt = -99f
 
     // Fighting from cover: a spot hidden from the target, one to lean out from, and which we're at.
-    private var coverX = -1f
-    private var coverY = -1f
+    protected var coverX = -1f
+        private set
+    protected var coverY = -1f
+        private set
     private var peekX = -1f
     private var peekY = -1f
     private var coverFor: Actor? = null
@@ -156,8 +163,42 @@ abstract class Brain {
     protected var peeking = false
         private set
     private var phaseTimer = 0f
+    /** The spots beside this cover to lean out from (up to 4: either side, near and far), and the one in use. */
+    private val peekXs = FloatArray(4)
+    private val peekYs = FloatArray(4)
+    private var peekN = 0
+    private var peekIdx = 0
+    /** This lean-out is a blind one: a quick burst round the edge without really looking (see [blindFire]). */
+    protected var blindPeek = false
+        private set
+    /** The last spot [findCover] picked without taking it (for [hidingSpot]). */
+    private var foundX = -1f
+    private var foundY = -1f
     /** True while fighting from cover (behind it or leaning out). */
     val inCover get() = coverFor != null && coverX >= 0f
+
+    /** Head down behind the cover for [seconds] (hit, or rounds coming close): no leaning out till then. */
+    fun duck(seconds: Float) {
+        if (!inCover) return
+        if (peeking) { peeking = false; blindPeek = false }
+        phaseTimer = max(phaseTimer, seconds)
+    }
+
+    /** A mate's reloading: lean out and keep watching for [seconds] so he isn't caught with an empty gun. */
+    fun holdPeek(seconds: Float, a: Actor) {
+        if (!inCover || a.reloading) return
+        peeking = true
+        blindPeek = false
+        phaseTimer = max(phaseTimer, seconds)
+    }
+
+    /** Pinned behind cover: stick the gun round the edge and fire a wild burst, barely showing. */
+    fun blindFire() {
+        if (!inCover || peeking) return
+        peeking = true
+        blindPeek = true
+        phaseTimer = BLIND_TIME
+    }
 
     fun dropCover() {
         coverFor = null
@@ -192,35 +233,52 @@ abstract class Brain {
             peeking = false
             phaseTimer = 0.8f
         }
+        // Out of rounds while leaning out: straight back behind it to reload.
+        if (peeking && a.reloading) { peeking = false; blindPeek = false; phaseTimer = max(phaseTimer, 0.3f) }
         phaseTimer -= dt
         if (phaseTimer <= 0f) {
-            // Stay down while reloading; otherwise alternate.
+            // Stay down while reloading; otherwise alternate. A careful man takes short looks and stays
+            // down longer; a careless one hangs out there.
+            val c = a.traits.caution
             peeking = !peeking && !a.reloading
-            phaseTimer = if (peeking) 1.6f + w.rnd.nextFloat() * 0.8f else 0.9f + w.rnd.nextFloat() * 0.6f
+            blindPeek = false
+            phaseTimer = if (peeking) (1.6f + w.rnd.nextFloat() * 0.8f) * (1f - 0.35f * c) else (0.9f + w.rnd.nextFloat() * 0.6f) * (1f + 0.4f * c)
+            // Not out of the same spot every time: after being shot at always, otherwise now and then (a
+            // careful man more often), he leans out from the other side or further along.
+            if (peeking && peekN > 1 && (a.timeSinceHit < 2.5f || w.time < a.pinnedUntil || w.rnd.nextFloat() < 0.3f + 0.4f * c)) {
+                peekIdx = (peekIdx + 1 + w.rnd.nextInt(peekN - 1)) % peekN
+                peekX = peekXs[peekIdx]; peekY = peekYs[peekIdx]
+            }
         }
         val (gx, gy) = if (peeking) peekX to peekY else coverX to coverY
         a.crouching = true
-        if (dist(a.x, a.y, gx, gy) > 0.2f) navigate(w, a, gx, gy, 2.8f, dt, faceMove = false)
+        val dd = dist(a.x, a.y, gx, gy)
+        // The last few centimetres too (the walk stops a little short): half a step off, the edge of it may not hide you.
+        if (dd > 0.35f) navigate(w, a, gx, gy, 2.8f, dt, faceMove = false)
+        else if (dd > 0.05f) w.moveActor(a, (gx - a.x) / dd * min(dd, 2.8f * dt), (gy - a.y) / dd * min(dd, 2.8f * dt))
         return true
     }
 
-    /** A spot near (ax, ay) hidden from [t], or null if there's none. */
-    protected fun hidingSpot(w: World, a: Actor, t: Actor, ax: Float, ay: Float): Pair<Float, Float>? {
-        val keep = coverFor
-        val kx = coverX; val ky = coverY; val px = peekX; val py = peekY
-        val found = findCover(w, a, t, ax, ay)
-        val spot = if (found) coverX to coverY else null
-        coverFor = keep; coverX = kx; coverY = ky; peekX = px; peekY = py
-        return spot
+    /** A spot near (ax, ay) hidden from [t], or null if there's none ([nearAnchor]: the nearest to (ax, ay), not to us). */
+    protected fun hidingSpot(w: World, a: Actor, t: Actor, ax: Float, ay: Float, nearAnchor: Boolean = false): Pair<Float, Float>? {
+        return if (findCover(w, a, t, ax, ay, commit = false, nearAnchor = nearAnchor)) foundX to foundY else null
     }
 
-    private fun findCover(w: World, a: Actor, t: Actor, ax: Float, ay: Float): Boolean {
+    /**
+     * Cover near (ax, ay) from [t]: somewhere hidden from them, hugging something solid, with a spot beside it
+     * to lean out from. Solid walls beat crates and thin walls (rounds come through those); never in a
+     * doorway. With [commit] it becomes our cover; without, it's only looked for ([foundX], [foundY]).
+     */
+    private fun findCover(w: World, a: Actor, t: Actor, ax: Float, ay: Float, commit: Boolean = true, nearAnchor: Boolean = false): Boolean {
         val m = w.map
         var best = Float.MAX_VALUE
         val cx = floor(ax).toInt()
         val cy = floor(ay).toInt()
+        var bx = -1f; var by = -1f
+        val qx = FloatArray(4); val qy = FloatArray(4); var qn = 0
+        val bqx = FloatArray(4); val bqy = FloatArray(4); var bqn = 0
         for (ty in cy - 4..cy + 4) for (tx in cx - 4..cx + 4) {
-            if (!m.tile(tx, ty).isFloor || m.hazard.getOrElse(ty * m.w + tx) { true }) continue
+            if (!m.tile(tx, ty).isFloor || m.tile(tx, ty) == Tile.DOOR || m.hazard.getOrElse(ty * m.w + tx) { true }) continue
             val x = tx + 0.5f
             val y = ty + 0.5f
             val dt = dist(x, y, t.x, t.y)
@@ -232,26 +290,40 @@ abstract class Brain {
             val dy = (t.y - y) / dt
             val hit = m.castRay(x, y, dx, dy, dt, Block.BULLET)
             if (hit >= dt || hit > 1.6f) continue
-            // And a spot next to it with a clear shot, to lean out to.
-            var px = -1f
-            var py = -1f
+            // Rounds punch through crates, doors, vans and thin walls: those are worse than a real wall.
+            val soft = w.penetrationCost(m.hitTileX, m.hitTileY) < 1.5f
+            // And spots next to it with a clear shot, to lean out to: either side, near and a step further.
+            qn = 0
             for ((ox, oy) in listOf(-dy to dx, dy to -dx)) {
                 for (k in listOf(0.8f, 1.2f)) {
-                    val qx = x + ox * k
-                    val qy = y + oy * k
-                    if (m.blocks(floor(qx).toInt(), floor(qy).toInt(), Block.MOVE)) continue
-                    if (m.lineClear(qx, qy, t.x, t.y, Block.BULLET)) { px = qx; py = qy; break }
+                    val sx = x + ox * k
+                    val sy = y + oy * k
+                    val stx = floor(sx).toInt(); val sty = floor(sy).toInt()
+                    if (m.blocks(stx, sty, Block.MOVE) || m.tile(stx, sty) == Tile.DOOR) continue
+                    if (m.lineClear(sx, sy, t.x, t.y, Block.BULLET)) { qx[qn] = sx; qy[qn] = sy; qn++ }
                 }
-                if (px >= 0f) break
             }
-            if (px < 0f) continue
-            val score = dist(a.x, a.y, x, y) + dist(ax, ay, x, y) * 0.5f
+            if (qn == 0) continue
+            // Close to us (or, looking for the next cover along, close to that spot).
+            val score = (if (nearAnchor) dist(ax, ay, x, y) + dist(a.x, a.y, x, y) * 0.2f else dist(a.x, a.y, x, y) + dist(ax, ay, x, y) * 0.5f) +
+                (if (soft) SOFT_COVER else 0f)
             if (score < best) {
                 best = score
-                coverX = x; coverY = y; peekX = px; peekY = py
+                bx = x; by = y
+                bqn = qn
+                for (i in 0 until qn) { bqx[i] = qx[i]; bqy[i] = qy[i] }
             }
         }
-        return best < Float.MAX_VALUE
+        if (best == Float.MAX_VALUE) return false
+        foundX = bx; foundY = by
+        if (commit) {
+            coverX = bx; coverY = by
+            peekN = bqn
+            for (i in 0 until bqn) { peekXs[i] = bqx[i]; peekYs[i] = bqy[i] }
+            peekIdx = 0
+            peekX = bqx[0]; peekY = bqy[0]
+        }
+        return true
     }
 
     /** Runs from a live frag, or a barrel or gas bottle about to blow. Returns true while dodging. */
@@ -355,10 +427,10 @@ class EnemyBrain(
 
     /** Calm, at his post, and free to be sent elsewhere. */
     val idleAtPost get() = state == State.PATROL && route == null && escort == null && !walkingHome && !everAlerted
-    enum class State { PATROL, INVESTIGATE, COMBAT, SEARCH }
+    enum class State { PATROL, INVESTIGATE, COMBAT, SEARCH, HOLD }
 
     /** What a guard does in a fight: hold and shoot (from cover where there is some), or work round the side. */
-    enum class Tactic { ENGAGE, FLANK }
+    enum class Tactic { ENGAGE, FLANK, FALLBACK, RESCUE, RUN }
 
     var state = State.PATROL
         private set
@@ -458,7 +530,71 @@ class EnemyBrain(
                 }
             }
             State.PATROL -> patrol(w, a, dt)
+            State.HOLD -> holdAngle(w, a, dt)
         }
+    }
+
+    /** Holding a corner of this building (its number) with his gun on the door; -1: not. */
+    var holdingIn = -1
+        private set
+    private var holdX = 0f
+    private var holdY = 0f
+    private var holdDoorX = 0f
+    private var holdDoorY = 0f
+    private var holdTimer = 0f
+
+    /**
+     * Trouble somewhere else, and he's indoors: a careful man doesn't wander out to look. He sets up in a
+     * corner of the room with his gun on the door they'd come in by, low, and waits (two at most to a
+     * building). True if he does.
+     */
+    private fun maybeHoldAngle(w: World, a: Actor, x: Float, y: Float): Boolean {
+        if (escort != null || state == State.COMBAT || (a.role != Role.RIFLEMAN && a.role != Role.SHOTGUNNER)) return false
+        if (a.traits.caution < 0.1f) return false
+        val b = w.roofs.at(a.x, a.y)
+        if (b < 0) return false
+        if (w.actors.count { it !== a && it.alive && (it.brain as? EnemyBrain)?.holdingIn == b } >= 2) return false
+        val door = w.roofs.openings.filter { it.building == b && w.map.tile(it.x, it.y) == Tile.DOOR }
+            .minByOrNull { dist2(it.x + 0.5f, it.y + 0.5f, x, y) } ?: return false
+        // Just inside the door (a shut door blocks the view of its own middle).
+        val ox = door.x + 0.5f - door.dx * 0.7f
+        val oy = door.y + 0.5f - door.dy * 0.7f
+        val m = w.map
+        var best = Float.MAX_VALUE
+        var bx = 0f; var by = 0f
+        for (ty in door.y - 7..door.y + 7) for (tx in door.x - 7..door.x + 7) {
+            if (!m.inBounds(tx, ty) || !m.tile(tx, ty).isFloor || m.tile(tx, ty) == Tile.DOOR || m.hazard[ty * m.w + tx]) continue
+            val cx = tx + 0.5f; val cy = ty + 0.5f
+            if (w.roofs.at(cx, cy) != b) continue
+            val d = dist(cx, cy, ox, oy)
+            if (d < 3f || d > 7f || !m.lineClear(cx, cy, ox, oy, Block.SIGHT) || !w.floors.same(cx, cy, a.x, a.y)) continue
+            if (w.actors.any { it !== a && it.alive && it.team == a.team && dist(it.x, it.y, cx, cy) < 1.5f }) continue
+            // Back to a wall, into a corner if there is one; not right in front of the door.
+            var walls = 0
+            for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) if (m.tile(tx + dx, ty + dy).blocksMove) walls++
+            val inLine = abs((cx - ox) * door.dy - (cy - oy) * door.dx) < 1f
+            val score = -walls * 1.2f + abs(d - 4.5f) + (if (inLine) 2.5f else 0f) + dist(a.x, a.y, cx, cy) * 0.15f
+            if (score < best) { best = score; bx = cx; by = cy }
+        }
+        if (best == Float.MAX_VALUE) return false
+        state = State.HOLD
+        holdingIn = b
+        holdX = bx; holdY = by
+        holdDoorX = ox; holdDoorY = oy
+        holdTimer = 25f + 15f * a.traits.caution
+        awareness = max(awareness, 0.29f)
+        resetNav()
+        return true
+    }
+
+    private fun holdAngle(w: World, a: Actor, dt: Float) {
+        holdTimer -= dt
+        if (holdTimer <= 0f) { holdingIn = -1; enterSearch(w, a); return }
+        if (dist(a.x, a.y, holdX, holdY) > 0.4f && navigate(w, a, holdX, holdY, 2.6f, dt)) return
+        if (dist(a.x, a.y, holdX, holdY) > 0.4f) return
+        a.crouching = true
+        val want = atan2(holdDoorY - a.y, holdDoorX - a.x)
+        a.facing = turnTowards(a.facing, want + sin(w.time * 0.7f) * 0.15f, 3f * dt)
     }
 
     /** The fuse box being checked: walk over and put the breaker back on (or find it smashed). */
@@ -511,7 +647,7 @@ class EnemyBrain(
         var bestD = Float.MAX_VALUE
         for (t in w.actors) {
             if (!t.alive || t.team == a.team) continue
-            if (!w.canSee(a, t, rad(65f), w.spotRange(t, 15f))) continue
+            if (!w.canSee(a, t, rad(65f), w.spotRange(t, 15f * a.traits.sightK))) continue
             // In a uniform, at a distance, walking: just another guard.
             if (state != State.COMBAT && w.facility.disguiseRate(a, t) == 0f) continue
             val d = dist(a.x, a.y, t.x, t.y)
@@ -549,6 +685,7 @@ class EnemyBrain(
         val off = kotlin.math.abs(angleDiff(a.facing, atan2(best.y - a.y, best.x - a.x)))
         if (off > rad(40f)) rate *= 0.6f
         rate *= w.facility.disguiseRate(a, best)
+        rate *= a.traits.spotK
         awareness += rate * step
         suspectX = best.x
         suspectY = best.y
@@ -572,13 +709,15 @@ class EnemyBrain(
         if (t === w.player) w.facility.blowDisguise()
         if (state == State.COMBAT) return
         state = State.COMBAT
+        holdingIn = -1
         fixing = null
         combatTime = 0f
         tactic = Tactic.ENGAGE
         dropCover()
         a.emote(Emote.ALERT, w.time)
-        reaction = if (a.role == Role.SHOTGUNNER) 0.3f else 0.4f + w.rnd.nextFloat() * 0.3f
-        inaccuracy = rad(6f)
+        // His own speed and hand (see [Traits]): a veteran's on you in a blink, a kid fumbles.
+        reaction = (if (a.role == Role.SHOTGUNNER) 0.3f else 0.4f + w.rnd.nextFloat() * 0.3f) * a.traits.reactK
+        inaccuracy = rad(6f) * a.traits.spreadK
         burstLeft = 0
         burstPause = 0f
         resetNav()
@@ -608,21 +747,46 @@ class EnemyBrain(
         combatTime += dt
         if (!targetVisible) lostTimer += dt
         if (tactic == Tactic.FLANK && flankMove(w, a, t, dt)) return
+        // Let go of anyone we were dragging once that's not what we're doing.
+        if (tactic != Tactic.RESCUE && a.dragging != null) endRescue(a)
+        if (tactic == Tactic.RUN && run(w, a, t, dt)) return
+        if (tactic == Tactic.RESCUE && rescueMate(w, a, t, dt)) return
+        if (tactic == Tactic.FALLBACK && fallBack(w, a, t, dt)) return
+        if (tactic == Tactic.ENGAGE && startFallBack(w, a, t)) return
+        if (tactic == Tactic.ENGAGE && startRescue(w, a, t, dt)) return
+        val tr = a.traits
         val d = dist(a.x, a.y, t.x, t.y)
         // Riflemen fight from cover when there's some close by: duck behind it, lean out to shoot. While
-        // ducked they can't see you, but they know where you were and keep watching for a few seconds.
-        // The heavy doesn't hide: he walks at you, firing.
+        // ducked they can't see you, but they know where you were and keep watching for a while (a
+        // careful man longer). The heavy doesn't hide: he walks at you, firing.
         if (a.role == Role.HEAVY && targetVisible) {
             shootAt(w, a, t.x, t.y, dt, inaccuracy)
             if (d > 6f) navigate(w, a, t.x, t.y, 2f, dt, faceMove = false)
             return
         }
-        if (a.role != Role.SHOTGUNNER && a.role != Role.HEAVY && d > 3.5f && lostTimer < 6f && takeCover(w, a, t, a.x, a.y, dt)) {
-            if (targetVisible) shootAt(w, a, t.x, t.y, dt, inaccuracy)
-            else if (peeking) suppress(w, a, dt)
-            maybeThrowFrag(w, a, dt)
-            return
+        moving = false
+        val holdFor = 6f + tr.caution * (if (tr.caution >= 0f) 6f else 3f)
+        if (a.role != Role.SHOTGUNNER && a.role != Role.HEAVY && d > 3.5f && lostTimer < holdFor) {
+            planBound(w, a, t, d, dt)
+            val ax = if (boundX >= 0f) boundX else a.x
+            val ay = if (boundX >= 0f) boundY else a.y
+            if (takeCover(w, a, t, ax, ay, dt)) {
+                // On the way to the next cover: a dash, not a stroll.
+                if (boundX >= 0f) {
+                    moving = !inCoverSpot(a)
+                    a.sprinting = moving
+                    if (!moving) boundX = -1f
+                }
+                if (peeking && blindPeek) blindShot(w, a, dt)
+                else if (targetVisible) shootAt(w, a, t.x, t.y, dt, inaccuracy)
+                else if (peeking) suppress(w, a, dt)
+                else maybeBlindFire(w, a, dt)
+                maybeThrowFrag(w, a, dt)
+                return
+            }
+            boundX = -1f
         }
+        stepOutOfDoorway(w, a, t, dt)
         if (targetVisible) {
             val want = atan2(t.y - a.y, t.x - a.x)
             shootAt(w, a, t.x, t.y, dt, inaccuracy)
@@ -648,9 +812,25 @@ class EnemyBrain(
         } else {
             maybeThrowFrag(w, a, dt)
             if (lostTimer > 0.5f) {
+                // Lost sight of them. A careful man doesn't walk into their guns: if a mate's already going
+                // to look, he holds his angle on the spot, low, and lets them come to him.
+                if (a.role != Role.SHOTGUNNER && tr.caution > 0.2f && w.actors.any { o ->
+                        o !== a && o.alive && o.team == a.team && (o.brain as? EnemyBrain)?.pushing == true && dist(o.x, o.y, a.x, a.y) < 15f
+                    }) {
+                    pushing = false
+                    a.crouching = true
+                    a.facing = turnTowards(a.facing, atan2(lastKnownY - a.y, lastKnownX - a.x), 3f * dt)
+                    if (lostTimer > holdFor + 10f) { enterSearch(w, a); searchTimer = 6f; awareness = 0.5f }
+                    return
+                }
+                pushing = true
                 a.sprinting = a.role == Role.SHOTGUNNER
-                val there = navigate(w, a, lastKnownX, lastKnownY, 2.8f, dt)
-                if (there || lostTimer > 7f) {
+                // The careful ones go slowly, low.
+                if (tr.caution > 0.2f && a.role != Role.SHOTGUNNER) a.crouching = true
+                val speed = if (a.role == Role.SHOTGUNNER) 2.8f else 2.8f * (1f - 0.3f * max(0f, tr.caution))
+                val there = navigate(w, a, lastKnownX, lastKnownY, speed, dt)
+                if (there || lostTimer > holdFor + 1f) {
+                    pushing = false
                     enterSearch(w, a)
                     searchTimer = 4f
                     awareness = 0.5f
@@ -659,14 +839,273 @@ class EnemyBrain(
         }
     }
 
+    /** Going to look where they were last seen (the others may hold back and cover). */
+    var pushing = false
+        private set
+    /** Dashing from one cover to the next. */
+    var moving = false
+        private set
+    /** The next cover we're working up to (or back to); -1: the cover where we are. */
+    private var boundX = -1f
+    private var boundY = -1f
+    private var boundWait = 0f
+    private var fellBack = 0
+    private var fallX = 0f
+    private var fallY = 0f
+    private var fallTime = 0f
+    private var patched = 0f
+
+    /** At (or beside) the cover we picked: the dash is over. */
+    private fun inCoverSpot(a: Actor) = boundX < 0f || dist(a.x, a.y, boundX, boundY) < 4.5f && !a.sprinting || dist(a.x, a.y, boundX, boundY) < 1.2f
+
+    /**
+     * Fighting from cover, too far off for his liking (a bold man wants it closer, a careful one keeps his
+     * distance): now and then, when none of his mates close by is on the move (one moves, the others
+     * cover), he dashes up to cover a few metres nearer.
+     */
+    private fun planBound(w: World, a: Actor, t: Actor, d: Float, dt: Float) {
+        if (boundX >= 0f || a.reloading || w.time < a.pinnedUntil) return
+        boundWait -= dt
+        if (boundWait > 0f) return
+        boundWait = 4f + w.rnd.nextFloat() * 3f + 3f * max(0f, a.traits.caution)
+        val want = 9f + 5f * a.traits.caution
+        if (d <= want + 2f || !targetVisible && lostTimer > 2f) return
+        if (w.actors.any { o -> o !== a && o.alive && o.team == a.team && (o.brain as? EnemyBrain)?.moving == true && dist(o.x, o.y, a.x, a.y) < 12f }) return
+        val step = min(5f, d - want)
+        val ux = (t.x - a.x) / d; val uy = (t.y - a.y) / d
+        val spot = hidingSpot(w, a, t, a.x + ux * step, a.y + uy * step, nearAnchor = true) ?: return
+        if (dist(spot.first, spot.second, t.x, t.y) > d - 1.5f) return
+        boundX = spot.first; boundY = spot.second
+        dropCover()
+        moving = true
+    }
+
+    /**
+     * Badly hurt, a man with sense pulls back out of it: further back, somewhere hidden, patches himself up
+     * and comes back into it. The reckless ones (and the heavy) fight on; a veteran may do it twice.
+     */
+    private fun startFallBack(w: World, a: Actor, t: Actor): Boolean {
+        val tr = a.traits
+        if (a.role == Role.HEAVY || a.role == Role.SHOTGUNNER || a.hp > a.maxHp * 0.5f) return false
+        if (fellBack >= (if (tr.grade == Traits.Grade.VETERAN || tr.caution > 0.4f) 2 else 1)) return false
+        if (tr.caution < -0.35f || tr.caution + tr.nerve < -0.7f) return false
+        val d = max(0.5f, dist(a.x, a.y, t.x, t.y))
+        val ux = (a.x - t.x) / d; val uy = (a.y - t.y) / d
+        // Back, or at least aside: somewhere hidden a few steps off, not nearer them.
+        val spot = listOf(7f to 0f, 5f to 0f, 9f to 0f, 3f to 5f, 3f to -5f, 0f to 6f, 0f to -6f).firstNotNullOfOrNull { (k, side) ->
+            hidingSpot(w, a, t, a.x + ux * k - uy * side, a.y + uy * k + ux * side, nearAnchor = true)
+                ?.takeIf { (x, y) -> dist(x, y, t.x, t.y) >= d - 1f && dist(x, y, a.x, a.y) >= 2f }
+        } ?: return false
+        fellBack++
+        fallX = spot.first; fallY = spot.second
+        fallTime = 0f
+        patched = 0f
+        tactic = Tactic.FALLBACK
+        dropCover()
+        resetNav()
+        w.say(a, VoiceLine.COVER_ME, 1f, 0f)
+        w.coverMate(a, 4f)
+        return true
+    }
+
+    /** Pulling back, then patching up. False once it's over (back into the fight). */
+    private fun fallBack(w: World, a: Actor, t: Actor, dt: Float): Boolean {
+        fallTime += dt
+        val d = dist(a.x, a.y, t.x, t.y)
+        // Caught anyway, close: nothing for it but to fight.
+        if (targetVisible && d < 5f || fallTime > 12f) { endFallBack(); return false }
+        if (dist(a.x, a.y, fallX, fallY) > 0.5f && patched == 0f) {
+            a.sprinting = true
+            if (!navigate(w, a, fallX, fallY, 3.6f, dt, faceMove = true) && fallTime < 7f) return true
+        }
+        // In cover: head down, a dressing on it.
+        a.crouching = true
+        a.facing = turnTowards(a.facing, atan2(t.y - a.y, t.x - a.x), 3f * dt)
+        if (targetVisible && w.map.lineClear(a.x, a.y, t.x, t.y, Block.BULLET)) { endFallBack(); return false }
+        patched += dt
+        if (patched < PATCH_TIME * (if (a.traits.grade == Traits.Grade.VETERAN) 0.75f else 1f)) return true
+        a.hp = max(a.hp, min(a.maxHp * 0.7f, a.hp + PATCH_HP))
+        endFallBack()
+        return false
+    }
+
+    /** His group's half down: this one's taken it badly (World.onLoss), once. */
+    var shaken = false
+    /** The mate on the ground we're getting to, dragging into cover, patching up. */
+    var rescuing: Actor? = null
+        private set
+    private var rescueCheck = 0f
+    private var rescueTime = 0f
+    private var dragX = -1f
+    private var dragY = -1f
+    private var pullX = 0f
+    private var pullY = 0f
+    private var runX = 0f
+    private var runY = 0f
+    private var runTime = 0f
+
+    /**
+     * One of his own down close by, bleeding out: a man with the nerve for it goes and gets him (asking for
+     * cover as he goes), drags him out of the line of fire and patches him up. One to a man down.
+     */
+    private fun startRescue(w: World, a: Actor, t: Actor, dt: Float): Boolean {
+        rescueCheck -= dt
+        if (rescueCheck > 0f) return false
+        rescueCheck = 1f
+        val tr = a.traits
+        if (a.role == Role.HEAVY || a.reloading || a.hp < a.maxHp * 0.5f || tr.nerve < -0.5f || shaken && tr.nerve < 0f) return false
+        val d = w.actors.filter { o ->
+            o.alive && o.downed && o.team == a.team && !o.boarded && o.draggedBy == null && o.bleedOut > 6f &&
+                dist(o.x, o.y, a.x, a.y) < RESCUE_RANGE && w.actors.none { (it.brain as? EnemyBrain)?.rescuing === o }
+        }.minByOrNull { dist2(it.x, it.y, a.x, a.y) } ?: return false
+        val vet = if (tr.grade == Traits.Grade.VETERAN) 0.2f else 0f
+        if (w.rnd.nextFloat() > 0.35f + 0.3f * tr.nerve + vet) return false
+        rescuing = d
+        rescueTime = 0f
+        dragX = -1f
+        tactic = Tactic.RESCUE
+        dropCover()
+        resetNav()
+        w.say(a, VoiceLine.COVER_ME, 1f, 0f)
+        w.coverMate(a, 6f)
+        return true
+    }
+
+    /** Getting to him, pulling him into cover, patching him up. False once it's over (back into the fight). */
+    private fun rescueMate(w: World, a: Actor, t: Actor, dt: Float): Boolean {
+        val d = rescuing
+        rescueTime += dt
+        if (d == null || !d.alive || !d.downed || a.hp < a.maxHp * 0.35f || rescueTime > 25f ||
+            targetVisible && dist(a.x, a.y, t.x, t.y) < 4f) { endRescue(a); return false }
+        if (a.dragging !== d) {
+            // To him: fast, low.
+            if (d.draggedBy != null && d.draggedBy !== a) { endRescue(a); return false }
+            if (dist(a.x, a.y, d.x, d.y) > 0.9f) {
+                a.sprinting = true
+                navigate(w, a, d.x, d.y, 3.8f, dt, faceMove = true)
+                return true
+            }
+            a.dragging = d
+            d.draggedBy = a
+            // Where to: hidden from them, close by. Already out of their sight (or nowhere better): patch him where he lies.
+            val exposed = w.map.lineClear(d.x, d.y, t.x, t.y, Block.BULLET)
+            val spot = if (exposed) hidingSpot(w, a, t, d.x, d.y, nearAnchor = true) else null
+            dragX = spot?.first ?: d.x
+            dragY = spot?.second ?: d.y
+            // He trails a rope's length behind: pull on past the spot so it's him that ends up in it.
+            pullX = dragX; pullY = dragY
+            val len = dist(d.x, d.y, dragX, dragY)
+            if (len > 0.5f) {
+                val px = dragX + (dragX - d.x) / len * (World.DRAG_ROPE + 0.3f)
+                val py = dragY + (dragY - d.y) / len * (World.DRAG_ROPE + 0.3f)
+                if (w.map.walkable(floor(px).toInt(), floor(py).toInt()) && w.map.lineClear(dragX, dragY, px, py, Block.MOVE)) { pullX = px; pullY = py }
+            }
+            resetNav()
+        }
+        if (dragX >= 0f && dist(d.x, d.y, dragX, dragY) > 0.25f && dist(a.x, a.y, pullX, pullY) > 0.2f && rescueTime < 18f) {
+            // Backing off with him, the gun towards them.
+            a.crouching = true
+            navigate(w, a, pullX, pullY, DRAG_SPEED, dt, faceMove = false)
+            a.facing = turnTowards(a.facing, atan2(t.y - a.y, t.x - a.x), 3f * dt)
+            return true
+        }
+        dragX = -1f
+        a.crouching = true
+        a.facing = turnTowards(a.facing, atan2(d.y - a.y, d.x - a.x), 4f * dt)
+        w.patchStep(a, d, dt)
+        if (!d.downed) { endRescue(a); return false }
+        return true
+    }
+
+    private fun endRescue(a: Actor) {
+        a.dragging?.let { if (it.draggedBy === a) it.draggedBy = null }
+        a.dragging = null
+        rescuing = null
+        dragX = -1f
+        tactic = Tactic.ENGAGE
+        dropCover()
+        resetNav()
+    }
+
+    /** Broken: away from them, fast, to somewhere hidden well back; then he fights only if cornered. */
+    fun breakAndRun(w: World, a: Actor) {
+        val t = target
+        a.traits = a.traits.with(caution = 1f, nerve = min(a.traits.nerve, -0.4f))
+        if (t == null || state != State.COMBAT) return
+        val d = max(0.5f, dist(a.x, a.y, t.x, t.y))
+        val ux = (a.x - t.x) / d; val uy = (a.y - t.y) / d
+        val spot = listOf(14f to 0f, 11f to 4f, 11f to -4f, 8f to 0f).firstNotNullOfOrNull { (k, side) ->
+            hidingSpot(w, a, t, a.x + ux * k - uy * side, a.y + uy * k + ux * side, nearAnchor = true)
+                ?.takeIf { (x, y) -> dist(x, y, t.x, t.y) > d + 3f }
+        } ?: return
+        if (rescuing != null) endRescue(a)
+        runX = spot.first; runY = spot.second
+        runTime = 0f
+        tactic = Tactic.RUN
+        dropCover()
+        resetNav()
+    }
+
+    private fun run(w: World, a: Actor, t: Actor, dt: Float): Boolean {
+        runTime += dt
+        if (runTime > 15f || dist(a.x, a.y, runX, runY) < 0.6f || targetVisible && dist(a.x, a.y, t.x, t.y) < 4f) {
+            tactic = Tactic.ENGAGE
+            dropCover()
+            return false
+        }
+        a.sprinting = true
+        navigate(w, a, runX, runY, 4f, dt, faceMove = true)
+        return true
+    }
+
+    private fun endFallBack() {
+        tactic = Tactic.ENGAGE
+        boundX = -1f
+        dropCover()
+        resetNav()
+    }
+
+    /** In a fight in the open, standing in a doorway (the worst place to be): out of it, to his side. */
+    private fun stepOutOfDoorway(w: World, a: Actor, t: Actor, dt: Float) {
+        val tx = floor(a.x).toInt(); val ty = floor(a.y).toInt()
+        if (w.map.tile(tx, ty) != Tile.DOOR) return
+        var bx = 0; var by = 0; var bd = -1f
+        for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
+            val nx = tx + dx; val ny = ty + dy
+            if (!w.map.walkable(nx, ny) || w.map.tile(nx, ny) == Tile.DOOR) continue
+            val dd = dist(nx + 0.5f, ny + 0.5f, t.x, t.y)
+            if (dd > bd) { bd = dd; bx = dx; by = dy }
+        }
+        if (bd > 0f) w.moveActor(a, bx * 2.5f * dt, by * 2.5f * dt)
+    }
+
+    /** Pinned down behind cover, not steady enough to lean out properly: now and then a blind burst. */
+    private fun maybeBlindFire(w: World, a: Actor, dt: Float) {
+        if (a.reloading || lostTimer > 3f || a.weapon.mag <= 0) return
+        val pressed = w.time < a.pinnedUntil || a.timeSinceHit < 1.5f
+        if (!pressed || a.traits.nerve > 0.6f) return
+        if (w.rnd.nextFloat() < dt * 0.7f) blindFire()
+    }
+
+    /** The blind burst itself: round the edge at where they were, wild. */
+    private fun blindShot(w: World, a: Actor, dt: Float) {
+        val want = atan2(lastKnownY - a.y, lastKnownX - a.x)
+        a.facing = turnTowards(a.facing, want, 10f * dt)
+        if (w.map.lineClear(a.x, a.y, lastKnownX, lastKnownY, Block.BULLET)) w.tryFire(a, rad(14f))
+    }
+
     /** Turns to (x, y) and shoots in bursts once the reaction time is up. */
     private fun shootAt(w: World, a: Actor, x: Float, y: Float, dt: Float, spread0: Float) {
-        // Under suppressing fire: head down, shooting wild.
-        val spread = if (w.time < a.pinnedUntil) spread0 * 3f + rad(8f) else spread0
+        // Under suppressing fire: head down, shooting wild. Steady nerves keep it closer; shaky ones
+        // barely look, and the worst don't shoot at all unless it's right on top of them.
+        val tr = a.traits
+        val pinned = w.time < a.pinnedUntil
+        if (pinned && tr.nerve < -0.35f && dist(a.x, a.y, x, y) > 5f) return
+        val spread = if (pinned) spread0 * (3f - 1.2f * tr.nerve) + rad(8f) * (1f - 0.4f * tr.nerve) else spread0
         val want = atan2(y - a.y, x - a.x)
-        a.facing = turnTowards(a.facing, want, 4.5f * dt)
+        a.facing = turnTowards(a.facing, want, 4.5f * (1f + 0.3f * tr.reaction) * dt)
         reaction -= dt
-        inaccuracy = max(rad(1f), inaccuracy - rad(3f) * dt)
+        inaccuracy = max(rad(1f) * tr.spreadK, inaccuracy - rad(3f) * (1f + 0.4f * tr.aim) * dt)
         if (reaction > 0f || kotlin.math.abs(angleDiff(a.facing, want)) >= 0.12f) return
         if (burstLeft > 0) {
             if (w.tryFire(a, spread)) burstLeft--
@@ -813,6 +1252,8 @@ class EnemyBrain(
 
     override fun onNoise(w: World, a: Actor, x: Float, y: Float, kind: NoiseKind, source: Actor?) {
         val fromSquad = source != null && source.team != a.team
+        // Holding his corner: he hears it, and stays put with his gun on the door.
+        if (state == State.HOLD) { awareness = max(awareness, 0.29f); return }
         if (state == State.COMBAT) {
             if (!targetVisible && fromSquad && (kind == NoiseKind.SHOT || kind == NoiseKind.KICK)) {
                 lastKnownX = x
@@ -867,6 +1308,7 @@ class EnemyBrain(
             if (route != null) waitTimer = max(waitTimer, 3f)
         }
         if (w.rnd.nextFloat() < 0.3f) w.say(a, VoiceLine.NOISE, 0.5f)
+        maybeHoldAngle(w, a, x, y)
     }
 
     /** The alarm went out over the radio: go to where the intruders were seen, or tighten up at the post. */
@@ -876,6 +1318,7 @@ class EnemyBrain(
     }
 
     private fun investigate(x: Float, y: Float, urgent: Boolean, minAwareness: Float) {
+        if (state == State.HOLD) return
         state = State.INVESTIGATE
         goalX = x
         goalY = y
@@ -887,6 +1330,9 @@ class EnemyBrain(
     }
 
     override fun onDamaged(w: World, a: Actor, src: Actor) {
+        // A soft man hit goes to ground for a moment (behind his cover, if he has some); a hard one
+        // fights straight through it.
+        if (a.traits.tough < 0.2f && w.rnd.nextFloat() < 0.35f - 0.5f * a.traits.tough) duck(0.7f + 0.6f * w.rnd.nextFloat())
         enterCombat(w, a, src)
         lastKnownX = src.x
         lastKnownY = src.y
@@ -897,6 +1343,12 @@ class EnemyBrain(
     companion object {
         /** Seconds at a fuse box to get the lights back on. */
         const val FIX_TIME = 2.5f
+        /** Pulled back hurt: seconds patching himself up, and what it gives back. */
+        const val PATCH_TIME = 4f
+        const val PATCH_HP = 30f
+        /** How far a guard goes to drag in a man down; how fast he pulls him. */
+        const val RESCUE_RANGE = 12f
+        const val DRAG_SPEED = 1.7f
         /** Seconds before a guard notices the man beside him has gone. */
         const val PARTNER_NOTICE = 7f
     }
@@ -1294,7 +1746,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
             // The sniper sees much further, through his scope.
             // A marked target is left to whoever was given him.
             target = w.actors.filter {
-                it.alive && !it.surrendered && it.team != a.team && it.role != Role.HVT && !w.markedForOther(it, a) &&
+                it.alive && !it.downed && !it.surrendered && it.team != a.team && it.role != Role.HVT && !w.markedForOther(it, a) &&
                     w.canSee(a, it, PI_F, if (sniper) SNIPER_SIGHT else 14f)
             }
                 .minByOrNull { val c = coverWho?.takeIf { w.time < coverUntil }; if (c != null) dist2(c.x, c.y, it.x, it.y) else dist2(a.x, a.y, it.x, it.y) }
@@ -1338,6 +1790,8 @@ class TeammateBrain(private val slot: Int) : Brain() {
             if (glanceTimer <= 0f) looking = false
         }
         val idle = t == null && glanceTimer <= 0f
+        if (t != null) { lastFoe = t; lastFoeAt = w.time }
+        if (!guarding && pullBack(w, a, t ?: lastFoe?.takeIf { it.alive && !it.surrendered && w.time - lastFoeAt < 4f }, dt)) return
         if (!guarding && doErrand(w, a, dt, idle)) return
         if (guarding) {
             // Looking after the hostage: lead her to the safe spot (not too fast for her), then hold it.
@@ -1401,8 +1855,48 @@ class TeammateBrain(private val slot: Int) : Brain() {
             Order.PUSH -> if (offOnItsOwn) { if (t != null && dist(a.x, a.y, t.x, t.y) > 5f) navigate(w, a, t.x, t.y, 3.2f, dt, faceMove = false)
                     else if (t == null && dist(a.x, a.y, holdX, holdY) > 0.8f) navigate(w, a, holdX, holdY, 3f, dt, faceMove = idle) }
                 else push(w, a, dt, idle)
-            else -> follow(w, a, dt, idle, spread = false)
+            else -> if (t == null || !coverNearYou(w, a, t, dt)) follow(w, a, dt, idle, spread = false)
         }
+    }
+
+    /** Pulled back hurt: the spot, and till when at most. */
+    private var backX = -1f
+    private var backY = -1f
+    private var backUntil = -1f
+    private var backAgain = -1f
+    /** Who we were last trading shots with, and when. */
+    private var lastFoe: Actor? = null
+    private var lastFoeAt = -99f
+
+    /**
+     * Badly hurt in a fight: not trading shots at the end of our strength. We pull back to cover a few
+     * steps away from them (asking for cover as we go), stay low there and get our breath back, then come
+     * back into it. Not on a flank or a breach (that's a job), and not again straight away.
+     */
+    private fun pullBack(w: World, a: Actor, t: Actor?, dt: Float): Boolean {
+        if (backUntil > w.time) {
+            if (a.hp >= a.maxHp * 0.8f || w.flank?.mate === a || w.breaches.any { a in it.mates }) { backUntil = -1f; return false }
+            a.crouching = true
+            if (dist(a.x, a.y, backX, backY) > 0.4f) {
+                a.sprinting = true
+                navigate(w, a, backX, backY, 3.8f, dt, faceMove = t == null)
+            } else if (t == null) a.facing = turnTowards(a.facing, atan2(w.player.y - a.y, w.player.x - a.x), 3f * dt)
+            return true
+        }
+        if (t == null || a.hp > a.maxHp * 0.35f || w.time < backAgain || w.flank?.mate === a || w.breaches.any { a in it.mates }) return false
+        val d = max(0.5f, dist(a.x, a.y, t.x, t.y))
+        val ux = (a.x - t.x) / d; val uy = (a.y - t.y) / d
+        val spot = listOf(5f to 0f, 3f to 4f, 3f to -4f, 7f to 0f).firstNotNullOfOrNull { (k, side) ->
+            hidingSpot(w, a, t, a.x + ux * k - uy * side, a.y + uy * k + ux * side, nearAnchor = true)
+                ?.takeIf { (x, y) -> dist(x, y, t.x, t.y) >= d - 1f }
+        } ?: return false
+        backX = spot.first; backY = spot.second
+        backUntil = w.time + PULL_BACK_TIME
+        backAgain = w.time + PULL_BACK_TIME + 8f
+        dropCover()
+        resetNav()
+        w.callCover(a)
+        return true
     }
 
     /** The guard with his hands up we're going to tie. */
@@ -1455,7 +1949,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
             if (a.dragging != null) { a.dragging = null; dragToX = -1f }
             patient = w.actors.filter { d ->
                 // You, they come for from anywhere, whatever the order (holding a spot too); anyone else, if close.
-                d.alive && d.downed && (d.draggedBy == null || d.draggedBy === a) && (d === w.player || dist(d.x, d.y, a.x, a.y) < 25f) &&
+                d.alive && d.downed && d.team == a.team && (d.draggedBy == null || d.draggedBy === a) && (d === w.player || dist(d.x, d.y, a.x, a.y) < 25f) &&
                     // Ours to get: we're the nearest of the squad who's up (the medic counts as nearer). Her
                     // guard only ever goes for the hostage, and always does.
                     if (onlyHostage) d.role == Role.HOSTAGE
@@ -1477,7 +1971,7 @@ class TeammateBrain(private val slot: Int) : Brain() {
             if (w.actors.any { it.alive && it.team != a.team && it.brain?.alerted == true && dist(it.x, it.y, a.x, a.y) < 20f }) w.callCover(a)
             // Any guard who can see them lying there? Drag them out of his sight.
             val threat = w.actors.filter {
-                it.alive && !it.surrendered && it.team != a.team &&
+                it.alive && !it.downed && !it.surrendered && it.team != a.team &&
                     dist(it.x, it.y, patient.x, patient.y) < 22f && w.sightClear(it.x, it.y, patient.x, patient.y)
             }.minByOrNull { dist2(it.x, it.y, patient.x, patient.y) }
             val spot = threat?.let { hidingSpot(w, a, it, patient.x, patient.y) }
@@ -1532,6 +2026,17 @@ class TeammateBrain(private val slot: Int) : Brain() {
         a.sprinting = dist(a.x, a.y, gx, gy) > 4f
         if (dist(a.x, a.y, gx, gy) > 0.8f) navigate(w, a, gx, gy, 3.6f, dt, faceMove = idle)
         else if (idle) a.facing = turnTowards(a.facing, p.facing, 3f * dt)
+    }
+
+    /**
+     * With you and in a fight: not trading shots stood in the open, but down behind whatever's close by
+     * you (a few steps at most); when you move on, up and after you.
+     */
+    private fun coverNearYou(w: World, a: Actor, t: Actor, dt: Float): Boolean {
+        val p = w.player
+        if (w.ordersOf(a).silent) return false
+        if (inCover && dist(coverX, coverY, p.x, p.y) > FOLLOW_COVER) { dropCover(); return false }
+        return takeCover(w, a, t, p.x, p.y, dt) && dist(coverX, coverY, p.x, p.y) <= FOLLOW_COVER
     }
 
     private fun follow(w: World, a: Actor, dt: Float, idle: Boolean, spread: Boolean) {
@@ -1592,6 +2097,10 @@ class TeammateBrain(private val slot: Int) : Brain() {
         const val TASK_TIME = 45f
         /** Further from you than this, a team you sent off fights where it is rather than round you. */
         const val TEAM_NEAR = 12f
+        /** How far from you a squadmate with you goes for cover in a fight. */
+        const val FOLLOW_COVER = 5f
+        /** The longest a hurt squadmate stays pulled back before he's back in it. */
+        const val PULL_BACK_TIME = 9f
         /** How far a squadmate goes to tie a guard who gave up (following you; holding a spot). */
         const val TIE_REACH = 14f
         const val TIE_HOLD_REACH = 5f
