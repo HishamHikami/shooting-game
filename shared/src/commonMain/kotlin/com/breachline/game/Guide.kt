@@ -36,6 +36,7 @@ fun currentGoal(w: World): String {
 
 /** Where the current step is, if it's one place (the gold waypoint, the diamond on the map). */
 fun goalPoint(w: World): Pair<Float, Float>? {
+    if (w.practice) return null
     val m = w.map
     if (m.hasIntel && w.level.intelRequired && !w.intelTaken) return m.intelX to m.intelY
     if (w.heli != null) return m.extractX to m.extractY

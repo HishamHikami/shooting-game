@@ -129,7 +129,7 @@ class Roofs(private val map: GameMap) {
         val t = map.tiles[i]
         if (t in FLOORS || t == Tile.DOOR || t == Tile.THIN_WALL || t == Tile.RUBBLE || t == Tile.SHATTERED) return true
         // Furniture, pillars and puddles count only when they stand on an indoor floor.
-        return (t == Tile.CRATE || t == Tile.PILLAR || t == Tile.PUDDLE) && map.underlay[i] in FLOORS
+        return (t == Tile.CRATE || t == Tile.PILLAR || t == Tile.PUDDLE || t == Tile.FIXTURE) && map.underlay[i] in FLOORS
     }
 
     /** The building at (x, y), or -1 outdoors. */

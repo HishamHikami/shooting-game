@@ -105,7 +105,8 @@ class SniperBrain(private val baseAngle: Float) : Brain() {
             val want = atan2(t.y - a.y, t.x - a.x)
             // Slow and deliberate: the laser creeps onto you.
             a.facing = turnTowards(a.facing, want, 1.4f * dt)
-            lock = if (abs(angleDiff(a.facing, want)) < 0.04f) lock + dt / AIM_TIME else max(0f, lock - dt)
+            // A quicker, steadier man settles his aim sooner.
+            lock = if (abs(angleDiff(a.facing, want)) < 0.04f) lock + dt / (AIM_TIME * a.traits.reactK) else max(0f, lock - dt)
             if (!clear) lock = min(lock, 0.9f)
             if (lock >= 1f && cooldown <= 0f && w.tryFire(a)) {
                 cooldown = 2.4f

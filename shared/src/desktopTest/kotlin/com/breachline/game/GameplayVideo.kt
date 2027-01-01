@@ -109,7 +109,7 @@ class GameplayVideo {
         val frames = File(out, "frames").apply { mkdirs() }
 
         val rec = Recorder()
-        val g = Game(P(rec), density).apply {
+        val g = Game(P(rec), density, saves = false).apply {
             resize(w, h); settings.tips = false; settings.hints = false; settings.level = Campaign.DUST_GATE.number
             settings.squadPick.clear(); settings.squadPick.addAll(listOf(1, 2, 4))
         }

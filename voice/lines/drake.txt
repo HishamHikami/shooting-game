@@ -1,0 +1,433 @@
+# DRAKE · Fin MjEQaRiSe6jP1b0vagRU · Irish English, with Irish slang
+# Breacher. Lively, loud, excitable. Every wall is a door nobody's made yet.
+# The voice's audition was very high: keep him a little calmer (fewer [excited] tags, lower energy words).
+
+## contact
+[firm] Contact! Up front!
+[firm] Lads, contact!
+[firm] There's one. Two. Ah, there's loads.
+[urgent] Contact! Behind the crates!
+
+## roger
+[cheerful] Grand.
+[cheerful] Right you are.
+[cheerful] No bother.
+[firm] Got it.
+
+## on_it
+[cheerful] On it.
+[cheerful] Leave it with me.
+[cheerful] Sound. Doing it now.
+
+## moving
+[cheerful] Moving.
+[cheerful] Right, let's go, lads.
+[cheerful] Coming through.
+[cheerful] Onwards.
+
+## clear
+[firm] Clear.
+[cheerful] Clear. Shame.
+[firm] Nobody home.
+[cheerful] Clear. Not a soul.
+
+## tango_down
+[cheerful] Got him!
+[cheerful] He's down. Deadly.
+[firm] Down.
+[cheerful] And he's done.
+
+## nice_shot
+[cheerful] Ah, lovely shot.
+[cheerful] Deadly! Nice one.
+[cheerful] Class.
+
+## reloading
+[firm] Reloading!
+[urgent] Reloading, cover me!
+[firm] Shells, shells. One sec.
+[firm] Empty. Reloading.
+
+## covering
+[firm] Got you.
+[cheerful] Go on, I've got you.
+[firm] Covering. Move it.
+
+## frag_out
+[shouting] Frag out!
+[cheerful] Grenade! Mind yourselves!
+[firm] Frag out. Down.
+
+## flash_out
+[shouting] Flash out!
+[cheerful] Flash! Don't look!
+
+## breaching
+[cheerful] Charge set! Stand back, lads!
+[cheerful] Charge set. You'll want to cover your ears.
+[cheerful] Here we go. Back, back, back.
+
+## grenade
+[urgent] Grenade! Move!
+[urgent] Jaysus! Grenade! || Jesus! Grenade!
+[urgent] Grenade! Not mine, that one!
+
+## hit
+[pained] Agh! I'm hit!
+[pained] Ah, feck. I'm hit. || Ah, damn. I'm hit.
+[pained] Hit! I'm grand. I'm grand.
+[pained] Ow. That's going to leave a mark.
+
+## man_down
+[urgent] Man down!
+[urgent] Someone's down! Medic!
+[firm] Down! Cover them!
+
+## pulling
+[strained] Got you, got you. Up you come.
+[strained] Come on, out of it!
+
+## patching
+[gently] Hold still now.
+[gently] You're grand. You're grand.
+
+## cant_reach
+[frustrated] Can't get to them!
+[frustrated] Too hot. I could blow a way through?
+
+## back_up
+[cheerful] Cheers. Back in it.
+[cheerful] Thanks. I'm grand.
+[cheerful] Up! Where were we?
+
+## intel
+[cheerful] Got it! Now let's leave before I break something.
+[cheerful] Sorted. Let's go.
+
+## order_silent
+[whispers] Quiet. Right.
+[whispers] Silent. No explosions. [sighs]
+
+## order_loud
+[cheerful] Loud? Ah, lovely.
+[cheerful] Weapons free!
+
+## order_follow
+[cheerful] With you.
+[cheerful] Following.
+
+## order_spread
+[cheerful] Spreading out.
+[cheerful] Right, spreading.
+
+## order_hold
+[cheerful] Holding.
+[cheerful] Holding. Can I hold near a wall?
+
+## order_push
+[cheerful] Pushing!
+[firm] Forward!
+
+## order_cover
+[firm] Covering.
+[cheerful] Got you. Go.
+
+## order_go
+[cheerful] Going.
+[cheerful] Off I go.
+
+## order_regroup
+[cheerful] Regrouping.
+[cheerful] Coming back.
+
+## order_flank
+[cheerful] Side door. Lovely.
+[cheerful] Flanking.
+
+## order_breach
+[cheerful] Breaching! My favourite.
+[cheerful] On the door. Ah, this is a nice door.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Night night.
+[whispers] Quiet as you like.
+
+## lights_out
+[whispers] Lights out. Spooky.
+[whispers] Dark. Grand.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] Hold on, hold on.
+[whispers] He's right there. Don't move.
+
+## alarm
+[cheerful] They know! Can I blow something up now?
+[firm] Alarm. Loud it is.
+
+## surrender
+[firm] Hands up! Go on!
+[firm] On the ground. Good man.
+
+## civilian
+[firm] Get down! Down!
+[gently] Stay down there now. You're grand.
+
+## mission_start
+[cheerful] Right, lads. Who wants a door?
+[cheerful] Quiet, they said. Grand. Quiet.
+
+## extract
+[cheerful] Way out! Leg it!
+[cheerful] Go on, go on! Out!
+
+## mission_done
+[cheerful] Done! And only a small bit of damage.
+[cheerful] Grand job, everyone.
+
+## kia
+[long pause] [sad] Ah, no.
+[sad] [low] No. Not them.
+[sad] [low] They're gone. [pause] Keep going, lads.
+
+## idle
+[cheerful] Knox, that wall. [pause] No? Didn't even let me finish.
+[cheerful] Every wall's a door. Nobody's made it yet, that's all.
+[cheerful] Is it just me or is it very quiet? I don't like it quiet.
+[cheerful] Rook! High five! [pause] Ah, he's scared of the hand.
+[cheerful] My mam thinks I work in construction. [pause] Sort of true.
+[cheerful] Bishop, are you asleep? [pause] He is. He's actually asleep.
+[cheerful] Vega, would you ever smile? Once? For me?
+[cheerful] I've a small bit of C4 left. Just saying.
+
+# --- Talking (approved): asked by you, reacting, checking on you ---
+
+## ask_go
+[excited] Ah, brilliant. Alone with my toys.
+[excited] Scout? Me? Grand! Grand.
+
+## ask_go_push
+[cheeky] Can I blow anything up on the way? [pause] No? Grand, going anyway.
+[cheeky] Quiet scouting. Me. You're brave, boss.
+
+## scout_one
+[whispers] One fella. Wall behind him. Lovely wall.
+[whispers] One. Standing next to a door I could improve.
+
+## scout_few
+[whispers] Three lads. Very close together. Very tempting.
+[whispers] A group. Like a little party.
+
+## scout_clear
+[whispers] Nobody. Not even a door.
+[whispers] Clear! Grand. Come on.
+
+## scout_seen
+[urgent] Ah here, he's seen me!
+[urgent] Spotted! Making a very fast exit!
+
+## scout_back
+[cheerful] I'm back! I didn't blow anything up. Proud of me?
+
+## ask_job
+[excited] That door? Oh, I'll take care of that door.
+[cheeky] Watching it. Lovingly.
+
+## ask_okay_fine
+[cheerful] Deadly! || Great!
+[cheerful] Never better. Bit bored.
+
+## ask_okay_hurt
+[pained] [laughs] Ha. Ow. Ha. Ow.
+[pained] I'm grand. Mostly grand. Some of me is grand.
+
+## ask_okay_sad
+[quiet] It's too quiet without them. I hate quiet.
+[quiet] Don't. I'll start talking and not stop.
+
+## ask_okay_good
+[excited] This is the best craic I've had all year! || This is the most fun I've had all year!
+[cheerful] Good day. Lots of noise.
+
+## to_boss
+[worried] Boss! You're leaking a bit!
+[worried] Sit down, boss. I'll make you a wall. Out of nothing.
+
+## react_headshot
+[excited] Janey mac, what a shot! || Wow, what a shot!
+[excited] Do it again, I wasn't looking!
+
+## react_close
+[laughs] I nearly had a heart attack. Brilliant!
+[nervous] Ah, no, no, no. Never again.
+
+## react_boom
+[delighted] Ohh, that was a good one.
+[delighted] Now THAT is a door.
+
+## react_dog
+[softly] Ah, a dog. Who's a good boy? Not you, you're a guard dog.
+
+## react_body
+[whispers] Lad's taking a long nap. Let's tuck him away.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[cheerful] You see that? Textbook. Gorgeous. The breach, I mean. Also you.
+
+## love_notice_reply
+[amused] [pause] Smooth. Really smooth.
+
+## love_ask_open
+[cheerful] Right. After this, you and me, a pint. No walls involved.
+
+## love_ask_reply
+[cheerful] Go on then. Yeah. I'd like that.
+
+## love_together_open
+[softly] Stay behind me on this one, love. I'll make the door.
+
+## love_together_reply
+[warm] I'll be right there. Don't blow yourself up.
+
+## love_tease
+[laughing] Would you look at the two of yous. Grand. Lovely. Disgusting.
+
+## love_teased
+[cheerful] Ah, you're only jealous.
+
+## love_partner_hit
+[urgent] No, no! Stay with me! Medic, now!
+
+## love_partner_grief
+[quiet] [long pause] I make doors in everything. [pause] Can't make one back to you.
+
+## love_walk_open
+[cheerful] Nice night for it.
+
+## love_walk_reply
+[amused] For what?
+
+## love_walk_close
+[softly] [pause] For this. Just this.
+
+## love_crush
+[cheerful] Command. Can I have a word? It's a bit... personal, like.
+
+## love_crush_go
+[cheerful] Tonight! Right. Grand. [pause] Oh no. Tonight.
+
+## love_crush_wait
+[calm] [pause] Fair. Slow and steady. Not my style, but fair.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_answer
+[cheerful] Ah, go on. It's a date.
+[laughing] Focus, would you. [pause] But yes.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[cheerful] Grand. On your word.
+[firm] Holding for the go.
+## order_bound
+[cheerful] Leapfrog it is, lads.
+[firm] Bounding up.
+## order_suppress
+[urgent] Suppressing! Get your heads down, lads!
+[firm] Lighting them up!
+## team_join
+[cheerful] Grand, moving over.
+[cheerful] New lads. Sound.
+## rep_position
+[cheerful] In position, boss.
+[firm] We're set.
+## rep_holding
+[cheerful] Holding.
+[cheerful] Not going anywhere.
+## rep_clear
+[cheerful] Clear, lads.
+[firm] Room clear.
+## rep_ready
+[firm] Ready when you are.
+[cheerful] Set, boss.
+## bound_move
+[urgent] Moving!
+[cheerful] Off we go!
+## bound_cover
+[firm] Covering!
+[cheerful] Go on, I've got you.
+## lead_follow
+[cheerful] On me, lads.
+[firm] With me. Let's go.
+## lead_hold
+[cheerful] Hold here, lads.
+[firm] Hold up. Eyes out.
+## lead_down
+[urgent] Down, lads! Cover!
+[urgent] Contact! Get your heads down!
+## lead_cover
+[urgent] Cover me, I'm going for them!
+[urgent] Cover me!
+## lead_relay
+[cheerful] You heard the man, lads.
+[firm] You heard him.
+## warn_other
+[urgent] Heads up, lads! One coming your way!
+[firm] Watch yourselves, one coming!
+
+## order_other_way
+[cheerful] Long way round it is.
+[firm] Going round, boss.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[excited] Oh, we're counting? Most by the end, loser owes a game!
+[cheerful] Bet you a game of pool I finish ahead.
+## bet_kills_take
+[excited] You're on!
+## bet_takedown_offer
+[low] Quiet, eh? Not my style. Bet you I do more anyway.
+## bet_takedown_take
+[low] You're on.
+## bet_command_unseen
+[cheerful] Boss. Bet you a game something goes bang before we're out.
+[excited] A game of pool says this goes loud.
+## bet_command_kills
+[excited] Boss! More than you by the end! Loser racks!
+[cheerful] Bet you a game I get more.
+## bet_command_yes
+[excited] Brilliant!
+## bet_command_no
+[cheerful] Ah, go on. No? Fine.
+## base_pool_yes
+[excited] Oh, go on then!
+[cheerful] One game. Loser buys the next round!
+## base_pool_pot
+[excited] Boom!
+[cheerful] Get in there!
+## base_pool_miss
+[laughing] Too much power. Story of my life.
+[cheerful] Ah, sure, it nearly went.
+## base_pool_foul
+[laughing] Ah, it went in, at least!
+## base_pool_nice
+[excited] Oh, lovely!
+[cheerful] Fair play, boss.
+## base_pool_tease
+[laughing] Ah no! Brilliant!
+[cheerful] Cheers for that!
+## base_pool_win
+[excited] Yes! Get in!
+[laughing] Next round's on you, boss!
+## base_pool_lose
+[laughing] Ah, fair play. You earned that.
+[cheerful] I'll get the next one.
+## base_pool_owe
+[cheerful] I owe you, boss. Fair's fair.
+[laughing] A bet's a bet!
+## base_pool_collect
+[excited] You owe me a game, boss!
+[cheerful] Pay up!

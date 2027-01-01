@@ -60,6 +60,8 @@ class LoadoutPanel(
     private class Hit(val box: RectF, val action: () -> Unit)
     private val hits = ArrayList<Hit>()
     private val done = RectF()
+    /** Where the finishing button is (for the tests). */
+    internal val doneButton get() = done
     private val reset = RectF()
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -83,6 +85,9 @@ class LoadoutPanel(
     }
 
     /** Back from customizing to the loadout page; false when already there. */
+    /** What the finishing button says: DONE, or DEPLOY when starting a new career. */
+    var doneLabel = "DONE"
+
     fun back(): Boolean {
         if (page != Page.CUSTOMIZE) return false
         page = Page.LOADOUT
@@ -215,7 +220,7 @@ class LoadoutPanel(
             })
             y += cardH + 6f * d
         }
-        footer(c, footBox, "DEFAULT", false, false, "DONE", true)
+        footer(c, footBox, "DEFAULT", false, false, doneLabel, true)
 
         // The rest of the screen: the armoury (or the tacticals), and the weapon tapped.
         val rest = RectF(aRight + pad, safe.top + pad, safe.right - pad, safe.bottom - pad)

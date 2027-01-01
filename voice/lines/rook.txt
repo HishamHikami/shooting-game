@@ -1,0 +1,431 @@
+# ROOK · Patryk 63pC4ntv9mR2jE2frZw4 · English, light Polish accent, some Polish
+# Gunner. Warm, cheerful, a little clueless. The one who gets blamed.
+
+## contact
+[excited] Contact! Contact! There!
+Uwaga! Guys over there! || Watch out! Guys over there!
+[nervous] Okay, that's a guy. With a gun. Contact!
+[excited] Enemy! Big one! Front!
+
+## roger
+Dobra! || Okay!
+[cheerful] Yes, yes, got it.
+Jasne, boss. || Sure, boss.
+[cheerful] Okay! Roger. Roger that.
+
+## on_it
+[cheerful] On it!
+Idę! || Going!
+[cheerful] I do it, no problem.
+
+## moving
+[cheerful] Moving!
+[cheerful] Big gun coming through!
+Idziemy! || Let's go!
+[cheerful] Right behind you. Very close behind you.
+
+## clear
+[cheerful] Clear!
+[cheerful] Nobody here. Just me.
+Czysto! || Clear!
+[relieved] Clear. Good. I like clear.
+
+## tango_down
+[excited] Got him!
+[cheerful] He's down! That was me, yes?
+Leży! || He's down!
+[excited] Ha! Down!
+
+## nice_shot
+[excited] Wow! Nice shot!
+[cheerful] Ooh, beautiful!
+[cheerful] Super! Very nice!
+
+## reloading
+[urgent] Reloading! Big gun needs a minute!
+Przeładowuję! || Reloading!
+[nervous] Reloading, reloading, don't look at me!
+[urgent] Empty! Reloading!
+
+## covering
+[cheerful] I got you, I got you!
+[cheerful] Go! Nobody touches you!
+[excited] Covering! Lots of bullets!
+
+## frag_out
+[shouting] Frag out!
+[excited] Granat! Run! || Grenade! Run!
+[shouting] Grenade! Sorry!
+
+## flash_out
+[shouting] Flash! Close eyes!
+[excited] Flash out! Don't look, don't look!
+
+## breaching
+[nervous] Charge set! I think! Back!
+[excited] Boom coming! Back!
+
+## grenade
+[panicked] Grenade! Grenade!
+[panicked] O kurde! Grenade! || Oh damn! Grenade!
+[panicked] Grenade! Not again!
+
+## hit
+[pained] Ow! Ow! I'm hit!
+[pained] Kurczę! I'm hit! || Damn it! I'm hit!
+[pained] Ahh! Okay, okay. I'm okay. I'm not okay.
+[pained] Hit! Don't tell Nova!
+
+## man_down
+[urgent] Man down! Somebody down!
+[panicked] They're down! Help!
+[urgent] Down! Medic! Nova!
+
+## pulling
+[strained] I got you! Up you go!
+[strained] Come, come! Big strong Rook pulls you!
+
+## patching
+[nervous] Okay. Hold still. I watched Nova do this.
+[gently] It's okay. You're okay. I'm here.
+
+## cant_reach
+[frustrated] I can't get there! Too many bullets!
+[nervous] Sorry! I can't reach!
+
+## back_up
+[relieved] Thank you! Dziękuję! || Thank you! Thanks!
+[cheerful] I'm up! I'm good! Mostly!
+[cheerful] Back! Don't worry about me!
+
+## intel
+[excited] We got it! We got the thing!
+[cheerful] Ha! Got it! Can we go now?
+
+## order_silent
+[whispers] Silent. Okay. Shh.
+[whispers] Quiet Rook. I can do quiet.
+
+## order_loud
+[excited] Loud? Finally!
+[excited] Oh yes. Big gun time!
+
+## order_follow
+[cheerful] Following!
+[cheerful] Behind you, boss!
+
+## order_spread
+[cheerful] Spreading!
+[confused] Spread out. Okay. Where?
+
+## order_hold
+[cheerful] Holding!
+[cheerful] Okay. I stay. I am a wall.
+
+## order_push
+[excited] Pushing!
+[excited] Forward! Go go go!
+
+## order_cover
+[cheerful] Covering you!
+[excited] I got you! Go!
+
+## order_go
+[cheerful] Going!
+[cheerful] There? Okay, there!
+
+## order_regroup
+[cheerful] Coming back!
+[cheerful] Regroup! Wait for me!
+
+## order_flank
+[cheerful] Side door! On it!
+[cheerful] Flanking! Surprise!
+
+## order_breach
+[excited] Breaching!
+[nervous] Door. Okay. I like doors.
+
+## quiet_kill
+[whispers] Got him. Sorry, friend.
+[whispers] Shh. Sleep.
+[whispers] Done. Nobody saw. I think.
+
+## lights_out
+[whispers] Lights out! Wow.
+[whispers] Who turned off— oh, us.
+
+## whisper_wait
+[whispers] Wait wait wait.
+[whispers] He's right there. Don't sneeze.
+[whispers] Cicho. || Quiet.
+
+## alarm
+[nervous] They know! It wasn't me!
+[nervous] Alarm! Okay. That was maybe me.
+
+## surrender
+[firm] Hands up! Up up up!
+[cheerful] Good choice, friend! On the floor!
+
+## civilian
+[urgent] Get down! Down, please!
+[gently] Stay down. It's okay. We go soon.
+
+## mission_start
+[cheerful] Okay! Let's go! I have a good feeling.
+[cheerful] Nobody worry. Rook is here.
+
+## extract
+[excited] Way out! Run!
+[excited] Go go go! The helicopter won't wait!
+
+## mission_done
+[relieved] We did it! Pierogi for everyone!
+[cheerful] Done! And nobody can blame me. Probably.
+
+## kia
+[sad] No. No no no.
+[sad] [trembling voice] They were just here. They were just here.
+[sad] I should have been closer.
+
+## idle
+[cheerful] Bishop? You awake? [pause] Bishop?
+[cheerful] Vega, look! A snake! [pause] Oh. Rope.
+[nervous] Nova, small question. Is this colour normal for a hand?
+[cheerful] When we're home, I make pierogi. Real ones. My babcia's.
+[cheerful] I am very quiet. [pause] You hear? Nothing. Very quiet.
+[nervous] It wasn't me. [short pause] Whatever it was. It wasn't me.
+[cheerful] Knox, you're smiling. [pause] No? Inside, maybe.
+[cheerful] Drake! High five! [pause] Not with the explosive hand!
+
+# --- Talking (approved): asked by you, reacting, checking on you ---
+
+## ask_go
+[cheerful] Me? Alone? Okay! Okay. I go.
+[excited] Dobra! Rook scout! New job! || Okay! Rook scout! New job!
+
+## ask_go_push
+[nervous] With the big gun? Quietly? [nervous laugh] Okay, I try.
+[nervous] Why always me? [pause] No, it's fine, I go.
+
+## scout_one
+[whispers] One guy. Big guy. Not so big as me.
+[whispers] One. He is eating. Now I'm hungry.
+
+## scout_few
+[whispers] Many guys. Like, many.
+[whispers] Three! Or four. One is maybe a coat.
+
+## scout_clear
+[whispers] Nobody! Super!
+[whispers] Czysto. Come, come. || Clear. Come, come.
+
+## scout_seen
+[panicked] He saw me! He saw me!
+[panicked] Kurczę! Spotted! Running! || Dang! Spotted! Running!
+
+## scout_back
+[cheerful] I'm back! Nobody shoot me, please.
+
+## ask_job
+[cheerful] My door! Nobody touch my door.
+[cheerful] I watch it. I'm very good at watching.
+
+## ask_okay_fine
+[cheerful] Me? Always!
+[cheerful] Super! Little bit cold. Super.
+
+## ask_okay_hurt
+[pained] [cheerful] It's okay, I have lots more blood.
+[pained] Don't tell Nova. She will shout.
+
+## ask_okay_sad
+[quiet] I'm okay. [pause] I keep the jokes for later, yes?
+[quiet] I miss them already.
+
+## ask_okay_good
+[excited] Best day! Nobody shot me!
+[cheerful] Good! I think. Is good, yes?
+
+## to_boss
+[worried] Boss! You okay? You have red on you.
+[worried] Boss, sit. I stand in front. I'm big.
+
+## react_headshot
+[excited] Wow! Teach me!
+[excited] Ha! Like the movies!
+
+## react_close
+[nervous] Ojej. My heart. My actual heart. || Oh no. My heart. My actual heart.
+[nervous laugh] I didn't see. I didn't see anything.
+
+## react_boom
+[excited] Again! Again!
+[excited] Fireworks!
+
+## react_dog
+[softly] Doggy! [pause] Bad doggy. Bad. But cute.
+
+## react_body
+[nervous] Somebody should hide him. Not me. [sigh] Okay, me.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[cheerful] You know, you are very good at this. And very, uh. Also good.
+
+## love_notice_reply
+[cheerful] [pause] Oh! Thank you! You too! Also good!
+
+## love_ask_open
+[nervous] After this, maybe we eat? Together? I cook pierogi. Very romantic.
+
+## love_ask_reply
+[cheerful] Yes! Yes. I mean, okay. Cool. Yes.
+
+## love_together_open
+[softly] Hey. You are okay? Good. I just like to ask.
+
+## love_together_reply
+[warm] I'm okay. Ask me again later.
+
+## love_tease
+[cheerful] Oho! You two! Everybody knows! I'm very happy!
+
+## love_teased
+[nervous] Shh! The guards can hear you being happy.
+
+## love_partner_hit
+[urgent] No no no! Hey! Look at me! Medic!
+
+## love_partner_grief
+[quiet] [breaking] You promised me dinner. [pause] You promised.
+
+## love_walk_open
+[cheerful] This river is beautiful. Like you. [pause] That was too much?
+
+## love_walk_reply
+[amused] A little. Say it again.
+
+## love_walk_close
+[warm] [pause] Okay. Beautiful.
+
+## love_crush
+[nervous] Command. I have problem. Big problem. Is a person.
+
+## love_crush_go
+[excited] Tonight! Okay! I'm doing it! [pause] Where do I find flowers here?
+
+## love_crush_wait
+[cheerful] Okay. Slowly. Like a tank. Tanks are slow and they get there.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_answer
+[nervous] Oh. Oh! Yes. Okay. Yes.
+[cheerful] I'm free! Tonight I'm very free!
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[excited] Waiting! Not moving! Totally still!
+[cheerful] Dobra. On your mark.
+## order_bound
+[excited] Leapfrog! I love leapfrog!
+[cheerful] Bounding! Tak!
+## order_suppress
+[excited] Suppressing! So many bullets!
+[urgent] Firing! Heads down, you!
+## team_join
+[cheerful] New team! Hello, new team!
+[cheerful] Moving over!
+## rep_position
+[excited] In position! We made it!
+[cheerful] We are here!
+## rep_holding
+[cheerful] Holding! We are walls!
+[cheerful] Holding!
+## rep_clear
+[excited] Clear! Room is clear!
+[cheerful] All clear!
+## rep_ready
+[excited] Ready! Ready ready ready.
+[cheerful] Set! Waiting!
+## bound_move
+[excited] Moving! Moving!
+[urgent] Going!
+## bound_cover
+[excited] Covering! Go go!
+[urgent] I cover!
+## lead_follow
+[excited] Follow me! This way!
+[cheerful] On me! Dobra!
+## lead_hold
+[cheerful] We hold here! Watch!
+[cheerful] Stop. Hold. Look around.
+## lead_down
+[urgent] Down! Everybody down!
+[excited] Contact! Hide! Cover!
+## lead_cover
+[urgent] Cover me! I go get them!
+[excited] Cover me! Please!
+## lead_relay
+[cheerful] You heard him! Go!
+[cheerful] Orders! You heard!
+## warn_other
+[urgent] Hey! One coming to you!
+[excited] Look out! Coming your way!
+
+## order_other_way
+[cheerful] The long way! More walking!
+[cheerful] Okay! Around we go!
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[cheerful] One! Bet you I get more! Loser owes me a game!
+[excited] Ooh, a contest. Most by the end, loser plays pool with the winner!
+## bet_kills_take
+[cheerful] You're on! Easy money!
+## bet_takedown_offer
+[whisper] Ooh. Bet I can do more of those. Pool!
+## bet_takedown_take
+[whisper] You're on!
+## bet_command_unseen
+[cheerful] Command! Bet you we get spotted! Loser plays pool!
+[excited] A game of pool says somebody sees us!
+## bet_command_kills
+[cheerful] Command! Bet I get more than you! Pool!
+[excited] Me against you, Command! Most by the end!
+## bet_command_yes
+[cheerful] Yes! Easy money!
+## bet_command_no
+[cheerful] Aw. Next time!
+## base_pool_yes
+[cheerful] Yes! I'm amazing at this!
+[excited] Ooh! Let's go!
+## base_pool_pot
+[excited] Did you see that? Did you see that?
+[cheerful] I meant that!
+## base_pool_miss
+[cheerful] Okay that was a warm-up.
+[nervous] I was setting you up. On purpose.
+## base_pool_foul
+[nervous] The white ball has a mind of its own!
+## base_pool_nice
+[excited] Woah! Teach me that!
+[cheerful] Okay, okay. Nice.
+## base_pool_tease
+[laughing] Ha! Even I don't do that!
+[cheerful] Thank you, Command!
+## base_pool_win
+[excited] I won! I actually won! Bishop! I won!
+[cheerful] Champion! Of the bar!
+## base_pool_lose
+[nervous] I let you win. Obviously.
+[cheerful] Next time! Next time for sure!
+## base_pool_owe
+[nervous] I owe you a game. I remember. Sadly.
+[cheerful] Okay! I pay my debts!
+## base_pool_collect
+[excited] You owe me a game! You owe me!
+[cheerful] Pay up, Command!

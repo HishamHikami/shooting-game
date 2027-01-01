@@ -1,0 +1,431 @@
+# KNOX · John 1qi4kxTS7w8scQffJRCv · English, light Nigerian accent, some Nigerian Pidgin
+# Serious leader, few words. His silences are the joke.
+
+## contact
+[firm] Contact. Front.
+[firm] Enemy. Eyes up.
+Shine your eye. Contact. || Eyes open. Contact.
+[firm] Two of them. Left.
+
+## roger
+Copy.
+[firm] Understood.
+Mm. Yes.
+Na so. || That's how it is.
+
+## on_it
+On it.
+[firm] Done soon.
+Leave it with me.
+
+## moving
+Moving.
+[firm] Oya, move. || Come on, move.
+Stay on me.
+[firm] Next room.
+
+## clear
+Clear.
+[firm] Room clear.
+Nothing here.
+[short pause] Clear. Keep going.
+
+## tango_down
+Down.
+[firm] He's finished.
+One less.
+[calm] Tango down.
+
+## nice_shot
+Good.
+[short pause] Not bad.
+[firm] Clean shot.
+
+## reloading
+Reloading.
+[firm] Changing mag. Cover.
+[urgent] Reloading. Hold them.
+Empty. Reloading.
+
+## covering
+I have you.
+[firm] Go. I'm covering.
+Reload. I'm watching.
+
+## frag_out
+[shouting] Frag out!
+[firm] Grenade. Out.
+[urgent] Frag! Down!
+
+## flash_out
+[shouting] Flash out!
+[firm] Flash. Eyes away.
+
+## breaching
+[firm] Charge set. Back.
+[urgent] Stand clear.
+
+## grenade
+[shouting] Grenade! Move!
+[urgent] Grenade! Back, back!
+[shouting] Chai! Grenade! || Damn! Grenade!
+
+## hit
+[pained] I'm hit.
+[pained] Agh. Still here.
+[pained] Took one. Keep going.
+[pained] [firm] I'm hit. Don't stop.
+
+## man_down
+[urgent] Man down!
+[urgent] We have one down. Get to them.
+[firm] Down! Cover the medic!
+
+## pulling
+[strained] I have you. Moving you.
+[strained] Up. Come. Out of here.
+
+## patching
+[firm] Hold still.
+[calm] Breathe. I have you.
+
+## cant_reach
+[firm] Can't reach. Too hot.
+[frustrated] Not from here.
+
+## back_up
+[firm] Thank you. Back in.
+[short pause] I'm up.
+[low] Mm. I owe you.
+
+## intel
+[firm] Got it. Now we go.
+Ledger's ours. Move.
+
+## order_silent
+[whispers] Quiet now.
+[whispers] Nobody shoots.
+
+## order_loud
+[firm] Weapons free.
+[shouting] Loud! Light them up!
+
+## order_follow
+On me.
+[firm] Follow.
+
+## order_spread
+Spread out.
+[firm] Wide. Don't bunch.
+
+## order_hold
+Holding.
+[firm] We hold here.
+
+## order_push
+[firm] Push.
+[urgent] Forward. Now.
+
+## order_cover
+[firm] Covering you.
+Go. I'm on you.
+
+## order_go
+Moving there.
+[firm] Copy. Going.
+
+## order_regroup
+On me. Regroup.
+[firm] Back together.
+
+## order_flank
+[firm] Taking the side door.
+Flanking.
+
+## order_breach
+[firm] Breaching.
+[firm] On the door. Ready.
+
+## quiet_kill
+[whispers] Done.
+[whispers] Sleep.
+[whispers] One less.
+
+## lights_out
+[whispers] Lights out. Good.
+[whispers] Dark. Now we move.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] Don't move.
+[whispers] Shine your eye. || Eyes open.
+
+## alarm
+[firm] They know. Go loud.
+[frustrated] Wahala. They heard. || Trouble. They heard.
+
+## surrender
+[firm] Hands. Down. Now.
+[firm] On the ground.
+
+## civilian
+[firm] Stay down. Stay down!
+Abeg, get down. || Please, get down.
+
+## mission_start
+[firm] Okay. Quiet and quick.
+[calm] Same as always. Nobody gets left.
+
+## extract
+[firm] Way out. Move.
+Make we go. || Let's go.
+
+## mission_done
+[calm] E don do. Good work. || That's it. Good work.
+[firm] Everyone out. Good.
+
+## kia
+[long pause] [low] We lost one.
+[low] [slowly] No. [pause] Keep moving.
+[low] They're gone. [short pause] Later. Not now.
+
+## idle
+[long pause] Mm.
+[low] Command wants a report. [pause] I will tell them it was fine.
+[firm] Rook. Put that down. [pause] I don't care what it is.
+[long pause] Don't ask me why. Just walk.
+[low] Drake. No. [short pause] I didn't even hear the question. No.
+[calm] Breathe. Drink water. Then complain.
+[long pause] [low] It's quiet. I don't like quiet.
+[low] Abeg, nobody touch anything. || Please, nobody touch anything.
+
+# --- Talking (approved): asked by you, reacting, checking on you ---
+
+## ask_go
+[firm] I'll go. Stay here.
+[firm] Oya. Give me two minutes. || Come on. Give me two minutes.
+
+## ask_go_push
+[firm] I go first anyway. You know that.
+[dry] [pause] You're asking? Fine. Going.
+
+## scout_one
+[whispers] One. Ahead. Facing away.
+[whispers] One man. By the wall.
+
+## scout_few
+[whispers] Two, maybe three. Inside.
+[whispers] Group ahead. Count them yourself when you get here.
+
+## scout_clear
+[whispers] Nothing. Come up.
+[whispers] E clear. Move. || It's clear. Move.
+
+## scout_seen
+[urgent] They've seen me. Coming back.
+[urgent] Wahala! I'm spotted! || Trouble! I'm spotted!
+
+## scout_back
+[firm] Back. You heard everything.
+
+## ask_job
+[firm] That door is mine.
+[firm] Watching it.
+
+## ask_okay_fine
+[firm] I dey. || I'm fine.
+[dry] [pause] Yes.
+
+## ask_okay_hurt
+[pained] It's nothing. Keep moving.
+[pained] Abeg, don't tell Nova. || Please, don't tell Nova.
+
+## ask_okay_sad
+[quiet] [long pause] Later. Not here.
+[quiet] I'll tell their family myself.
+
+## ask_okay_good
+[dry] Good. Don't say it out loud.
+[dry] [small laugh] Na so. Keep going. || That's how it is. Keep going.
+
+## to_boss
+[firm] Boss. You okay? Nod.
+[firm] You're bleeding. Slow down.
+
+## react_headshot
+[dry] Clean.
+[dry] [pause] Again, if you can.
+
+## react_close
+[firm] Too close. Don't do that again.
+[dry] My heart is not for this.
+
+## react_boom
+[dry] Loud. Very loud.
+[firm] Everyone still have ears? Good.
+
+## react_dog
+[firm] Dog. Careful, it hears everything.
+
+## react_body
+[quiet] Hide him. Somebody will look.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[low] You moved well back there. I was watching. [pause] For the team.
+
+## love_notice_reply
+[low] [pause] I noticed.
+
+## love_ask_open
+[low] After this. Food. You and me. [pause] Only if you want.
+
+## love_ask_reply
+[low] [pause] Yes. Don't make it a big thing.
+
+## love_together_open
+[low] Stay where I can see you.
+
+## love_together_reply
+[low] Always. You too.
+
+## love_tease
+[dry] You two. Abeg, focus. || You two. Please, focus.
+
+## love_teased
+[low] [pause] Eyes front.
+
+## love_partner_hit
+[urgent] No. No. Stay down, I'm coming!
+
+## love_partner_grief
+[low] [long pause] I told you to stay where I could see you.
+
+## love_walk_open
+[low] Quiet tonight.
+
+## love_walk_reply
+[low] I like quiet. With you.
+
+## love_walk_close
+[low] [pause] Me too.
+
+## love_crush
+[low] Command. A question. Not about work. [pause] About someone here.
+
+## love_crush_go
+[low] [pause] Tonight. Okay. I go do am. || Tonight. Okay. I'll do it.
+
+## love_crush_wait
+[low] [pause] I'm good at waiting. Too good.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_answer
+[low] [pause] Name the time.
+[low] Deal.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[firm] On your mark. Nobody moves.
+[low] Waiting on you, boss.
+## order_bound
+[firm] Bounding. Oya, by groups.
+[firm] Copy. Leapfrog.
+## order_suppress
+[urgent] Suppressing! Keep dem down!
+[firm] Rounds going in!
+## team_join
+[firm] Moving over.
+[low] Copy. New team.
+## rep_position
+[firm] In position.
+[low] We're set. Eyes on.
+## rep_holding
+[firm] Holding.
+[low] We hold here. No shaking.
+## rep_clear
+[firm] Room clear.
+[low] Clear. No wahala.
+## rep_ready
+[low] Ready on your go.
+[firm] Set. Say the word.
+## bound_move
+[urgent] Moving!
+[firm] Moving up!
+## bound_cover
+[firm] Covering!
+[firm] Got you covered!
+## lead_follow
+[firm] On me. Move.
+[firm] Oya, follow me.
+## lead_hold
+[firm] Hold here. Eyes out.
+[low] We hold. Watch your side.
+## lead_down
+[urgent] Contact! Get down, find cover!
+[urgent] Down! Down!
+## lead_cover
+[urgent] Cover me! I'm going for them!
+[urgent] Cover me!
+## lead_relay
+[firm] You heard him. Move.
+[firm] You heard the man.
+## warn_other
+[urgent] Heads up! One coming your way!
+[firm] Watch out, one coming to you!
+
+## order_other_way
+[firm] Copy. Going round.
+[low] Long way. No wahala.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[firm] That's one. Most by the end wins. Loser owes a game of pool.
+[dry] Count them. I'll have more. Pool table, after.
+## bet_kills_take
+[firm] Done. Count them.
+## bet_takedown_offer
+[low] One down, quiet. I'll do more. Pool on it.
+## bet_takedown_take
+[low] Done.
+## bet_command_unseen
+[dry] Command. Bet you can't get us out of here without one alarm.
+[firm] A game of pool says they never know we were here.
+## bet_command_kills
+[firm] Command. I'll have more than you by the end. Pool on it.
+[dry] Bet you a game I out-shoot you.
+## bet_command_yes
+[firm] Good. Count them.
+## bet_command_no
+[dry] Scared. Noted.
+## base_pool_yes
+[firm] One game. Then I'm done.
+[dry] Rack them, Command.
+## base_pool_pot
+[firm] In.
+[dry] Again.
+## base_pool_miss
+[annoyed] The cloth is uneven.
+[dry] Your turn.
+## base_pool_foul
+[annoyed] Foul. I know.
+## base_pool_nice
+[firm] Good shot.
+[dry] Not bad, Command.
+## base_pool_tease
+[dry] The white ball is not a target.
+[firm] Ball in hand. Thank you.
+## base_pool_win
+[firm] Good game. Mine.
+[dry] Again, if you want to lose twice.
+## base_pool_lose
+[dry] Again. Tomorrow.
+[firm] Good game, Command.
+## base_pool_owe
+[dry] I owe you one. I know. Rack them.
+[firm] A bet's a bet.
+## base_pool_collect
+[firm] You owe me a game, Command.
+[dry] The bet. Rack them.

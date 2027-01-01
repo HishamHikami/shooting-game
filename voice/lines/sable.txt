@@ -1,0 +1,437 @@
+# SABLE · Adjoua BOeZBA6bLPZ8ilXiFzKW · English, West African French accent, some French
+# Pointman. Crisp, quick, competitive. Counts who's faster with Echo. Hates waiting.
+
+## contact
+[firm] Contact! Front!
+[firm] Contact. Mine.
+[urgent] Attention, contact! || Watch out, contact!
+[firm] Two. Corner. Fast.
+
+## roger
+[firm] Copy.
+D'accord. || Okay.
+[firm] Got it.
+[confident] Already moving.
+
+## on_it
+[confident] On it.
+[firm] Done in ten.
+J'y vais. || I'm going.
+
+## moving
+[firm] Moving.
+[confident] On y va. || Let's go.
+[firm] Point. Follow me.
+[confident] Faster, people.
+
+## clear
+[firm] Clear.
+[confident] Clear. Before Echo.
+C'est bon. || All good.
+[firm] Nothing. Next.
+
+## tango_down
+[firm] Down.
+[confident] Mine. That's one.
+[confident] Got him. Count it.
+[firm] Neutralisé. || Neutralised.
+
+## nice_shot
+[confident] Nice.
+[firm] Clean. Respect.
+[confident] Not bad. I'd have been faster.
+
+## reloading
+[firm] Reloading.
+[urgent] Reloading! Cover!
+Je recharge. || Reloading.
+[firm] Mag. Two seconds.
+
+## covering
+[firm] I have you.
+[confident] Go. Nobody passes me.
+[firm] Covering. Move.
+
+## frag_out
+[shouting] Frag out!
+[firm] Grenade! Out!
+[firm] Grenade. Down.
+
+## flash_out
+[firm] Flash out!
+[firm] Flash. Eyes.
+
+## breaching
+[firm] Charge set. Back.
+[confident] Charge set. Three, two—
+
+## grenade
+[urgent] Grenade! Move!
+[urgent] Grenade! Dégage! || Grenade! Get out!
+[urgent] Grenade, back!
+
+## hit
+[pained] I'm hit!
+[pained] Merde. Hit. || Damn. Hit.
+[pained] Hit. Still faster than you.
+[pained] Agh. I'm okay. Go.
+
+## man_down
+[urgent] Man down!
+[urgent] Down! Medic, now!
+[firm] One down. I'll hold them.
+
+## pulling
+[strained] Got you. Move with me.
+[strained] Allez, allez! Up! || Come on, come on! Up!
+
+## patching
+[firm] Hold still. Quick.
+[gently] Breathe. You're fine.
+
+## cant_reach
+[frustrated] Can't reach! Too hot!
+[frustrated] Not from here. Give me a path.
+
+## back_up
+[firm] Thanks. Back in.
+[confident] Merci. Let's go. || Thanks. Let's go.
+[firm] Up. Don't wait for me.
+
+## intel
+[confident] Got it. Out, fast.
+[firm] Intel's ours. Allez. || Intel's ours. Come on.
+
+## order_silent
+[whispers] Silent.
+[whispers] Quiet. Fine.
+
+## order_loud
+[confident] Weapons free.
+[confident] Loud. Finally.
+
+## order_follow
+[firm] With you.
+[firm] Following.
+
+## order_spread
+[firm] Spreading.
+[firm] Taking the left.
+
+## order_hold
+[frustrated] Holding. I hate holding.
+[firm] Holding.
+
+## order_push
+[confident] Pushing!
+[confident] Forward. Yes.
+
+## order_cover
+[firm] Covering.
+[firm] Go. I've got you.
+
+## order_go
+[firm] Going.
+[confident] Already there.
+
+## order_regroup
+[firm] Regrouping.
+[firm] Coming back.
+
+## order_flank
+[confident] Side door. Mine.
+[firm] Flanking.
+
+## order_breach
+[confident] Breaching. I go first.
+[firm] On the door.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Fini. || Finished.
+[whispers] He never turned round.
+
+## lights_out
+[whispers] Lights out.
+[whispers] Dark. Move fast.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] Attends… he's close. || Wait… he's close.
+[whispers] Not yet. Not yet.
+
+## alarm
+[firm] They know. Move.
+[frustrated] Alarm. Too slow, people.
+
+## surrender
+[firm] Hands! Now!
+[firm] À terre! || On the ground!
+
+## civilian
+[firm] Get down! Stay down!
+[firm] Down. Stay there.
+
+## mission_start
+[confident] Fast and quiet. I'm on point.
+[confident] Echo, keep up.
+
+## extract
+[firm] Way out. Run.
+[confident] On y va! Go go! || Let's go! Go go!
+
+## mission_done
+[confident] Done. Fastest one yet.
+[firm] Good. Everyone out.
+
+## kia
+[long pause] [low] No.
+[sad] [low] I was right there. I was right there.
+[low] They're gone. Keep moving. Don't stop.
+
+## idle
+[frustrated] How long are we waiting? [pause] I'm asking how long.
+[confident] Echo, I'm ahead. Seven to five.
+[firm] Waiting is the worst part. Give me a door.
+[confident] Hawk keeps looking at Echo. [pause] Everyone knows, Hawk.
+[frustrated] Drake, stop tapping the wall.
+[confident] I could clear this whole floor before Bishop wakes up.
+[firm] Ça va? Everyone? || All right? Everyone?
+[low] I don't worry. [short pause] I just like to keep moving.
+
+# --- Talking (approved): asked by you, reacting, checking on you ---
+
+## ask_go
+[confident] Finally. Allez. || Finally. Let's go.
+[confident] Back in two minutes. Maybe one.
+
+## ask_go_push
+[confident] Alone is faster. You're all slow.
+[firm] Waiting is worse. Going.
+
+## scout_one
+[whispers] One. Easy.
+[whispers] One guard. He's half asleep.
+
+## scout_few
+[whispers] Three. Spread out. Bad for us.
+[whispers] A group. Corner room.
+
+## scout_clear
+[whispers] Clear. Vite. || Clear. Quick.
+[whispers] Nobody. Come on, faster.
+
+## scout_seen
+[urgent] Seen! Coming back, fast!
+[urgent] Mince, spotted! || Darn, spotted!
+
+## scout_back
+[confident] Back. Told you, two minutes.
+
+## ask_job
+[firm] Mine.
+[confident] That door won't know what hit it.
+
+## ask_okay_fine
+[confident] Better than you.
+[firm] Fine. Let's move.
+
+## ask_okay_hurt
+[pained] It's nothing. Don't slow down for me.
+[pained] Bon... maybe a bandage. || Well... maybe a bandage.
+
+## ask_okay_sad
+[quiet] Don't make me stop. If I stop, I think.
+[quiet] Keep moving. Please.
+
+## ask_okay_good
+[confident] Pas mal, today. || Not bad, today.
+[confident] We're fast today. I like it.
+
+## to_boss
+[firm] Boss, you're hit. Get behind me.
+[firm] Doucement, boss. You're slowing. || Easy, boss. You're slowing.
+
+## react_headshot
+[confident] Pas mal. Not as fast as me. || Not bad. Not as fast as me.
+[impressed] Okay. That one was good.
+
+## react_close
+[firm] Oh là là. No more of that.
+[firm] Too close. Much too close.
+
+## react_boom
+[dry] Very discreet.
+[dry] Well. They're awake now.
+
+## react_dog
+[firm] A dog. It's faster than me. I hate that.
+
+## react_body
+[whispers] Body. Hide it, quick.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[confident] You were faster than me back there. Nobody is faster than me. [pause] I'm watching you.
+
+## love_notice_reply
+[amused] [pause] Good. Keep watching.
+
+## love_ask_open
+[confident] After this, you and me, dinner. I'm asking first. I'm always first.
+
+## love_ask_reply
+[confident] [pause] Yes. And I'm paying.
+
+## love_together_open
+[quiet] If you go down, I'm coming for you. Before anyone.
+
+## love_together_reply
+[softly] I know. Same for you.
+
+## love_tease
+[teasing] You two. I saw. I'm fast, I see everything.
+
+## love_teased
+[confident] See the corner. Not us.
+
+## love_partner_hit
+[urgent] Non! Hold on! I'm coming, I'm faster, hold on!
+
+## love_partner_grief
+[quiet] [long pause] Forget the count. Forget it. Just get up.
+
+## love_walk_open
+[confident] I race everyone. Not you. You I walk with.
+
+## love_walk_reply
+[amused] Lucky me.
+
+## love_walk_close
+[softly] [pause] Yes. Lucky you.
+
+## love_crush
+[confident] Command. Quick question. Very quick. About someone.
+
+## love_crush_go
+[confident] Tonight. Bon. I'm faster than my nerves.
+
+## love_crush_wait
+[annoyed] [pause] Waiting. I hate waiting. [pause] Okay. A little.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_saved
+[confident] Okay, you were faster. Once. [pause] Winner picks the night.
+[teasing] Fine. You saved me. Tonight you can tell me all about it. Slowly.
+[confident] I owe you one. I always pay fast.
+
+## love_saving
+[confident] Faster again. Loser buys dinner. [pause] And breakfast.
+[teasing] You owe me a night. Don't make me wait, I hate waiting.
+[confident] That's two for me. Tonight we settle the count.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[frustrated] Waiting. Fine. But say it fast.
+[firm] On your mark.
+## order_bound
+[confident] Bounding. My group goes first.
+[firm] Allez. By groups.
+## order_suppress
+[confident] Suppressing! Nobody looks up!
+[urgent] Covering fire, allez!
+## team_join
+[confident] Moving over. They need me.
+[firm] Copy.
+## rep_position
+[confident] In position. First, of course.
+[firm] We're set.
+## rep_holding
+[frustrated] Holding. Again.
+[firm] Holding.
+## rep_clear
+[confident] Clear. Easy.
+[firm] Room clear.
+## rep_ready
+[confident] Ready. Don't keep me waiting.
+[firm] Set.
+## bound_move
+[confident] Moving! Keep up!
+[urgent] Allez!
+## bound_cover
+[confident] Covering. Move.
+[firm] Covered!
+## lead_follow
+[confident] On me. Fast.
+[firm] Allez, follow.
+## lead_hold
+[firm] Hold here. Watch.
+[frustrated] We hold. I know. I hate it too.
+## lead_down
+[urgent] Down! Cover, allez!
+[firm] Contact! Get down!
+## lead_cover
+[urgent] Cover me! I'm faster!
+[urgent] Cover me!
+## lead_relay
+[firm] You heard him. Allez.
+[confident] You heard. Move.
+## warn_other
+[urgent] Heads up! Coming to you!
+[firm] One on your side, watch it!
+
+## order_other_way
+[frustrated] The long way. Of course.
+[firm] Going round.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[confident] One. Watch me double it. Loser owes a game of pool.
+[confident] Keep up, if you can. Most by the end. Pool table.
+## bet_kills_take
+[confident] Done. Start counting.
+## bet_takedown_offer
+[confident] Quiet work. Mine. Most by the end, loser owes a game.
+## bet_takedown_take
+[confident] You're on.
+## bet_command_unseen
+[confident] Command. A game says you can't keep this quiet.
+[confident] Out without one alarm. Bet you a game you can't.
+## bet_command_kills
+[confident] Command. Me or you, most by the end. Pool.
+[confident] I'll beat you, Command. A game of pool on it.
+## bet_command_yes
+[confident] Good. Start counting.
+## bet_command_no
+[annoyed] Coward.
+## base_pool_yes
+[confident] You're going to lose.
+[confident] Rack them. Watch closely.
+## base_pool_pot
+[confident] Too easy.
+[confident] Watch and learn.
+## base_pool_miss
+[annoyed] That should have dropped.
+[frustrated] Someone bumped the table.
+## base_pool_foul
+[frustrated] That doesn't count.
+## base_pool_nice
+[annoyed] Lucky.
+[confident] Fine. One good shot.
+## base_pool_tease
+[confident] Thank you, Command.
+[amused] Did you mean that?
+## base_pool_win
+[confident] Told you.
+[confident] Write it on the board.
+## base_pool_lose
+[frustrated] Again. Now.
+[annoyed] That doesn't count.
+## base_pool_owe
+[annoyed] I owe you. Don't make a big thing of it.
+[confident] Fine. I owe you. Watch me win anyway.
+## base_pool_collect
+[confident] You owe me. Pay up.
+[confident] The bet. Rack them.

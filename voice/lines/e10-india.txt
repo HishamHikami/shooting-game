@@ -1,0 +1,61 @@
+# E10 · Satyam WqQfqE050CLgGVpPBOiO · Hindi
+
+## spotted
+[shouting] वो रहे! गोली चलाओ! || There they are! Open fire!
+[shouting] दिख गए! मारो! || Spotted them! Shoot!
+[angry] उधर! जल्दी! || Over there! Quick!
+
+## intruders
+[shouting] घुसपैठिए! सबको बताओ! || Intruders! Tell everyone!
+[shouting] मेहमान आए हैं! सब उठो! || We've got guests! Everyone up!
+
+## noise
+[suspicious] सुना तुमने? || Did you hear that?
+[suspicious] ये क्या आवाज़ थी? || What was that sound?
+[low] चुप. कोई है. || Quiet. Someone's there.
+
+## lights
+[angry] अरे! बत्ती किसने बुझाई? || Hey! Who turned off the lights?
+[suspicious] लाइट चली गई. सावधान. || The lights are out. Careful.
+
+## search
+[suspicious] कहाँ गए वो? || Where did they go?
+[suspicious] बाहर आओ. मुझे पता है तुम यहीं हो. || Come out. I know you're here.
+[suspicious] कोनों में देखो. || Check the corners.
+
+## reloading
+[shouting] रीलोड कर रहा हूँ! || Reloading!
+[urgent] गोलियाँ खत्म! || Out of bullets!
+
+## cover_me
+[shouting] मुझे कवर करो! || Cover me!
+[urgent] उन्हें उलझाए रखो! || Keep them busy!
+
+## grenade
+[shouting] ग्रेनेड! हटो! || Grenade! Move!
+[panicked] ग्रेनेड! नीचे! || Grenade! Get down!
+
+## hit
+[pained] मुझे गोली लगी! || I'm hit!
+[pained] आह! लग गई! || Agh! It got me!
+
+## flanking
+[shouting] मैं साइड से जा रहा हूँ! || I'm going round the side!
+[urgent] घेरो उन्हें! || Surround them!
+
+## suppress
+[shouting] सिर नीचे रखो उनके! || Keep their heads down!
+[shouting] रुकना मत! चलाते रहो! || Don't stop! Keep firing!
+
+## man_down
+[shouting] एक आदमी गिरा! || Man down!
+[angry] उन्होंने राजू को मार दिया! || They killed Raju!
+
+## surrender
+[panicked] मत मारो! मैं हार मानता हूँ! || Don't shoot! I give up!
+[panicked] बस! बस! रुको! || Enough! Enough! Stop!
+
+## idle
+[bored] कितनी गर्मी है यार. || It's so hot, man.
+[bored] ड्यूटी कब खत्म होगी? || When does duty end?
+[tired] चाय मिलेगी कहीं? || Can I get tea somewhere?

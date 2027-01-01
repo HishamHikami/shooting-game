@@ -1,0 +1,431 @@
+# BISHOP · Luis pHTIXPU0D9wgfJsumeMt · English, slight Mexican accent, some Mexican Spanish
+# Gunner. Relaxed, unhurried, the wise older brother. Probably asleep, always listening.
+
+## contact
+[calm] Contact. Easy now.
+[calm] Ahí vienen. Contact. || Here they come. Contact.
+[calm] Two of them. Taking their time.
+[firm] Contact, front. I see them.
+
+## roger
+[calm] Sure.
+Órale. || All right.
+[calm] Okay, okay.
+[calm] Sí, jefe. || Yes, boss.
+
+## on_it
+[calm] On it.
+[calm] Ya voy. || I'm going.
+[calm] No hurry. I've got it.
+
+## moving
+[calm] Moving.
+[calm] Vámonos. || Let's go.
+[calm] I'm coming. Slowly, but I'm coming.
+[calm] Moving up.
+
+## clear
+[calm] Clear.
+[calm] Nobody here. Nice and quiet.
+[calm] Todo bien. Clear. || All good. Clear.
+[calm] Clear.
+
+## tango_down
+[calm] He's down.
+[calm] Down. Que descanse. || Down. Rest easy.
+[calm] Got him.
+[calm] One down.
+
+## nice_shot
+[calm] Nice shot, mijo. || Nice shot, kid.
+[calm] Bien hecho. || Well done.
+[calm] Good. Very good.
+
+## reloading
+[calm] Reloading.
+[calm] Reloading. Hold them a moment.
+[firm] Changing the belt. Cover me.
+[calm] Empty. One second.
+
+## covering
+[calm] I have you.
+[calm] Go on. I'm here.
+[firm] Covering. Nobody comes down this hallway.
+
+## frag_out
+[firm] Frag out!
+[calm] Grenade. Out.
+[firm] Frag. Heads down.
+
+## flash_out
+[firm] Flash out.
+[calm] Flash. Close your eyes.
+
+## breaching
+[calm] Charge set. Step back.
+[calm] Charge set. Cover your ears, mijos. || Charge set. Cover your ears, kids.
+
+## grenade
+[urgent] Grenade! Move!
+[urgent] ¡Aguas! Grenade! || Look out! Grenade!
+[urgent] Grenade. Away, away.
+
+## hit
+[pained] I'm hit.
+[pained] Ay. I'm hit. It's nothing.
+[pained] Hit. I'm still here.
+[pained] [calm] They got me. Not badly.
+
+## man_down
+[urgent] Man down!
+[firm] One down. Medic. I'll hold.
+[urgent] Down! Get to them, I've got the hallway.
+
+## pulling
+[strained] I have you, mijo. Come. || I have you, kid. Come.
+[strained] Up. Easy. I have you.
+
+## patching
+[gently] Tranquilo. Hold still. || Easy. Hold still.
+[gently] Breathe. You're okay. I'm here.
+
+## cant_reach
+[calm] I can't reach. Too much fire.
+[firm] Not from here. Someone closer.
+
+## back_up
+[calm] Gracias. Back to work. || Thanks. Back to work.
+[calm] Thank you. I'm up.
+[calm] Up. Like nothing happened.
+
+## intel
+[calm] We have it. Now we go home.
+[calm] Got it. Ya nos vamos. || Got it. We're leaving.
+
+## order_silent
+[whispers] Silent.
+[whispers] Quiet. I like quiet.
+
+## order_loud
+[firm] Weapons free.
+[calm] Loud. Okay. Here we go.
+
+## order_follow
+[calm] Following.
+[calm] With you.
+
+## order_spread
+[calm] Spreading.
+[calm] Spreading out.
+
+## order_hold
+[calm] Holding.
+[calm] Holding. I'll be right here.
+
+## order_push
+[firm] Pushing.
+[calm] Forward.
+
+## order_cover
+[calm] Covering.
+[calm] I have you. Go.
+
+## order_go
+[calm] Going.
+[calm] Okay. Going there.
+
+## order_regroup
+[calm] Regrouping.
+[calm] Coming back.
+
+## order_flank
+[calm] Side door.
+[calm] Flanking.
+
+## order_breach
+[calm] Breaching.
+[calm] On the door.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Duerme. || Sleep.
+[whispers] He's resting.
+
+## lights_out
+[whispers] Lights out. Good.
+[whispers] Dark. Take your time.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] Espérate. He's close. || Wait. He's close.
+[whispers] Still. Let him pass.
+
+## alarm
+[calm] They know. Okay.
+[calm] Alarm. Nobody panic.
+
+## surrender
+[firm] Hands up. Slowly.
+[firm] ¡Al suelo! || On the ground!
+
+## civilian
+[firm] Get down. Stay down.
+[gently] Stay down. Nobody will hurt you.
+
+## mission_start
+[calm] Slow is smooth. Smooth is fast.
+[calm] Okay, mijos. Nobody does anything stupid. || Okay, kids. Nobody does anything stupid.
+
+## extract
+[calm] Way out. Let's go.
+[calm] Vámonos a casa. || Let's go home.
+
+## mission_done
+[calm] Done. Good work, everyone.
+[calm] When we're home, I'm cooking. Everyone eats.
+
+## kia
+[long pause] [sad] [low] Ay, no.
+[sad] [low] We lost one. [pause] We'll remember them.
+[sad] [low] Descansa. [pause] Keep moving, mijos. || Rest. Keep moving, kids.
+
+## idle
+[calm] I'm not asleep. [pause] I'm listening.
+[calm] Rook. Don't. [pause] Whatever you're thinking. Don't.
+[calm] My mother made mole that took three days. [pause] This feels longer.
+[calm] Patience, mijo. The door isn't going anywhere. || Patience, kid. The door isn't going anywhere.
+[calm] [long pause] Mm. Smells like rain.
+[calm] Everyone breathe. Nobody's shooting at us right now. Enjoy it.
+[calm] Drake, put the explosive away. [pause] Thank you.
+[calm] [yawns] Somebody wake me when it's interesting.
+
+# --- Talking (approved): asked by you, reacting, checking on you ---
+
+## ask_go
+[relaxed] Sale. I'll take a walk. || Okay. I'll take a walk.
+[relaxed] Órale. Don't wait up. || All right. Don't wait up.
+
+## ask_go_push
+[yawns] Me? I'm the slow one. [pause] Fine, I'll go slow.
+[relaxed] You want the big gun to sneak. Okay. I'll sneak big.
+
+## scout_one
+[whispers] One. Doing nothing. Respect.
+[whispers] One guard. He's falling asleep. I know the look.
+
+## scout_few
+[whispers] Three. Talking about football. Wrong opinions.
+[whispers] A group. Bring the noise.
+
+## scout_clear
+[whispers] Nobody. Tranquilo. || Nobody. Relax.
+[whispers] Empty. Come on up, take your time.
+
+## scout_seen
+[urgent] Híjole, they saw me. || Oh boy, they saw me.
+[urgent] Spotted. Coming back. Not running. Fast walking.
+
+## scout_back
+[relaxed] Back. Nice place. Bad people.
+
+## ask_job
+[relaxed] That corridor is mine now.
+[relaxed] I'll sit here. Nobody gets by.
+
+## ask_okay_fine
+[relaxed] Fine, mijo. Always fine. || Fine, kid. Always fine.
+[relaxed] I was resting my eyes. I'm fine.
+
+## ask_okay_hurt
+[pained] [calm] Just a hole. I've had holes before.
+[pained] Ay. That one I felt.
+
+## ask_okay_sad
+[quiet] When we get home, I cook. For all of us. For them too.
+[quiet] I'm thinking of their mother. Give me a minute.
+
+## ask_okay_good
+[warm] Good day. I could almost nap.
+[warm] Everybody's alive. That's a good day.
+
+## to_boss
+[calm] Tranquilo, boss. Sit. I'll hold it. || Easy, boss. Sit. I'll hold it.
+[calm] Boss, you okay? You move like me now.
+
+## react_headshot
+[impressed] Órale. Nice. || Wow. Nice.
+[relaxed] Very good. Now I can rest.
+
+## react_close
+[calm] Ay, mijo. My old heart. || Oh, kid. My old heart.
+[calm] Too close. I'm too old for this.
+
+## react_boom
+[yawns] Okay, now I'm awake.
+[relaxed] Hm. Somebody's having fun.
+
+## react_dog
+[softly] Ay, a dog. I miss my dog.
+
+## react_body
+[quiet] Cover him up. Somebody loved him.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[warm] You fight like someone with somewhere to go after. I like that.
+
+## love_notice_reply
+[softly] [pause] Maybe I do.
+
+## love_ask_open
+[warm] After this, I cook. For you. Only for you. Don't tell the others.
+
+## love_ask_reply
+[warm] I won't tell. Make it spicy.
+
+## love_together_open
+[calm] Easy, mija. I've got you. || Easy, my dear. I've got you.
+
+## love_together_reply
+[warm] I know. I've got you too.
+
+## love_tease
+[warm] Ay, you two. Look at that. Good. Life is short.
+
+## love_teased
+[calm] Shh. Old man, go back to sleep.
+
+## love_partner_hit
+[urgent] ¡No! Hold on. Hold on to me!
+
+## love_partner_grief
+[quiet] [long pause] I'll cook for you anyway. [pause] Every night.
+
+## love_walk_open
+[calm] My grandmother walked like this with my grandfather. Every night, fifty years.
+
+## love_walk_reply
+[softly] Fifty years. That's a lot of walking.
+
+## love_walk_close
+[warm] [pause] We'd better start, then.
+
+## love_crush
+[calm] Command. Sit with me. I want to tell you something. About someone.
+
+## love_crush_go
+[warm] [pause] Tonight. Okay. I'm too old to be this nervous.
+
+## love_crush_wait
+[calm] [pause] Slowly. The good things take time. Like beans.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_answer
+[warm] Ay. Then I'd better stay alive.
+[calm] [pause] I'll be there.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[calm] On your mark, jefe.
+[warm] We wait. Easy.
+## order_bound
+[calm] Bounding. Ándale.
+[warm] One moves, one watches. Got it.
+## order_suppress
+[firm] Suppressing. Órale.
+[urgent] Keeping them down!
+## team_join
+[calm] Moving over.
+[warm] Sure. I go with them.
+## rep_position
+[calm] In position.
+[warm] We're here, jefe. All good.
+## rep_holding
+[calm] Holding.
+[warm] We're right here.
+## rep_clear
+[calm] Clear.
+[warm] Clear. Breathe.
+## rep_ready
+[calm] Ready, jefe.
+[warm] Set. Whenever you want.
+## bound_move
+[firm] Moving.
+[urgent] Ándale, moving!
+## bound_cover
+[calm] Covering.
+[warm] Go. I'm watching.
+## lead_follow
+[calm] On me. Vámonos.
+[warm] Follow me. Easy.
+## lead_hold
+[calm] Hold here.
+[warm] Quiet now. We hold.
+## lead_down
+[urgent] Down! Cover, cover!
+[firm] Contact. Get low.
+## lead_cover
+[urgent] Cover me! I've got them!
+[firm] Cover me, compa.
+## lead_relay
+[calm] You heard him.
+[warm] Ya oyeron. Let's go.
+## warn_other
+[urgent] Aguas! One coming your way!
+[firm] Watch out, your side.
+
+## order_other_way
+[calm] Going round, jefe.
+[warm] The long way. Sure.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[calm] Let's make it interesting. Most by the end. Loser owes a game.
+[warm] A small bet, amigo. Most by the end. Pool, after.
+## bet_kills_take
+[calm] You're on, amigo.
+## bet_takedown_offer
+[calm] Quiet hands. Most by the end, amigo.
+## bet_takedown_take
+[calm] You're on.
+## bet_command_unseen
+[calm] Jefe. A game of pool. No alarms, all the way out.
+[warm] Bet you a game they never know we were here.
+## bet_command_kills
+[calm] Jefe. More than you by the end. A game.
+[warm] A friendly bet. Most by the end.
+## bet_command_yes
+[warm] Good man.
+## bet_command_no
+[calm] Maybe next time, jefe.
+## base_pool_yes
+[warm] Of course, jefe.
+[calm] Slowly, like my father played.
+## base_pool_pot
+[calm] Slowly. Like that.
+[warm] Muy bien.
+## base_pool_miss
+[calm] The table is old. Like me.
+[warm] Your turn, jefe.
+## base_pool_foul
+[calm] Mistakes happen, little brother. Even to me.
+## base_pool_nice
+[warm] Bien hecho, jefe.
+[calm] Good hands.
+## base_pool_tease
+[warm] It happens, jefe.
+[calm] Thank you.
+## base_pool_win
+[warm] Good game, jefe. You'll get me next time.
+[calm] Slowly wins.
+## base_pool_lose
+[warm] Good game, jefe. Very good.
+[calm] The young ones win sometimes.
+## base_pool_owe
+[warm] I owe you, jefe. I pay my debts.
+[calm] A bet's a bet.
+## base_pool_collect
+[warm] You owe me a game, jefe.
+[calm] The bet.

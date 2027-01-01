@@ -6,9 +6,11 @@ import com.siegeline.gfx.Paint
 import com.siegeline.gfx.RectF
 import com.siegeline.gfx.Typeface
 import com.siegeline.gfx.MotionEvent
+import com.breachline.game.core.Ask
 import com.breachline.game.core.FireMode
 import com.breachline.game.core.Input
 import com.breachline.game.core.Order
+import com.breachline.game.core.FireTeam
 import com.breachline.game.core.World
 import com.breachline.game.core.maxView
 import kotlin.math.hypot
@@ -112,6 +114,10 @@ class Controls(private val density: Float) {
     private var uniformShown = false
     /** TAKE GUN, in the same place, standing over a body with a gun you don't carry. */
     private var gunShown = false
+    /** TAKE GUN: on the left, beside LIGHT and above VIEW, out of the middle of the view. */
+    private val gunBtn = RectF()
+    /** How tall the squad's pictures are along the top of the open orders. */
+    private val CARD_H get() = 74f * density
     private var wantGun = false
     private var wantUniform = false
     private var wantDetonate = false
@@ -119,7 +125,19 @@ class Controls(private val density: Float) {
     /** The minimap (tap: the whole map) and whether the whole map is open (any tap closes it). */
     var miniBox: RectF? = null
     var mapOpen = false
-    private val chips = (ON_THE_MOVE + SET_UP).map { it to RectF() }
+    private val chips = (ON_THE_MOVE + SET_UP + TOGETHER + Order.REGROUP_ALL + Order.OTHER_WAY).map { it to RectF() }
+    /** ALL · ALPHA · BRAVO · CHARLIE under the pictures, when the squad's split: who your orders go to. */
+    private val teamTabs = (listOf<FireTeam?>(null) + FireTeam.values()).map { it to RectF() }
+    /** The team badge on each picture (tap: into the next team). */
+    private val badges = ArrayList<Pair<Int, RectF>>()
+    /** GO, under MARK, while something's waiting for it (ON MY MARK). */
+    private val goBtn = RectF()
+    private var wantTeam: Int? = null
+    private var wantAssign: Pair<Int, FireTeam>? = null
+    private var waitingNow = false
+    private var teamsNow = emptyList<FireTeam>()
+    private var orderTeamNow: FireTeam? = null
+    private val mateTeams = HashMap<Int, FireTeam>()
     /** With a freed hostage: one more chip above SILENT, to hand her to a squadmate or get her back. */
     private val hostageChip = RectF()
     /** How wide the order chips came out: their text is set a little smaller on narrow ones. */
@@ -127,6 +145,21 @@ class Controls(private val density: Float) {
     private var hostageShown = false
     private var wantHostage = false
     private var wantOrder: Order? = null
+    /**
+     * With the squad panel open, each squadmate's picture along the top (by actor id): tap one for what you
+     * can ask them alone ([Ask]), shown under it.
+     */
+    private val mateCards = ArrayList<Pair<Int, RectF>>()
+    private var askingId = -1
+    private val askChips = Ask.values().map { it to RectF() }
+    private var wantAsk: Pair<Int, Ask>? = null
+    /** HUSH, beside the pictures: the whole squad stops chatting for now (it lifts by itself; tapped again, it starts over). */
+    private val hushChip = RectF()
+    private var wantHush: Boolean? = null
+    private var clock = 0f
+    private var hushedNow = false
+    /** Whether anyone's away on their own job (REGROUP ALL is live), as last drawn. */
+    private var splitNow = false
 
     private var width = 1f
     private var height = 1f
@@ -249,6 +282,12 @@ class Controls(private val density: Float) {
         val sy = maxOf(y0, (miniBox?.bottom ?: 0f) + 6f * d)
         squadBtn.set(width - safeR - 10f * d - bw, sy, width - safeR - 10f * d, sy + bh)
         takedownBtn.set(width / 2f - 84f * d, cy - br * 3.9f - 26f * d, width / 2f + 84f * d, cy - br * 3.9f + 26f * d)
+        // TAKE GUN to the left of LIGHT (above VIEW), as wide as there's room for short of the move stick.
+        buttons.first { it.id == Btn.LIGHT }.let { l ->
+            val right = l.cx - l.w / 2f - l.r * 0.3f - 8f * d
+            val left = maxOf(right - 150f * d, move.homeX + move.radius + 8f * d)
+            gunBtn.set(left, l.cy - 22f * d, right, l.cy + 22f * d)
+        }
         // SQUAD opens the orders in two short columns right beside the thumbs. Next to the aim stick: the
         // ones you give on the move (the left thumb stays on the move stick; the right one slides over from
         // aim for a moment). Next to the move stick: the ones you set up (how to shoot, where to go, the
@@ -257,7 +296,8 @@ class Controls(private val density: Float) {
         val cw = 96f * d
         chipW = cw
         fun column(orders: List<Order?>, left: Float, bottom: Float) {
-            val ch = minOf(34f * d, (bottom - (markBtn.bottom + 8f * d)) / orders.size - gap)
+            // Below the squad's pictures (they sit along the top while the orders are open).
+            val ch = minOf(34f * d, (bottom - (markBtn.top + CARD_H + 8f * d)) / orders.size - gap)
             for ((i, o) in orders.withIndex()) {
                 val b = bottom - (orders.size - 1 - i) * (ch + gap)
                 val r = if (o == null) hostageChip else chips.first { it.first == o }.second
@@ -266,8 +306,20 @@ class Controls(private val density: Float) {
         }
         val bottom = move.homeY + move.radius
         column(ON_THE_MOVE, aim.homeX - aim.radius - 10f * d - cw, bottom)
+        // REGROUP ALL beside REGROUP, on its left; the ones you do together beside the rest.
+        fun beside(o: Order, of: Order) {
+            val r = chips.first { it.first == of }.second
+            chips.first { it.first == o }.second.set(r.left - gap - cw, r.top, r.left - gap, r.bottom)
+        }
+        beside(Order.REGROUP_ALL, Order.REGROUP)
+        beside(Order.SUPPRESS, Order.PUSH)
+        beside(Order.BOUND, Order.SPREAD)
+        beside(Order.ON_MY_MARK, Order.HOLD)
+        goBtn.set(markBtn.left, markBtn.bottom + 8f * d, markBtn.right, markBtn.bottom + 8f * d + markBtn.height())
         // The hostage order on top, when there is one: the others stay nearest the thumb.
         column(listOf(null) + SET_UP, move.homeX + move.radius + 10f * d, bottom)
+        // OTHER WAY to the right of GO THERE (a team sent somewhere, the long way round).
+        chips.first { it.first == Order.GO_THERE }.second.let { g -> chips.first { it.first == Order.OTHER_WAY }.second.set(g.right + gap, g.top, g.right + gap + cw, g.bottom) }
         dashed.pathEffect = DashPathEffect(floatArrayOf(6f * d, 6f * d), 0f)
     }
 
@@ -310,15 +362,35 @@ class Controls(private val density: Float) {
     private fun down(id: Int, x: Float, y: Float) {
         if (mapOpen) { mapOpen = false; return }
         if (miniBox?.contains(x, y) == true) { mapOpen = true; squadOpen = false; move.release(); aim.release(); return }
-        if (squadBtn.contains(x, y)) { squadOpen = !squadOpen; return }
-        if (!squadOpen && markBtn.contains(x, y)) { wantMark = true; return }
+        if (!solo && squadBtn.contains(x, y)) { squadOpen = !squadOpen; return }
+        if (!solo && !squadOpen && markBtn.contains(x, y)) { wantMark = true; return }
+        if (!squadOpen && waitingNow && goBtn.contains(x, y)) { wantOrder = Order.EXECUTE; return }
         if (takedownShown && takedownBtn.contains(x, y)) { wantTakedown = true; return }
         if (detonateShown && takedownBtn.contains(x, y)) { wantDetonate = true; return }
         if (uniformShown && takedownBtn.contains(x, y)) { wantUniform = true; return }
-        if (gunShown && takedownBtn.contains(x, y)) { wantGun = true; return }
+        if (gunShown && gunBtn.contains(x, y)) { wantGun = true; return }
         if (squadOpen && hostageShown && hostageChip.contains(x, y)) { wantHostage = true; squadOpen = false; return }
         if (squadOpen) {
-            chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) -> wantOrder = o; squadOpen = false; return }
+            if (askingId >= 0) askChips.firstOrNull { it.second.contains(x, y) }?.let { (a, _) ->
+                wantAsk = askingId to a; askingId = -1; squadOpen = false; return
+            }
+            badges.firstOrNull { it.second.contains(x, y) }?.let { (id, _) ->
+                wantAssign = id to (mateTeams[id] ?: FireTeam.ALPHA).next; askingId = -1; return
+            }
+            if (teamsNow.isNotEmpty()) teamTabs.firstOrNull { !it.second.isEmpty && it.second.contains(x, y) }?.let { (t, _) ->
+                wantTeam = t?.ordinal ?: -1; askingId = -1; return
+            }
+            mateCards.firstOrNull { it.second.contains(x, y) }?.let { (id, _) -> askingId = if (askingId == id) -1 else id; return }
+            if (!hushChip.isEmpty && hushChip.contains(x, y)) { wantHush = true; askingId = -1; squadOpen = false; return }
+            askingId = -1
+            chips.firstOrNull { it.second.contains(x, y) }?.let { (o, _) ->
+                // REGROUP ALL only does something when the squad's split.
+                if (o == Order.REGROUP_ALL && !splitNow) return
+                // OTHER WAY is for a team you've sent off: greyed until BRAVO or CHARLIE is picked.
+                if (o == Order.OTHER_WAY && (orderTeamNow == null || orderTeamNow == FireTeam.ALPHA)) return
+                // ON MY MARK, once on, is the GO.
+                wantOrder = if (o == Order.ON_MY_MARK && waitingNow) Order.EXECUTE else o; squadOpen = false; return
+            }
             // A thumb coming down on the move stick picks it up (the orders stay open); anywhere else closes them.
             val r = move.radius
             if (!move.active && hypot(x - move.homeX, y - move.homeY) < r * 1.3f) {
@@ -399,6 +471,14 @@ class Controls(private val density: Float) {
         wantView = false
         wantOrder?.let { input.order = it }
         wantOrder = null
+        wantAsk?.let { input.ask = it }
+        wantAsk = null
+        wantHush?.let { input.hush = it }
+        wantHush = null
+        wantTeam?.let { input.team = it }
+        wantTeam = null
+        wantAssign?.let { input.assign = it }
+        wantAssign = null
         wantReload = false; wantSwitch = false; wantTac1 = false; wantTac2 = false; wantMode = false
     }
 
@@ -411,8 +491,14 @@ class Controls(private val density: Float) {
         pinch.clear(); pinchScale = 1f
     }
 
+    /** On the firing range: no squad to order and nobody to mark, so no SQUAD or MARK. */
+    private var solo = false
+
     fun draw(c: Canvas, w: World, dt: Float) {
-        drawSquad(c, w)
+        clock += dt
+        solo = w.practice
+        if (!solo) drawSquad(c, w)
+        drawMates(c, w)
         drawMarkAndTakedown(c, w)
         drawStick(c, move, "MOVE", false, 0f)
         // With release-to-fire, only an automatic gun fires past the ring: the ring's shown for it alone.
@@ -536,6 +622,12 @@ class Controls(private val density: Float) {
         val d = density
         val target = if (w.squadmates().isEmpty()) null else w.markPreview()
         val aimed = target != null
+        if (!solo) drawMarkButton(c, w, target, aimed)
+        drawTakedown(c, w)
+    }
+
+    private fun drawMarkButton(c: Canvas, w: World, target: com.breachline.game.core.Actor?, aimed: Boolean) {
+        val d = density
         fill.color = if (aimed) 0xCC3A1414.toInt() else 0x99000000.toInt()
         c.drawRoundRect(markBtn, 10f * d, 10f * d, fill)
         stroke.color = if (aimed) 0xFFFF5A4A.toInt() else 0x60FF5A4A
@@ -555,7 +647,10 @@ class Controls(private val density: Float) {
             else -> "LOOK AT A HOSTILE"
         }
         c.drawText(sub, markBtn.centerX(), markBtn.top + 33f * d, text)
+    }
 
+    private fun drawTakedown(c: Canvas, w: World) {
+        val d = density
         takedownShown = w.takedownTarget() != null
         detonateShown = !takedownShown && w.ops.canDetonate
         if (detonateShown) { uniformShown = false; gunShown = false }
@@ -584,14 +679,14 @@ class Controls(private val density: Float) {
         gunShown = body != null
         if (body != null) {
             fill.color = 0xE05A6B3A.toInt()
-            c.drawRoundRect(takedownBtn, 14f * d, 14f * d, fill)
-            text.textSize = 15f * d
+            c.drawRoundRect(gunBtn, 12f * d, 12f * d, fill)
+            text.textSize = 14f * d
             text.color = 0xFFF4F8E8.toInt()
-            c.drawText("TAKE GUN", takedownBtn.centerX(), takedownBtn.centerY() - 1f * d, text)
-            text.textSize = 10f * d
+            c.drawFitted("TAKE GUN", gunBtn.centerX(), gunBtn.centerY() - 1f * d, gunBtn.width() - 10f * d, text)
+            text.textSize = 9f * d
             text.color = 0xD0F4F8E8.toInt()
-            c.drawFitted("${body.weapons[0].spec.name} · FOR YOUR ${w.player.weapon.spec.name}", takedownBtn.centerX(),
-                takedownBtn.centerY() + 14f * d, takedownBtn.width() - 12f * d, text)
+            c.drawFitted("${body.weapons[0].spec.name} · FOR YOUR ${w.player.weapon.spec.name}", gunBtn.centerX(),
+                gunBtn.centerY() + 12f * d, gunBtn.width() - 10f * d, text)
             return
         }
         if (!takedownShown) return
@@ -615,8 +710,23 @@ class Controls(private val density: Float) {
         c.drawText("SQUAD", squadBtn.centerX(), squadBtn.top + 18f * density, text)
         text.textSize = 9.5f * density
         text.color = if (anyone) 0xCCFFFFFF.toInt() else 0x50FFFFFF
-        val state = "${w.squadMove.label} · ${if (w.squadSilent) "SILENT" else "LOUD"}"
-        c.drawText(state, squadBtn.centerX(), squadBtn.top + 33f * density, text)
+        waitingNow = w.waiting
+        teamsNow = if (w.teamsSplit) w.teamsInUse else emptyList()
+        orderTeamNow = w.orderTeam
+        val shown = w.ordersOf(w.orderTeam ?: FireTeam.ALPHA)
+        val state = (w.orderTeam?.let { "${it.label} · " } ?: "") + "${shown.move.label} · ${if (shown.silent) "SILENT" else "LOUD"}"
+        c.drawFitted(state, squadBtn.centerX(), squadBtn.top + 33f * density, squadBtn.width() - 8f * density, text)
+        // GO under MARK while something's waiting for it.
+        if (w.waiting && !squadOpen) {
+            fill.color = 0xF2FFB04A.toInt()
+            c.drawRoundRect(goBtn, 10f * density, 10f * density, fill)
+            text.textSize = 15f * density
+            text.color = 0xFF1A1004.toInt()
+            c.drawText("GO", goBtn.centerX(), goBtn.centerY() - 1f * density, text)
+            text.textSize = 8.5f * density
+            val n = w.syncMarks.size + w.breaches.count { it.waitGo }
+            c.drawText(if (n == 0) "ALL AT ONCE" else "$n WAITING", goBtn.centerX(), goBtn.centerY() + 12f * density, text)
+        }
         if (!squadOpen) { hostageShown = false; return }
         val h = w.ops.hostage
         hostageShown = h != null && w.ops.hostageFreed && h.alive
@@ -639,7 +749,10 @@ class Controls(private val density: Float) {
             val active = when (o) {
                 Order.FLANK -> w.flank != null
                 Order.BREACH -> w.breach != null
-                Order.REGROUP -> false
+                Order.REGROUP, Order.REGROUP_ALL, Order.BOUND -> o == Order.BOUND && w.bound != null
+                Order.ON_MY_MARK -> w.waiting
+                Order.OTHER_WAY -> w.orderTeam?.let { w.ordersOf(it).via && w.ordersOf(it).move == Order.GO_THERE && !w.ordersOf(it).inPosition } == true
+                Order.SUPPRESS -> w.suppressing.isNotEmpty()
                 Order.SILENT, Order.LOUD -> (o == Order.SILENT) == w.squadSilent
                 else -> w.squadMove == o
             }
@@ -647,6 +760,8 @@ class Controls(private val density: Float) {
             val need = when (o) {
                 Order.FLANK -> if (!active && w.flankPlan() == null) "2 WAYS IN" else null
                 Order.BREACH -> if (!active && w.breachDoor() == null) "AT A DOOR" else null
+                Order.REGROUP_ALL -> if (!w.split) "NONE AWAY" else null
+                Order.OTHER_WAY -> if (w.orderTeam == null || w.orderTeam == FireTeam.ALPHA) "PICK A TEAM" else null
                 else -> null
             }
             fill.color = if (active) 0xF26AB8FF.toInt() else 0xF20E141C.toInt()
@@ -661,13 +776,140 @@ class Controls(private val density: Float) {
                 else -> 0xFFE6F0FF.toInt()
             }
             val fit = r.width() - 8f * density
-            if (need == null) c.drawFitted(o.label, r.centerX(), r.centerY() + 4.5f * density, fit, text)
+            if (o == Order.ON_MY_MARK && active) {
+                c.drawFitted("GO", r.centerX(), r.centerY() - 1f * density, fit, text)
+                text.textSize = 8.5f * density
+                c.drawFitted("ALL AT ONCE", r.centerX(), r.centerY() + 11f * density, fit, text)
+            } else if (o == Order.REGROUP_ALL) {
+                // Too long for one line: REGROUP over ALL (or, greyed, that nobody's away).
+                c.drawFitted("REGROUP", r.centerX(), r.centerY() - 1f * density, fit, text)
+                text.textSize = 8.5f * density
+                text.color = if (need == null) 0xCCE6F0FF.toInt() else 0x80FFD27A.toInt()
+                c.drawFitted(if (need == null) "ALL · EVERYONE" else "ALL · NONE AWAY", r.centerX(), r.centerY() + 11f * density, fit, text)
+            } else if (need == null) c.drawFitted(o.label, r.centerX(), r.centerY() + 4.5f * density, fit, text)
             else {
                 c.drawFitted(o.label, r.centerX(), r.centerY() - 1f * density, fit, text)
                 text.textSize = 8.5f * density
                 text.color = 0x80FFD27A.toInt()
                 c.drawText(need, r.centerX(), r.centerY() + 11f * density, text)
             }
+        }
+    }
+
+    /** The squadmates' pictures along the top while the squad panel is open, and what you can ask the one tapped. */
+    private fun drawMates(c: Canvas, w: World) {
+        mateCards.clear()
+        hushedNow = w.talk.hushed
+        splitNow = w.split
+        hushChip.setEmpty()
+        if (!squadOpen) { askingId = -1; return }
+        val d = density
+        val mates = w.squadmates()
+        if (mates.isEmpty()) return
+        val cw = 68f * d
+        val ch = CARD_H
+        val gap = 8f * d
+        val left = width / 2f - (mates.size * cw + (mates.size - 1) * gap) / 2f
+        val top = markBtn.top
+        badges.clear()
+        mateTeams.clear()
+        for ((i, m) in mates.withIndex()) {
+            val r = RectF(left + i * (cw + gap), top, left + i * (cw + gap) + cw, top + ch)
+            mateCards += m.id to r
+            mateTeams[m.id] = m.fireTeam
+            val open = m.id == askingId
+            fill.color = if (open) 0xEE1E2A3A.toInt() else 0xCC0E141C.toInt()
+            c.drawRoundRect(r, 8f * d, 8f * d, fill)
+            stroke.color = if (open) 0xFF6AB8FF.toInt() else 0x886AB8FF.toInt()
+            stroke.strokeWidth = 1.2f * d
+            c.drawRoundRect(r, 8f * d, 8f * d, stroke)
+            Soldiers.draw(c, m.look, m.squadRole, RectF(r.left + 8f * d, r.top + 4f * d, r.right - 8f * d, r.bottom - 18f * d), clock, m.id, kia = false)
+            text.textSize = 10f * d
+            text.color = if (m.downed) 0xFFFF6A5A.toInt() else 0xFFE6F0FF.toInt()
+            c.drawFitted(if (m.downed) "DOWN" else m.callsign, r.centerX(), r.bottom - 6f * d, cw - 6f * d, text)
+            // Their fire team, top left (tap: into the next team; ALPHA's with you).
+            val bg = RectF(r.left + 3f * d, r.top + 3f * d, r.left + 3f * d + 18f * d, r.top + 3f * d + 16f * d)
+            badges += m.id to RectF(bg.left - 4f * d, bg.top - 4f * d, bg.right + 6f * d, bg.bottom + 6f * d)
+            fill.color = m.fireTeam.color.toInt()
+            c.drawRoundRect(bg, 4f * d, 4f * d, fill)
+            text.textSize = 10f * d
+            text.color = 0xFF0A1420.toInt()
+            c.drawText(m.fireTeam.letter.toString(), bg.centerX(), bg.centerY() + 3.5f * d, text)
+            // Out on their own: a small note of what they're doing.
+            (m.brain as? com.breachline.game.core.TeammateBrain)?.errand?.let { e ->
+                text.textSize = 8f * d
+                text.color = 0xCCFFD27A.toInt()
+                val note = when (e) {
+                    com.breachline.game.core.TeammateBrain.Errand.WATCH -> "WATCHING"
+                    com.breachline.game.core.TeammateBrain.Errand.DOOR -> "AT THE DOOR"
+                    com.breachline.game.core.TeammateBrain.Errand.BODY_GET, com.breachline.game.core.TeammateBrain.Errand.BODY_DRAG -> "BODY"
+                    com.breachline.game.core.TeammateBrain.Errand.BODY_BACK -> "COMING BACK"
+                    else -> "AHEAD"
+                }
+                c.drawText(note, r.centerX() + 8f * d, r.top + 11f * d, text)
+            }
+        }
+        // HUSH to the right of the last picture: lit while it holds.
+        mateCards.lastOrNull()?.second?.let { last ->
+            hushChip.set(last.right + gap, last.top + 10f * d, last.right + gap + 96f * d, last.bottom - 10f * d)
+            fill.color = if (hushedNow) 0xF26AB8FF.toInt() else 0xF20E141C.toInt()
+            c.drawRoundRect(hushChip, 8f * d, 8f * d, fill)
+            stroke.color = 0xAA6AB8FF.toInt()
+            c.drawRoundRect(hushChip, 8f * d, 8f * d, stroke)
+            text.textSize = chipText()
+            text.color = if (hushedNow) 0xFF0A1420.toInt() else 0xFFE6F0FF.toInt()
+            c.drawFitted(if (hushedNow) "HUSHED" else "HUSH", hushChip.centerX(), hushChip.centerY() - 1f * d, 88f * d, text)
+            text.textSize = 8.5f * d
+            text.color = if (hushedNow) 0xCC0A1420.toInt() else 0x99E6F0FF.toInt()
+            c.drawFitted(if (hushedNow) "FOR NOW" else "NO CHATTER", hushChip.centerX(), hushChip.centerY() + 12f * d, 88f * d, text)
+        }
+        // Split: who your orders go to, under the pictures (not while you're asking one of them something).
+        teamTabs.forEach { it.second.setEmpty() }
+        if (w.teamsSplit && askingId < 0) {
+            // Under the pictures, two by two (ALL and ALPHA on top), in the open space between the two columns of
+            // orders: clear of MARK and of every chip, however wide the screen is.
+            val shownTabs = listOf<FireTeam?>(null) + w.teamsInUse
+            val g = 6f * d
+            val leftCol = chips.filter { it.first in SET_UP }.maxOf { it.second.right }.let { if (hostageShown) maxOf(it, hostageChip.right) else it }
+            val rightCol = chips.filter { it.first in TOGETHER || it.first == Order.REGROUP_ALL }.minOf { it.second.left }
+            val freeL = leftCol + 8f * d
+            val freeR = rightCol - 8f * d
+            val tw = minOf(80f * d, (freeR - freeL - g) / 2f)
+            val th = 30f * d
+            val cx = (freeL + freeR) / 2f
+            val y0 = (mateCards.maxOfOrNull { it.second.bottom } ?: top) + 10f * d
+            for ((i, t) in shownTabs.withIndex()) {
+                val r = teamTabs.first { it.first == t }.second
+                val side = i % 2; val rowN = i / 2
+                val x0 = cx - tw - g / 2f + side * (tw + g)
+                r.set(x0, y0 + rowN * (th + g), x0 + tw, y0 + rowN * (th + g) + th)
+                val on = w.orderTeam == t
+                val col = t?.color?.toInt() ?: 0xFFE6F0FF.toInt()
+                fill.color = if (on) col else 0xF20E141C.toInt()
+                c.drawRoundRect(r, 8f * d, 8f * d, fill)
+                stroke.color = col
+                c.drawRoundRect(r, 8f * d, 8f * d, stroke)
+                text.textSize = 11.5f * d
+                text.color = if (on) 0xFF0A1420.toInt() else col
+                val n = if (t == null) w.squadmates().size else w.members(t).size
+                val name = if (tw < 74f * d) (t?.letter?.toString() ?: "ALL") else (t?.label ?: "ALL")
+                c.drawFitted("$name $n", r.centerX(), r.centerY() + 4f * d, tw - 8f * d, text)
+            }
+        }
+        val card = mateCards.firstOrNull { it.first == askingId }?.second
+        if (card == null) { askingId = -1; askChips.forEach { it.second.setEmpty() }; return }
+        val aw = 112f * d
+        val ah = 32f * d
+        for ((i, pair) in askChips.withIndex()) {
+            val (a, r) = pair
+            r.set(card.centerX() - aw / 2f, card.bottom + 6f * d + i * (ah + 5f * d), card.centerX() + aw / 2f, card.bottom + 6f * d + i * (ah + 5f * d) + ah)
+            fill.color = 0xF20E141C.toInt()
+            c.drawRoundRect(r, 8f * d, 8f * d, fill)
+            stroke.color = 0xAAFFD27A.toInt()
+            c.drawRoundRect(r, 8f * d, 8f * d, stroke)
+            text.textSize = chipText()
+            text.color = 0xFFFFE6B0.toInt()
+            c.drawFitted(a.label, r.centerX(), r.centerY() + 4.5f * d, aw - 8f * d, text)
         }
     }
 
@@ -701,6 +943,8 @@ class Controls(private val density: Float) {
         /** Beside the aim stick, top to bottom: the orders you give on the move. ON ME isn't one: REGROUP
          *  brings them back to you and keeps them there. */
         private val ON_THE_MOVE = listOf(Order.PUSH, Order.SPREAD, Order.HOLD, Order.COVER, Order.REGROUP)
+        /** Beside the ones on the move: what you do together (SUPPRESS by PUSH, BOUND by SPREAD, ON MY MARK by HOLD). */
+        private val TOGETHER = listOf(Order.SUPPRESS, Order.BOUND, Order.ON_MY_MARK)
         /** Beside the move stick, top to bottom: the orders you set up before you go. */
         private val SET_UP = listOf(Order.SILENT, Order.LOUD, Order.GO_THERE, Order.FLANK, Order.BREACH)
     }

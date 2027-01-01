@@ -1,0 +1,61 @@
+# E08 · Evgeniy sLRu3pLErGLelHUOiI1Y · Russian
+
+## spotted
+[shouting] Вот они! Огонь! || There they are! Fire!
+[shouting] Вижу их! Стреляй! || I see them! Shoot!
+[angry] Там! Огонь! || There! Fire!
+
+## intruders
+[shouting] Тревога! Чужие на базе! || Alarm! Strangers on the base!
+[shouting] У нас гости! Все наверх! || We've got guests! Everyone up!
+
+## noise
+[suspicious] Ты слышал? || Did you hear that?
+[suspicious] Что это было? || What was that?
+[low] Тихо. Кто-то идёт. || Quiet. Someone's coming.
+
+## lights
+[angry] Кто выключил свет? || Who turned off the lights?
+[suspicious] Свет погас. Не нравится мне это. || The lights went out. I don't like this.
+
+## search
+[suspicious] Куда они делись? || Where did they go?
+[suspicious] Выходи. Я знаю, ты здесь. || Come out. I know you're here.
+[suspicious] Проверь углы. || Check the corners.
+
+## reloading
+[shouting] Перезаряжаю! || Reloading!
+[urgent] Пустой! Меняю магазин! || Empty! Changing mag!
+
+## cover_me
+[shouting] Прикрой меня! || Cover me!
+[urgent] Отвлеки их! || Keep them busy!
+
+## grenade
+[shouting] Граната! Ложись! || Grenade! Get down!
+[panicked] Граната! Назад! || Grenade! Back!
+
+## hit
+[pained] Я ранен! || I'm hit!
+[pained] А-а! Попали! || Agh! They got me!
+
+## flanking
+[shouting] Обхожу с фланга! || Going round the flank!
+[urgent] Захожу сбоку! Держи их! || Going round the side! Hold them!
+
+## suppress
+[shouting] Не давай им высунуться! || Keep their heads down!
+[shouting] Огонь! Не останавливайся! || Fire! Don't stop!
+
+## man_down
+[shouting] Человек ранен! || Man down!
+[angry] Они убили Сашу! || They killed Sasha!
+
+## surrender
+[panicked] Не стреляй! Сдаюсь! || Don't shoot! I surrender!
+[panicked] Всё, всё! Сдаюсь! || That's it! I give up!
+
+## idle
+[bored] Жара. Как же надоело. || The heat. I'm so sick of it.
+[bored] Когда смена кончится? || When does the shift end?
+[tired] Чай есть у кого? || Anyone got tea?

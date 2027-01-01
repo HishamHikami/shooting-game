@@ -7,10 +7,119 @@ signing and uploading the iPhone app to TestFlight.
 
 ## What's in it
 
+- **Campaign start** (`IntroPanel`, `Game.startCareer`): every time the game opens, the intro plays first
+  (a map table, the radio coming on, the name stamped down, then LOADING with where the career picks up;
+  sound effects only, a tap skips it). Then the last career played picks up:
+  - **New career:** pick the squad (NEXT: LOADOUT), then the loadout (every gun and part is open), then
+    DEPLOY goes straight into chapter 1, Op Dust Gate. Back on the loadout goes back to the squad.
+  - **Mid-mission in chapter 1:** straight back to the last checkpoint.
+  - **Chapter 1 won:** the Base opens (`Campaign.BASE_AFTER`). Until then it's locked: THE BASE on the menu
+    is stamped LOCKED, CONTINUE reads DEPLOY, and the end screen's button says MENU. Winning it puts
+    THE BASE IS OPEN · GO HOME on the end screen, and from then on the game opens at the Base.
+- **Careers (the master save)**: three slots, each a whole game of its own (the
+  campaign, the squad and the fallen, the Base and everyone's trust, the mission checkpoint, the service
+  record). Options and the loadout are shared. A save from before slots becomes career 1. ERASE wipes a
+  career after a second tap. CAREERS on the menu opens them; picking one picks it up the same way (a new one
+  starts with the squad).
+- **The Base**, where all ten soldiers live between operations, and where you (Command) get to know them:
+  - **Places:** ops room, your quarters, the fortress (everyone's own room), barracks, mess hall, armory, gym, range, garage, med bay, rooftop, and in town a bar, the
+    market and the riverbank. Each is open at some times of day (day, evening, night). Each part of the day
+    holds three things done (a talk, a game of pool, the event, a request, a go on the range: the pips by the
+    time of day); after three it moves on, and after night's three it's lights out and the next operation.
+  - **Nobody is fixed to a place.** Each one has tastes, friends pull friends along, couples go off
+    together, the last operation sets the mood (Bishop cooks after a bad one, people go up to the roof or
+    into the bar), and some are away. A third of them move each time you go somewhere.
+  - **Walking in on people** plays what they're saying to each other. **Tap someone** to talk: you pick
+    Command's reply, and Command speaks it. What's said shows in a small bubble over whoever says it (tap
+    anywhere to go on); your replies are buttons at the bottom right. Everyone in a talk stops where they are
+    and faces whoever they're talking to; walk off (a few metres, or out of the room you overheard it in) and
+    it ends. Trust grows from operations won together, a word once a visit,
+    and the talks; at 3 and 7 points a soldier opens up, and the truth they've kept from Command comes out.
+  - **Romance with Command** (a man): only with the women, one at a time, never two of the same sex; it
+    fades to black.
+  - **Couples in the squad are never scripted.** Each career rolls its own chemistry (a few man-woman pairs
+    who could fall for each other); a pair with it becomes a couple once they've been through enough
+    together (missions, saving each other). So it's different for every player. Hawk and Echo's love story
+    (the Instagram content's) plays only in a career where they happen to have it.
+  - **Love lines for any couple:** each of the ten has their own way of noticing someone, asking them out,
+    being together, being teased, a partner hit or killed, a walk at the Base, and asking Command for advice
+    (Command answers "ask her (him) to dinner" or "take your time"). None names the other, so they fit
+    whoever the career pairs up. Echo, now free, has her own romance with Command.
+  - **"I owe you a night":** when one of a couple saves the other in a fight (a revive, shooting someone
+    close to them, or an enemy grenade between them that they both live through), a few seconds after the shooting stops she says something about it (Vega, Sable, Echo
+    and Wren, three ways each), and he answers. Couples only, Command and the woman he's with included;
+    once a mission, never during HUSH. Suggestive, never explicit.
+  - **You walk the Base** (`core/BaseLevel.kt`), seen from above like an operation's map, every room
+    furnished in detail: the ops room (map table, screens, radio), **your quarters** (bed, wardrobe, desk,
+    armchairs, a washroom with a shower), the mess hall (kitchen, long tables, the card table), the barracks
+    (ten bunks and lockers), the armory (racks, the cleaning bench), the rooftop, the med bay, the gym (the
+    ring, weights, bags), the garage (trucks, hoist, Drake's project), the range, the parade ground and the
+    gate; and through the gate the town: the bar (pool table, booths, jukebox), the market and the riverbank.
+    Move with the stick on the left, or tap where to go (tap someone to walk over and talk to them). The
+    roof comes off the building you're in. The squad walks from place to place by themselves (out of the
+    gate when they're away), their names over them; whoever wants a word has a green light.
+  - **The fortress** at the back of the compound (`BaseLevel.fortress`): thick walls, a tower at each corner,
+    a gatehouse, and a great hall with a room off it for each of the ten, plus an entrance hall and a
+    common room (chessboard, sofa, washroom). No two rooms are alike: each has its own floor, colours and
+    layout, the flag of home, and what that soldier is about (Knox's inspection-ready bed and row of boots,
+    Vega's medals and rifle, Rook's TV, cooler and laundry, Nova's mat and bonsai, Hawk's telescope and
+    mountain photos, Sable's hammock and heavy bag, Drake's workbench and half-built project, Wren's
+    candles and books, Bishop's hotplate, guitar and family photos, Echo's bookcases and radio). The squad
+    go to their rooms, mostly at night, and a friend may be round at theirs; the screen says whose room
+    you're in.
+  - **The button bottom right** does what's at hand: TALK to whoever's beside you, OPERATIONS at the map
+    table (the operation, SQUAD, DEPLOY; after an operation, BASE on the end screen goes home), SLEEP in
+    your bed (on to the next part of the day), CHANGE CLOTHES at your wardrobe (fatigues, off duty, dress
+    uniform; the career remembers), SQUAD FILES at your desk, LOADOUT at the armory's racks, PLAY POOL at
+    the bar, SHOOT at the range.
+  - **Events and requests** (`core/BaseEvents.kt`, the sheet `voice/base/events.txt`, generated into
+    `core/EventLines.kt` by `voice/tools/events_kt.py`): each visit has one headline event picked from what just
+    happened (someone fell: the memorial at the flagpole, Bishop holding it if it was Knox; a prisoner taken:
+    the interrogation; a loss: a fight in the mess or an injury hidden; a win: the supply drop; otherwise a power
+    cut, a sandstorm or the boy at the gate). A green line at the top says where it is; walking there starts it.
+    Two or three soldiers have something to ask ("!" over their head): yes is an errand (shown under the time of
+    day: walk the wall to the helipad with Knox, beat Vega's 8 of 10 at 40 m on the range, sign Rook's form at
+    your desk, fetch Nova's kit from the garage truck, the roof with Hawk in the evening, the flagpole for
+    Sable, Drake's workbench, Wren's letter in the barracks, Bishop's table in the evening, settle it with Rook
+    and Echo together); done, a tick over their head, and going back to them finishes it. No costs trust. Each
+    event and request comes up at most once a chapter, and only with everyone in it alive and at the Base.
+  - **What the next operation carries** (shown on the map table under FROM THE BASE; `World.fromBase`):
+    steady soldiers (tighter aim, quicker to react) or shaken ones, an edge (the first shot of each fight
+    steadier), a grudge (that pair won't cover each other; making up settles it) and intel (one guard on the
+    map from the start). The operation spends it all.
+  - **The pool table**: drag anywhere on the cloth to turn the cue round the white (a touch never swings it
+    to your finger); the FINE wheel on the left turns it a hair at a time. Pull the cue on the right down and
+    let go to shoot: the further back, the harder. The aim line shows where the white meets a ball, where that
+    ball goes and where the white glances off. QUIT against someone asks first (KEEP PLAYING / CONCEDE):
+    conceding hands them the game, and it counts.
+  - **The firing range** (`core/Range.kt`, `RangePanel`): SHOOT at the range's middle lane takes you onto a
+    range of its own, with the same controls, guns, recoil, scopes, damage and penetration as an operation
+    and nobody shooting back. Targets at 5, 10, 15, 20, 30, 40 and 55 m (the far ones need VIEW, or a gun
+    that opens the view out), an armoured one, one walking back and forth, and three behind cover (a door,
+    a crate, a thin wall) to see which rounds go through what. A dropped target stands up again; ammo and
+    grenades never run out. What each hit did rises off the target (head hits gold, armour soaking blue, a
+    drop red), and a tally down the left lists the last hits (distance, where, damage, what armour took)
+    with your shots and how many landed. **GUN RACK** (the range waits while it's open): every gun in the
+    game by kind, plus the blades, each with what it is, its picture with the parts on, its real numbers
+    (damage, rounds a minute, full damage out to and lowest by, hip and aimed spread, kick, magazine,
+    reloads, how far it's heard, move speed), and how many body and head hits drop a man at each distance.
+    Every part it takes, slot by slot: tap one to fit it and read how it works and exactly what it changes
+    on that gun (green better, red worse). The grenades (pick both slots and throw them on the line) and
+    the basics (hip and aim, holding still, recoil, range, where it hits, cover, noise, fire modes). TRY IT
+    puts the gun in your hands on the line; USE ON OPERATIONS makes it your loadout. Nothing on the range
+    touches your checkpoint.
+  - **MAP** shows the whole Base: every place (shut ones dimmed), how many are in each, who's away; tap a
+    place and Command walks there. Evening warms the light; at night it's dark but for the lamps and the
+    room you're in.
+  - The words are on approved sheets in `voice/base`, all recorded: the squad in the room with you (no
+    radio), and Command in his own voice (Damyen, deep and gravelly, slow).
+- **You are Command, and you speak** (Damyen's voice): every order and ask, in a whisper while the squad's
+  SILENT and unseen, your answers when they tell you how they are, the alarm, man down, the ledger and the
+  way out in Dust Gate, and a word for each of them by name if they're killed. The squad answers after you.
 - **Home screen** in an old arcade/console style (amber CRT text, scanlines, a
   framed menu of numbered orders, and a dispatch ticker):
   1. **CONTINUE** goes back to the last checkpoint.
-  2. **NEW MISSION** opens the **briefing** for the selected mission (only if
+  2. **THE BASE** (above). Its ops room opens the **briefing** for the selected mission (only if
      it's unlocked, see below):
      - the orders (optional ones marked OPT) and the intel;
      - a satellite map with roofs on and no guards. It marks the insertion
@@ -270,16 +379,21 @@ signing and uploading the iPhone app to TestFlight.
   thing. Your squad's rifles are suppressed too.
   - A suppressed gun sounds suppressed: a dull cough and the clack of the
     action, not a crack. Rifles and shotguns cough deeper than pistols and SMGs.
-- **Bubbles and babble:** when anyone notices something or speaks, a small
+- **Bubbles and voices:** when anyone notices something or speaks, a small
   speech bubble pops up over their head, outlined in their team colour:
   - **!** they've spotted someone, with a ring pulsing out around them;
   - **?** they heard or saw something;
   - **…** chatter;
   - a grenade, a man down, or a ✓.
 
-  There are no recorded voices any more. Everyone babbles in made-up
-  Sims-style speech, synthesised in the game: chatty, alarmed, questioning,
-  hurt or cheerful, each soldier at their own pitch.
+  Everyone speaks with a real recorded voice (3,592 lines; see
+  [voice/README.md](voice/README.md)). Each squadmate has their own voice,
+  mixing English with their own language, and comes over the radio one at a
+  time with a subtitle. Each answers your orders with lines of their own and
+  chats in quiet moments. The enemies have 13 voices in several accents and
+  languages, are heard from where they stand, and mutter on patrol. You
+  don't speak. Options → Voices switches to the old made-up Sims-style
+  babble, or off.
 - **Your squad (the roster):** ten soldiers, each with a name, a country, a role
   and a look: KNOX, SABLE and ECHO (pointmen), VEGA and HAWK (snipers), NOVA and
   WREN (medics), ROOK and BISHOP (gunners) and DRAKE (breacher). Pick **3** on
@@ -307,11 +421,29 @@ signing and uploading the iPhone app to TestFlight.
     in on the enemy.
   - **COVER ME:** stop where you are and shoot anything that shows itself,
     while you move up. **GO THERE:** go to the spot you're looking at (up to
-    25 m, short of the first wall) and hold it. **REGROUP:** drop everything and
-    run back to you, then stay close.
+    25 m, short of the first wall) and hold it. **REGROUP:** the ones with you
+    drop everything and run back to you, then stay close; anyone off on a job of
+    their own (round the other door, out ahead, watching a way, after a marked
+    man, guarding the hostage) keeps at it. **REGROUP ALL**, beside it:
+    everyone, wherever they are, back to you (the hostage too). It's greyed out
+    ("NONE AWAY") unless the squad's split.
+  - **SUPPRESS** (beside PUSH): those it's for put rounds down where you're
+    looking for 8 s; anyone within 4 m of where they land keeps his head down
+    and shoots wild.
+  - **BOUND** (beside SPREAD): leapfrog up the way you're looking. Two groups
+    (two fire teams, or the squad in halves): one moves 8 m up ("Moving!")
+    while the other covers ("Covering!"), then they swap, to the far end, where
+    they hold.
+  - **ON MY MARK** (beside HOLD): what you set up from now waits for your GO:
+    a breach stacks up and holds at the door, and MARK lines a man up for one of
+    them (up to three), who gets a clean shot and holds it ("Ready"). Then
+    **GO** (the same chip, or the orange GO under MARK): every breach goes in and
+    every lined-up man is taken at once. Two teams on two doors, one GO.
   - **FLANK DOOR:** near a building with two ways in, a squadmate (the pointman
     if he's up) goes round to the other one and waits there; when you go in,
-    open fire, or they spot you inside, he goes in from his side.
+    open fire, or they spot you inside, he goes in from his side. A door with a
+    live cable (or its electrified water, or fire) outside it is never the other
+    way in, and he never waits on one: cut the power and the door counts again.
   - **BREACH:** at a closed door, the squad stacks up either side of it; one
     kicks it open and throws a flashbang in (the squad carries two), then they
     go in. Out of flashbangs, they go in straight after the kick.
@@ -320,11 +452,76 @@ signing and uploading the iPhone app to TestFlight.
   door for them.
 
   The SQUAD button always shows the standing orders, for example
-  "SPREAD · SILENT".
+  "SPREAD · SILENT" (with the team, "BRAVO · HOLD · LOUD", when you've picked one).
+- **Fire teams:** split the squad into up to three teams: **ALPHA** (with you),
+  **BRAVO** and **CHARLIE**.
+  - In the ops room, each picked soldier's card has a team badge; tap it to move
+    them on (A → B → C). **SPLIT FOR ME** splits them by role (the pointman or
+    breacher leads BRAVO, the sniper and medic stay with you); **ONE TEAM** puts
+    them all back. The plan is saved with the career.
+  - In the field, the same badge sits on each picture in the SQUAD panel: tap it
+    and you tell them ("You're Bravo"), they answer. So a squad that went in as
+    one can still be split when the plan changes.
+  - Once split, tabs left of the pictures pick who your orders go to: **ALL**,
+    **ALPHA**, **BRAVO**, **CHARLIE** (each with how many are in it). You say the
+    team's name first ("Bravo,"), then the order.
+  - Each team has a leader (the pointman, else the breacher, gunner, medic,
+    sniper), shown on the map as "BRAVO LEAD", with a ring in the team's colour
+    round each one sent off. Leaders give orders of their own: "On me, move"
+    when you send them somewhere, "In position" when they're there, "Get down,
+    find cover!" when they're caught on the way (the team stops and fights from
+    cover, then goes on once it's quiet), "Hold here" after. Far from you, a
+    leader passes your order on ("You heard him"). A soldier going for a downed
+    mate under fire calls "Cover me!" and the nearest one does. One team seeing
+    a hostile heading for another calls it ("Heads up, one coming your way") and
+    that team turns to face him.
+  - **OTHER WAY** (right of GO THERE, for BRAVO or CHARLIE; greyed "PICK A TEAM"
+    otherwise): the team goes the long way round, by another way in. On its way
+    somewhere, it keeps the spot and takes another route; otherwise it goes to
+    the spot you're looking at. The route avoids the direct one (another door of
+    the building there, or out round the side; never by a door with a live cable
+    or fire outside it, nor through a point on one); the point it goes round by shows
+    on the map ("BRAVO · THIS WAY") until it's past. No other way there: it says so.
+    Command says it ("Bravo, go the other way round", whispered while silent) and
+    the team answers, each in their own voice.
+  - The team tabs sit under the pictures, between the two columns of orders (just
+    the letter and how many, "B 2", on a narrow screen).
+  - A team you sent off counts as away: REGROUP (to everyone) leaves it be;
+    REGROUP with that team picked brings it back; REGROUP ALL brings everyone.
+- **Talk to one of them:** with SQUAD open, each squadmate's picture shows
+  along the top. Tap one:
+  - **GO AHEAD:** they creep out the way you're facing: not just to the spot
+    you're looking at (often the nearest wall), but round whatever's in between
+    and on out that way, as far as 30 m. There they have a slow look round that
+    way, tell you what's there ("one, facing away", "clear"), and the
+    guards they saw show on your screen for 15 s. Spotted, they run back.
+  - **WATCH THERE:** they stay put watching the way you face, until the next
+    squad order.
+  - **YOU OKAY?:** an honest answer: fine, hurt, grieving, or pleased.
+  - **HOLD DOOR:** they go to the nearest door (within 8 m), stand a step back
+    on your side of it and watch it, until the next squad order.
+  - **HIDE BODY:** they drag the nearest body nobody's found yet (within 15 m)
+    to a tucked-away corner 3 to 12 m off, out of every guard's sight, then
+    come back to you.
+  - **HUSH**, beside the pictures: the whole squad stops chatting (each nods;
+    no remarks or reactions either), and the button shows **HUSHED · FOR NOW**.
+    Nobody says "talk freely": it lifts by itself once the reason's gone, after
+    two minutes, once you've moved on 35 m from where you said it or left the
+    building you were in, or when a fight breaks out (a guard searching about
+    doesn't lift it). Tap it again to start it over from where you are. They
+    still answer you, report back, call contacts and mourn a fallen mate.
+- **The squad talks among themselves:** in quiet moments (no fight, no
+  guard close), two of them chat: about each other, a joke, where they are
+  (snow, sand, the dark, the rain), or the story between some of them, which
+  moves on as the pair goes through more together (missions won side by side,
+  picking each other up; saved). They react to what just happened (a revive,
+  a close shot, a breach), and when one dies for good, the one closest to
+  them says something. Until these lines are recorded they play as babble
+  with subtitles.
 - **Ammo and guns off the dead:** walk over a body and you take its spare
   rounds, but only if they fit a gun you carry (a shotgunner's shells only if
   you have a shotgun). Standing over a body with a gun you don't have, tap
-  **TAKE GUN** to swap it for the gun in your hands; yours stays on the body,
+  **TAKE GUN** (bottom left, beside LIGHT, clear of the view) to swap it for the gun in your hands; yours stays on the body,
   so you can swap back.
 - **No footstep sounds.** Guards still hear your steps (louder in water and on
   broken glass), but you don't.
@@ -392,15 +589,20 @@ signing and uploading the iPhone app to TestFlight.
     headshot, and a red cross a kill, each with its own tick.
   - **Options:** FIRE (lift thumb / push out, the old way), AIM SPEED (slow /
     normal / fast) and AIM ASSIST (off / low / high).
-- **Mark a target:** aim at a hostile and tap **MARK** (bottom left). A red
-  reticle marks him, and the squadmate best placed takes him down
+- **Mark a target:** look towards a hostile (within 40 m, about 40° either side
+  of the way you face) and tap **MARK** (bottom left). He needn't be in plain
+  sight: behind a wall, a barrel, a truck or round a building's corner is fine,
+  as long as you know he's there: you saw him in the last 20 s, a scout showed
+  him to you, or one of the squad can see him. (One in plain sight you can
+  just shoot.) A red reticle marks him, and the squadmate best placed takes him down
   silently:
   - if he hasn't noticed you, nobody shoots him from where they stand. The
     pointman (or whoever has the shortest way round) leaves his spot, creeps
     up crouched, gets round behind him and takes him down by hand. He
     switches to his gun only if the target spots him on the way in.
   - only a guard who's already fighting is shot straight away, by whoever
-    has a clean line (the sniper first).
+    has a clean line (the sniper first). Behind cover with nobody having a
+    line on him, whoever can get to one quickest goes and finds it.
   - **Sneaking in:** if any guard is looking his way, he doesn't push on.
     He gets behind the nearest cover from that guard (or freezes, crouched),
     shows **WAIT**, and holds until the guard looks elsewhere, then carries
@@ -441,7 +643,10 @@ signing and uploading the iPhone app to TestFlight.
 - **Surrender:** a guard on his own who's hurt, or caught off guard at a few
   metres, may give up when you have him at gunpoint (aimed at him, within
   6 m). He puts his hands up (white-flag bubble). Walk up to him to tie him;
-  that counts as captured. Leave him unwatched for 10 s and he picks his gun
+  that counts as captured. Or leave him to the squad: with nobody to fight, the
+  nearest free squadmate (within 14 m, or 5 m of a spot he was told to hold;
+  not the one on a flank or a breach, or the hostage's guard) walks over and
+  ties him, the same 1.5 s as you ("KNOX tied him up"). Leave him unwatched for 10 s and he picks his gun
   back up. Your squad doesn't shoot guards who've given up.
 - **New hostiles:**
   - **Heavy:** bigger, in plate armour with a visor, carrying an ANVIL-60.
@@ -459,11 +664,62 @@ signing and uploading the iPhone app to TestFlight.
     see you: it smells anyone within 9 m, in the dark, through smoke,
     behind it. It barks and points, which brings the handler and anyone
     who hears; then it runs you down and bites (leg or arm wounds).
-  - At Dust Gate the heavies hold the HQ hall and the motor pool, the
-    handlers walk the outside of the walls and the back lot, and the snipers
-    watch the gate road and the parade ground. At Night Tide a heavy
+  - **Dust Gate's guards are different every time.** Each group guards
+    something (the ledger, the HQ hall and doors, the radio, the motor pool,
+    the barracks, the gates, the town), and each run picks how many and which
+    of their spots, facing what they guard. A few of the patrol rounds are
+    walked each time, either way round, from anywhere along them; the dog
+    handlers take two of three dog rounds. Pairs stand chatting, and if one
+    goes missing the other notices after a few seconds and goes to look.
+    While nobody knows you're there, the shift changes: an off-duty man walks
+    out to take over a post and the one he relieves goes back to bed. The
+    heavies always hold the HQ hall and the motor pool (not always the same
+    corner), and the snipers the two towers (not always facing the same way). At Night Tide a heavy
     holds the quay and another the warehouse door, a handler walks the fuel
     tanks and the sniper watches the quay from the bridge wing.
+- **No two guards alike.** Every guard rolls his own hidden abilities at the
+  start of a mission (`core/Traits.kt`): how straight he shoots, how fast he
+  reacts, how much he takes (80 to 125 health, and whether a hit sends him to
+  ground), his nerve under fire, how careful he is, and how far he sees and
+  hears. Nothing on him shows it: a green recruit and a veteran look the same
+  until the shooting starts. Later chapters have more veterans and fewer
+  green ones; a VIP's bodyguards are picked men. Snipers are steady and
+  patient, shotgunners quick and reckless, heavies tough and hard to rattle.
+  Some wear a soft vest under the shirt (never shown) that takes a fifth off
+  a body hit.
+- **Guards look after themselves in a fight** (`EnemyBrain`):
+  - They fight from cover, and prefer a wall or a truck to a crate or a table
+    that rounds go through. They lean out from more than one spot (a careful
+    man moves his peek after you've shot at him) and for longer or shorter
+    looks depending on the man. Nobody fights from a doorway.
+  - **Rounds cracking past** (or smacking into their cover) put heads down for
+    a moment, longer for shaky ones, who also shoot wild or, too scared to
+    lean out, **fire blind** round the edge.
+  - **Cover to cover:** a bold man works up closer, one dash at a time, while
+    his mates keep firing; a careful one keeps his distance. Reloading, a
+    guard calls it and the man next to him leans out to cover him.
+  - **Hurt badly,** a man with sense pulls back (asking for cover), somewhere
+    hidden further back, patches himself up and comes back into it. The
+    reckless (and heavies and shotgunners) fight on.
+  - **Shot down, not always dead:** hit badly but not cleanly (not the head, not
+    a blast, not a knife), a guard may go down wounded, out of the fight and
+    bleeding out for 35 s. One of his mates with the nerve for it asks for
+    cover, runs out, drags him behind cover and patches him up (5 s), and he's
+    back on his feet with a third of his health. Shoot the one dragging him, or
+    finish the wounded man from close (within 6 m; rounds go over a man on the
+    ground further off). If he bleeds out, the kill is whoever put him down.
+  - **Indoors,** a careful guard who hears trouble doesn't wander out to it: he
+    sets up in a corner with his gun on the door. Having lost you, the careful
+    hold their angle while a bolder mate goes to look.
+  - **Morale:** when half of a group is down (two at least), the green and the
+    shaky break: they give up if you're right there, otherwise run for it. The
+    old hands dig in and get more careful.
+- **Your squad fights the same way:** with you in a fight they get behind the
+  nearest cover (within 5 m of you) instead of standing in the open, lean out
+  from different spots, duck back behind it to reload ("Reloading! Cover me!",
+  and the nearest of them covers), and, badly hurt (a third of their health or
+  less), pull back to cover a few metres away asking for cover, and stay low
+  there for a few seconds (or till they're patched up) before coming back.
 - **Zoom out with the right gun:** the **VIEW** button (left of the weapon
   name) steps the view out and back, and pinching on the map zooms smoothly.
   - **How far each gun goes** (metres across; normal is 26):

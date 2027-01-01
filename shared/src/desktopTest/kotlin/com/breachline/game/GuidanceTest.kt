@@ -101,7 +101,7 @@ class GuidanceTest {
 
     @Test
     fun aTipPausesTheMissionUntilTappedAndThenNeverComesBack() {
-        val g = Game(TestPlatform(), 2.75f).apply { resize(2340, 1080) }
+        val g = Game(TestPlatform(), 2.75f, saves = false).apply { resize(2340, 1080) }
         g.settings.level = Campaign.DUST_GATE.number
         g.startMission()
         g.frame(1f / 60f)

@@ -1,0 +1,61 @@
+# E06 · Rudi YsEElf9dQgT9RoRC2i9D · South African English, some Afrikaans words
+
+## spotted
+[shouting] There! Shoot!
+[shouting] Got them! Open fire!
+[angry] Daar! Over there! || There! Over there!
+
+## intruders
+[shouting] Intruders! Everybody up!
+[shouting] We've got company! Alert everyone!
+
+## noise
+[suspicious] Did you hear that, boet? || Did you hear that, brother?
+[suspicious] Something's moving.
+[low] Wait. Listen.
+
+## lights
+[angry] Eish! Who switched off the lights? || Ugh! Who switched off the lights?
+[angry] Load shedding again? Now?
+
+## search
+[suspicious] Where did they go?
+[suspicious] Come out. I know you're here.
+[suspicious] Check behind the crates.
+
+## reloading
+[shouting] Reloading!
+[shouting] Empty! Reloading!
+
+## cover_me
+[shouting] Cover me!
+[shouting] Keep them busy!
+
+## grenade
+[shouting] Grenade! Move!
+[panicked] Grenade! Get down!
+
+## hit
+[pained] I'm hit!
+[pained] Eina! They got me! || Ouch! They got me!
+
+## flanking
+[shouting] Flanking! Keep them pinned!
+[shouting] Going around!
+
+## suppress
+[shouting] Keep their heads down!
+[shouting] Shoot! Don't stop!
+
+## man_down
+[shouting] Man down!
+[angry] They got Pieter!
+
+## surrender
+[panicked] Okay, okay! Don't shoot!
+[panicked] I give up, man!
+
+## idle
+[bored] Eish, this heat. || Ugh, this heat.
+[bored] I could do with a braai right now. || I could do with a barbecue right now.
+[tired] Ja, nee. Another long night. || Yeah, well. Another long night.

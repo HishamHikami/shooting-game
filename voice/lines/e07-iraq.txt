@@ -1,0 +1,61 @@
+# E07 · Sarmad S8mzuGHWEKkvWxMxz6Q4 · Iraqi Arabic
+
+## spotted
+[shouting] هناك! اضربوهم! || There! Hit them!
+[shouting] شفتهم! إطلاق نار! || I see them! Open fire!
+[angry] هناك! بسرعة! || There! Quick!
+
+## intruders
+[shouting] متسللين! نبّهوا الكل! || Intruders! Alert everyone!
+[shouting] عدنا ضيوف! كلكم قوموا! || We've got visitors! Everyone up!
+
+## noise
+[suspicious] سمعت شي؟ || Did you hear something?
+[suspicious] شنو هذا الصوت؟ || What was that sound?
+[low] اسكت. أكو حركة. || Quiet. There's movement.
+
+## lights
+[angry] منو طفّى الضوء؟ || Who turned off the lights?
+[suspicious] الكهرباء راحت. انتبهوا. || The power's gone. Watch out.
+
+## search
+[suspicious] وين راحوا؟ || Where did they go?
+[suspicious] اطلع! أدري إنت هنا. || Come out! I know you're here.
+[suspicious] دوّروا بالزوايا. || Search the corners.
+
+## reloading
+[shouting] أبدّل المخزن! || Reloading!
+[urgent] خلصت الطلقات! || I'm out of bullets!
+
+## cover_me
+[shouting] غطّوني! || Cover me!
+[urgent] اشغلوهم! || Keep them busy!
+
+## grenade
+[shouting] قنبلة! ابتعدوا! || Grenade! Get away!
+[panicked] قنبلة! انبطحوا! || Grenade! Get down!
+
+## hit
+[pained] انصبت! || I'm hit!
+[pained] آخ! ضربوني! || Agh! They hit me!
+
+## flanking
+[shouting] راح ألف من الجنب! || I'm going round the side!
+[urgent] التفاف! خلّوهم مشغولين! || Flanking! Keep them busy!
+
+## suppress
+[shouting] نزّلوا روسهم! || Keep their heads down!
+[shouting] لا توقفون الرمي! || Don't stop firing!
+
+## man_down
+[shouting] واحد مِنّا وقع! || One of ours is down!
+[angry] قتلوا أحمد! || They killed Ahmed!
+
+## surrender
+[panicked] لا تطلق! أستسلم! || Don't shoot! I surrender!
+[panicked] خلاص! خلاص! || Enough! Enough!
+
+## idle
+[bored] الحر هنا ما ينطاق. || The heat here is unbearable.
+[bored] متى ينتهي الدوام؟ || When does the shift end?
+[tired] أريد أرجع للبيت. || I want to go home.

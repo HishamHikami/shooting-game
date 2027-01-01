@@ -98,6 +98,14 @@ class Renderer(private val density: Float) {
         colorFilter = com.siegeline.gfx.PorterDuffColorFilter(Color.BLACK, com.siegeline.gfx.PorterDuff.Mode.SRC_IN)
     }
 
+    /** Straight to where the player is, with the roof off the building they're in (no easing in). */
+    fun settle(w: World) {
+        bind(w)
+        camX = w.player.x; camY = w.player.y
+        val inside = w.roofs.at(w.player.x, w.player.y)
+        for (b in roofAlpha.indices) roofAlpha[b] = if (b == inside) 0f else 1f
+    }
+
     private fun bind(w: World) {
         if (boundWorld !== w) {
             boundWorld = w
@@ -1462,11 +1470,13 @@ class Renderer(private val density: Float) {
     }
 
     /**
-     * Someone on your side who's down: lying there, a red ring running down as they bleed out, and a
+     * Someone who's down: lying there. On your side, a red ring running down as they bleed out, and a
      * green one filling as they're patched up.
      */
     private fun drawDowned(c: Canvas, w: World, a: Actor) {
         drawCorpse(c, Decal(a.x, a.y, a.facing, DecalKind.CORPSE, 1f, a))
+        // A hostile down: just a man on the ground (no rings, nothing to tell you he's still breathing).
+        if (a.team != w.playerTeam) return
         val pulse = 0.5f + 0.5f * sin(w.time * 6f)
         p.style = Paint.Style.STROKE
         p.strokeWidth = 0.05f
@@ -1531,7 +1541,12 @@ class Renderer(private val density: Float) {
         val reloadDip = if (a.reloading) -0.12f else 0f
         c.save()
         c.rotate(reloadDip * 57f)
-        if (a.surrendered) {
+        if (a.offDuty) {
+            // Off duty: empty hands at the sides.
+            p.color = lk.skin; p.alpha = al
+            c.drawCircle(0.06f + sway * 0.004f, -0.25f, 0.055f, p)
+            c.drawCircle(0.06f - sway * 0.004f, 0.25f, 0.055f, p)
+        } else if (a.surrendered) {
             // Hands up and empty (or, tied, behind the back).
             p.color = lk.skin; p.alpha = al
             if (a.restrained) {
@@ -1747,6 +1762,7 @@ class Renderer(private val density: Float) {
      * pointing to it when it isn't, with how far it is.
      */
     private fun drawWaypoint(c: Canvas, w: World, view: RectF) {
+        if (w.practice) return
         val (gx, gy) = goalPoint(w) ?: return
         if (!w.player.alive || w.phase != Phase.PLAYING) return
         val d = density
@@ -1809,14 +1825,53 @@ class Renderer(private val density: Float) {
 
     /** The hostile you've marked for the squad: a pulsing red reticle round him and TARGET over his head. */
     private fun drawMark(c: Canvas, w: World) {
+        // Lined up for GO: an amber reticle each, with the one taking him.
+        for (s in w.syncMarks) reticle(c, w, s.target, 0xFFFFB04A.toInt(), if (w.waiting) "ON GO · ${s.by.callsign}" else "GO")
+        drawTeams(c, w)
         val t = w.marked ?: return
+        if (!t.alive) return
+        reticle(c, w, t, 0xFFFF3A2A.toInt(), "TARGET")
+    }
+
+    /** Split into teams: a ring in its team's colour under each one sent off, and its letter. */
+    private fun drawTeams(c: Canvas, w: World) {
+        if (!w.teamsSplit) return
+        val bs = bubbleScale.coerceAtMost(1.6f)
+        // OTHER WAY: the point a team's going round by, until its leader's past it.
+        for (t in w.teamsInUse) {
+            val o = w.ordersOf(t)
+            if (!o.via || o.move != com.breachline.game.core.Order.GO_THERE || o.inPosition) continue
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 0.05f * bs
+            p.color = t.color.toInt()
+            c.drawCircle(o.viaX, o.viaY, 0.45f, p)
+            c.drawLine(o.viaX, o.viaY, o.goX, o.goY, p)
+            p.style = Paint.Style.FILL
+            glyph.textSize = 0.28f * bs
+            glyph.color = t.color.toInt()
+            c.drawText("${t.label} · THIS WAY", o.viaX, o.viaY - 0.7f * bs, glyph)
+        }
+        for (m in w.squadmates()) {
+            if (m.fireTeam == com.breachline.game.core.FireTeam.ALPHA) continue
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 0.06f * bs
+            p.color = m.fireTeam.color.toInt()
+            c.drawCircle(m.x, m.y, 0.62f, p)
+            p.style = Paint.Style.FILL
+            glyph.textSize = 0.3f * bs
+            glyph.color = m.fireTeam.color.toInt()
+            c.drawText(if (w.teamLeader(m.fireTeam) === m) "${m.fireTeam.label} LEAD" else m.fireTeam.letter.toString(), m.x, m.y + 0.95f * bs, glyph)
+        }
+    }
+
+    private fun reticle(c: Canvas, w: World, t: com.breachline.game.core.Actor, col: Int, label: String) {
         if (!t.alive) return
         val bs = bubbleScale
         val pulse = 0.85f + 0.15f * sin(w.time * 7f)
         val r = 0.55f * pulse * bs.coerceAtMost(1.6f)
         p.style = Paint.Style.STROKE
         p.strokeWidth = 0.05f * bs.coerceAtMost(1.6f)
-        p.color = 0xFFFF3A2A.toInt()
+        p.color = col
         c.drawCircle(t.x, t.y, r, p)
         for (k in 0 until 4) {
             val a = k * PI_HALF
@@ -1825,8 +1880,8 @@ class Renderer(private val density: Float) {
         }
         p.style = Paint.Style.FILL
         glyph.textSize = 0.36f * bs
-        glyph.color = 0xFFFF3A2A.toInt()
-        c.drawText("TARGET", t.x, t.y - r * 1.5f, glyph)
+        glyph.color = col
+        c.drawText(label, t.x, t.y - r * 1.5f, glyph)
     }
 
     /**
@@ -2346,6 +2401,12 @@ class Renderer(private val density: Float) {
 
     // ------------------------------------------------------------------ HUD
 
+    /** Where the world point (x, y) is on the screen, and the other way (for the Base's taps). */
+    fun screenX(x: Float, view: RectF) = worldToScreenX(x, view)
+    fun screenY(y: Float, view: RectF) = worldToScreenY(y, view)
+    fun worldX(sx: Float, view: RectF) = camX + shakeX + (sx - view.centerX()) / ppm
+    fun worldY(sy: Float, view: RectF) = camY + shakeY + (sy - view.top - view.height() * 0.5f) / ppm
+
     private fun worldToScreenX(x: Float, view: RectF) = view.centerX() + (x - camX - shakeX) * ppm
     private fun worldToScreenY(y: Float, view: RectF) = view.top + view.height() * 0.5f + (y - camY - shakeY) * ppm
 
@@ -2359,6 +2420,8 @@ class Renderer(private val density: Float) {
     var hudHidden = false
     /** Extra room above the messages while the step banner is up. */
     var toastOffset = 0f
+    /** The squad's last radio line as a subtitle ("VEGA: Contact, front."), or "" for none. */
+    var caption = ""
     private var rightInset = 0f
     fun insets(left: Float, top: Float, right: Float) { leftInset = left; topInset = top; rightInset = right }
 
@@ -2437,14 +2500,15 @@ class Renderer(private val density: Float) {
         hud.textSize = 10.5f * d
         hud.color = 0xFFE8C547.toInt()
         val obj = "◆ " + currentGoal(w)
-        c.drawFitted(obj, tx, top + 4f * d, leftW, hud, 1.1f * d)
+        // The firing range has its own strip along the top (RangePanel): no goal, no clock, no score.
+        if (!w.practice) c.drawFitted(obj, tx, top + 4f * d, leftW, hud, 1.1f * d)
         hud.textSize = 9f * d
         hud.color = 0xB0FFFFFF.toInt()
         val mins = (w.time / 60).toInt()
         val secs = (w.time % 60).toInt()
         // On a level with floors, which one you're on.
         val floorName = w.floors.name(pl.x, pl.y)?.let { "$it · " } ?: ""
-        c.drawFitted("OP ${w.level.operation} · $floorName%d:%02d · SCORE %,d".format(mins, secs, w.score.total), tx, top + 16f * d, leftW, hud, 1.1f * d)
+        if (!w.practice) c.drawFitted("OP ${w.level.operation} · $floorName%d:%02d · SCORE %,d".format(mins, secs, w.score.total), tx, top + 16f * d, leftW, hud, 1.1f * d)
         var ly = top + 28f * d
         val extra: Pair<String, Int>? = when {
             side != null -> side
@@ -2461,7 +2525,7 @@ class Renderer(private val density: Float) {
         var sx = tx
         for (a in w.actors) {
             if (a.role != Role.TEAMMATE) continue
-            hud.color = when { !a.alive -> 0x60FFFFFF; a.downed -> 0xFFFF6A5A.toInt(); else -> 0xFF8CC8FF.toInt() }
+            hud.color = when { !a.alive -> 0x60FFFFFF; a.downed -> 0xFFFF6A5A.toInt(); w.teamsSplit -> a.fireTeam.color.toInt(); else -> 0xFF8CC8FF.toInt() }
             val guard = if (a === w.ops.hostageGuard) " GUARDING" else ""
             val label = when {
                 !a.alive -> "${a.callsign} KIA"
@@ -2507,6 +2571,7 @@ class Renderer(private val density: Float) {
         hud.textSize = 10f * d
         var py = top + 4f * d
         for ((m, at) in w.score.recent) {
+            if (w.practice) break
             val age = w.time - at
             if (age > SCORE_POPUP) continue
             val k = 1f - age / SCORE_POPUP
@@ -2544,6 +2609,14 @@ class Renderer(private val density: Float) {
             ty += 18f * d
         }
         hud.alpha = 255
+
+        // Subtitles: the squad's radio, low in the middle (the callsign in yellow).
+        if (caption.isNotEmpty()) {
+            hud.textAlign = Paint.Align.CENTER
+            hud.textSize = 11f * d
+            hud.color = 0xFFE8E2C8.toInt()
+            c.drawFitted(caption, view.centerX(), view.bottom - 132f * d, view.width() * 0.62f, hud, 1.3f * d)
+        }
 
         // Download progress under the objective.
         if (!w.intelTaken && w.intelProgress > 0f) {

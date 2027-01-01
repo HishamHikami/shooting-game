@@ -1,0 +1,436 @@
+# HAWK · Arjun Malhotra HQyZ0PIzmEVINZ85F3gl · English, light Indian accent, some Hindi
+# Sniper. Soft, observant, shy. Brave on a ridge, terrified of a conversation with Echo.
+
+## contact
+[softly] Contact. On the ridge.
+[calm] दुश्मन. Two of them, far side. || Enemy. Two of them, far side.
+[softly] अरे… wait. Contact. Window. || Hey… wait. Contact. Window.
+[calm] I see one. Behind the truck.
+
+## roger
+[softly] Okay.
+ठीक है. || Okay.
+[calm] Yes. Understood.
+हाँ. || Yes.
+
+## on_it
+[calm] On it.
+[softly] I'll take care of it.
+[calm] Leave it to me.
+
+## moving
+[calm] Moving.
+चलो. || Let's go.
+[softly] Finding higher ground.
+[calm] Moving up. Quietly.
+
+## clear
+[calm] Clear.
+[softly] Nothing. All clear.
+[calm] Clear from up here.
+[softly] Empty. बस. || Empty. That's it.
+
+## tango_down
+[calm] He's down.
+[softly] Got him.
+[calm] Down. He didn't see me.
+[softly] One less.
+
+## nice_shot
+[softly] Nice shot.
+[calm] Good. Very clean.
+[softly] Wah. Beautiful. || Wow. Beautiful.
+
+## reloading
+[calm] Reloading.
+[softly] One moment. Reloading.
+[urgent] Reloading. Cover me.
+[calm] Changing magazine.
+
+## covering
+[calm] I have you.
+[softly] Go. I'm watching from here.
+[calm] Covering. Nobody gets close to you.
+
+## frag_out
+[firm] Frag out!
+[urgent] Grenade out. Get back.
+[firm] Frag. Down.
+
+## flash_out
+[firm] Flash out.
+[calm] Flash. Close your eyes.
+
+## breaching
+[nervous] Charge set. Please step back.
+[calm] Charge set. Clear.
+
+## grenade
+[urgent] Grenade! Move!
+[urgent] बचो! Grenade! || Look out! Grenade!
+[urgent] Grenade, get clear!
+
+## hit
+[pained] I'm hit.
+[pained] Ah. I'm hit. I'm okay.
+[pained] हे भगवान. I'm hit. || Oh god. I'm hit.
+[pained] Hit. I can still shoot.
+
+## man_down
+[urgent] Man down!
+[urgent] One down! Medic!
+[firm] Down. I'll cover them.
+
+## pulling
+[strained] I have you. Hold on.
+[strained] Come. Slowly. I have you.
+
+## patching
+[gently] Hold still. धीरे. || Hold still. Slowly.
+[gently] You're okay. Breathe with me.
+
+## cant_reach
+[frustrated] Can't reach. Too far.
+[calm] I can't get there. I'll cover whoever can.
+
+## back_up
+[softly] शुक्रिया. I'm up. || Thank you. I'm up.
+[softly] Thank you. Back in it.
+[calm] Up. Thank you.
+
+## intel
+[calm] Got it. Let's go.
+[softly] We have it. चलो. || We have it. Let's go.
+
+## order_silent
+[whispers] Silent.
+[whispers] शांत. Quiet. || Quiet. Quiet.
+
+## order_loud
+[calm] Weapons free.
+[firm] Loud. Okay.
+
+## order_follow
+[calm] Following.
+[softly] With you.
+
+## order_spread
+[calm] Spreading.
+[calm] Taking the high side.
+
+## order_hold
+[calm] Holding.
+[softly] Holding. I'm comfortable here.
+
+## order_push
+[calm] Pushing.
+[firm] Forward.
+
+## order_cover
+[calm] Covering you.
+[softly] I have you. Go.
+
+## order_go
+[calm] Going.
+[calm] Moving there.
+
+## order_regroup
+[calm] Regrouping.
+[softly] Coming back.
+
+## order_flank
+[calm] Taking the side.
+[calm] Flanking.
+
+## order_breach
+[nervous] Breaching. Okay.
+[calm] On the door.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Sorry, bhai. || Sorry, brother.
+[whispers] He's asleep now.
+
+## lights_out
+[whispers] Lights out.
+[whispers] Dark. Good. They can't see.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] धीरे… he's turning. || Slowly… he's turning.
+[whispers] Don't move. Not yet.
+
+## alarm
+[calm] They know. Get ready.
+[nervous] Alarm. Okay. Okay.
+
+## surrender
+[firm] Hands up. Slowly.
+[firm] Down. On the floor.
+
+## civilian
+[firm] Get down! Stay down!
+[gently] Stay down. Nobody will hurt you.
+
+## mission_start
+[softly] Quiet and careful. Like the mountains.
+[calm] I'll be up high. I'll watch you all.
+
+## extract
+[calm] Way out. Let's go.
+[softly] चलो, घर चलें. || Come, let's go home.
+
+## mission_done
+[softly] Done. Everyone is here. Good.
+[calm] Good work. Quiet work.
+
+## kia
+[long pause] [sad] I was watching. I was watching.
+[sad] [low] No. [pause] I should have seen it.
+[sad] They're gone. [short pause] Keep going.
+
+## idle
+[softly] Echo is— [pause] I mean, everyone is doing very well.
+[nervous] Vega. Does she— [pause] Never mind.
+[softly] You can see the whole valley from here. It's beautiful. [pause] Also two guards.
+[calm] In the mountains, you wait for days. This is nothing.
+[nervous] I wasn't looking at Echo. I was looking past Echo.
+[softly] My mother would not like this job.
+[calm] [long pause] Wind is changing.
+[softly] Bishop is not asleep. He's listening. Watch.
+
+# --- Talking (approved): asked by you, reacting, checking on you ---
+
+## ask_go
+[calm] I'll find high ground. Five minutes.
+Theek hai. Going. || Okay. Going.
+
+## ask_go_push
+[nervous] Alone? I'm better alone. That's not sad. That's sniping.
+[calm] I'll go. Don't follow, you're loud.
+
+## scout_one
+[whispers] One. On the left. Relaxed.
+[whispers] One man, near the light.
+
+## scout_few
+[whispers] Three. One on the roof, two below.
+[whispers] Group of four. I can see all of them.
+
+## scout_clear
+[whispers] Clear all the way. Chalo. || Clear all the way. Let's go.
+[whispers] Nothing moving. Come up.
+
+## scout_seen
+[urgent] Arre, they've seen me! Pulling back! || Oh no, they've seen me! Pulling back!
+[urgent] Spotted! Coming down!
+
+## scout_back
+[calm] Back. The valley's yours.
+
+## ask_job
+[calm] That window. Nobody gets past it.
+[calm] I'll watch. I'm good at watching.
+
+## ask_okay_fine
+[calm] I'm okay. It's peaceful, in a strange way.
+Achha hoon. Thanks for asking. || I'm good. Thanks for asking.
+
+## ask_okay_hurt
+[pained] It's fine. I can still see.
+[pained] Just a little... a little help, maybe.
+
+## ask_okay_sad
+[quiet] I keep looking where they used to be.
+[quiet] [long pause] I'll be quiet for a while.
+
+## ask_okay_good
+[softly] Good. Really good.
+[softly] Today I feel like we can't lose.
+
+## to_boss
+[worried] Boss, are you hurt? I saw you go down.
+[calm] Slow down, boss. I've got you.
+
+## react_headshot
+[softly] Shabash. Beautiful shot. || Well done. Beautiful shot.
+[calm] From there? Impressive.
+
+## react_close
+[nervous] That was too close. My hands are shaking.
+[nervous] Arre baap re. || Oh my god.
+
+## react_boom
+[calm] I felt that in my teeth.
+[calm] Everyone in the valley heard that.
+
+## react_dog
+[softly] A dog. He knows we're here.
+
+## react_body
+[whispers] There's a body in the light. Somebody will see.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[nervous] I was— I was covering your side. Only your side. For tactical reasons.
+
+## love_notice_reply
+[softly] [pause] I know. I liked it.
+
+## love_ask_open
+[nervous] After this. Would you— coffee? Or tea. Or nothing. Just sitting.
+
+## love_ask_reply
+[softly] [pause] Yes. Yes, please.
+
+## love_together_open
+[softly] I'm right behind you. I'm always right behind you.
+
+## love_together_reply
+[softly] I know. That's why I'm not afraid.
+
+## love_tease
+[softly] You two look happy. [pause] It's nice. Sorry. I'll stop looking.
+
+## love_teased
+[nervous] We're— we're scanning. For threats.
+
+## love_partner_hit
+[urgent] No! I've got eyes on him. He won't get another shot!
+
+## love_partner_grief
+[quiet] [long pause] I was watching. I was watching the whole time.
+
+## love_walk_open
+[softly] The sky's clear tonight. You can see everything.
+
+## love_walk_reply
+[softly] I'm only looking at one thing.
+
+## love_walk_close
+[softly] [pause] Me too.
+
+## love_crush
+[nervous] Can I ask you something? Not about work. About someone.
+
+## love_crush_go
+[nervous] Tonight? [pause] Tonight. Yes. Okay.
+
+## love_crush_wait
+[softly] [pause] I've taken two years. A little longer is fine.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_answer
+[nervous] I— [pause] Yes. Please.
+[softly] I'll hold you to that.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[softly] On your mark.
+[calm] Theek hai. Waiting.
+## order_bound
+[calm] Bounding.
+[softly] Chalo. By groups.
+## order_suppress
+[firm] Suppressing.
+[urgent] Covering fire!
+## team_join
+[softly] Moving over.
+[calm] Okay. With them.
+## rep_position
+[softly] In position.
+[calm] Set. Watching.
+## rep_holding
+[softly] Holding.
+[calm] We stay.
+## rep_clear
+[softly] Clear.
+[calm] Room clear.
+## rep_ready
+[softly] Ready.
+[calm] On target. Your go.
+## bound_move
+[firm] Moving.
+[urgent] Moving up!
+## bound_cover
+[firm] Covering.
+[calm] Go. Covered.
+## lead_follow
+[softly] On me.
+[calm] Chalo. Follow me.
+## lead_hold
+[softly] Hold here.
+[calm] We stay. Eyes open.
+## lead_down
+[urgent] Get down!
+[firm] Contact. Into cover.
+## lead_cover
+[urgent] Cover me!
+[firm] Cover me, I'm going.
+## lead_relay
+[softly] You heard him.
+[calm] Chalo. You heard.
+## warn_other
+[firm] One heading your way.
+[urgent] Heads up!
+
+## order_other_way
+[softly] Going round.
+[calm] Theek hai. The other way.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[softly] I'm counting. Most by the end? Loser owes a game of pool.
+[nervous] Can we... make it a bet? Most by the end. Pool.
+## bet_kills_take
+[softly] Okay. You're on.
+## bet_long_offer
+[softly] Vega. Longest shot today? Loser owes a game.
+[calm] That was far. I'll go farther. Pool on it?
+## bet_long_take
+[softly] Okay. You're on.
+## bet_takedown_offer
+[whisper] Quiet ones. Most by the end? Pool.
+## bet_takedown_take
+[whisper] Okay.
+## bet_command_unseen
+[softly] Command. Out without an alarm? A game of pool says no.
+[nervous] Can I... bet you a game? They won't know we came.
+## bet_command_kills
+[softly] Command. More than you by the end? A game of pool.
+[nervous] I bet I can beat you. Today. A game?
+## bet_command_yes
+[softly] Okay. Good luck, Command.
+## bet_command_no
+[softly] Okay. Maybe next time.
+## base_pool_yes
+[softly] Sure. I'm not very good.
+[nervous] Okay. Be nice.
+## base_pool_pot
+[softly] Oh. It went in.
+[calm] Patience.
+## base_pool_miss
+[softly] Ah. Sorry.
+[nervous] Too soft.
+## base_pool_foul
+[nervous] Sorry. Sorry.
+## base_pool_nice
+[softly] That was really good.
+[calm] Clean. Nice.
+## base_pool_tease
+[softly] It's okay. It happens.
+[calm] Thank you.
+## base_pool_win
+[softly] Oh. I won? I won.
+[nervous] Sorry. Good game.
+## base_pool_lose
+[softly] Good game, Command.
+[calm] You're better than me. For now.
+## base_pool_owe
+[softly] I owe you a game. I remember.
+[calm] A bet's a bet.
+## base_pool_collect
+[softly] You owe me a game. If you want.
+[calm] The bet, Command.

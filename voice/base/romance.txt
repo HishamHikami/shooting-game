@@ -1,0 +1,122 @@
+# The Base: romance with Command (approved 31 Dec 2026). The owner's rules: Command is a man, and
+# no romance between two of the same sex, so only the women can be romanced, and not one who is with
+# someone in the squad (couples come from each career's own chemistry: nothing is scripted; see Base.kt). One at a time. Grown-up, never explicit: when it goes further, the scene fades to black.
+# Romance: 0 nothing, 1 something there, 2 together. Effects as in talks.txt, plus "romance NAME +n" and
+# "fade" (the screen fades out on the reply).
+
+## vega_r1 · talk · roof range bar · evening night · needs trust vega 3; romance vega <1; single vega
+VEGA: [low] You watch me shoot more than you watch anyone else.
+> COMMAND: [low] I like watching you work.
+VEGA: [low] [pause] Careful, Command. I always hit what I aim at. | romance vega +1, trust vega +1
+> COMMAND: [calm] You're my best shot. That's all.
+VEGA: [deadpan] [pause] Of course. That's all.
+--
+
+## vega_r2 · talk · roof · night · needs romance vega 1; trust vega 5; single vega · seeks
+VEGA: [low] Two chairs on this roof. I always sit in one and wait to see who takes the other.
+VEGA: [low] You never sat down before.
+> COMMAND: [low] [pause] I'm sitting down now.
+VEGA: [softly] Then stay. Until the sun comes up. | romance vega +1, trust vega +1, fade
+> COMMAND: [calm] Not tonight, Lucía.
+VEGA: [deadpan] [pause] Then I'll keep the chair empty. For now. | romance vega -1
+--
+
+## vega_r3 · talk · range roof · any · needs romance vega 2 · seeks
+VEGA: [low] When you're on the radio, I hear you breathe before every order.
+VEGA: [low] Don't make me listen to you stop.
+> COMMAND: [warm] I'm not going anywhere.
+VEGA: [softly] [pause] Good. Neither am I.
+--
+
+## nova_r1 · talk · medbay mess · evening night · needs trust nova 3; romance nova <1; single nova
+NOVA: [tired] You keep bringing me coffee. People will talk.
+> COMMAND: [warm] Let them.
+NOVA: [surprised] [pause] Oh. [pause] Oh, I see. | romance nova +1, trust nova +1
+> COMMAND: [calm] It's only coffee.
+NOVA: [tired] [pause] Of course it is. Black, no sugar.
+--
+
+## nova_r2 · talk · medbay roof · night · needs romance nova 1; trust nova 5; single nova · seeks
+NOVA: [quiet] I told myself I'd never do this again. Care about someone I might have to patch up.
+> COMMAND: [low] Then don't patch me up. Just stay.
+NOVA: [softly] [pause] Lock the door, Command. | romance nova +1, trust nova +1, fade
+> COMMAND: [calm] You're right. It's a risk.
+NOVA: [tired] [pause] I'm always right. It's exhausting. | romance nova -1
+--
+
+## nova_r3 · talk · medbay · any · needs romance nova 2 · seeks
+NOVA: [annoyed] You stood up in the open today. I saw it on the feed.
+NOVA: [quiet] Don't do that to me.
+> COMMAND: [warm] I'll be more careful.
+NOVA: [tired] [pause] You won't. But say it again anyway.
+--
+
+## sable_r1 · talk · gym bar · evening night · needs trust sable 3; romance sable <1; single sable
+SABLE: [confident] Spar with me, Command. Loser buys the drinks.
+> COMMAND: [low] And if I win?
+SABLE: [confident] [pause] Then you buy the drinks, and you walk me home. | romance sable +1, trust sable +1
+> COMMAND: [calm] Another time.
+SABLE: [annoyed] [pause] Coward. Faster next time.
+--
+
+## sable_r2 · talk · bar river · night · needs romance sable 1; trust sable 5; single sable · seeks
+SABLE: [softly] I'm not good at slow. You know that.
+SABLE: [softly] So I'll just say it. Come back with me tonight.
+> COMMAND: [low] [pause] Lead the way.
+SABLE: [confident] [pause] I always do. | romance sable +1, trust sable +1, fade
+> COMMAND: [calm] Not tonight, Amara.
+SABLE: [quiet] [pause] Fine. I can wait. I hate it, but I can. | romance sable -1
+--
+
+## sable_r3 · talk · gym · any · needs romance sable 2 · seeks
+SABLE: [quiet] I went first through the door today and I thought about you the whole time.
+SABLE: [annoyed] It made me slower. Point two of a second.
+> COMMAND: [warm] Worth it?
+SABLE: [softly] [pause] Don't tell anyone. Yes.
+--
+
+## wren_r1 · talk · river mess · evening · needs trust wren 3; romance wren <1; single wren
+WREN: [warm] You came all the way to the river just to find me.
+> COMMAND: [low] I wanted to see you smile. The real one.
+WREN: [softly] [pause] Then you'll have to stay a while. | romance wren +1, trust wren +1
+> COMMAND: [calm] I needed the walk.
+WREN: [warm] [pause] Of course. It's a lovely walk.
+--
+
+## wren_r2 · talk · river roof · night · needs romance wren 1; trust wren 5; single wren · seeks
+WREN: [softly] I'm always the calm one. For everyone. Just once, I'd like someone to be calm for me.
+> COMMAND: [low] Come here. I've got you.
+WREN: [softly] [pause] Don't let go yet. | romance wren +1, trust wren +1, fade
+> COMMAND: [calm] You deserve that. I'm not sure it should be me.
+WREN: [softly] [pause] That's honest. Thank you. It still hurts a little. | romance wren -1
+--
+
+## wren_r3 · talk · medbay barracks · any · needs romance wren 2 · seeks
+WREN: [warm] Bishop asked why I'm humming. I told him it's the weather.
+> COMMAND: [warm] It's raining.
+WREN: [laughing] [pause] I know. I love the rain now.
+--
+
+
+## echo_r1 · talk · bar market river · evening night · needs trust echo 3; romance echo <1; single echo
+ECHO: [amused] You talk to everyone on the radio the same way. Not to me. I hear the difference.
+> COMMAND: [low] Maybe you hear what you want to.
+ECHO: [amused] [pause] Maybe I do. Say something else, and I'll listen closer. | romance echo +1, trust echo +1
+> COMMAND: [calm] Same voice for everyone. Always.
+ECHO: [amused] [pause] Liar. A good one, but a liar.
+--
+
+## echo_r2 · talk · roof · night · needs romance echo 1; trust echo 5; single echo · seeks
+ECHO: [softly] Up here I can't hear anything. No radios, no guards. Just you.
+ECHO: [softly] I don't know what to do with quiet.
+> COMMAND: [low] [pause] Then don't do anything. Stay.
+ECHO: [softly] [pause] Okay. Until the radio wakes up. | romance echo +1, trust echo +1, fade
+> COMMAND: [calm] Not tonight, Layla.
+ECHO: [amused] [pause] Fine. I'll be listening for tomorrow, then. | romance echo -1
+--
+
+## echo_r3 · talk · ops river · any · needs romance echo 2 · seeks
+ECHO: [softly] When it goes bad on the radio, I don't listen to the guards. I listen to you.
+ECHO: [softly] So keep talking, Command. Always.
+> COMMAND: [warm] I'm not going anywhere.
+ECHO: [softly] [pause] Good. I'd hear it if you tried.

@@ -26,7 +26,7 @@ class RosterTest {
         override fun haptic() {}
     }
 
-    private fun game() = Game(TestPlatform(), 2.75f).apply { resize(2340, 1080); settings.tips = false; settings.level = 1 }
+    private fun game() = Game(TestPlatform(), 2.75f, saves = false).apply { resize(2340, 1080); settings.tips = false; settings.level = 1 }
 
     /** Lets [a] bleed out: dead, for real. */
     private fun bleedOut(w: World, id: Int) {
@@ -73,7 +73,7 @@ class RosterTest {
         assertEquals(1, g.settings.fallen[2], "VEGA fell in mission 1, and it's saved now")
         assertFalse(2 in g.settings.squadPick)
         // Stored: a new game on the same phone still knows.
-        assertEquals("2:1", g.settings.let { s -> (s.javaClass.getDeclaredField("prefs").apply { isAccessible = true }.get(s) as Prefs).getString("fallen", "") })
+        assertEquals("2:1", g.settings.let { s -> (s.javaClass.getDeclaredField("prefs").apply { isAccessible = true }.get(s) as Prefs).getString("s${s.slot}.fallen", "") })
         // Back to the checkpoint taken before she died: she's not there.
         val back = World.fromSave(Save.decode(checkpoint.encode())!!, g.settings.fallen.keys)
         assertEquals(listOf("KNOX", "NOVA"), back.actors.filter { it.role == Role.TEAMMATE }.map { it.callsign })

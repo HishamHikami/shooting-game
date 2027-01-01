@@ -1,0 +1,442 @@
+# VEGA · Clara LudcwvHIZaqQOcQfVZSY · English, light accent from Spain, some Spanish
+# Sniper. Deadpan and dry. Says very little, always accurate. Corrects Rook.
+
+## contact
+[calm] Contact. Rooftop.
+Contacto. Two. || Contact. Two.
+[dry] There. Window, left.
+[calm] Enemy, far side. He hasn't seen us.
+
+## roger
+[calm] Fine.
+Vale. || Okay.
+[dry] Copy.
+[calm] Understood.
+
+## on_it
+[calm] On it.
+[dry] Obviously.
+Ya voy. || On my way.
+
+## moving
+[calm] Moving.
+[dry] Repositioning.
+Vamos. || Let's go.
+[calm] Finding a better angle.
+
+## clear
+[calm] Clear.
+[dry] Nothing. As expected.
+Despejado. || Clear.
+[calm] Empty.
+
+## tango_down
+[calm] Down.
+[dry] He won't get up.
+Uno menos. || One less.
+[calm] Target down.
+
+## nice_shot
+[dry] Acceptable.
+[calm] Good. [short pause] Lucky, but good.
+[dry] Not bad. For you.
+
+## reloading
+[calm] Reloading.
+Recargando. || Reloading.
+[dry] One moment. Reloading.
+[calm] Changing magazine.
+
+## covering
+[calm] I have you.
+[dry] Go. I'll take anyone who looks.
+Te cubro. || I've got you.
+
+## frag_out
+[calm] Frag out.
+[firm] Grenade. Out.
+[calm] Granada. || Grenade.
+
+## flash_out
+[calm] Flash out.
+[firm] Flash. Close your eyes.
+
+## breaching
+[calm] Charge set. Step back.
+[dry] Charge set. Try not to stand in front of it.
+
+## grenade
+[urgent] Grenade. Move.
+[urgent] ¡Granada! || Grenade!
+[firm] Grenade. Away from the wall.
+
+## hit
+[pained] I'm hit.
+[pained] [dry] Ow. That was rude.
+[pained] Hit. I can still shoot.
+[pained] ¡Joder! I'm hit. || Damn! I'm hit.
+
+## man_down
+[urgent] Man down.
+[firm] One down. Medic.
+[urgent] Down. I'll cover the medic.
+
+## pulling
+[strained] Got you. Don't help.
+[strained] Moving you. Stay still.
+
+## patching
+[calm] Hold still.
+[dry] Stop moving. You're making it worse.
+
+## cant_reach
+[calm] Can't reach. Too exposed.
+[dry] Not from here. Not unless you want two of us down.
+
+## back_up
+[calm] Thanks.
+[dry] Fine. I'm up.
+Gracias. || Thank you.
+
+## intel
+[calm] Got it. Let's go.
+[dry] There. The thing we came for.
+
+## order_silent
+[whispers] Silent.
+[whispers] Quiet. Finally.
+
+## order_loud
+[calm] Weapons free.
+[dry] Loud. Good, I was bored.
+
+## order_follow
+[calm] With you.
+Contigo. || With you.
+
+## order_spread
+[calm] Spreading.
+[dry] Spreading. Rook, not that way.
+
+## order_hold
+[calm] Holding.
+[dry] Holding. I'm good at this.
+
+## order_push
+[calm] Pushing.
+[firm] Forward.
+
+## order_cover
+[calm] I have you.
+[dry] Covering. Don't do anything stupid.
+
+## order_go
+[calm] Going.
+[calm] Copy. Moving there.
+
+## order_regroup
+[calm] Regrouping.
+[calm] Coming back.
+
+## order_flank
+[calm] Taking the side.
+[dry] Other door. Fine.
+
+## order_breach
+[calm] Breaching.
+[dry] On the door. Everyone behind me.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Silencio. || Silence.
+[whispers] He didn't hear it.
+
+## lights_out
+[whispers] Lights out. Better.
+[whispers] Dark. I like it.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] Espera. He's turning. || Wait. He's turning.
+[whispers] Still. Don't breathe.
+
+## alarm
+[dry] And they know.
+[calm] Alarm. Loud it is.
+
+## surrender
+[firm] Hands up. Slowly.
+[firm] ¡Al suelo! || On the ground!
+
+## civilian
+[firm] Stay down.
+[firm] Get down. Don't move.
+
+## mission_start
+[calm] Quiet and clean. Like always.
+[dry] Try not to wake everyone, Rook.
+
+## extract
+[calm] Way out. Move.
+[calm] Vámonos. || Let's go.
+
+## mission_done
+[calm] Done.
+[dry] Nobody shot me. Good day.
+
+## kia
+[long pause] [low] No.
+[low] [slowly] They were good. [pause] Keep going.
+[low] I had them in my sights a minute ago.
+
+## idle
+[dry] Rook. That's not a snake. It's a rope.
+[long pause] [calm] I counted the windows. Eleven. [pause] Nobody asked.
+[dry] Hawk. Breathe. She can't see you from here.
+[calm] I can sit here for six hours. [short pause] Can you?
+[dry] Someone is humming. [pause] Stop.
+[calm] Black hides dust. That's the only reason. Stop asking.
+[dry] Bishop's asleep. [short pause] Don't wake him, he's in a better mood.
+[long pause] [calm] Wind's from the east. [pause] That's all.
+
+# --- Talking (approved): asked by you, reacting, checking on you ---
+
+## ask_go
+[calm] I'll find a high spot. Wait.
+Vale. Going. || Okay. Going.
+
+## ask_go_push
+[deadpan] Alone is how I like it. Thank you.
+[deadpan] I was going anyway. Now it's your idea.
+
+## scout_one
+[whispers] One. I have him.
+[whispers] Single guard. Bored.
+
+## scout_few
+[whispers] Three. Two smoking, one thinking.
+[whispers] A group. Bad angles for you.
+
+## scout_clear
+[whispers] Empty. Come.
+[whispers] Nada. Move up. || Nothing. Move up.
+
+## scout_seen
+[calm] I've been seen. Unusual. Coming back.
+[urgent] Spotted. Cover me, please.
+
+## scout_back
+[calm] Back. You owe me a coffee.
+
+## ask_job
+[calm] Window. Got it.
+[deadpan] Claro. Nobody passes. || Of course. Nobody passes.
+
+## ask_okay_fine
+[deadpan] I'm always okay.
+[deadpan] Yes. Why. What did Rook say?
+
+## ask_okay_hurt
+[pained] A scratch. A big scratch.
+[pained] [sigh] Get Nova. Quietly.
+
+## ask_okay_sad
+[quiet] I'm fine. [pause] I'm not fine.
+[quiet] Ask me tomorrow.
+
+## ask_okay_good
+[deadpan] Today is a good day. Don't ruin it.
+[deadpan] [slight smile] I almost smiled.
+
+## to_boss
+[calm] Boss. You're limping. Stop.
+[deadpan] You're doing the brave thing again. Don't.
+
+## react_headshot
+[deadpan] Not bad.
+[deadpan] I would have waited one more second. Still good.
+
+## react_close
+[deadpan] Dios mío. Again, no. || My God. Again, no.
+[calm] That was centimetres.
+
+## react_boom
+[deadpan] Subtle.
+[deadpan] So much for quiet.
+
+## react_dog
+[softly] A dog. I like him more than the guards.
+
+## react_body
+[whispers] Body in the open. Move it.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[deadpan] You keep ending up in my scope. It's distracting.
+
+## love_notice_reply
+[deadpan] [pause] Then aim somewhere else. [pause] Or don't.
+
+## love_ask_open
+[low] Dinner. After this. I won't ask twice.
+
+## love_ask_reply
+[low] [pause] Yes. Don't be late.
+
+## love_together_open
+[low] Keep your head down. I want it later.
+
+## love_together_reply
+[softly] [pause] Mine too. Careful.
+
+## love_tease
+[deadpan] You two are very bad at hiding it. I see everything.
+
+## love_teased
+[deadpan] You see nothing. Look at your sector.
+
+## love_partner_hit
+[urgent] ¡No! Stay down. I've got the one who did it.
+
+## love_partner_grief
+[quiet] [long pause] I didn't see him. I always see them. [pause] Not him.
+
+## love_walk_open
+[low] You walk too slowly.
+
+## love_walk_reply
+[softly] So it lasts longer.
+
+## love_walk_close
+[low] [pause] Fine. Slowly.
+
+## love_crush
+[low] Command. I need advice. I never need advice.
+
+## love_crush_go
+[low] [pause] Tonight. One shot. I don't miss.
+
+## love_crush_wait
+[deadpan] [pause] Patience. That I have.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_saved
+[low] One shot, one life. Mine. [pause] I'll pay you back tonight.
+[deadpan] You hit what you aimed at. [pause] So will I. Later.
+[low] I owe you a night. I always pay what I owe.
+
+## love_saving
+[deadpan] You owe me a night. I'll tell you when.
+[low] That's one. I'm keeping score, and I collect.
+[deadpan] Stay alive. I have plans for you, and they're not out here.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[calm] On your mark.
+[dry] Waiting. I'm good at waiting.
+## order_bound
+[calm] Bounding. I'll take the high side.
+[dry] Leapfrog. Very athletic.
+## order_suppress
+[firm] Suppressing.
+[dry] Making them keep their heads down.
+## team_join
+[calm] Moving over.
+[dry] New team. Same me.
+## rep_position
+[calm] In position.
+[dry] In position. Nice view.
+## rep_holding
+[calm] Holding.
+[dry] Holding. Still good at it.
+## rep_clear
+[calm] Clear.
+[dry] Clear. That was quick.
+## rep_ready
+[calm] On him. Your call.
+[dry] Ready. He doesn't know.
+## bound_move
+[firm] Moving.
+[calm] Going.
+## bound_cover
+[calm] Covering.
+[dry] I've got you.
+## lead_follow
+[calm] On me.
+[dry] Follow me. Try to keep up.
+## lead_hold
+[calm] Hold here.
+[dry] We stay. Watch everything.
+## lead_down
+[firm] Contact. Cover. Now.
+[urgent] Get down!
+## lead_cover
+[firm] Cover me. I'm going.
+[urgent] Cover me!
+## lead_relay
+[calm] You heard him.
+[dry] You heard him. Let's do it.
+## warn_other
+[firm] One heading your way.
+[calm] Heads up. Coming to you.
+
+## order_other_way
+[calm] Going round.
+[dry] The scenic route. Fine.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[deadpan] One. You won't catch up. Pool, after.
+[dry] Most kills by the end. Loser racks the balls.
+## bet_kills_take
+[deadpan] Fine. You'll lose.
+## bet_long_offer
+[deadpan] Lucky shot. Longest one by the end wins, Hawk. Pool.
+[dry] Hawk. Longest shot today. Loser owes a game.
+## bet_long_take
+[deadpan] You'll lose. But fine.
+## bet_takedown_offer
+[dry] Quietly, then. Most by the end. Pool.
+## bet_takedown_take
+[deadpan] Fine.
+## bet_command_unseen
+[deadpan] Command. Out without an alarm. A game of pool says you can't.
+[dry] Bet you a game they hear us before we're out.
+## bet_command_kills
+[deadpan] Command. I'll have more than you. A game of pool.
+[dry] More than you by the end. Pool.
+## bet_command_yes
+[deadpan] Good. You'll lose.
+## bet_command_no
+[deadpan] Smart.
+## base_pool_yes
+[deadpan] Fine. Don't cry.
+[dry] I'll be quick.
+## base_pool_pot
+[deadpan] Obviously.
+[dry] Next.
+## base_pool_miss
+[deadpan] The table moved.
+[annoyed] Hm.
+## base_pool_foul
+[deadpan] Don't say anything.
+## base_pool_nice
+[deadpan] Fine. That was good.
+[dry] Lucky.
+## base_pool_tease
+[deadpan] I'll take that.
+[dry] Generous.
+## base_pool_win
+[deadpan] As expected.
+[dry] Again? No. I've proved it.
+## base_pool_lose
+[annoyed] The table's crooked.
+[deadpan] Rematch. Not now.
+## base_pool_owe
+[deadpan] I lost the bet. I didn't lose at pool.
+[dry] A bet's a bet. Fine.
+## base_pool_collect
+[deadpan] You owe me. Rack them.
+[dry] The bet, Command.

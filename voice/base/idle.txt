@@ -1,0 +1,43 @@
+# The Base: small things they say when there's no conversation waiting (approved 31 Dec 2026). Any number of times.
+# Format: "## id · idle · any · any" then one line.
+
+## knox_idle_1 · idle · any · any
+KNOX: [dry] Command.
+## knox_idle_2 · idle · any · any
+KNOX: [firm] All quiet.
+## vega_idle_1 · idle · any · any
+VEGA: [deadpan] Nothing to report.
+## vega_idle_2 · idle · any · any
+VEGA: [deadpan] [pause] You're blocking my light.
+## rook_idle_1 · idle · any · any
+ROOK: [cheerful] Command! Want to hear a joke? No? Okay!
+## rook_idle_2 · idle · any · any
+ROOK: [nervous] I didn't touch anything.
+## nova_idle_1 · idle · any · any
+NOVA: [tired] Unless you're bleeding, later.
+## nova_idle_2 · idle · any · any
+NOVA: [sigh] Did you drink water today? Drink water.
+## hawk_idle_1 · idle · any · any
+HAWK: [softly] Evening, Command.
+## hawk_idle_2 · idle · any · any
+HAWK: [nervous] Oh. Hi. Sorry. Hi.
+## sable_idle_1 · idle · any · any
+SABLE: [confident] Ready when you are. Readier, actually.
+## sable_idle_2 · idle · any · any
+SABLE: [annoyed] Are we going out soon? I'm bored.
+## drake_idle_1 · idle · any · any
+DRAKE: [excited] Command! Nothing's on fire! Yet!
+## drake_idle_2 · idle · any · any
+DRAKE: [laughing] Don't look in the garage. Trust me.
+## wren_idle_1 · idle · any · any
+WREN: [warm] Hello, Command. Everything's fine.
+## wren_idle_2 · idle · any · any
+WREN: [softly] Get some sleep tonight. Promise me.
+## bishop_idle_1 · idle · any · any
+BISHOP: [calm] There's food. There's always food.
+## bishop_idle_2 · idle · any · any
+BISHOP: [calm] [pause] I'm not asleep. I'm thinking.
+## echo_idle_1 · idle · any · any
+ECHO: [amused] I heard you coming.
+## echo_idle_2 · idle · any · any
+ECHO: [amused] Your radio voice is deeper than your real one.

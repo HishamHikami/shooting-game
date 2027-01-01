@@ -31,6 +31,12 @@ class Menu(
     private val onPlay: () -> Unit,
     private val onLoadout: () -> Unit,
     private val onSquad: () -> Unit,
+    /** Into the Base: where the squad lives, and where operations start. */
+    private val onBase: () -> Unit = {},
+    /** A career that hasn't won its first operation yet: pick the squad, the loadout, and deploy. */
+    private val onCampaign: () -> Unit = {},
+    /** Back to the master save, to play another career. */
+    private val onSaves: () -> Unit = {},
     private val onOptionsChanged: () -> Unit,
     private val onClick: (SoundId) -> Unit,
 ) {
@@ -86,6 +92,11 @@ class Menu(
 
     /** Is [lv] open to play? If not, says how many career points it takes. */
     private fun open(lv: com.breachline.game.core.Level): Boolean {
+        if (Campaign.inTheWorks(lv)) {
+            notice = "OP ${lv.operation} IS BEING IMPROVED. ONLY OP ${Campaign.level(1).operation} IS OPEN FOR NOW."
+            noticeAt = time
+            return false
+        }
         if (lv.side) {
             if (Campaign.sideMissionsVisible(settings.completed) && Campaign.sideOpen(lv, settings.earnedSide)) return true
             notice = "THAT SIDE MISSION ISN'T OPEN TO YOU YET."
@@ -102,6 +113,9 @@ class Menu(
      * The operation to go on to when there's no mission in progress: the first main mission not yet
      * won, then any side mission earned and not yet won.
      */
+    /** The VOICES option: 0 real recorded voices, 1 babble, 2 off. */
+    private fun voiceMode() = if (!settings.voices) 2 else if (settings.realVoices) 0 else 1
+
     private fun nextOp(): com.breachline.game.core.Level? =
         Campaign.levels.firstOrNull { it.number !in settings.completed }
             ?: Campaign.sideMissions.firstOrNull { it.number !in settings.completed && Campaign.sideOpen(it, settings.earnedSide) }
@@ -133,16 +147,28 @@ class Menu(
                 // operation not yet done.
                 nextOp().let { next ->
                     when {
-                        save != null -> Row("CONTINUE", "OP ${Campaign.level(save.level).operation} · ${save.name}", true) { onContinue() }
-                        next != null -> Row("CONTINUE", "NEXT: OP ${next.operation}" + if (next.side) " · SIDE MISSION" else " · LEVEL ${next.number}", true) {
+                        save != null -> Row("CONTINUE", "OP ${Campaign.level(save.level).operation} · ${save.name}", true) {
+                            if (open(Campaign.level(save.level))) onContinue()
+                        }
+                        // The Base is locked until the first operation's won: straight into it.
+                        next != null && !Campaign.baseOpen(settings.completed) -> Row("DEPLOY", "OP ${next.operation} · PICK THE SQUAD, THEN THE LOADOUT", true) {
+                            onCampaign()
+                        }
+                        // Nothing in progress: the next operation starts from the Base's ops room.
+                        next != null -> Row("CONTINUE", "TO THE BASE · NEXT: OP ${next.operation}", true) {
                             settings.level = next.number
                             settings.save()
-                            if (open(next)) onPlay()
+                            onBase()
                         }
                         else -> Row("CONTINUE", "EVERY OPERATION COMPLETE", false) {}
                     }
                 },
-                Row("NEW MISSION", "OP ${lv.operation} · " + if (lv.side) "SIDE MISSION" else "LEVEL ${lv.number}", true) { if (open(lv)) onPlay() },
+                // The squad lives at the Base; every operation is picked and manned there.
+                if (Campaign.baseOpen(settings.completed)) Row("THE BASE", "THE SQUAD · OPERATIONS START HERE", true) { onBase() }
+                else Row("THE BASE", "OPENS ONCE YOU'VE WON OP ${Campaign.level(Campaign.BASE_AFTER).operation}", true, stamp = "LOCKED") {
+                    notice = "THE BASE OPENS ONCE YOU'VE WON OP ${Campaign.level(Campaign.BASE_AFTER).operation}."
+                    noticeAt = time
+                },
                 // Online 1 vs 1 isn't built yet: the order is on the list so players know it's coming.
                 Row("PLAY ONLINE", "1 VS 1 · SQUAD AGAINST SQUAD", true, stamp = "SOON") {
                     notice = "ONLINE 1 VS 1 IS COMING SOON. STAND BY, SOLDIER."
@@ -151,28 +177,32 @@ class Menu(
                 Row("SELECT MISSION", "${settings.completed.count { n -> Campaign.levels.any { it.number == n } }} OF ${Campaign.levels.size} COMPLETE", true) { go(Page.MISSIONS) },
             ) + listOf(
                 // Always on the list, so you know they're there: locked, and how they open, until then.
-                if (Campaign.sideMissionsVisible(settings.completed))
+                if (Campaign.OPEN_CHAPTERS < Campaign.SIDE_AFTER && !Campaign.ALL_OPEN)
+                    Row("SIDE MISSIONS", "BEING IMPROVED · BACK SOON", true, stamp = "IN THE WORKS") {
+                        notice = "SIDE MISSIONS ARE BEING IMPROVED. ONLY OP ${Campaign.level(1).operation} IS OPEN FOR NOW."
+                        noticeAt = time
+                    }
+                else if (Campaign.sideMissionsVisible(settings.completed))
                     Row("SIDE MISSIONS", "${Campaign.sideMissions.count { Campaign.sideOpen(it, settings.earnedSide) }} OPEN · EARNED BY HOW THINGS WENT", true) { go(Page.SIDE) }
                 else Row("SIDE MISSIONS", "AFTER OP ${Campaign.level(Campaign.SIDE_AFTER).operation} · EARNED BY HOW YOUR OPERATIONS END", true, stamp = "LOCKED") {
                     notice = "SIDE MISSIONS OPEN ONCE YOU'VE WON OP ${Campaign.level(Campaign.SIDE_AFTER).operation}. WHICH ONES DEPENDS ON WHAT BECOMES OF YOUR TARGETS."
                     noticeAt = time
                 },
             ) + listOf(
-                Row("SQUAD", settings.squad().let { sq ->
-                    val standing = com.breachline.game.core.Roster.ALL.count { it.id !in settings.fallen }
-                    (if (sq.isEmpty()) "NO ONE" else sq.joinToString(" · ") { it.callsign }) + " · $standing STANDING"
-                }, true) { onSquad() },
                 Row("LOADOUT", "${lo.primary.weapon.name} · ${lo.secondary.weapon.name}", true) { onLoadout() },
                 Row("SERVICE RECORD", "${settings.missionsWon} WON · ${settings.kills} KILLS", true) { go(Page.RECORD) },
                 Row("FIELD MANUAL", "CONTROLS · FIRE · WATER · BLASTS", true) { go(Page.MANUAL) },
                 Row("OPTIONS", "SOUND · AIM · TIPS AND HINTS", true) { go(Page.OPTIONS) },
+                Row("CAREERS", "CAREER ${settings.slot} OF ${Settings.SLOTS} · SWITCH OR START ANOTHER", true) { onSaves() },
             )
         }
         Page.MISSIONS -> Campaign.levels.map { lv ->
             val done = lv.number in settings.completed
             val st = settings.stars[lv.number] ?: 0
             val best = settings.bestScore[lv.number]?.let { " · BEST %,d".format(it) } ?: ""
-            if (!Campaign.unlocked(lv, settings.career)) {
+            if (Campaign.inTheWorks(lv)) {
+                Row("OP ${lv.operation}", "BEING IMPROVED · BACK SOON", true, stamp = "IN THE WORKS") { open(lv) }
+            } else if (!Campaign.unlocked(lv, settings.career)) {
                 Row("OP ${lv.operation}", "NEEDS %,d CAREER PTS · YOU HAVE %,d".format(lv.unlockScore, settings.career), true, stamp = "LOCKED") { open(lv) }
             } else Row("OP ${lv.operation}" + if (done) " ✓" else "",
                 (if (done) "★".repeat(st) + "☆".repeat(3 - st) + " · " else "") + lv.location.uppercase() + best, true) {
@@ -197,7 +227,14 @@ class Menu(
         }
         Page.OPTIONS -> listOf(
             Row("SOUND EFFECTS", if (settings.sound) "[ON]  off" else " on  [OFF]", true) { settings.sound = !settings.sound; settings.save(); onOptionsChanged() },
-            Row("VOICES", if (settings.voices) "[ON]  off" else " on  [OFF]", true) { settings.voices = !settings.voices; settings.save(); onOptionsChanged() },
+            Row("VOICES", listOf("REAL", "BABBLE", "OFF").mapIndexed { i, n -> if (i == voiceMode()) "[$n]" else n.lowercase() }.joinToString("  "), true) {
+                when (voiceMode()) {
+                    0 -> settings.realVoices = false
+                    1 -> settings.voices = false
+                    else -> { settings.voices = true; settings.realVoices = true }
+                }
+                settings.save(); onOptionsChanged()
+            },
             Row("VIBRATION", if (settings.vibration) "[ON]  off" else " on  [OFF]", true) { settings.vibration = !settings.vibration; settings.save(); onOptionsChanged() },
             Row("FIRE", if (settings.releaseToFire) "[LIFT THUMB]  push out" else " lift thumb  [PUSH OUT]", true) {
                 settings.releaseToFire = !settings.releaseToFire; settings.save(); onOptionsChanged()

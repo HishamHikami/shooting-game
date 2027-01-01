@@ -1,0 +1,159 @@
+# Chit-chat about where they are (proposed). Plays in a quiet moment on a map of that kind, if both are in the squad.
+# when: snow · desert · city · night · rain · water (harbour, jetty) · underground (Deep Well) · dark (the power's cut)
+
+## snow_toes · snow
+SABLE: [dry] My toes stopped talking to me an hour ago.
+ECHO: [amused] Lucky toes.
+
+## snow_home · snow
+WREN: [warm] This is like home.
+NOVA: [tired] Your home is terrible.
+WREN: [warm] It's beautiful. You're just cold.
+
+## snow_angels · snow
+DRAKE: [excited] After this, snow angels. All of us.
+KNOX: [dry] No.
+DRAKE: [cheeky] Knox is doing one. I'll make him.
+
+## snow_tracks · snow
+HAWK: [calm] Careful. The snow shows every step.
+ROOK: [nervous] [pause] So they know where I went?
+HAWK: [calm] They know where everyone went, Rook.
+ROOK: [whispers] I walk in your steps now.
+
+## snow_bishop · snow
+BISHOP: [shivering] In Mexico, this is not weather. This is a punishment.
+VEGA: [deadpan] In Spain too.
+BISHOP: [shivering] Finally, someone who understands.
+
+## desert_hot · desert
+ROOK: [tired] So hot. I'm melting. Polish people are not made for this.
+BISHOP: [relaxed] This? This is a nice spring day.
+ROOK: [groans] I hate you a little.
+
+## desert_sand · desert
+NOVA: [annoyed] There's sand in my kit. In the bandages. In my ears.
+DRAKE: [cheerful] In your heart too?
+NOVA: [annoyed] Go away.
+
+## desert_mirage · desert
+HAWK: [calm] In this heat, things far away move. Like water.
+SABLE: [dry] So you can't shoot?
+HAWK: [calm] I can. It's just more beautiful.
+
+## desert_home · desert
+ECHO: [softly] It smells like summer at my grandmother's. Dust and jasmine.
+KNOX: [quiet] [pause] Mine was dust and diesel.
+ECHO: [amused] Romantic.
+
+## desert_water · desert
+WREN: [calm] Everyone drink some water.
+VEGA: [deadpan] I'm fine.
+WREN: [calm] Vega. Drink.
+VEGA: [deadpan] [pause] Fine.
+
+## city_food · city
+BISHOP: [relaxed] Smell that? Somebody's cooking onions.
+ROOK: [hungry] Ohh. After this, we find that place.
+BISHOP: [warm] After this, I cook. Better.
+
+## city_windows · city
+HAWK: [calm] Too many windows. Anyone could be in any of them.
+VEGA: [deadpan] I count forty-two.
+HAWK: [calm] Forty-three. One's open.
+
+## city_shop · city
+DRAKE: [excited] Look! A fireworks shop!
+KNOX: [firm] Keep walking.
+DRAKE: [sad] I'll come back for you, little shop.
+
+## city_people · city
+WREN: [calm] People live here. Somebody's laundry is still out.
+NOVA: [quiet] Then let's be careful.
+WREN: [softly] Yes. Very careful.
+
+## night_stars · night
+HAWK: [softly] You can see so many stars tonight.
+ECHO: [softly] You're supposed to be watching the guards.
+HAWK: [nervous] I— I can do both.
+
+## night_dark · night
+ROOK: [whispers] I don't like the dark.
+SABLE: [whispers] It's our friend tonight.
+ROOK: [whispers] Then it's a scary friend.
+
+## night_moon · night
+VEGA: [calm] Full moon. Bad for us.
+BISHOP: [relaxed] Good for werewolves.
+VEGA: [deadpan] [pause] Go back to sleep.
+
+## night_late · night
+NOVA: [tired] What time is it?
+KNOX: [firm] Late.
+NOVA: [tired] Thank you, Knox. Very helpful.
+
+## rain_wet · rain
+SABLE: [annoyed] I'm wet. Everything is wet. My soul is wet.
+DRAKE: [cheerful] Proper Irish summer, this!
+SABLE: [annoyed] Your country sounds terrible.
+
+## rain_sound · rain
+ECHO: [softly] I can't hear anything in this rain.
+HAWK: [calm] Neither can they.
+ECHO: [amused] Okay. I'll allow it.
+
+## rain_quiet · rain
+WREN: [warm] I love rain. It makes everything quiet.
+ROOK: [shivering] It makes everything cold.
+WREN: [warm] Quiet and cold. Perfect.
+
+## rain_chocolate · rain
+BISHOP: [relaxed] In the rain, my grandmother made hot chocolate. With chilli.
+NOVA: [tired] Stop. Now I want some.
+BISHOP: [warm] When we get home.
+
+## water_swim · water
+DRAKE: [cheerful] Fancy a swim after?
+NOVA: [tired] In that? You'd come out a different colour.
+DRAKE: [delighted] Ooh, which colour?
+
+## water_boat · water
+ROOK: [cheerful] One day, I buy a boat. Small one.
+BISHOP: [relaxed] And you fish?
+ROOK: [cheerful] No. I sleep on it. Like you.
+
+## water_sea · water
+ECHO: [softly] The sea sounds the same everywhere. Like Beirut.
+SABLE: [softly] Like Dakar.
+ECHO: [softly] [pause] Nice. We have the same sea.
+
+## under_air · underground
+NOVA: [annoyed] This air is terrible. Breathe less, everyone.
+DRAKE: [cheerful] I'll breathe for two, then!
+NOVA: [tired] Please don't.
+
+## under_sky · underground
+HAWK: [nervous] I don't like places with no sky.
+WREN: [calm] Think of it as a very big cave.
+HAWK: [nervous] I don't like caves either.
+
+## under_signs · underground
+ECHO: [amused] These signs say authorised personnel only.
+KNOX: [dry] We're authorised.
+ECHO: [amused] By who?
+KNOX: [dry] [pause] Me.
+
+## dark_lights · dark
+DRAKE: [whispers] Who turned off the lights?
+VEGA: [whispers] We did.
+DRAKE: [whispers] Oh. [pause] Good job, us.
+
+## dark_hand · dark
+ROOK: [whispers] Who's holding my hand?
+NOVA: [whispers] Nobody, Rook.
+ROOK: [whispers] [pause] Then who is this?
+
+## dark_peace · dark
+WREN: [whispers] It's so peaceful in the dark.
+SABLE: [whispers] It's full of guards.
+WREN: [whispers] Peaceful guards.

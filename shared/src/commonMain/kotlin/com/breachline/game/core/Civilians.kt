@@ -73,6 +73,8 @@ class CivilianBrain(private val homeX: Float, private val homeY: Float) : Brain(
         calm = CALM_DOWN
         a.emote(Emote.ALERT, w.time)
         w.say(a, VoiceLine.INTRUDERS, 1f, 0f)
+        w.squadmates().filter { dist(it.x, it.y, a.x, a.y) < 12f }.minByOrNull { dist(it.x, it.y, a.x, a.y) }
+            ?.let { w.say(it, VoiceLine.CIVILIAN, 0.8f, 0f) }
         // A scream: guards close enough come to see.
         w.emitNoise(a.x, a.y, SCREAM, NoiseKind.SHOUT, a)
     }

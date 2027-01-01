@@ -1,0 +1,61 @@
+# E04 · Chris gcEKsrvQs8k57cA3W7bc · Scottish English
+
+## spotted
+[shouting] There they are! Get them!
+[shouting] Over there! Open fire!
+[angry] I've got them! Shoot!
+
+## intruders
+[shouting] Intruders! Get everybody up!
+[shouting] We've got company, lads!
+
+## noise
+[suspicious] Did ye hear that?
+[suspicious] What was that noise?
+[low] Haud on. Somethin' moved. || Hold on. Something moved.
+
+## lights
+[angry] Who's turned the lights off?
+[angry] Aw, for— the lights are out!
+
+## search
+[suspicious] Where've they gone?
+[suspicious] Come on out. I'll no' hurt ye. Much.
+[low] They're about. Keep yer eyes open.
+
+## reloading
+[shouting] Reloading!
+[shouting] Empty! Reloading!
+
+## cover_me
+[shouting] Cover me!
+[shouting] Keep them busy!
+
+## grenade
+[shouting] Grenade! Move!
+[panicked] Grenade! Get back!
+
+## hit
+[pained] Agh! I'm hit!
+[pained] Och! They got me!
+
+## flanking
+[shouting] Going round! Keep them pinned!
+[shouting] Flanking!
+
+## suppress
+[shouting] Keep their heads down!
+[shouting] Don't let them up!
+
+## man_down
+[shouting] Man down!
+[angry] They got Davie!
+
+## surrender
+[panicked] Right, right! Don't shoot!
+[panicked] I give up! I give up!
+
+## idle
+[bored] It's roasting. I'd kill for a bit of rain.
+[bored] My maw thinks I'm in security. [short pause] Well.
+[tired] Another twelve hours of sand.

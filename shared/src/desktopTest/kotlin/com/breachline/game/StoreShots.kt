@@ -38,7 +38,7 @@ class StoreShots {
         override fun haptic() {}
     }
 
-    private fun game(level: Int, squad: List<Int>) = Game(P(), density).apply {
+    private fun game(level: Int, squad: List<Int>) = Game(P(), density, saves = false).apply {
         resize(w, h); settings.tips = false; settings.hints = false; settings.level = level
         settings.squadPick.clear(); settings.squadPick.addAll(squad)
     }

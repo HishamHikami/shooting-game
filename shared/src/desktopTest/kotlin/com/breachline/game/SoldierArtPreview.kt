@@ -52,7 +52,7 @@ class SoldierArtPreview {
             override fun asset(path: String): ByteArray? = null
             override fun haptic() {}
         }
-        val g = Game(plat, 2.75f).apply { resize(w, h); settings.tips = false; settings.viewZoom = 0 }
+        val g = Game(plat, 2.75f, saves = false).apply { resize(w, h); settings.tips = false; settings.viewZoom = 0 }
         g.settings.squadPick.clear(); g.settings.squadPick.addAll(listOf(6, 7, 8))
         g.startMission()
         repeat(40) { g.frame(1f / 30f) }
@@ -81,7 +81,7 @@ class SoldierArtPreview {
             g.draw(SkiaCanvas(org.jetbrains.skia.Canvas(bmp.b), w, h, bmp))
             out("$name.png").writeBytes(Image.makeFromBitmap(bmp.b).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         }
-        val g = Game(plat, 2.75f).apply { resize(w, h); settings.tips = false }
+        val g = Game(plat, 2.75f, saves = false).apply { resize(w, h); settings.tips = false }
         g.settings.markFallen(9, 2)
         g.settings.squadPick.clear(); g.settings.squadPick.addAll(listOf(7, 2, 4))
         g.openSquad()

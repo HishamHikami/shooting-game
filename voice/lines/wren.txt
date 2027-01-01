@@ -1,0 +1,444 @@
+# WREN · Carin xnnGq1Fv5g07CTeUvRNQ · English, light Swedish accent, some Swedish
+# Medic. Gentle, very calm, even when it's not appropriate. Nobody asks about her.
+
+## contact
+[calm] Contact. Just there.
+[calm] Oh. Contact. Two of them.
+[calm] Fiende. Front. || Enemy. Front.
+[calm] Someone's coming. Contact.
+
+## roger
+[calm] Okay.
+Ja, okej. || Yes, okay.
+[warmly] Of course.
+[calm] Understood.
+
+## on_it
+[calm] On it.
+[warmly] I'll take care of it.
+[calm] No problem.
+
+## moving
+[calm] Moving.
+[calm] Kom. Let's go. || Come. Let's go.
+[calm] Right behind you.
+[calm] Moving up. Nice and easy.
+
+## clear
+[calm] Clear.
+[calm] All clear. Lovely.
+[calm] Nothing here.
+[calm] Tomt. Empty. || Empty. Empty.
+
+## tango_down
+[calm] He's down.
+[calm] Down. He's resting now.
+[calm] One down.
+[calm] Target down.
+
+## nice_shot
+[warmly] Nice shot.
+[warmly] Oh, very good.
+[calm] Bra. Well done. || Good. Well done.
+
+## reloading
+[calm] Reloading.
+[calm] Just reloading. One moment.
+[calm] Changing magazine.
+[calm] Reloading. No rush.
+
+## covering
+[calm] I have you.
+[warmly] Go on. I'm watching.
+[calm] Covering you.
+
+## frag_out
+[calm] Frag out.
+[calm] Grenade. You might want to move.
+[firm] Frag. Down.
+
+## flash_out
+[calm] Flash out.
+[calm] Flash. Close your eyes, please.
+
+## breaching
+[calm] Charge set. Step back, everyone.
+[calm] Charge set. It will be loud.
+
+## grenade
+[urgent] Grenade. Move, please.
+[calm] Oj. Grenade. || Oh. Grenade.
+[urgent] Grenade! Away from it.
+
+## hit
+[pained] I'm hit.
+[pained] [calm] Oh. I'm hit. That's fine.
+[pained] Aj. Hit. I'm okay. || Ow. Hit. I'm okay.
+[pained] Hit. Don't worry about me.
+
+## man_down
+[urgent] Man down. I'm coming.
+[calm] Someone's down. I'm on my way.
+[firm] Down. Cover me, I'll go.
+
+## pulling
+[strained] I have you. Easy now.
+[strained] Come with me. Slowly.
+
+## patching
+[gently] Shh. Hold still. You're okay.
+[gently] Breathe in. Breathe out. Good.
+[warmly] Det är lugnt. I've got you. || It's all right. I've got you.
+[gently] Little scratch. You'll be fine.
+
+## cant_reach
+[calm] I can't reach them. Too much fire.
+[calm] Not from here. Can someone help?
+
+## back_up
+[warmly] Thank you. Tack. || Thank you. Thanks.
+[calm] I'm up. Thank you.
+[warmly] Up again. That was kind.
+
+## intel
+[calm] We have it. Time to go.
+[warmly] Got it. Well done, everyone.
+
+## order_silent
+[whispers] Silent.
+[whispers] Quiet. Nice.
+
+## order_loud
+[calm] Weapons free.
+[calm] Loud. Okay.
+
+## order_follow
+[calm] Following.
+[warmly] With you.
+
+## order_spread
+[calm] Spreading.
+[calm] Spreading out.
+
+## order_hold
+[calm] Holding.
+[calm] Holding. It's peaceful here.
+
+## order_push
+[calm] Pushing.
+[calm] Moving forward.
+
+## order_cover
+[calm] Covering you.
+[warmly] I've got you.
+
+## order_go
+[calm] Going.
+[calm] On my way.
+
+## order_regroup
+[calm] Regrouping.
+[warmly] Coming back to you.
+
+## order_flank
+[calm] Taking the side.
+[calm] Flanking.
+
+## order_breach
+[calm] Breaching.
+[calm] On the door.
+
+## quiet_kill
+[whispers] Shh. Sleep.
+[whispers] He's resting.
+[whispers] Down. Gently.
+
+## lights_out
+[whispers] Lights out. Cosy.
+[whispers] Dark now.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] Vänta. He's close. || Wait. He's close.
+[whispers] Don't move. Breathe slowly.
+
+## alarm
+[calm] They know we're here. Okay.
+[calm] Alarm. Stay calm, everyone.
+
+## surrender
+[calm] Hands up, please.
+[firm] On the ground. Slowly.
+
+## civilian
+[firm] Get down! Stay down.
+[gently] Stay down. You're safe with us.
+
+## mission_start
+[calm] Quiet and calm. We'll be fine.
+[warmly] Everyone ready? Good. Let's go.
+
+## extract
+[calm] Way out. Let's go.
+[warmly] Kom, nu går vi hem. || Come, let's go home now.
+
+## mission_done
+[warmly] Done. Everyone is here. Lovely.
+[calm] Good work. Fika when we're home. || Good work. Coffee break when we're home.
+
+## kia
+[long pause] [sad] [softly] Oh. No.
+[sad] [softly] They're gone. [pause] I'm sorry.
+[sad] [softly] I'll remember them. Keep going.
+
+## idle
+[calm] Nova, you should sit down. [pause] Okay. Don't.
+[calm] In the north, it's dark for weeks. This is nothing.
+[warmly] Is everyone drinking water? Rook? Water?
+[calm] I'm fine. [short pause] Thank you for not asking.
+[calm] This would be a nice place for a walk. Without the guards.
+[warmly] Drake, you're tapping again. [pause] It's okay. Breathe with me.
+[calm] [long pause] Listen. Birds. Then nothing.
+[calm] Everyone tells me their problems. It's fine. I like it.
+
+# --- Talking (approved): asked by you, reacting, checking on you ---
+
+## ask_go
+[calm] Sure. I'll walk ahead. Slowly.
+[calm] Ja, okay. I'll be back. || Yes, okay. I'll be back.
+
+## ask_go_push
+[calm] A medic scouting. Interesting choice. I'll go.
+[calm] If I don't come back, the bandages are in my left pocket.
+
+## scout_one
+[whispers] One. He seems sad.
+[whispers] One guard. Very relaxed. Like me.
+
+## scout_few
+[whispers] Three. They're arguing about something.
+[whispers] A small group. No hurry. They're not going anywhere.
+
+## scout_clear
+[whispers] Nobody. It's quite nice, actually.
+[whispers] Lugnt. Come up. || All calm. Come up.
+
+## scout_seen
+[calm] Oh. They've seen me. I'll come back now.
+[calm] Spotted. Maybe hurry a little.
+
+## scout_back
+[calm] I'm back. It was lovely.
+
+## ask_job
+[calm] I'll watch it. Take your time.
+[calm] Fint. Nobody comes through. || Fine. Nobody comes through.
+
+## ask_okay_fine
+[calm] I'm okay. Are you?
+[calm] Yes. Thank you for asking. Nobody does.
+
+## ask_okay_hurt
+[pained] [calm] It hurts a bit. I'll be okay. Breathe.
+[calm] Bleeding a little. It's fine. Really.
+
+## ask_okay_sad
+[quiet] I'm sad. That's allowed. Let's keep going.
+[quiet] I'll cry later. I'm good at scheduling.
+
+## ask_okay_good
+[warm] Everyone's here. That's all I need.
+[warm] It's a nice day for this. Strange thing to say.
+
+## to_boss
+[calm] Boss. Breathe with me. In. Out.
+[calm] You're hurt. Sit for a moment. Nothing's on fire. Yet.
+
+## react_headshot
+[calm] Very tidy.
+[calm] Oh. Nice.
+
+## react_close
+[calm] That was close. Breathe.
+[calm] Hm. Let's not do that one again.
+
+## react_boom
+[calm] Well, that's one way.
+[calm] My ears are ringing. Pleasantly, almost.
+
+## react_dog
+[softly] Oh, hello, dog. Shh.
+
+## react_body
+[quiet] Poor man. Let's move him somewhere quiet.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[calm] Your heart's going very fast. [pause] Is that the fighting?
+
+## love_notice_reply
+[softly] [pause] Not only the fighting.
+
+## love_ask_open
+[calm] Would you like to walk with me after this? There's a quiet place by the water.
+
+## love_ask_reply
+[softly] [pause] Yes. I'd like that very much.
+
+## love_together_open
+[calm] I'll keep you alive. It's what I do. Especially you.
+
+## love_together_reply
+[warm] Then I'll keep you safe. Deal.
+
+## love_tease
+[calm] You two are very sweet. It's lovely. Also, there's a sniper.
+
+## love_teased
+[calm] [pause] We know. Thank you.
+
+## love_partner_hit
+[urgent] I'm here. I'm here. Look at me. You're going to be fine.
+
+## love_partner_grief
+[quiet] [long pause] I'm a medic. [pause] I was supposed to be enough.
+
+## love_walk_open
+[calm] Listen. You can hear the water.
+
+## love_walk_reply
+[softly] I can hear you breathing.
+
+## love_walk_close
+[softly] [pause] That's all right. Stay.
+
+## love_crush
+[calm] Command. May I ask you something? Nobody asks me things.
+
+## love_crush_go
+[softly] [pause] Tonight. Okay. I'll be brave. It's only like a field dressing.
+
+## love_crush_wait
+[calm] [pause] Slowly. Yes. I'm good at slowly.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_saved
+[calm] Thank you. Your heart's racing, though. [pause] Save some of that for tonight.
+[calm] I'd like to thank you properly. Later. Somewhere with a door.
+[calm] I owe you a night. I'll check your pulse then too. Very carefully.
+
+## love_saving
+[calm] You're fine. Nothing broken. [pause] You owe me a night, though.
+[calm] Breathe slowly. Good. [pause] We'll do the rest tonight.
+[calm] I kept you alive. Now you have to keep your promise. Tonight.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[calm] On your mark.
+[calm] Okej. We wait.
+## order_bound
+[calm] Bounding.
+[calm] Okej. One moves, one covers.
+## order_suppress
+[firm] Suppressing.
+[calm] Keeping them down.
+## team_join
+[calm] Moving over.
+[calm] Okej.
+## rep_position
+[calm] In position.
+[calm] We're set. Quiet here.
+## rep_holding
+[calm] Holding.
+[calm] Lugnt. We stay.
+## rep_clear
+[calm] Clear.
+[calm] Room clear.
+## rep_ready
+[calm] Ready.
+[calm] Set. Your go.
+## bound_move
+[firm] Moving.
+[calm] Moving up.
+## bound_cover
+[calm] Covering.
+[calm] Go. I see you.
+## lead_follow
+[calm] On me.
+[calm] Follow me. Quietly.
+## lead_hold
+[calm] Hold here.
+[calm] We stay. Listen.
+## lead_down
+[firm] Down. Find cover.
+[urgent] Contact. Get down.
+## lead_cover
+[firm] Cover me. I'm going.
+[urgent] Cover me!
+## lead_relay
+[calm] You heard him.
+[calm] Okej. You heard.
+## warn_other
+[firm] One coming your way.
+[calm] Heads up. Your side.
+
+## order_other_way
+[calm] Going round.
+[calm] Okej. The other way.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[calm] I'll count mine. Most by the end. A game of pool on it.
+[warm] Small bet? Most by the end. Loser owes a game.
+## bet_kills_take
+[calm] Okej. You're on.
+## bet_takedown_offer
+[softly] Quiet. Most by the end? A game of pool.
+## bet_takedown_take
+[softly] Okej.
+## bet_revive_offer
+[firm] Nova. First one up. Pool on it.
+[urgent] Race you, Nova. First one back up.
+## bet_revive_take
+[firm] Done. Go.
+## bet_command_unseen
+[calm] Command. Out without an alarm? A game says you can't.
+[warm] Small bet, Command. No alarm, all the way out.
+## bet_command_kills
+[calm] Command. Most by the end? A game of pool.
+[warm] I'll beat you today, Command. A game.
+## bet_command_yes
+[warm] Good. Okej.
+## bet_command_no
+[calm] Okej. Another time.
+## base_pool_yes
+[warm] Okej. I'll try.
+[calm] One game.
+## base_pool_pot
+[warm] Oh! Good.
+[calm] Okej. Next.
+## base_pool_miss
+[softly] Oh no.
+[calm] Your go.
+## base_pool_foul
+[softly] Oops.
+## base_pool_nice
+[warm] Oh, nice!
+[calm] Good one.
+## base_pool_tease
+[softly] Oh. Sorry. Thank you.
+[calm] My go.
+## base_pool_win
+[warm] Oh! I won! Good game.
+[calm] Okej. Good game.
+## base_pool_lose
+[warm] Good game. You're good.
+[calm] Okej. Next time.
+## base_pool_owe
+[warm] I owe you a game. Okej.
+[calm] A bet's a bet.
+## base_pool_collect
+[warm] You owe me a game.
+[calm] The bet, Command.

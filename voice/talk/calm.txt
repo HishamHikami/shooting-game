@@ -1,0 +1,203 @@
+# Chit-chat in quiet moments (proposed). One for every pair that has no story of its own (stories.txt).
+# Plays when nobody is shooting and nothing's been said for a while, if both are in the squad.
+# Format: "## id · when" starts an exchange; each line is "NAME: [tags] words || meaning".
+
+## knox_vega · calm
+VEGA: [deadpan] You haven't said anything in an hour.
+KNOX: [dry] [pause] Neither have you.
+VEGA: [deadpan] It was nice.
+
+## knox_rook · calm
+ROOK: [cheerful] Boss, you ever smile?
+KNOX: [dry] Once.
+ROOK: [curious] What happened?
+KNOX: [dry] Somebody saw.
+
+## knox_nova · calm
+NOVA: [tired] Knox. When did you last sleep?
+KNOX: [firm] Tuesday.
+NOVA: [annoyed] It's Sunday.
+
+## knox_hawk · calm
+HAWK: [softly] Knox, how do you always know which way to go?
+KNOX: [dry] I don't.
+HAWK: [nervous] [pause] Please don't say that again.
+
+## knox_sable · calm
+SABLE: [confident] I'd make a better leader than you. Faster.
+KNOX: [dry] You'd leave everyone behind.
+SABLE: [confident] [pause] Faster, though.
+
+## knox_wren · calm
+WREN: [calm] Knox, you carry a lot. You can put some down.
+KNOX: [quiet] [long pause] Later.
+WREN: [warm] I'll remind you.
+
+## knox_bishop · calm
+BISHOP: [relaxed] Knox. When this is over, come eat at my mother's.
+KNOX: [dry] Will she ask questions?
+BISHOP: [laughs] So many questions.
+KNOX: [dry] [pause] I'll come.
+
+## knox_echo · calm
+ECHO: [amused] I heard what Command said about you on the radio.
+KNOX: [firm] Don't.
+ECHO: [amused] It was nice, actually.
+KNOX: [dry] [pause] Still don't.
+
+## vega_nova · calm
+NOVA: [tired] Vega, you never get hurt. It's suspicious.
+VEGA: [deadpan] I stay far away from Rook.
+NOVA: [sigh] Smart.
+
+## vega_sable · calm
+SABLE: [confident] I got there first.
+VEGA: [deadpan] I watched you get there first. Through a scope. For ten minutes.
+SABLE: [annoyed] That doesn't count.
+
+## vega_drake · calm
+DRAKE: [excited] Vega, what's the loudest thing you've ever shot?
+VEGA: [deadpan] Nothing. That's the point.
+DRAKE: [sad] That's the saddest thing I've ever heard.
+
+## vega_wren · calm
+WREN: [calm] Vega, you look tense.
+VEGA: [deadpan] This is my face.
+WREN: [warm] I know. It's a nice face.
+VEGA: [deadpan] [pause] Thank you.
+
+## vega_bishop · calm
+VEGA: [deadpan] Bishop. Are you asleep?
+BISHOP: [relaxed] No.
+VEGA: [deadpan] Your eyes are closed.
+BISHOP: [relaxed] I'm listening with my whole face.
+
+## vega_echo · calm
+ECHO: [amused] You know everyone's secrets, don't you?
+VEGA: [deadpan] Yes.
+ECHO: [amused] Mine too?
+VEGA: [deadpan] [pause] Especially yours.
+
+## rook_hawk · calm
+ROOK: [cheerful] Hawk, from up there, what do I look like?
+HAWK: [softly] Like a very big target.
+ROOK: [proud] Thank you!
+
+## rook_sable · calm
+SABLE: [confident] Rook, try to keep up.
+ROOK: [out of breath] I carry the biggest gun. And the snacks!
+SABLE: [pause] What snacks?
+
+## rook_drake · calm
+DRAKE: [excited] Rook! When we get back, fireworks on the roof?
+ROOK: [excited] Yes! Yes! [pause] Knox will be angry.
+DRAKE: [cheeky] Knox is always angry. That's just his face.
+
+## rook_wren · calm
+ROOK: [nervous] Wren, why are you never scared?
+WREN: [calm] I am. I just do it quietly.
+ROOK: [softly] Oh. [pause] Can I be scared next to you?
+WREN: [warm] Of course.
+
+## rook_echo · calm
+ECHO: [amused] Rook, what are you humming?
+ROOK: [cheerful] My grandmother's song! For good luck!
+ECHO: [amused] The guards can hear your grandmother.
+
+## nova_hawk · calm · spark hawk+echo
+NOVA: [tired] Hawk. You've been staring at Echo for ten minutes.
+HAWK: [nervous] I'm— I'm scanning. For threats.
+NOVA: [dry] She's not a threat. Well. Maybe to you.
+
+## nova_sable · calm
+SABLE: [confident] Nova, if I'm hit, fix me fast. I don't want to lose time.
+NOVA: [annoyed] If you're hit, you lie down and wait like everybody else.
+SABLE: [annoyed] Never.
+
+## nova_drake · calm
+NOVA: [annoyed] Drake. Your eyebrows.
+DRAKE: [cheerful] They'll grow back!
+NOVA: [tired] That's what you said last time.
+
+## nova_bishop · calm
+BISHOP: [relaxed] Nova. You worry too much.
+NOVA: [tired] Somebody has to. You're asleep.
+BISHOP: [relaxed] I'm worrying with my eyes closed.
+
+## nova_echo · calm
+ECHO: [amused] Nova, you complain about all of us, but you know everyone's blood type.
+NOVA: [tired] That's my job.
+ECHO: [amused] You know Rook's favourite food too.
+NOVA: [annoyed] [pause] Be quiet.
+
+## hawk_sable · calm
+SABLE: [confident] Hawk, race you to the next building.
+HAWK: [calm] I'm already there. [pause] Through the scope.
+SABLE: [annoyed] Why does everyone keep saying that?
+
+## hawk_drake · calm
+DRAKE: [excited] Hawk, you ever get bored up there?
+HAWK: [softly] Never. There's always something to see.
+DRAKE: [puzzled] I'd go mad. I'd blow up the mountain.
+HAWK: [calm] I know. That's why you're down here.
+
+## hawk_wren · calm
+WREN: [calm] Hawk, you're breathing fast.
+HAWK: [nervous] Am I? It's the altitude.
+WREN: [warm] We're standing on flat ground.
+
+## hawk_bishop · calm
+BISHOP: [relaxed] Hawk, you ever just sit and do nothing?
+HAWK: [calm] That's my whole job.
+BISHOP: [warm] Then we understand each other.
+
+## sable_drake · calm
+SABLE: [confident] Drake, I could get through that door faster than you.
+DRAKE: [cheeky] You'd open it. I'd remove it. Different art.
+SABLE: [dry] Yours takes the wall too.
+DRAKE: [proud] Bonus!
+
+## sable_wren · calm
+SABLE: [impatient] Why are we waiting? We're always waiting.
+WREN: [calm] Because waiting is better than running into things.
+SABLE: [quiet] [pause] I don't like waiting. It makes me think.
+WREN: [warm] I know. Think about something nice.
+
+## sable_bishop · calm
+BISHOP: [relaxed] Sable, slow down. The war will still be there.
+SABLE: [dry] That's the problem.
+BISHOP: [laughs] Ay. True.
+
+## drake_wren · calm
+DRAKE: [excited] Wren, I'm going to put a charge on that wall.
+WREN: [calm] Okay. I'll get the bandages ready.
+DRAKE: [pause] You're not going to stop me?
+WREN: [calm] No. I'm going to get the bandages ready.
+
+## drake_bishop · calm
+DRAKE: [whispers] Bishop! Bishop! You awake?
+BISHOP: [relaxed] Now I am.
+DRAKE: [cheerful] Grand. I was bored.
+
+## drake_echo · calm
+ECHO: [amused] Drake, the guards say you're very loud.
+DRAKE: [proud] They've heard of me?
+ECHO: [amused] They've heard you. From two buildings away.
+
+## wren_bishop · calm
+WREN: [calm] Bishop, what do you think about when your eyes are closed?
+BISHOP: [warm] Home. My mother's kitchen. You?
+WREN: [softly] Snow. Very quiet snow.
+BISHOP: [warm] Good. We both go somewhere nice.
+
+## wren_echo · calm
+ECHO: [amused] Wren, everyone tells you their problems.
+WREN: [calm] They do.
+ECHO: [softly] Who do you tell yours to?
+WREN: [calm] [pause] The snow, mostly.
+ECHO: [softly] Now you tell me. Okay?
+
+## bishop_echo · calm
+ECHO: [amused] Bishop, the guard back there said your gun is beautiful.
+BISHOP: [proud] It is. Her name is Lupita.
+ECHO: [amused] Of course it is.

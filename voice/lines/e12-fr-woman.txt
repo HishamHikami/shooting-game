@@ -1,0 +1,61 @@
+# E12 · Elodie n9w8pJiXGGWBHpXrLmAm · French, a woman
+
+## spotted
+[shouting] Les voilà! Feu! || There they are! Fire!
+[shouting] Je les vois! Tirez! || I see them! Shoot!
+[angry] Là-bas! Vite! || Over there! Quick!
+
+## intruders
+[shouting] Intrus! Prévenez tout le monde! || Intruders! Warn everyone!
+[shouting] On a de la visite! Tout le monde debout! || We've got visitors! Everyone up!
+
+## noise
+[suspicious] T'as entendu ça? || Did you hear that?
+[suspicious] C'était quoi, ce bruit? || What was that noise?
+[low] Chut. Il y a quelqu'un. || Shh. Someone's there.
+
+## lights
+[angry] Hé! Qui a éteint la lumière? || Hey! Who turned off the lights?
+[suspicious] Plus de courant. Restez vigilants. || The power's out. Stay alert.
+
+## search
+[suspicious] Où sont-ils passés? || Where did they go?
+[suspicious] Sors de là. Je sais que tu es là. || Come out. I know you're there.
+[suspicious] Vérifiez les coins. || Check the corners.
+
+## reloading
+[shouting] Je recharge! || Reloading!
+[urgent] Plus de munitions! || Out of ammo!
+
+## cover_me
+[shouting] Couvrez-moi! || Cover me!
+[urgent] Occupez-les! || Keep them busy!
+
+## grenade
+[shouting] Grenade! Bougez! || Grenade! Move!
+[panicked] Grenade! À terre! || Grenade! Get down!
+
+## hit
+[pained] Je suis touchée! || I'm hit!
+[pained] Aïe! Ils m'ont eue! || Ow! They got me!
+
+## flanking
+[shouting] Je passe par le côté! Retenez-les! || I'm going round the side! Hold them!
+[urgent] Je les contourne! || I'm going around them!
+
+## suppress
+[shouting] Empêchez-les de bouger! || Pin them down!
+[shouting] Feu! N'arrêtez pas! || Fire! Don't stop!
+
+## man_down
+[shouting] Un homme à terre! || Man down!
+[angry] Ils ont eu Marc! || They got Marc!
+
+## surrender
+[panicked] Ne tirez pas! Je me rends! || Don't shoot! I surrender!
+[panicked] D'accord, d'accord! J'arrête! || Okay, okay! I'm done!
+
+## idle
+[bored] Il fait une chaleur pas possible. || This heat is unbelievable.
+[bored] Encore six heures. Génial. || Six more hours. Great.
+[tired] Quelqu'un a du café? || Anyone got coffee?

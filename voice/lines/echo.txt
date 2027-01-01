@@ -1,0 +1,437 @@
+# ECHO · Salma bYPMZKhwcPc8RK0LuBpt · English, light Levantine accent, some Lebanese Arabic
+# Pointman and linguist. Smooth, confident, amused. She hears them coming. She knows about Hawk.
+
+## contact
+[confident] Contact. I heard them first.
+[calm] Contact. Two, around the corner.
+[confident] Yalla, contact! || Come on, contact!
+[calm] Footsteps. Contact, left.
+
+## roger
+[calm] Sure.
+Tayyib. || Okay.
+[confident] Copy that.
+[amused] Of course.
+
+## on_it
+[confident] On it.
+[calm] Leave it to me.
+[confident] Already doing it.
+
+## moving
+[calm] Moving.
+[confident] Yalla. || Let's go.
+[calm] On point.
+[confident] Moving. Try to keep up.
+
+## clear
+[calm] Clear.
+[confident] Clear. Before Sable.
+[calm] Nobody. I'd have heard them.
+[calm] Khalas. Clear. || Done. Clear.
+
+## tango_down
+[calm] Down.
+[confident] Got him.
+[confident] That's mine. Tell Sable.
+[calm] He's down.
+
+## nice_shot
+[amused] Nice.
+[confident] Ooh. Good one.
+[amused] Very nice. Who taught you that?
+
+## reloading
+[calm] Reloading.
+[urgent] Reloading, cover me.
+[calm] One moment. Reloading.
+[firm] Empty. Reloading.
+
+## covering
+[calm] I have you.
+[confident] Go. Nobody gets past me.
+[calm] Covering.
+
+## frag_out
+[firm] Frag out!
+[confident] Grenade. Out.
+[firm] Frag. Heads down.
+
+## flash_out
+[firm] Flash out!
+[calm] Flash. Don't look.
+
+## breaching
+[calm] Charge set. Step back.
+[amused] Charge set. Drake would be proud.
+
+## grenade
+[urgent] Grenade! Move!
+[urgent] Grenade! Yalla, back! || Grenade! Come on, back!
+[urgent] Grenade, get clear!
+
+## hit
+[pained] I'm hit.
+[pained] Ah. Hit. I'm okay.
+[pained] Yii. I'm hit. || Ouch. I'm hit.
+[pained] Hit. Don't make a fuss.
+
+## man_down
+[urgent] Man down!
+[urgent] One down. Medic!
+[firm] Down. I'll cover.
+
+## pulling
+[strained] I have you. Come on.
+[strained] Up. Yalla. || Up. Come on.
+
+## patching
+[gently] Hold still, habibi. || Hold still, dear.
+[gently] Breathe. You're okay.
+
+## cant_reach
+[frustrated] Can't reach. Too much fire.
+[calm] Not from here.
+
+## back_up
+[calm] Thanks. Shukran. || Thanks. Thank you.
+[confident] Up. Let's go.
+[amused] Thank you. I'll pretend that didn't happen.
+
+## intel
+[confident] Got it. Let's go.
+[calm] We have it. Yalla. || We have it. Let's go.
+
+## order_silent
+[whispers] Silent.
+[whispers] Quiet. My favourite.
+
+## order_loud
+[confident] Weapons free.
+[confident] Loud. Fine by me.
+
+## order_follow
+[calm] Following.
+[calm] With you.
+
+## order_spread
+[calm] Spreading.
+[calm] Taking the right.
+
+## order_hold
+[calm] Holding.
+[amused] Holding. I'll listen.
+
+## order_push
+[confident] Pushing.
+[firm] Forward.
+
+## order_cover
+[calm] Covering.
+[confident] I've got you. Go.
+
+## order_go
+[calm] Going.
+[confident] On my way.
+
+## order_regroup
+[calm] Regrouping.
+[calm] Coming back.
+
+## order_flank
+[confident] Side door. Mine.
+[calm] Flanking.
+
+## order_breach
+[confident] Breaching.
+[calm] On the door.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Khalas. || Done.
+[whispers] He never heard me.
+
+## lights_out
+[whispers] Lights out.
+[whispers] Dark. Now I can hear everything.
+
+## whisper_wait
+[whispers] Wait. Footsteps.
+[whispers] Shh. He's on the other side.
+[whispers] Istanna. Wait. || Wait. Wait.
+
+## alarm
+[calm] They know. I heard the radio.
+[firm] Alarm. Get ready.
+
+## surrender
+[firm] Hands up. Slowly.
+[firm] Down. On the floor.
+
+## civilian
+[firm] Get down! Stay down!
+[gently] Stay down. It's okay. Ma tkhaf. || Stay down. It's okay. Don't be afraid.
+
+## mission_start
+[confident] Quiet and smooth. I'll listen for them.
+[confident] Sable, try to keep up.
+
+## extract
+[calm] Way out. Let's go.
+[confident] Yalla, yalla! || Come on, come on!
+
+## mission_done
+[confident] Done. Smooth.
+[calm] Good work. Everyone's here.
+
+## kia
+[long pause] [sad] [low] No.
+[sad] [low] I heard it happen. [pause] I couldn't stop it.
+[sad] [low] Allah yerhamon. [pause] Keep going. || God rest them. Keep going.
+
+## idle
+[amused] Hawk. I can hear you breathing on the radio.
+[confident] Sable's counting again. [pause] I'm ahead, by the way.
+[amused] Someone's talking about me. [pause] I always know.
+[calm] Three languages on their radio. I understand all of them.
+[amused] Hawk, if you want to say something, say it.
+[calm] [long pause] Listen. Generator. Two voices. One's bored.
+[amused] Rook, that's not quiet. That's you thinking loudly.
+[confident] Command thinks I don't listen to their channel. [pause] Sweet.
+
+# --- Talking (approved): asked by you, reacting, checking on you ---
+
+## ask_go
+[confident] I'll listen ahead. Yalla. || I'll listen ahead. Let's go.
+[confident] Give me a minute. I'll hear everything.
+
+## ask_go_push
+[amused] Alone? Finally, some peace from you lot.
+[amused] You just want me to tell you what they're saying. Fine.
+
+## scout_one
+[whispers] One. Singing to himself. Badly.
+[whispers] One guard. On the phone with his mother.
+
+## scout_few
+[whispers] Three. Two are complaining about the third.
+[whispers] A group. They're bored. Good for us.
+
+## scout_clear
+[whispers] Quiet. Nobody. Yalla, come. || Quiet. Nobody. Come on.
+[whispers] Clear. I can hear the wind and that's it.
+
+## scout_seen
+[urgent] They heard me. That never happens. Coming back!
+[urgent] Ya Allah, spotted! || Oh God, spotted!
+
+## scout_back
+[amused] I'm back. Did you miss me?
+
+## ask_job
+[confident] I've got it. Nobody comes through quietly.
+Tayyib. Mine. || Okay. Mine.
+
+## ask_okay_fine
+[amused] Always. You?
+[amused] I'm great. Why, did someone say something?
+
+## ask_okay_hurt
+[pained] Khalas, I'm fine. It's a little hole. || Enough, I'm fine. It's a little hole.
+[pained] Don't tell Hawk. He'll worry.
+
+## ask_okay_sad
+[quiet] I keep hearing their voice on the radio. It isn't there.
+[quiet] I'll be fine. Just don't be kind to me right now.
+
+## ask_okay_good
+[amused] Today I like everyone. Even Drake.
+[amused] Good day. Don't jinx it.
+
+## to_boss
+[concerned] Boss, I heard that hit. You okay?
+[concerned] Stay behind me for a bit, boss.
+
+## react_headshot
+[amused] Show-off.
+[amused] Okay, that was beautiful.
+
+## react_close
+[shaky] Ya Allah. My heart. || Oh God. My heart.
+[shaky] Okay. Okay. That was close.
+
+## react_boom
+[amused] Well, so much for listening.
+[amused] I can't hear anything now. Thanks.
+
+## react_dog
+[softly] A dog. He hears better than me. I'm jealous.
+
+## react_body
+[whispers] Body in the open. Someone will find him.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[amused] You're always close to me. Don't think I haven't noticed.
+
+## love_notice_reply
+[amused] [pause] I noticed you noticing.
+
+## love_ask_open
+[amused] After this. You, me, coffee. I hear yes in your voice already.
+
+## love_ask_reply
+[softly] [pause] Yes. Took you long enough.
+
+## love_together_open
+[softly] I hear everything out here. I always listen for you first.
+
+## love_together_reply
+[softly] Then I'll keep talking.
+
+## love_tease
+[amused] You two. I heard that whisper. Everybody did.
+
+## love_teased
+[amused] Then stop listening.
+
+## love_partner_hit
+[urgent] No! Habibi, stay with me! I'm here! || No! My love, stay with me! I'm here!
+
+## love_partner_grief
+[quiet] [breaking] Answer me. [pause] Please. [long pause] Answer me.
+
+## love_walk_open
+[amused] You've walked me up and down this river four times.
+
+## love_walk_reply
+[softly] It's a nice river.
+
+## love_walk_close
+[amused] [pause] Everyone knows, you know.
+
+## love_crush
+[amused] Command. I hear a lot of things. Tonight I want to say one. About someone.
+
+## love_crush_go
+[amused] [pause] Tonight. Yalla. Before I hear myself think. || Tonight. Let's go. Before I hear myself think.
+
+## love_crush_wait
+[softly] [pause] Maybe I'll wait for them to be brave first.
+
+# "I owe you a night": after a save, couples only (approved 31 Dec 2026).
+
+## love_saved
+[amused] I heard every shot. [pause] Tonight I want to hear something else.
+[softly] You came for me. I'll remember that. Tonight especially.
+[amused] I owe you a night, habibi. I pay my debts. || I owe you a night, my love. I pay my debts.
+
+## love_saving
+[amused] You owe me a night. I'll whisper the time.
+[softly] Don't thank me now. Thank me later, quietly.
+[amused] Keep breathing. I want to hear it up close tonight.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[calm] On your mark.
+[amused] I'll be listening for it.
+## order_bound
+[confident] Bounding. Yalla.
+[calm] By groups. Copy.
+## order_suppress
+[urgent] Suppressing!
+[confident] Khalas, heads down!
+## team_join
+[calm] Moving over.
+[amused] New team. I'll learn their footsteps.
+## rep_position
+[calm] In position.
+[confident] Set. Listening.
+## rep_holding
+[calm] Holding.
+[amused] Holding. Ears open.
+## rep_clear
+[calm] Clear.
+[confident] Clear. Nothing breathing in there.
+## rep_ready
+[calm] Ready.
+[confident] Ready. Say it and it's done.
+## bound_move
+[urgent] Moving!
+[confident] Yalla, moving!
+## bound_cover
+[calm] Covering.
+[confident] Go. I've got your back.
+## lead_follow
+[calm] On me.
+[confident] Yalla. Follow me.
+## lead_hold
+[calm] Hold here.
+[amused] We stay. Listen to the quiet.
+## lead_down
+[urgent] Down! Into cover!
+[firm] Contact. Get low.
+## lead_cover
+[urgent] Cover me!
+[firm] Cover me. I'm going for them.
+## lead_relay
+[calm] You heard him.
+[confident] Yalla. You heard.
+## warn_other
+[urgent] Heads up! I hear one coming to you!
+[firm] One heading your way.
+
+## order_other_way
+[calm] Going round.
+[confident] The long way. Quieter, too.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[amused] One. I'll have more. Loser owes a game of pool.
+[confident] Most by the end. Pool table. I'll break.
+## bet_kills_take
+[amused] You're on. Try to keep up.
+## bet_takedown_offer
+[amused] Nobody heard that. I'll do more. Pool on it.
+## bet_takedown_take
+[amused] You're on.
+## bet_command_unseen
+[amused] Command. A game of pool says they hear us.
+[confident] Out without an alarm. Bet you a game.
+## bet_command_kills
+[amused] Command. Most by the end. I'll break.
+[confident] Me against you. A game of pool.
+## bet_command_yes
+[amused] Good. I'll break.
+## bet_command_no
+[amused] Next time, then.
+## base_pool_yes
+[amused] I learned this in Beirut. Be afraid.
+[confident] You break. I'll finish.
+## base_pool_pot
+[amused] Yalla. Another.
+[confident] Clean.
+## base_pool_miss
+[amused] I let you have that one.
+[dry] Hm. The light.
+## base_pool_foul
+[amused] Gift. For you.
+## base_pool_nice
+[amused] Not bad. For an officer.
+[confident] Nice. Don't get used to it.
+## base_pool_tease
+[amused] Shukran, Command.
+[dry] A gift. I'll use it.
+## base_pool_win
+[amused] I told you. Beirut.
+[confident] Good game. Rematch whenever you like.
+## base_pool_lose
+[amused] Don't get used to it.
+[dry] Good game. Lucky, but good.
+## base_pool_owe
+[amused] I owe you. I'll still win.
+[dry] A bet's a bet.
+## base_pool_collect
+[amused] You owe me. I'll break.
+[dry] The bet, Command.

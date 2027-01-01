@@ -1,0 +1,42 @@
+# Pairs reacting to what just happened (proposed). Plays right after the event if both are there.
+
+## nova_patches_rook · Nova revives Rook
+NOVA: [annoyed] Again, Rook? Again?
+ROOK: [weak] [cheerful] Hi, Nova. Missed me?
+
+## wren_patches_nova · Wren revives Nova
+WREN: [calm] Hello. You're okay. I'm here.
+NOVA: [pained] Don't be calm at me.
+WREN: [warm] Too late.
+
+## bishop_lifts_rook · Bishop revives Rook
+BISHOP: [calm] Up, mijo. I've got you. || Up, kid. I've got you.
+ROOK: [weak] Bishop. You came.
+BISHOP: [warm] I always come. Now get up, you're heavy.
+
+## hawk_covers_echo · Hawk shoots someone close to Echo · spark hawk+echo
+ECHO: [amused] I know you're there, Hawk.
+HAWK: [nervous] I'm— I'm not here.
+
+## vega_rook_hit · Rook is hit and Vega's in the squad
+VEGA: [deadpan] Rook. Duck. It's a simple word.
+ROOK: [pained] I ducked! Late, but I ducked!
+
+## drake_door · a BREACH with Drake and Knox
+DRAKE: [excited] Can I?
+KNOX: [firm] There's a handle, Drake.
+DRAKE: [disappointed] Handles are for quitters.
+
+## sable_echo_count · Sable or Echo takes someone down with the other close by
+SABLE: [confident] Seven.
+ECHO: [amused] Eight. Keep up.
+
+## bishop_asleep_rook · the squad holds still a long time, with Bishop
+ROOK: [whispers] Bishop is asleep.
+BISHOP: [relaxed] I'm not.
+ROOK: [whispers] Now he's talking in his sleep.
+
+## bishop_asleep_vega · the squad holds still a long time, with Bishop (if Rook isn't there)
+VEGA: [deadpan] He's asleep.
+BISHOP: [relaxed] Resting my eyes.
+VEGA: [deadpan] You're snoring with your eyes.

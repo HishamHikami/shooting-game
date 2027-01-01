@@ -33,7 +33,7 @@ class SkiaFramesTest {
         override fun haptic() {}
     }
 
-    private fun game() = Game(TestPlatform(), 2.75f).apply { resize(w, h); settings.tips = false }
+    private fun game() = Game(TestPlatform(), 2.75f, saves = false).apply { resize(w, h); settings.tips = false }
 
     /** Draws [g] and saves it; true if anything but the background was drawn. */
     private fun shot(g: Game, name: String): Boolean {
@@ -80,6 +80,18 @@ class SkiaFramesTest {
             repeat(40) { g.frame(1f / 60f) }
             assertTrue(shot(g, name))
         }
+        // A squadmate bets you: ACCEPT or PASS.
+        run {
+            val g = game()
+            g.settings.level = Campaign.DUST_GATE.number
+            g.startMission()
+            repeat(20) { g.frame(1f / 60f) }
+            val w = g.world!!
+            val who = w.squadmates().first().callsign.lowercase()
+            w.bets.propose(com.breachline.game.core.Bet.Kind.UNSEEN, who)
+            repeat(10) { g.frame(1f / 60f) }
+            assertTrue(shot(g, "17_bet_offer"))
+        }
         // The minimap and, tapped, the whole map (with a contact you heard).
         run {
             val g = game()
@@ -94,7 +106,7 @@ class SkiaFramesTest {
         }
         // The first tip of a first mission: the game waits under it.
         run {
-            val g = Game(TestPlatform(), 2.75f).apply { resize(w, h) }
+            val g = Game(TestPlatform(), 2.75f, saves = false).apply { resize(w, h) }
             g.settings.level = Campaign.DUST_GATE.number
             g.startMission()
             g.frame(1f / 60f)

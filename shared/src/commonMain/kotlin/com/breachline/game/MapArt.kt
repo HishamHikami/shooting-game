@@ -161,6 +161,7 @@ object MapArt {
             if (open(m, x - 1, y)) c.drawRect(fx, fy, fx + e, fy + PX, p)
             if (open(m, x + 1, y)) c.drawRect(fx + PX - e, fy, fx + PX, fy + PX, p)
         }
+        FurnitureArt.paint(c, m, ax, ay, bx, by)
         drawExtractLabel(c, m)
         c.restore()
     }

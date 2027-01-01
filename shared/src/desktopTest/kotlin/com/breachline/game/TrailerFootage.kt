@@ -52,7 +52,7 @@ class TrailerFootage {
     ) {
         // TRAILER_SHOTS=a,b renders only those shots.
         System.getenv("TRAILER_SHOTS")?.split(",")?.let { if (name !in it) return }
-        val g = Game(P(), density).apply {
+        val g = Game(P(), density, saves = false).apply {
             resize(w, h); settings.tips = false; settings.hints = false; settings.level = level
             settings.squadPick.clear(); settings.squadPick.addAll(squad)
         }

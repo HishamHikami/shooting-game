@@ -1,0 +1,432 @@
+# NOVA · Satsuki PMywtDIkmVxlM8xUM9s8 · English, light Japanese accent, some Japanese
+# Medic. Tired, fed up, caring. Complaining is how she shows she cares.
+
+## contact
+[firm] Contact. Front.
+[tired] Contact. Of course.
+危ない, contact! || Careful, contact!
+[firm] Enemy. Two, maybe three.
+
+## roger
+了解. || Roger.
+[tired] Fine.
+[calm] Okay.
+[tired] Yes, yes.
+
+## on_it
+[tired] On it.
+[calm] I'll do it.
+よし. || Right.
+
+## moving
+[calm] Moving.
+[tired] Moving. Again.
+行くよ. || Let's go.
+[calm] Right behind you. Don't get shot.
+
+## clear
+[calm] Clear.
+[tired] Clear. Nobody to patch up. Nice.
+[calm] Nothing here.
+クリア. || Clear.
+
+## tango_down
+[calm] He's down.
+[tired] One less to shoot at us.
+[firm] Down.
+[calm] Target down. I'm not treating him.
+
+## nice_shot
+[calm] Good shot.
+[tired] Nice. Keep doing that.
+[calm] Good. Fewer patients.
+
+## reloading
+[firm] Reloading.
+[urgent] Reloading, cover me.
+[tired] Changing magazine. Don't do anything stupid.
+[firm] Empty. One second.
+
+## covering
+[firm] I have you.
+[calm] Go. I'm watching.
+[tired] Covering. Hurry up.
+
+## frag_out
+[firm] Frag out!
+[urgent] Grenade! Out!
+[firm] Frag. Get back.
+
+## flash_out
+[firm] Flash out!
+[urgent] Flash. Eyes away.
+
+## breaching
+[firm] Charge set. Back off.
+[tired] Charge set. If you lose a finger, I'm not sewing it back.
+
+## grenade
+[urgent] Grenade! Move!
+[urgent] 危ない! Grenade! || Look out! Grenade!
+[urgent] Grenade, get away from it!
+
+## hit
+[pained] I'm hit.
+[pained] 痛っ… I'm hit. || Ow… I'm hit.
+[pained] Ugh. Who's going to patch the medic?
+[pained] Hit. I'm fine. I'm fine.
+
+## man_down
+[urgent] Man down! I'm coming!
+[urgent] Down! Hold on, I'm coming!
+[firm] One down. Cover me, I'm going in.
+
+## pulling
+[strained] Got you. Stay with me.
+[strained] Up. Come on, you're heavy.
+
+## patching
+[tired] もう… hold still. || Geez… hold still.
+[calm] Breathe. I've got you.
+[tired] Again? This is the third time this week.
+[gently] 大丈夫. You'll live. || It's okay. You'll live.
+
+## cant_reach
+[frustrated] I can't get to them! Clear the way!
+[frustrated] Too much fire. I need cover!
+
+## back_up
+[tired] Thanks. Don't make it a habit.
+[calm] ありがとう. I'm up. || Thank you. I'm up.
+[tired] Up. Somebody patched the medic. Remember this.
+
+## intel
+[calm] We have it. Now let's leave.
+[tired] Got it. Can we go before someone bleeds?
+
+## order_silent
+[whispers] Silent.
+[whispers] Quiet. Good.
+
+## order_loud
+[firm] Weapons free.
+[tired] Loud. Great. More patients.
+
+## order_follow
+[calm] Following.
+[calm] With you.
+
+## order_spread
+[calm] Spreading.
+[tired] Not too far. I can't run to everyone.
+
+## order_hold
+[calm] Holding.
+[calm] Holding here.
+
+## order_push
+[firm] Pushing.
+[tired] Pushing. Carefully, please.
+
+## order_cover
+[firm] Covering.
+[calm] I've got you. Go.
+
+## order_go
+[calm] Going.
+[calm] Copy. Moving.
+
+## order_regroup
+[calm] Regrouping.
+[tired] Coming. Everyone stay where I can see you.
+
+## order_flank
+[calm] Taking the side.
+[calm] Flanking.
+
+## order_breach
+[firm] Breaching.
+[tired] On the door. Fine.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Sorry.
+[whispers] He's out.
+
+## lights_out
+[whispers] Lights out.
+[whispers] Dark. Watch your feet.
+
+## whisper_wait
+[whispers] Wait.
+[whispers] Don't move. He's close.
+[whispers] 静かに. || Quiet.
+
+## alarm
+[tired] And they know. Wonderful.
+[firm] Alarm. Get ready.
+
+## surrender
+[firm] Hands up. Slowly.
+[firm] Down. On the floor.
+
+## civilian
+[firm] Get down! Stay down!
+[gently] Stay down. You're safe if you stay down.
+
+## mission_start
+[calm] Quiet and quick. And nobody gets shot.
+[tired] Okay. Try to come back in one piece. All of you.
+
+## extract
+[firm] Way out. Move.
+[calm] 行こう. Let's go home. || Let's go. Let's go home.
+
+## mission_done
+[tired] Done. Everyone still has all their parts. Good.
+[calm] Good work. Now I'm sleeping.
+
+## kia
+[long pause] [sad] I couldn't get to them.
+[sad] [low] No. [pause] I was too slow.
+[sad] They're gone. [short pause] Keep moving. Please.
+
+## idle
+[tired] Rook. Show me your hand. [pause] Why is it that colour?
+[tired] Wren, how are you so calm? [pause] Don't answer. It's annoying.
+[tired] I'm not tired. [sighs] I'm always like this.
+[calm] Drink some water. All of you. That's medical advice.
+[tired] Drake, if you blow yourself up, I'm not picking up the pieces.
+[sighs] I miss my bed.
+[tired] Somebody please get hurt somewhere convenient for once.
+[calm] [short pause] Everyone okay? [pause] Good. Don't tell anyone I asked.
+
+# --- Talking (approved): asked by you, reacting, checking on you ---
+
+## ask_go
+[tired] Fine. If I get shot, I fix myself.
+Hai, hai. Going. || Yes, yes. Going.
+
+## ask_go_push
+[annoyed] Send the medic ahead. Smart. Very smart.
+[sigh] Mou... okay. Watch my back. || Geez... okay. Watch my back.
+
+## scout_one
+[whispers] One. He looks unhealthy.
+[whispers] One guard. Coughing. Not my problem.
+
+## scout_few
+[whispers] Three of them. Too many for my patience.
+[whispers] A group. Bring everyone.
+
+## scout_clear
+[whispers] Clear. Come before I change my mind.
+[whispers] Daijoubu. Nobody. || It's okay. Nobody.
+
+## scout_seen
+[urgent] They saw me. Of course they did.
+[urgent] Spotted! Somebody shoot something!
+
+## scout_back
+[tired] I'm back. I want tea.
+
+## ask_job
+[tired] Yes, yes, I'll watch it.
+[tired] Door. Mine. Fine.
+
+## ask_okay_fine
+[tired] I'm tired. That's normal.
+[sigh] I'm fine. Everyone else is the problem.
+
+## ask_okay_hurt
+[pained] I'm the medic. Who fixes the medic?
+[pained] Don't look. It's fine. I'll stitch it later.
+
+## ask_okay_sad
+[quiet] I couldn't fix it. [pause] Don't talk to me yet.
+[quiet] I'll be okay. Not today.
+
+## ask_okay_good
+[surprised] Nobody's bleeding. Strange. Nice.
+Yokatta. Nobody's hurt. || Thank goodness. Nobody's hurt.
+
+## to_boss
+[annoyed] Stop. Let me look. Stop moving.
+[worried] Boss, you're pale. Drink something.
+
+## react_headshot
+[tired] Good. Less work for me.
+[dry] Hm. Not bad.
+
+## react_close
+[annoyed] Do that again and I won't patch you.
+[annoyed] My blood pressure. Thank you.
+
+## react_boom
+[annoyed] Urusai! My ears! || Too loud! My ears!
+[tired] Who was that. I need names.
+
+## react_dog
+[softly] A dog. Don't hurt him. Please.
+
+## react_body
+[quiet] Nothing I can do for him. Move him.
+
+# Love, for whoever it turns out to be (approved 31 Dec 2026; see Base.kt: no couple is scripted).
+
+## love_notice_open
+[tired] You got scratched again. Sit. [pause] No, sit closer. The light's bad.
+
+## love_notice_reply
+[softly] [pause] The light's fine.
+
+## love_ask_open
+[tired] I'm off after this. If you were going to ask me something, that's when.
+
+## love_ask_reply
+[surprised] [pause] Oh. Yes. Fine. Yes.
+
+## love_together_open
+[tired] Don't get shot. I'm not patching you up twice in one day.
+
+## love_together_reply
+[warm] Once a day. Got it.
+
+## love_tease
+[dry] You two. Get a room. A safe one, with walls.
+
+## love_teased
+[tired] Mind your own bandages.
+
+## love_partner_hit
+[urgent] Don't you dare. Don't you dare. I've got you!
+
+## love_partner_grief
+[quiet] [breaking] I could fix everyone. [long pause] Why not you.
+
+## love_walk_open
+[tired] My feet hurt.
+
+## love_walk_reply
+[softly] Then lean on me.
+
+## love_walk_close
+[softly] [pause] Just for a bit. Don't tell anyone.
+
+## love_crush
+[tired] Command. Don't laugh. I need to ask about someone.
+
+## love_crush_go
+[surprised] [pause] Tonight? Okay. Okay. I'll... okay.
+
+## love_crush_wait
+[tired] [pause] Good. I've had enough surprises this year.
+
+# Team play (approved 31 Dec 2026)
+## order_on_my_mark
+[calm] Understood. On your mark.
+[calm] Hai. Waiting for your go.
+## order_bound
+[calm] Bounding. Stay together.
+[firm] Understood. By groups.
+## order_suppress
+[firm] Suppressing!
+[urgent] Covering fire!
+## team_join
+[calm] Understood. Moving over.
+[calm] Hai. On my way.
+## rep_position
+[calm] In position. Everyone's fine.
+[calm] We're set.
+## rep_holding
+[calm] Holding.
+[calm] We stay here.
+## rep_clear
+[calm] Room clear.
+[calm] Clear. Nobody hurt.
+## rep_ready
+[calm] Ready.
+[calm] Ready on your go.
+## bound_move
+[firm] Moving!
+[urgent] Moving up!
+## bound_cover
+[firm] Covering!
+[calm] Go. I've got you.
+## lead_follow
+[calm] On me. Stay close.
+[firm] Follow me.
+## lead_hold
+[calm] Hold here. Check yourselves.
+[calm] Stay. Anyone hurt?
+## lead_down
+[urgent] Down! Get to cover!
+[urgent] Contact! Cover!
+## lead_cover
+[urgent] Cover me! I'm getting them!
+[urgent] Cover me, I'm going in!
+## lead_relay
+[calm] You heard him.
+[firm] You heard. Let's go.
+## warn_other
+[urgent] Heads up! One coming at you!
+[firm] Watch out, your side!
+
+## order_other_way
+[calm] Understood. The other way.
+[calm] Hai. Going round.
+
+# Pool and bets (approved 31 Dec 2026): bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[dry] Since we're keeping score. Most by the end. Pool, loser racks.
+[tired] Fine. I'll count too. Most by the end owes nothing. Least owes a game.
+## bet_kills_take
+[dry] Fine. Try not to get shot proving it.
+## bet_takedown_offer
+[dry] If we're doing it quietly, I'll do more. Pool on it.
+## bet_takedown_take
+[dry] Fine.
+## bet_revive_offer
+[firm] Wren. First one to get someone up wins.
+[urgent] Race you, Wren. First up wins a game.
+## bet_revive_take
+[firm] You'll lose. Go.
+## bet_command_unseen
+[dry] Command. Bet you a game they hear us before the end.
+[tired] Out without an alarm? I'll bet you a game you can't.
+## bet_command_kills
+[dry] I'm a medic and I'll still beat you. A game of pool.
+[tired] More than you by the end. Pool on it.
+## bet_command_yes
+[dry] Good. I'll remember.
+## bet_command_no
+[dry] Wise.
+## base_pool_yes
+[tired] One game. Then sleep.
+[dry] Fine. Don't miss on purpose.
+## base_pool_pot
+[dry] Like stitches. Neat.
+[calm] Next one.
+## base_pool_miss
+[tired] I'm off duty. That counts.
+[dry] Don't.
+## base_pool_foul
+[dry] Ball in hand. Enjoy it.
+## base_pool_nice
+[dry] Showing off.
+[calm] Nice.
+## base_pool_tease
+[dry] I'll stitch your pride later.
+[calm] My go. With the white wherever I want.
+## base_pool_win
+[dry] Good game. Drink water.
+[tired] I win. Now I sleep.
+## base_pool_lose
+[tired] Fine. Good game.
+[dry] Don't tell Wren.
+## base_pool_owe
+[tired] I owe you. Let's get it over with.
+[dry] A bet's a bet.
+## base_pool_collect
+[dry] You owe me a game. I remember.
+[tired] The bet. Rack them.
