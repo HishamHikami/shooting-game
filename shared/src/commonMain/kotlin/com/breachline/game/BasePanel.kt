@@ -4,6 +4,12 @@ import com.breachline.game.core.Actor
 import com.breachline.game.core.Base
 import com.breachline.game.core.BetLines
 import com.breachline.game.core.BaseDay
+import com.breachline.game.core.BaseEvent
+import com.breachline.game.core.BaseEvents
+import com.breachline.game.core.BaseRequest
+import com.breachline.game.core.ReqState
+import com.breachline.game.core.SceneKind
+import com.breachline.game.core.RangeHit
 import com.breachline.game.core.BaseLevel
 import com.breachline.game.core.Campaign
 import com.breachline.game.core.Conversation
@@ -105,7 +111,7 @@ class BasePanel(
     /** The pool table at the bar, when you're playing. */
     val pool = PoolTable(density, onClick,
         say = { who, sit -> poolLine(who, sit) },
-        onResult = { who, won -> Base.poolPlayed(settings.base, who, won); settings.save() },
+        onResult = { who, won -> Base.poolPlayed(settings.base, who, won); act(); settings.save() },
         onLeave = { leavePool() })
     private var poolGames = 0
 
@@ -169,6 +175,9 @@ class BasePanel(
                 val a = w.addResident(r, BaseLevel.GATE_X, BaseLevel.GATE_Y)
                 residents[who] = a
             }
+            gather.clear(); following = null
+            if (fresh) BaseEvents.plan(b, chapter(), standing(), kotlin.random.Random(b.visits * 6151L + settings.slot))
+            pinAll()
             // Everyone starts where they are, not walking there.
             retarget(snap = true)
             settings.save()
@@ -205,6 +214,16 @@ class BasePanel(
         for (who in d.people) {
             val a = residents[who] ?: continue
             val brain = a.brain as? HomeBrain ?: continue
+            if (who == following) continue
+            val g = gather[who]
+            if (g != null) {
+                if (a.boarded) { a.boarded = false; a.x = BaseLevel.GATE_X + 2f; a.y = BaseLevel.GATE_Y }
+                if (snap) { a.x = g.x; a.y = g.y; a.lastX = g.x; a.lastY = g.y; a.facing = g.face }
+                brain.hurry = false
+                brain.goTo(g.x, g.y, g.face)
+                sent[who] = null to -1
+                continue
+            }
             val want = order[who] ?: (null to 0)
             if (!snap && sent[who] == want) continue
             sent[who] = want
@@ -234,11 +253,11 @@ class BasePanel(
         if (place == here) return
         here = place
         if (!place.openAt(d.time)) return
-        talk = null
+        drop()
         d.seeker = Scenes.seeker(settings.base, settings.bonds, settings.outcomes, standing())
         d.move(place)
         retarget()
-        Scenes.overheard(here, d.at(here), settings.base, settings.bonds, settings.outcomes, standing())?.let { start(Conversation(it)) }
+        if (!tryEvent()) Scenes.overheard(here, d.at(here), settings.base, settings.bonds, settings.outcomes, standing())?.let { start(Conversation(it)) }
         settings.save()
     }
 
@@ -265,6 +284,9 @@ class BasePanel(
     /** Talks to [who] (for the screen and the screenshots). */
     fun talkTo(who: String) {
         if (talk != null) return
+        val st = settings.base
+        BaseEvents.ready(st, who)?.let { r -> start(Conversation(doneScene(r))); return }
+        BaseEvents.offered(st, who)?.let { r -> start(Conversation(r.ask)); return }
         val place = sent[who]?.first ?: inside ?: here
         Scenes.talkWith(who, place, settings.base, settings.bonds, settings.outcomes, standing(), idlePick++)?.let { start(Conversation(it)) }
     }
@@ -292,8 +314,10 @@ class BasePanel(
         // Everyone in it stops where they are and turns to whoever they're talking to: Command if he's in it,
         // otherwise each other.
         val withCommand = withCommand(c)
+        val event = c.scene.kind == SceneKind.EVENT
         for (who in c.scene.who) (residents[who]?.brain as? HomeBrain)?.let { b ->
-            b.hold = true
+            // At an event they're still gathering: they keep walking to their places.
+            b.hold = !event
             b.lookAt = if (withCommand) w?.player else c.scene.who.firstOrNull { it != who }?.let { residents[it] } ?: w?.player
         }
         talkPlace = inside
@@ -312,7 +336,224 @@ class BasePanel(
         Scenes.finish(t.scene, settings.base)
         for (who in t.scene.who) (residents[who]?.brain as? HomeBrain)?.let { it.lookAt = null; it.hold = false }
         talk = null
+        // Walked off before answering: it's still waiting.
+        val answered = t.scene.choices.isEmpty() || t.picked >= 0
+        when (t.scene.kind) {
+            SceneKind.EVENT -> if (answered) eventOver(t.scene.id)
+            SceneKind.REQUEST -> if (answered) requestTalked(t.scene.id, t.picked)
+            SceneKind.TALK -> if (answered) act()
+            else -> {}
+        }
         settings.save()
+    }
+
+    // ------------------------------------------------------------------ events, requests and the day's time
+
+    /** The chapter (for events and requests that come up once a chapter): the main operations won. */
+    private fun chapter() = settings.completed.count { it < 100 } + 1
+
+    /** People held for an event (gathered in the yard: [gather]) or an errand; Knox walking the wall with you. */
+    private val gather = HashMap<String, BaseLevel.Spot>()
+    private var following: String? = null
+    /** A short line at the top of the screen (an errand step, the time of day). */
+    private var notice = ""
+    private var noticeLeft = 0f
+
+    private fun flash(msg: String) { notice = msg; noticeLeft = 3.5f }
+
+    /** Holds [who] in [place] (null: out in the yard at [spot]). */
+    private fun pin(who: String, place: Place?, spot: BaseLevel.Spot? = null) {
+        val d = day ?: return
+        if (who !in d.people) return
+        d.pinned[who] = place
+        d.where[who] = place
+        if (place == null && spot != null) gather[who] = spot else gather.remove(who)
+    }
+
+    private fun unpin(who: String) { day?.pinned?.remove(who); gather.remove(who); if (following == who) following = null }
+
+    /** Pins everyone the visit needs where it needs them: the event's people (when it's time), the errands' companions. */
+    private fun pinAll() {
+        val st = settings.base
+        BaseEvents.pending(st)?.let { e -> if (BaseEvents.inTime(e, st.time)) pinEvent(e) }
+        for (r in BaseEvents.errands(st)) pinErrand(r)
+    }
+
+    private fun pinEvent(e: BaseEvent) {
+        val st = settings.base
+        val pl = BaseEvents.placeOf(e)
+        val (sx, sy, _) = BaseEvents.spotOf(e)
+        val who = BaseEvents.speakers(e, st, standing())
+        who.forEachIndexed { i, c ->
+            if (pl != null) pin(c, pl)
+            else {
+                // A ring round the spot, facing in.
+                val a = i * 2f * kotlin.math.PI.toFloat() / who.size.coerceAtLeast(1)
+                val x = sx + kotlin.math.cos(a) * 1.8f; val y = sy + kotlin.math.sin(a) * 1.8f
+                pin(c, null, BaseLevel.Spot(x, y, kotlin.math.atan2(sy - y, sx - x)))
+            }
+        }
+    }
+
+    /** Where an errand's companions wait (or Knox walks with you). */
+    private fun pinErrand(r: BaseRequest) {
+        when (r.id) {
+            "req_knox_the_wall" -> following = "knox"
+            "req_nova_the_kit" -> pin("nova", Place.MEDBAY)
+            "req_hawk_the_ridge" -> pin("hawk", Place.ROOF)
+            "req_sable_time_me" -> pin("sable", null, BaseLevel.Spot(BaseEvents.FLAG_X + 2.5f, BaseEvents.FLAG_Y + 1f, kotlin.math.PI.toFloat()))
+            "req_drake_hold_this" -> pin("drake", Place.GARAGE)
+            "req_bishop_taste_this" -> pin("bishop", Place.MESS)
+            "req_echo_settle_it" -> { pin("echo", Place.MESS); pin("rook", Place.MESS) }
+        }
+    }
+
+    /** The event starts if you're where it is, at the right time, and nothing else is going on. Returns true if it did. */
+    private fun tryEvent(): Boolean {
+        if (talk != null || panel != Panel.NONE) return false
+        val st = settings.base
+        val w = world ?: return false
+        val e = BaseEvents.pending(st) ?: return false
+        if (!BaseEvents.inTime(e, st.time)) return false
+        val pl = BaseEvents.placeOf(e)
+        val (sx, sy, r) = BaseEvents.spotOf(e)
+        val there = if (pl != null) BaseLevel.placeAt(w.player.x, w.player.y) == pl else hypot(w.player.x - sx, w.player.y - sy) < r
+        if (!there) return false
+        val scene = BaseEvents.sceneOf(e, st, standing())
+        if (scene.who.any { it !in (day?.people ?: emptyList()) }) return false
+        start(Conversation(scene))
+        return true
+    }
+
+    /** Starts the event now, wherever you are (for the tests and screenshots). */
+    fun startEvent() {
+        val e = BaseEvents.pending(settings.base) ?: return
+        val (sx, sy, _) = BaseEvents.spotOf(e)
+        val pl = BaseEvents.placeOf(e)
+        if (pl != null) jumpTo(pl) else world?.let { w -> w.player.x = sx + 2.5f; w.player.y = sy; w.player.lastX = w.player.x; w.player.lastY = w.player.y; snap = true }
+        if (talk == null) tryEvent()
+    }
+
+    private fun eventOver(id: String) {
+        val st = settings.base
+        val e = BaseEvents.event(id) ?: return
+        st.eventDone = true
+        st.played[id] = chapter()
+        for (c in BaseEvents.speakers(e, st, standing())) unpin(c)
+        retarget()
+        act()
+    }
+
+    /** A request talked through: the ask (yes is the first reply), or the errand's done. */
+    private fun requestTalked(sceneId: String, picked: Int) {
+        val st = settings.base
+        val id = sceneId.substringBefore(':')
+        val r = BaseEvents.request(id) ?: return
+        if (':' in sceneId) {
+            st.requests[id] = ReqState.DONE
+            for (c in r.who) unpin(c)
+            retarget()
+        } else {
+            st.played[id] = chapter()
+            if (picked == 0) {
+                st.requests[id] = ReqState.ACCEPTED
+                st.steps.remove(id)
+                pinErrand(r)
+                retarget()
+                flash("ERRAND · " + r.errand)
+            } else st.requests[id] = ReqState.DECLINED
+        }
+        act()
+    }
+
+    /** What plays when an errand's done: [BaseRequest.done], or Vega's "missed" if the score wasn't there. */
+    private fun doneScene(r: BaseRequest) =
+        if (r.missed != null && (settings.base.steps[r.id] ?: 0) <= VEGA_SCORE) r.missed else r.done
+
+    /** An errand's done: if whoever asked is right there it plays now; otherwise a tick over their head. */
+    private fun errandDone(r: BaseRequest) {
+        val st = settings.base
+        st.requests[r.id] = ReqState.READY
+        if (r.id == "req_knox_the_wall") following = null
+        settings.save()
+        val w = world ?: return
+        val g = residents[r.giver]
+        if (talk == null && g != null && !g.boarded && hypot(g.x - w.player.x, g.y - w.player.y) < 6f) start(Conversation(doneScene(r)))
+        else flash("DONE · TELL ${r.giver.uppercase()}")
+    }
+
+    /** Checks the errands on: where you are, who's with you, what time it is. */
+    private fun errands(w: World) {
+        val st = settings.base
+        val pl = w.player
+        val inPlace = BaseLevel.placeAt(pl.x, pl.y)
+        fun near(x: Float, y: Float, r: Float) = hypot(pl.x - x, pl.y - y) < r
+        fun with(who: String, r: Float = 6f) = residents[who]?.let { !it.boarded && hypot(it.x - pl.x, it.y - pl.y) < r } == true
+        for (r in BaseEvents.errands(st)) {
+            val step = st.steps[r.id] ?: 0
+            when (r.id) {
+                "req_knox_the_wall" -> when {
+                    step == 0 && near(BaseEvents.HELIPAD_X, BaseEvents.HELIPAD_Y, 3f) -> { st.steps[r.id] = 1; flash("THE HELIPAD · NOW BACK TO THE GATE") }
+                    step == 1 && near(BaseEvents.GATE_IN_X, BaseEvents.GATE_IN_Y, 3f) -> errandDone(r)
+                }
+                "req_nova_the_kit" -> when {
+                    step == 0 && near(TRUCK_X, TRUCK_Y, 2.4f) -> { st.steps[r.id] = 1; flash("THE TRAUMA KIT · TAKE IT TO THE MED BAY") }
+                    step == 1 && inPlace == Place.MEDBAY -> errandDone(r)
+                }
+                "req_hawk_the_ridge" -> if (inPlace == Place.ROOF && st.time == TimeOfDay.EVENING && with("hawk")) errandDone(r)
+                "req_sable_time_me" -> if (near(BaseEvents.FLAG_X, BaseEvents.FLAG_Y, 3f) && with("sable")) errandDone(r)
+                "req_drake_hold_this" -> if (near(BENCH_X, BENCH_Y, 2.4f) && with("drake")) errandDone(r)
+                "req_wren_the_letter" -> if (near(LETTER_X, LETTER_Y, 1.6f)) { errandDone(r); flash("FOUND IT · A BLUE LETTER, UNDER ROOK'S PILLOW · TAKE IT TO WREN") }
+                "req_bishop_taste_this" -> if (inPlace == Place.MESS && st.time == TimeOfDay.EVENING && with("bishop")) errandDone(r)
+                "req_echo_settle_it" -> if (inPlace != null && with("echo") && with("rook")) errandDone(r)
+            }
+        }
+        // Knox keeps beside you on the walk.
+        following?.let { f ->
+            val a = residents[f] ?: return@let
+            val b = a.brain as? HomeBrain ?: return@let
+            if (hypot(a.x - pl.x, a.y - pl.y) > 2.2f && hypot(b.tx - pl.x, b.ty - pl.y) > 1.2f) { b.hurry = true; b.goTo(pl.x - 1f, pl.y, 0f) }
+        }
+    }
+
+    /** Signing Rook's form at the desk (his errand), instead of the squad files. Returns true if that's what happened. */
+    private fun signForm(): Boolean {
+        val r = BaseEvents.errands(settings.base).firstOrNull { it.id == "req_rook_the_form" } ?: return false
+        onClick(SoundId.UI_CONFIRM)
+        errandDone(r)
+        flash("SIGNED · ROOK'S PAY FORM IS ON ITS WAY · TELL ROOK")
+        return true
+    }
+
+    /** Back from the range: Vega's challenge (if it's on) is scored, and a go on the range takes some of the day. */
+    fun afterRange(hits: List<RangeHit>, shots: Int) {
+        val st = settings.base
+        BaseEvents.errands(st).firstOrNull { it.id == "req_vega_beat_my_score" }?.let { r ->
+            st.steps[r.id] = BaseEvents.bestOfTen(hits, shots)
+            st.requests[r.id] = ReqState.READY
+        }
+        act()
+        settings.save()
+    }
+
+    /** Something done: the day moves on after three (see [BaseEvents.act]); people move when it does. */
+    private fun act() {
+        val st = settings.base
+        val d = day ?: return
+        if (BaseEvents.act(st)) {
+            d.newTime()
+            pinAll()
+            retarget()
+            flash(when (st.time) { TimeOfDay.DAY -> "MORNING"; TimeOfDay.EVENING -> "EVENING"; TimeOfDay.NIGHT -> "NIGHT" })
+        } else if (BaseEvents.dayOver(st)) flash("LIGHTS OUT · THE NEXT OPERATION IS READY AT THE MAP TABLE")
+        settings.save()
+    }
+
+    /** Stops the conversation without finishing it (walked into somewhere else): it can play again. */
+    private fun drop() {
+        val t = talk ?: return
+        for (who in t.scene.who) (residents[who]?.brain as? HomeBrain)?.let { it.lookAt = null; it.hold = false }
+        talk = null
     }
 
     /** Command's in it: he speaks in it, or answers. */
@@ -327,6 +568,12 @@ class BasePanel(
      */
     private fun walkedAway(w: World, t: Conversation): Boolean {
         val pl = w.player
+        if (t.scene.kind == SceneKind.EVENT) {
+            val e = BaseEvents.event(t.scene.id) ?: return false
+            val place = BaseEvents.placeOf(e)
+            val (sx, sy, r) = BaseEvents.spotOf(e)
+            return if (place != null) BaseLevel.placeAt(pl.x, pl.y) != place else hypot(pl.x - sx, pl.y - sy) > r + 4f
+        }
         if (!withCommand(t)) return BaseLevel.placeAt(pl.x, pl.y) != talkPlace
         val near = t.scene.who.mapNotNull { residents[it] }.minOfOrNull { hypot(it.x - pl.x, it.y - pl.y) } ?: return false
         return near > WALK_AWAY
@@ -349,7 +596,7 @@ class BasePanel(
                 dress(); settings.save(); onClick(SoundId.UI_CLICK)
                 world?.toast(Base.OUTFITS[settings.base.outfit].first)
             }
-            BaseLevel.Use.DESK -> { onClick(SoundId.UI_CONFIRM); onSquad() }
+            BaseLevel.Use.DESK -> if (!signForm()) { onClick(SoundId.UI_CONFIRM); onSquad() }
             BaseLevel.Use.RACK -> { onClick(SoundId.UI_CONFIRM); onLoadout() }
             BaseLevel.Use.POOL -> playPool()
             BaseLevel.Use.RANGE -> { onClick(SoundId.UI_CONFIRM); onRange() }
@@ -362,6 +609,7 @@ class BasePanel(
         onClick(SoundId.UI_CONFIRM)
         fade = 2.5f
         d.sleep()
+        pinAll()
         retarget(snap = true)
         world?.toast(when (d.time) { TimeOfDay.DAY -> "Morning"; TimeOfDay.EVENING -> "Evening"; TimeOfDay.NIGHT -> "Night" })
         settings.save()
@@ -416,6 +664,8 @@ class BasePanel(
             inside = now
             if (now != null) goTo(now)
         }
+        noticeLeft = max(0f, noticeLeft - dt)
+        if (talk == null && panel == Panel.NONE) { errands(w); tryEvent() }
         val t = talk ?: return
         if (t.choosing) return
         lineLeft -= dt
@@ -550,7 +800,16 @@ class BasePanel(
         var y = safe.top + 22f * d
         text.textAlign = Paint.Align.LEFT
         text.typeface = monoPlain; text.textSize = 10.5f * d; text.letterSpacing = 0.2f; text.color = DIM
-        shadowText(c, "THE BASE · VISIT ${settings.base.visits} · ${dy.time.label}", safe.left + pad, y)
+        val st = settings.base
+        val left = (BaseEvents.ACTIONS_PER_TIME - st.beats).coerceAtLeast(0)
+        val head = "THE BASE · VISIT ${st.visits} · ${dy.time.label} · "
+        shadowText(c, head, safe.left + pad, y)
+        // What's left of this part of the day: a pip for each thing still to do.
+        val px0 = safe.left + pad + text.measureText(head) + 2f * d
+        for (i in 0 until BaseEvents.ACTIONS_PER_TIME) {
+            p.color = if (i < left) AMBER else 0x55FFFFFF
+            c.drawCircle(px0 + i * 11f * d + 4f * d, y - 3.5f * d, 3.5f * d, p)
+        }
         y += 24f * d
         val where = inside
         text.typeface = mono; text.textSize = 19f * d; text.letterSpacing = 0.08f; text.color = AMBER
@@ -560,6 +819,33 @@ class BasePanel(
             y += 16f * d
             text.typeface = monoPlain; text.textSize = 9.5f * d; text.letterSpacing = 0.02f; text.color = TEXT
             shadowText(c, if (!where.openAt(dy.time)) "Closed at this hour." else room?.blurb ?: where.blurb, safe.left + pad, y, w * 0.5f)
+        }
+        // What's going on: the event (where), the errands on.
+        text.textAlign = Paint.Align.LEFT
+        BaseEvents.pending(st)?.let { e ->
+            if (BaseEvents.inTime(e, dy.time) && talk == null) {
+                y += 20f * d
+                text.typeface = mono; text.textSize = 10.5f * d; text.letterSpacing = 0.04f; text.color = LIVE
+                val blink = if ((time * 2f).toInt() % 2 == 0) "▸ " else "  "
+                shadowText(c, blink + e.notice, safe.left + pad, y, w * 0.5f)
+            }
+        }
+        for (r in BaseEvents.errands(st)) {
+            y += 16f * d
+            text.typeface = monoPlain; text.textSize = 9.5f * d; text.letterSpacing = 0.02f; text.color = AMBER
+            shadowText(c, "ERRAND · " + r.errand, safe.left + pad, y, w * 0.5f)
+        }
+        if (noticeLeft > 0f && talk == null && panel == Panel.NONE) {
+            text.textAlign = Paint.Align.CENTER
+            text.typeface = mono; text.textSize = 12f * d; text.letterSpacing = 0.1f
+            val nw = min(text.measureText(notice) + 36f * d, w * 0.8f)
+            // Under what's written top left, in the middle.
+            val ny = y + 44f * d
+            p.color = (((min(1f, noticeLeft) * 0xD8).toInt()) shl 24) or 0x16140F
+            c.drawRoundRect(w / 2f - nw / 2f, ny - 18f * d, w / 2f + nw / 2f, ny + 10f * d, 14f * d, 14f * d, p)
+            text.color = AMBER
+            c.drawFitted(notice, w / 2f - nw / 2f + 18f * d, ny + 0.5f * d, nw - 36f * d, text.also { it.textAlign = Paint.Align.LEFT })
+            text.textAlign = Paint.Align.LEFT
         }
         menuBox.set(safe.right - pad - 86f * d, safe.top + 10f * d, safe.right - pad, safe.top + 42f * d)
         button(c, menuBox, "MENU", false)
@@ -660,8 +946,24 @@ class BasePanel(
             val sx = r.screenX(a.x, view); val sy = r.screenY(a.y, view) - r.ppm * 0.75f
             text.color = if (who == dy.seeker) LIVE else 0xEEF4ECD8.toInt()
             shadowText(c, who.uppercase(), sx, sy)
-            if (who == dy.seeker) { p.color = LIVE; c.drawCircle(sx, sy - 14f * d, 4f * d, p) }
+            val st = settings.base
+            when {
+                // Something to ask you: a "!" that bobs; an errand done for them: a tick.
+                BaseEvents.offered(st, who) != null -> mark(c, sx, sy - 20f * d + kotlin.math.sin(time * 4f) * 2f * d, "!", AMBER)
+                BaseEvents.ready(st, who) != null -> mark(c, sx, sy - 20f * d, "✓", LIVE)
+                who == dy.seeker -> { p.color = LIVE; c.drawCircle(sx, sy - 14f * d, 4f * d, p) }
+            }
         }
+    }
+
+    /** A round badge over someone's head ("!" or a tick). */
+    private fun mark(c: Canvas, x: Float, y: Float, s: String, color: Int) {
+        val d = density
+        p.color = 0xCC000000.toInt(); c.drawCircle(x, y, 9f * d, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1.6f * d; p.color = color; c.drawCircle(x, y, 9f * d, p); p.style = Paint.Style.FILL
+        text.textAlign = Paint.Align.CENTER; text.typeface = mono; text.textSize = 12f * d; text.letterSpacing = 0f; text.color = color
+        c.drawText(s, x, y + 4.3f * d, text)
+        text.textSize = 10f * d; text.letterSpacing = 0.1f
     }
 
     /** The whole Base from above: every place (shut ones dimmed), who's where, and you. Tap a place to go there. */
@@ -747,6 +1049,19 @@ class BasePanel(
         text.textAlign = Paint.Align.LEFT
         text.typeface = monoPlain; text.textSize = 9f * d; text.letterSpacing = 0.04f; text.color = DIM
         c.drawFitted(squad.joinToString(" · ") { it.callsign }, bx, top + 110f * d, panel.right - 10f * d - bx, text)
+        // What the squad takes from the Base into the next operation.
+        var cy = top + 128f * d
+        val carried = BaseEvents.carried(settings.base)
+        if (carried.isNotEmpty()) {
+            text.typeface = mono; text.color = AMBER
+            c.drawFitted("FROM THE BASE", bx, cy, panel.right - 10f * d - bx, text)
+            text.typeface = monoPlain; text.color = TEXT
+            for (line in carried) {
+                cy += 13f * d
+                if (cy > panel.bottom - 6f * d) break
+                c.drawFitted(line, bx, cy, panel.right - 10f * d - bx, text)
+            }
+        }
     }
 
     private fun dim(c: Canvas, w: Float, h: Float) { p.color = 0xAA000000.toInt(); c.drawRect(0f, 0f, w, h, p) }
@@ -913,6 +1228,15 @@ class BasePanel(
         const val USE_REACH = 1.3f
         /** Further than this from everyone you're talking to, and the conversation's over (metres). */
         const val WALK_AWAY = 4.5f
+        /** Vega put eight in the head: more than this beats her. */
+        const val VEGA_SCORE = 8
+        /** Beside the first truck in the garage (Nova's kit), Drake's workbench, Rook's bunk in the barracks (Wren's letter). */
+        const val TRUCK_X = 54.2f
+        const val TRUCK_Y = 52.5f
+        const val BENCH_X = 53f
+        const val BENCH_Y = 67.2f
+        const val LETTER_X = 4.6f
+        const val LETTER_Y = 29.5f
         /** How a fortress spot is numbered: the host's place in the roster, then who's visiting. */
         private const val KEEP_STRIDE = 16
     }

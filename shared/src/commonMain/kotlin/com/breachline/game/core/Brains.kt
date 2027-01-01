@@ -1299,8 +1299,8 @@ class TeammateBrain(private val slot: Int) : Brain() {
             }
                 .minByOrNull { val c = coverWho?.takeIf { w.time < coverUntil }; if (c != null) dist2(c.x, c.y, it.x, it.y) else dist2(a.x, a.y, it.x, it.y) }
             if (target != null && target !== prev) {
-                if (prev == null) a.emote(Emote.ALERT, w.time)
-                reaction = 0.45f + w.rnd.nextFloat() * 0.3f
+                if (prev == null) { a.emote(Emote.ALERT, w.time); if (a.edge) a.edgeShot = true }
+                reaction = (0.45f + w.rnd.nextFloat() * 0.3f) * (if (a.nerve > 0) 0.75f else if (a.nerve < 0) 1.4f else 1f)
                 if (prev == null && !w.ordersOf(a).silent) w.say(a, VoiceLine.CONTACT, 1f, 5f)
             }
         }

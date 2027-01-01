@@ -23,8 +23,9 @@ signing and uploading the iPhone app to TestFlight.
   starts with the squad).
 - **The Base**, where all ten soldiers live between operations, and where you (Command) get to know them:
   - **Places:** ops room, your quarters, the fortress (everyone's own room), barracks, mess hall, armory, gym, range, garage, med bay, rooftop, and in town a bar, the
-    market and the riverbank. Each is open at some times of day (day, evening, night); every third place
-    you go to, the time moves on.
+    market and the riverbank. Each is open at some times of day (day, evening, night). Each part of the day
+    holds three things done (a talk, a game of pool, the event, a request, a go on the range: the pips by the
+    time of day); after three it moves on, and after night's three it's lights out and the next operation.
   - **Nobody is fixed to a place.** Each one has tastes, friends pull friends along, couples go off
     together, the last operation sets the mood (Bishop cooks after a bad one, people go up to the roof or
     into the bar), and some are away. A third of them move each time you go somewhere.
@@ -71,6 +72,21 @@ signing and uploading the iPhone app to TestFlight.
     your bed (on to the next part of the day), CHANGE CLOTHES at your wardrobe (fatigues, off duty, dress
     uniform; the career remembers), SQUAD FILES at your desk, LOADOUT at the armory's racks, PLAY POOL at
     the bar, SHOOT at the range.
+  - **Events and requests** (`core/BaseEvents.kt`, the sheet `voice/base/events.txt`, generated into
+    `core/EventLines.kt` by `voice/tools/events_kt.py`): each visit has one headline event picked from what just
+    happened (someone fell: the memorial at the flagpole, Bishop holding it if it was Knox; a prisoner taken:
+    the interrogation; a loss: a fight in the mess or an injury hidden; a win: the supply drop; otherwise a power
+    cut, a sandstorm or the boy at the gate). A green line at the top says where it is; walking there starts it.
+    Two or three soldiers have something to ask ("!" over their head): yes is an errand (shown under the time of
+    day: walk the wall to the helipad with Knox, beat Vega's 8 of 10 at 40 m on the range, sign Rook's form at
+    your desk, fetch Nova's kit from the garage truck, the roof with Hawk in the evening, the flagpole for
+    Sable, Drake's workbench, Wren's letter in the barracks, Bishop's table in the evening, settle it with Rook
+    and Echo together); done, a tick over their head, and going back to them finishes it. No costs trust. Each
+    event and request comes up at most once a chapter, and only with everyone in it alive and at the Base.
+  - **What the next operation carries** (shown on the map table under FROM THE BASE; `World.fromBase`):
+    steady soldiers (tighter aim, quicker to react) or shaken ones, an edge (the first shot of each fight
+    steadier), a grudge (that pair won't cover each other; making up settles it) and intel (one guard on the
+    map from the start). The operation spends it all.
   - **The pool table**: drag anywhere on the cloth to turn the cue round the white (a touch never swings it
     to your finger); the FINE wheel on the left turns it a hair at a time. Pull the cue on the right down and
     let go to shoot: the further back, the harder. The aim line shows where the white meets a ball, where that

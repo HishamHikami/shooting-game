@@ -218,7 +218,8 @@ class Settings(private val prefs: Prefs) {
         // The Base takes its mood from how it went: who fell, a loss, a hard win or a clean one.
         com.breachline.game.core.Base.afterMission(base, w.phase == Phase.WON,
             w.fallen.lastOrNull()?.let { id -> Roster.byId(id)?.callsign?.lowercase() },
-            w.actors.any { it.role == Role.TEAMMATE && it.alive && it.hp < it.maxHp * 0.6f })
+            w.actors.any { it.role == Role.TEAMMATE && it.alive && it.hp < it.maxHp * 0.6f },
+            captured = w.ops.hvtState == com.breachline.game.core.HvtState.CAPTURED)
         if (w.phase == Phase.WON) {
             val home = w.actors.filter { it.role == Role.TEAMMATE && it.alive }.map { it.callsign.lowercase() }
             for (i in home.indices) for (j in i + 1 until home.size) SquadTalk.pairKey(home[i], home[j]).let { bonds[it] = (bonds[it] ?: 0) + 1 }

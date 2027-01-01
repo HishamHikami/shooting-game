@@ -3591,3 +3591,195 @@ bishop	base_bishop_idle_1_1	1	2707	There's food. There's always food.
 bishop	base_bishop_idle_2_1	1	2198	I'm not asleep. I'm thinking.
 echo	base_echo_idle_1_1	1	1433	I heard you coming.
 echo	base_echo_idle_2_1	1	2809	Your radio voice is deeper than your real one.
+rook	base_event_mess_fight_1	1	5007	You froze! At the door, you froze, and I was the one standing in the open!
+drake	base_event_mess_fight_1	1	4698	I didn't freeze, I was checking the wire! Somebody has to check the wire!
+rook	base_event_mess_fight_2	1	1241	Check it faster!
+drake	base_event_mess_fight_2	1	1263	Say that again.
+command	base_event_mess_fight_1	1	3021	Enough. Both of you. Shake hands, now.
+rook	base_event_mess_fight_3	1	1562	Fine.
+drake	base_event_mess_fight_3	1	2235	Fine. Sorry about the door.
+command	base_event_mess_fight_2	1	2361	Let them have it out. Give them the room.
+drake	base_event_mess_fight_4	1	5641	Ow. Okay. Okay, that one I deserved.
+rook	base_event_mess_fight_4	1	3825	We're good. We're good. Somebody get ice.
+command	base_event_mess_fight_3	1	2928	Drake, you checked the wire. That's the job.
+drake	base_event_mess_fight_5	1	4564	Thank you! Finally, someone who understands wire.
+rook	base_event_mess_fight_5	1	1858	Right. Of course.
+command	base_event_mess_fight_4	1	2897	Rook was exposed. Drake, that's on you.
+rook	base_event_mess_fight_6	1	1166	Thank you, Command.
+drake	base_event_mess_fight_6	1	1390	Noted.
+bishop	base_event_mess_fight_1	1	3782	Nobody eats until this table is clean. Nobody.
+nova	base_event_medbay_hiding_it_1	1	4515	Command. Tell him. He's been walking on that ankle for two days.
+knox	base_event_medbay_hiding_it_1	1	2167	It's nothing. I can run on it.
+nova	base_event_medbay_hiding_it_2	1	2620	You can limp on it. Very fast.
+command	base_event_medbay_hiding_it_1	1	2702	Knox. You're resting. That's an order.
+knox	base_event_medbay_hiding_it_2	1	2009	Understood. I don't like it.
+nova	base_event_medbay_hiding_it_3	1	3169	He'll be grateful in a week. He won't say so.
+command	base_event_medbay_hiding_it_2	1	2433	Nova, your call. You're the medic.
+nova	base_event_medbay_hiding_it_4	1	2561	Then he rests. Thank you, Command.
+knox	base_event_medbay_hiding_it_3	1	994	Outnumbered.
+command	base_event_medbay_hiding_it_3	1	2298	If he says he can run, he can run.
+knox	base_event_medbay_hiding_it_4	1	655	Thank you.
+nova	base_event_medbay_hiding_it_5	1	3369	When it breaks, I'm telling you I said so.
+nova	base_event_medbay_hiding_it_6	1	3171	Everyone in this squad thinks pain is a rumour.
+wren	base_event_supply_drop_1	1	4487	It's here! Letters, coffee, and one box nobody ordered.
+sable	base_event_supply_drop_1	1	2321	The box is a scope. A good one.
+vega	base_event_supply_drop_1	1	1123	That's my scope.
+bishop	base_event_supply_drop_1	1	4391	The coffee is the squad's coffee. The coffee is sacred.
+command	base_event_supply_drop_1	1	1574	The scope goes to Vega.
+vega	base_event_supply_drop_2	1	2070	Thank you. I'll make it count.
+command	base_event_supply_drop_2	1	2430	Coffee for everyone. Then the letters.
+bishop	base_event_supply_drop_2	1	3254	A wise man. I'll make a pot you'll remember.
+wren	base_event_supply_drop_2	1	1824	There's one for you too, Command.
+command	base_event_supply_drop_3	1	2732	The scope goes in the armory. Whoever earns it.
+sable	base_event_supply_drop_2	1	1571	Then it's mine by Friday.
+vega	base_event_supply_drop_3	1	1414	It's mine by Thursday.
+rook	base_event_supply_drop_1	1	4299	Did anyone order socks? Please tell me someone ordered socks.
+drake	base_event_power_cut_1	1	4485	Generator's gone. I can fix it. Give me ten minutes and a roll of tape.
+bishop	base_event_power_cut_1	1	4078	Or. Candles. Some bread. We sit in the dark like people.
+drake	base_event_power_cut_2	1	1894	My way has more sparks.
+bishop	base_event_power_cut_2	1	1683	That's the problem with your way.
+command	base_event_power_cut_1	1	2548	Drake, fix it. Carefully.
+drake	base_event_power_cut_3	1	2343	Carefully is my middle name.
+drake	base_event_power_cut_4	1	5838	Okay, that was loud. But look. Lights!
+command	base_event_power_cut_2	1	2011	Candles. It'll keep till morning.
+bishop	base_event_power_cut_3	1	4927	Sit, sit. I'll tell you about the night my village lost power for a month.
+bishop	base_event_power_cut_4	1	4372	We never ate better. Everybody cooked everything before it spoiled.
+echo	base_event_power_cut_1	1	3795	I like it dark. Nobody can see me rolling my eyes.
+sable	base_event_sandstorm_1	1	2806	Deal me in. I'm taking everyone's money.
+rook	base_event_sandstorm_1	1	4700	You took my money last storm. I have no money. I'm playing for socks.
+echo	base_event_sandstorm_1	1	3791	Command. Sit. We need someone worse than Rook.
+command	base_event_sandstorm_1	1	754	Deal me in.
+sable	base_event_sandstorm_2	1	2943	He's bluffing. He's bluffing, isn't he?
+echo	base_event_sandstorm_2	1	2898	He's not even looking at his cards.
+command	base_event_sandstorm_2	1	2442	I'll watch. Someone tell me a story.
+wren	base_event_sandstorm_1	1	4419	I've got one. The first time Nova stitched me up, she sang to me.
+nova	base_event_sandstorm_1	1	2551	I did not sing. I hummed.
+command	base_event_sandstorm_3	1	2024	I'll be on the radio. Keep it down.
+rook	base_event_sandstorm_2	1	4209	Okay. Quietly. Sable, quietly take my socks.
+bishop	base_event_sandstorm_1	1	3838	When the storm goes, everyone sweeps. Everyone.
+knox	base_event_memorial_1	1	3292	Command. We're ready. They'd want you to say something.
+command	base_event_memorial_1	1	4122	They came with us. They don't come home. We carry them from here.
+knox	base_event_memorial_2	1	922	We carry them.
+command	base_event_memorial_2	1	3082	I don't have the words. Knox, say it for us.
+knox	base_event_memorial_3	1	4053	Then I'll say it simple. They were one of us. They still are.
+command	base_event_memorial_3	1	3267	We grieve tonight. Tomorrow we finish the job.
+knox	base_event_memorial_4	1	631	Tomorrow.
+bishop	base_event_memorial_1	1	3411	Command. We're ready. He'd want you to say something.
+bishop	base_event_memorial_2	1	1280	We carry him.
+bishop	base_event_memorial_3	1	4900	Then I'll say it. He walked in front of all of us. Now we walk for him.
+bishop	base_event_memorial_4	1	652	Tomorrow.
+wren	base_event_memorial_1	1	3629	Their bunk's still made. We'll do it together. Later.
+bishop	base_event_memorial_5	1	3573	I kept a plate warm. Just in case. Old habit.
+echo	base_event_the_prisoner_1	1	4393	He's talking to himself. Not to us. I understand every word.
+sable	base_event_the_prisoner_1	1	2524	Give me five minutes with him. He'll talk to me.
+echo	base_event_the_prisoner_2	1	3541	He'll say anything to you. That's not the same as the truth.
+command	base_event_the_prisoner_1	1	2492	Echo, talk to him. Take your time.
+echo	base_event_the_prisoner_3	1	4073	He's scared. He has a daughter. He's not the one we want.
+echo	base_event_the_prisoner_4	1	1434	But he knows who is.
+command	base_event_the_prisoner_2	1	1716	Sable. Five minutes.
+sable	base_event_the_prisoner_2	1	3262	He talked. A name, a place. Fast.
+echo	base_event_the_prisoner_5	1	2332	And half of it is lies. You'll see.
+command	base_event_the_prisoner_3	1	2661	Leave him. He goes to the people who want him.
+echo	base_event_the_prisoner_6	1	1281	Maybe that's right.
+knox	base_event_the_prisoner_1	1	3434	Whatever he knows, he knew it yesterday. Let's move.
+hawk	base_event_the_kid_1	1	4969	Command. A boy. He's selling soda. He's been here an hour.
+wren	base_event_the_kid_1	1	4798	He says his name's Sami. He says his brother saw trucks on the north road.
+command	base_event_the_kid_1	1	2667	Buy all of it. Everyone gets a soda.
+hawk	base_event_the_kid_2	1	3824	He's smiling. He's trying very hard not to smile.
+command	base_event_the_kid_2	1	1326	Ask him about the trucks.
+wren	base_event_the_kid_2	1	3297	Four of them. At night. No lights.
+hawk	base_event_the_kid_3	1	1816	That's worth more than soda.
+command	base_event_the_kid_3	1	2104	Send him home. It's not safe here.
+wren	base_event_the_kid_3	1	3551	He's going. He took it well. I didn't.
+rook	base_event_the_kid_1	1	3450	Is there any soda left? Orange? I'll take anything.
+knox	base_req_knox_the_wall_1	1	3774	Command. I walk the wall at night. Walk it with me.
+command	base_req_knox_the_wall_1	1	585	Lead on.
+knox	base_req_knox_the_wall_2	1	613	Good.
+command	base_req_knox_the_wall_2	1	929	Not tonight.
+knox	base_req_knox_the_wall_3	1	1876	The wall will be there tomorrow.
+knox	base_req_knox_the_wall_4	1	3414	Every stone in the right place. Thanks for the company.
+command	base_req_knox_the_wall_3	1	995	Same time tomorrow.
+knox	base_req_knox_the_wall_5	1	1452	Don't make promises.
+vega	base_req_vega_beat_my_score_1	1	4773	Command. Forty metres, ten shots. I put eight in the head. Beat it.
+command	base_req_vega_beat_my_score_1	1	1079	Watch and learn.
+vega	base_req_vega_beat_my_score_2	1	865	I'll watch.
+command	base_req_vega_beat_my_score_2	1	918	Some other time.
+vega	base_req_vega_beat_my_score_3	1	830	Smart.
+vega	base_req_vega_beat_my_score_4	1	1652	Nine. Huh.
+command	base_req_vega_beat_my_score_3	1	1045	Beginner's luck.
+vega	base_req_vega_beat_my_score_5	1	2448	There's no such thing. Again tomorrow.
+vega	base_req_vega_beat_my_score_6	1	3827	Seven. Don't feel bad. Everybody feels bad.
+rook	base_req_rook_the_form_1	1	5871	Command, the pay form. If you sign it today, the money gets home before the end of the month.
+command	base_req_rook_the_form_1	1	1043	Bring it to my desk.
+rook	base_req_rook_the_form_2	1	5041	Thank you! Thank you. I'll bring a pen. I have a pen. I think.
+command	base_req_rook_the_form_2	1	2137	It goes in the pile like everyone's.
+rook	base_req_rook_the_form_3	1	1673	Okay. The pile.
+rook	base_req_rook_the_form_4	1	2264	It's sent. She'll have it on Friday.
+command	base_req_rook_the_form_3	1	1500	Tell her we're looking after you.
+rook	base_req_rook_the_form_5	1	2414	I'll tell her. She won't believe me.
+nova	base_req_nova_the_kit_1	1	6549	The spare trauma kit is still in the truck. The truck is in the garage. I'm not walking to the garage.
+command	base_req_nova_the_kit_1	1	620	I'll get it.
+nova	base_req_nova_the_kit_2	1	1856	You'll get it. Okay.
+command	base_req_nova_the_kit_2	1	793	Send Rook.
+nova	base_req_nova_the_kit_3	1	3434	Rook will open it. Rook opens everything.
+nova	base_req_nova_the_kit_4	1	3852	Everything's here. Nothing opened. You're better than Rook.
+command	base_req_nova_the_kit_3	1	982	High praise.
+nova	base_req_nova_the_kit_5	1	973	The highest.
+hawk	base_req_hawk_the_ridge_1	1	5000	Command. The light on the ridge, in the evening. Would you come and see it?
+command	base_req_hawk_the_ridge_1	1	509	Show me.
+hawk	base_req_hawk_the_ridge_2	1	1434	It's just up here.
+command	base_req_hawk_the_ridge_2	1	1682	I'm busy. Another time.
+hawk	base_req_hawk_the_ridge_3	1	1848	Of course. Another time.
+hawk	base_req_hawk_the_ridge_4	1	4992	There. See how the whole ridge goes gold, then grey, in one minute?
+hawk	base_req_hawk_the_ridge_5	1	3412	My father said you only see it if you sit still.
+command	base_req_hawk_the_ridge_3	1	1033	Then we sit still.
+hawk	base_req_hawk_the_ridge_6	1	648	Thank you.
+sable	base_req_sable_time_me_1	1	5407	Command. Parade ground, gate to flagpole and back. Time me. Properly this time.
+command	base_req_sable_time_me_1	1	1281	Stopwatch is ready.
+sable	base_req_sable_time_me_2	1	1020	Don't blink.
+command	base_req_sable_time_me_2	1	752	Time yourself.
+sable	base_req_sable_time_me_3	1	2182	It doesn't count if I time myself.
+sable	base_req_sable_time_me_4	1	1500	Well? Well?
+command	base_req_sable_time_me_3	1	1086	Four point nine.
+sable	base_req_sable_time_me_5	1	4021	Four point nine! Tell Echo. No. I'll tell Echo.
+drake	base_req_drake_hold_this_1	1	5616	Command! I need someone to hold a thing while I test a thing. It's perfectly safe.
+command	base_req_drake_hold_this_1	1	759	How safe?
+drake	base_req_drake_hold_this_2	1	1932	Perfectly mostly safe.
+command	base_req_drake_hold_this_2	1	1239	Find someone else.
+drake	base_req_drake_hold_this_3	1	3929	There is nobody else. They all know me.
+drake	base_req_drake_hold_this_4	1	4022	And that is a door charge half the size and twice the fun.
+command	base_req_drake_hold_this_3	1	1545	My ears are ringing.
+drake	base_req_drake_hold_this_5	1	2414	That means it worked!
+wren	base_req_wren_the_letter_1	1	5781	I've lost a letter. From my sister. I had it this morning. Have you seen it?
+command	base_req_wren_the_letter_1	1	800	I'll look for it.
+wren	base_req_wren_the_letter_2	1	4059	Thank you. It's blue. It smells a bit of lavender.
+command	base_req_wren_the_letter_2	1	756	It'll turn up.
+wren	base_req_wren_the_letter_3	1	1004	I hope so.
+wren	base_req_wren_the_letter_4	1	2050	That's it! Where was it?
+command	base_req_wren_the_letter_3	1	1231	Under Rook's pillow.
+wren	base_req_wren_the_letter_5	1	7313	He was reading it. He cries at everything. He'll want to know how it ends.
+bishop	base_req_bishop_taste_this_1	1	6764	Command. The mole. Twenty-four ingredients. Tonight you taste it and you tell me the truth.
+command	base_req_bishop_taste_this_1	1	644	I'll be there.
+bishop	base_req_bishop_taste_this_2	1	1778	Good. Come hungry.
+command	base_req_bishop_taste_this_2	1	833	I ate already.
+bishop	base_req_bishop_taste_this_3	1	1679	Already. Okay.
+bishop	base_req_bishop_taste_this_4	1	3137	Well? Be honest. My grandmother would be.
+command	base_req_bishop_taste_this_3	1	2472	It's the best thing I've eaten in a year.
+bishop	base_req_bishop_taste_this_5	1	3087	She'd say you're lying. I say thank you.
+command	base_req_bishop_taste_this_4	1	1053	It needs salt.
+bishop	base_req_bishop_taste_this_6	1	6636	It does need salt! Nobody ever says. Finally, an honest man.
+echo	base_req_echo_settle_it_1	1	7170	Command. Rook says a sniper's the most important one on the team. I say it's whoever's on the radio. Settle it.
+command	base_req_echo_settle_it_1	1	810	Bring Rook.
+echo	base_req_echo_settle_it_2	1	3337	He's already coming. He's very confident.
+command	base_req_echo_settle_it_2	1	1291	Settle it yourselves.
+echo	base_req_echo_settle_it_3	1	2789	Coward. I say it with love.
+rook	base_req_echo_settle_it_1	1	2690	So? Sniper. Obviously.
+command	base_req_echo_settle_it_3	1	2529	The radio. No one moves without it.
+echo	base_req_echo_settle_it_4	1	3514	Thank you! Rook, you owe me a soda.
+rook	base_req_echo_settle_it_2	1	2950	There are no sodas out here. I'll owe you.
+command	base_req_echo_settle_it_4	1	2363	The sniper. She sees what's coming.
+rook	base_req_echo_settle_it_3	1	2538	Ha! Vega's going to love this.
+echo	base_req_echo_settle_it_5	1	1788	Vega doesn't love anything.
+command	base_req_echo_settle_it_5	1	3174	Whoever's still alive at the end. Nobody wins this.
+echo	base_req_echo_settle_it_6	1	2099	That's a Command answer.
+rook	base_req_echo_settle_it_4	1	1611	Yeah. That's fair.

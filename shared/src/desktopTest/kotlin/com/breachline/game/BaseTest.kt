@@ -166,9 +166,11 @@ class BaseTest {
         repeat(60) { i ->
             for (p in all) day.where[p]?.let { seen.getOrPut(p) { HashSet() }.add(it) }
             for ((p, pl) in day.where) if (pl != null) assertTrue(pl.openAt(day.time), "$p is somewhere open")
-            if (day.move(places[i % places.size])) changes++
+            assertFalse(day.move(places[i % places.size]), "walking about doesn't move the clock")
+            // Something done does: three to a part of the day.
+            if (i % 2 == 0 && st.time != TimeOfDay.NIGHT && com.breachline.game.core.BaseEvents.act(st)) { day.newTime(); changes++ }
         }
-        assertEquals(20, changes, "the time of day moves on every ${BaseDay.BEATS_PER_TIME} moves")
+        assertEquals(2, changes, "day to evening to night, every ${com.breachline.game.core.BaseEvents.ACTIONS_PER_TIME} things done")
         for (p in all) assertTrue((seen[p]?.size ?: 0) >= 4, "$p went to ${seen[p]}")
     }
 
@@ -332,6 +334,8 @@ class BaseTest {
     fun theSquadWalksToWhereTheDaySendsThemAndTheThingsInTheRoomsWork() {
         val g = Game(P(), 2.75f, saves = false).apply { resize(w, h); settings.tips = false }
         g.settings.base.time = TimeOfDay.DAY
+        // No event gathering anyone out in the yard this time (BaseEventsTest has those).
+        for (e in com.breachline.game.core.EventLines.EVENTS) g.settings.base.played[e.id] = 1
         g.openBase()
         val b = g.base
         val world = assertNotNull(b.world)

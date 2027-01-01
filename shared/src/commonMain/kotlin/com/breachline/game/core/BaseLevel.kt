@@ -99,6 +99,8 @@ object BaseLevel {
         fill(76, 43, 89, 78, 'd')
 
         ops(); quarters(); mess(); range(); barracks(); armory(); roof(); parade(); medbay(); gym(); garage(); gate()
+        // The helipad out past the garage, where Knox's walk along the wall turns round.
+        fill(80, 67, 87, 75, 'a')
         town(); bar(); market(); river()
         fortress()
     }

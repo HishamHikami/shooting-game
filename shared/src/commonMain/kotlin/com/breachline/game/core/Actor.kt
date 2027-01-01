@@ -163,6 +163,13 @@ class Actor(
     var stunTimer = 0f
     /** Revealed to the player by a flashbang even when out of sight. */
     var revealTimer = 0f
+    /** From the Base (see [World.fromBase]): +1 steady (tighter aim, quicker to react), -1 shaken, 0 as usual. */
+    var nerve = 0
+    /** From the Base: the first shot of each fight is steadier ([edgeShot] is that shot, still to come). */
+    var edge = false
+    var edgeShot = false
+    /** A hostile marked on the map from the start (intel from the Base). */
+    var intelMark = false
     /** When you last had a good look at him (a hostile): you know where he went for a while after. */
     var lastSeenAt = -99f
     /** Which fire team a squadmate's in (see [FireTeam]). */

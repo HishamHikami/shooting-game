@@ -1,6 +1,7 @@
-# The Base: events and requests. PROPOSED (1 Jan 2027), waiting for the owner's approval. Nothing here
-# is built or recorded yet. Once approved: recorded once (one take a line, COMMAND in Damyen's voice),
-# then built.
+# The Base: events and requests. APPROVED by the owner (1 Jan 2027), recorded once (one take a line,
+# COMMAND in Damyen's voice) and built: voice/tools/events_kt.py makes core/EventLines.kt from this sheet,
+# core/BaseEvents.kt runs it. The parade ground, the gate and the helipad are spots in the yard
+# (BaseEvents.spotOf), not places.
 #
 # EVENTS: one headline event for each visit home, chosen from what just happened (the "when" on each
 # header). It's going on as you arrive: a line at the top of the screen says where ("Shouting in the
@@ -126,11 +127,11 @@ KNOX: [quiet] [pause] We carry them. | next squad steady
 KNOX: [quiet] Then I'll say it simple. They were one of us. They still are. | trust knox +2
 > COMMAND: [firm] We grieve tonight. Tomorrow we finish the job.
 KNOX: [firm] [pause] Tomorrow. | next squad steady, mood down
-# If Knox is the one who fell, Bishop waits instead:
-BISHOP: [quiet] Command. We're ready. He'd want you to say something. || (Knox fell)
-BISHOP: [quiet] [pause] We carry him. || (Knox fell, reply 1)
-BISHOP: [quiet] Then I'll say it. He walked in front of all of us. Now we walk for him. || (Knox fell, reply 2)
-BISHOP: [firm] [pause] Tomorrow. || (Knox fell, reply 3)
+# KNOX FELL: if Knox is the one who fell, Bishop waits instead: his ask, then what he says after each of the three replies.
+BISHOP: [quiet] Command. We're ready. He'd want you to say something.
+BISHOP: [quiet] [pause] We carry him.
+BISHOP: [quiet] Then I'll say it. He walked in front of all of us. Now we walk for him.
+BISHOP: [firm] [pause] Tomorrow.
 --
 WREN: [softly] Their bunk's still made. We'll do it together. Later.
 BISHOP: [quiet] I kept a plate warm. Just in case. Old habit.

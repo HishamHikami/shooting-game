@@ -71,6 +71,27 @@ class BaseState(
     val owed: ArrayList<String> = ArrayList(),
     /** Bets won, by pair: "winner>loser" to how many times (the chalkboard in the bar). */
     val betTally: HashMap<String, Int> = HashMap(),
+    /** How the last operation went: "won", "close" (won, someone badly hurt), "lost", or "" (none yet). */
+    var lastOp: String = "",
+    /** The last operation took a target alive (the prisoner). */
+    var captured: Boolean = false,
+    /** Events and requests played, to the chapter they played in (each comes up at most once a chapter). */
+    val played: HashMap<String, Int> = HashMap(),
+    /** This visit's headline event ([BaseEvents]), and whether it's played. */
+    var event: String = "",
+    var eventDone: Boolean = false,
+    /** This visit's requests and where each stands. */
+    val requests: LinkedHashMap<String, ReqState> = LinkedHashMap(),
+    /** How far along each errand is (steps, or Vega's score). */
+    val steps: HashMap<String, Int> = HashMap(),
+    /** What the next operation carries from the Base: steady (+1) or shaken (-1), by callsign or "squad". */
+    val next: HashMap<String, Int> = HashMap(),
+    /** Pairs who won't cover each other on the next operation (until settled). */
+    val grudges: HashSet<String> = HashSet(),
+    /** The next operation starts with one guard marked on the map. */
+    var intel: Boolean = false,
+    /** Soldiers whose first shot of each fight is steadier on the next operation. */
+    val edge: HashSet<String> = HashSet(),
 ) {
     fun trustOf(who: String) = trust[who] ?: 0
     fun trustStep(who: String) = trustStepFor(trustOf(who))
@@ -90,6 +111,13 @@ class BaseState(
         (poolWon.keys + poolLost.keys).toSet().joinToString(";") { "$it:${poolWon[it] ?: 0}:${poolLost[it] ?: 0}" },
         owed.joinToString(";"),
         betTally.entries.joinToString(";") { "${it.key}:${it.value}" },
+        lastOp, if (captured) "1" else "0",
+        played.entries.joinToString(";") { "${it.key}:${it.value}" },
+        event, if (eventDone) "1" else "0",
+        requests.entries.joinToString(";") { "${it.key}:${it.value.name}" },
+        steps.entries.joinToString(";") { "${it.key}:${it.value}" },
+        next.entries.joinToString(";") { "${it.key}:${it.value}" },
+        grudges.joinToString(";"), if (intel) "1" else "0", edge.joinToString(";"),
     ).joinToString("|")
 
     /** Who owes whom a game of pool (see [owed]). */
@@ -131,6 +159,18 @@ class BaseState(
             }
             f.getOrNull(14)?.split(';')?.filter { '>' in it }?.forEach { st.owed.add(it) }
             map(15, st.betTally)
+            st.lastOp = f.getOrNull(16) ?: ""
+            st.captured = f.getOrNull(17) == "1"
+            map(18, st.played)
+            st.event = f.getOrNull(19) ?: ""
+            st.eventDone = f.getOrNull(20) == "1"
+            f.getOrNull(21)?.split(';')?.filter { ':' in it }?.forEach { e ->
+                val (k, v) = e.split(':'); ReqState.entries.firstOrNull { it.name == v }?.let { st.requests[k] = it }
+            }
+            map(22, st.steps); map(23, st.next)
+            f.getOrNull(24)?.split(';')?.filter { '+' in it }?.forEach { st.grudges.add(it) }
+            st.intel = f.getOrNull(25) == "1"
+            f.getOrNull(26)?.split(';')?.filter { it.isNotEmpty() }?.forEach { st.edge.add(it) }
             return st
         }
     }
@@ -150,6 +190,9 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
     val people: List<String> = standing
     /** Where each one is; null means away (calling home, asleep, out of reach). */
     val where = HashMap<String, Place?>()
+    /** People held where they are by an event or an errand (their place, or null out in the yard): nobody moves them. */
+    val pinned = HashMap<String, Place?>()
+
     val time get() = state.time
 
     init { roll(everyone = true) }
@@ -173,21 +216,14 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
     }
 
     /**
-     * You go to [place]: the clock moves on a little, and people move (about a third of them each time).
-     * Every third move the time of day changes. Returns true if it did.
+     * You go to [place]: people move (about a third of them each time). The clock moves with what you do
+     * ([BaseEvents.act]), not with walking about. Returns true if the time of day changed (it doesn't here).
      */
     fun move(place: Place): Boolean {
-        state.beats++
-        var changed = false
-        if (state.beats >= BEATS_PER_TIME) {
-            state.beats = 0
-            state.time = TimeOfDay.entries[(state.time.ordinal + 1) % TimeOfDay.entries.size]
-            changed = true
-        }
-        roll(everyone = changed)
+        roll(everyone = false)
         // Someone who has something to say to you comes looking (see [seeker]).
-        seeker?.let { s -> if (rnd.nextFloat() < 0.5f && place.openAt(state.time)) where[s] = place }
-        return changed
+        seeker?.let { s -> if (s !in pinned && rnd.nextFloat() < 0.5f && place.openAt(state.time)) where[s] = place }
+        return false
     }
 
     /** Command sleeps till the next part of the day (night turns to morning); everyone's moved on by then. */
@@ -200,10 +236,14 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
     /** A soldier the conversations say is waiting to talk to Command; set by the screen each move. */
     var seeker: String? = null
 
+    /** The time of day changed (something done, not sleep): everyone moves on. */
+    fun newTime() = roll(everyone = true)
+
     private fun roll(everyone: Boolean) {
         val t = state.time
         val order = people.shuffled(rnd)
         for (p in order) {
+            if (p in pinned) { where[p] = pinned[p]; continue }
             if (!everyone && where.containsKey(p) && rnd.nextFloat() > MOVE_CHANCE) {
                 // Staying put, unless the place has closed.
                 if (where[p]?.openAt(t) != false) continue
@@ -288,7 +328,8 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
     }
 
     companion object {
-        const val BEATS_PER_TIME = 3
+        /** Things done in a part of the day (see [BaseEvents.ACTIONS_PER_TIME], which the Base uses). */
+        const val BEATS_PER_TIME = BaseEvents.ACTIONS_PER_TIME
         const val MOVE_CHANCE = 0.35f
         const val AWAY_CHANCE = 0.08f
 
@@ -397,7 +438,11 @@ object Base {
     fun afterMissionTrust(state: BaseState, cameHome: List<String>) { for (c in cameHome) state.trust[c] = state.trustOf(c) + 1 }
 
     /** Sets the Base's mood from how an operation ended (called when it's recorded). */
-    fun afterMission(state: BaseState, won: Boolean, fellCallsign: String?, hurt: Boolean) {
+    fun afterMission(state: BaseState, won: Boolean, fellCallsign: String?, hurt: Boolean, captured: Boolean = false) {
+        state.lastOp = when { !won -> "lost"; hurt -> "close"; else -> "won" }
+        state.captured = captured
+        // What the Base gave this operation is spent.
+        state.next.clear(); state.edge.clear(); state.grudges.clear(); state.intel = false
         state.mood = when {
             fellCallsign != null -> BaseMood.GRIEF
             !won -> BaseMood.LOST

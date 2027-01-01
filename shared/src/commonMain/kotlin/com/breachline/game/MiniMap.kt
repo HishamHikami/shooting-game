@@ -70,6 +70,8 @@ class MiniMap(private val density: Float) {
         for ((a, level) in w.threats) note(a, level, w.time)
         for (a in w.actors) {
             if (!a.alive || a.surrendered || a.team == w.playerTeam) continue
+            // Intel from the Base: this one's on the map from the start.
+            if (a.intelMark) { note(a, 1, w.time); continue }
             val d = dist(a.x, a.y, p0.x, p0.y)
             val heard = when {
                 // A shot carries: you hear where it came from.

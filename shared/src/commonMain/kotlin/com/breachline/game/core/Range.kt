@@ -81,4 +81,4 @@ object RangeLevel {
 }
 
 /** One of your rounds landing on a range target: how far, where, what it did. */
-class RangeHit(val at: Float, val target: Int, val distance: Float, val zone: HitZone?, val damage: Float, val soaked: Float, val killed: Boolean, val weapon: String)
+class RangeHit(val at: Float, val target: Int, val distance: Float, val zone: HitZone?, val damage: Float, val soaked: Float, val killed: Boolean, val weapon: String, /** Which shot of the session it was (1 = the first). */ val shot: Int = 0)

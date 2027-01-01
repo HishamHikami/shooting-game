@@ -761,7 +761,8 @@ class World(
      * takes on whoever's nearest to them till they're done.
      */
     fun callCover(a: Actor) {
-        val c = squadmates().filter { it !== a && it.active && it.dragging == null && dist(it.x, it.y, a.x, a.y) < 15f }
+        val c = squadmates().filter { it !== a && it.active && it.dragging == null && dist(it.x, it.y, a.x, a.y) < 15f &&
+            SquadTalk.pairKey(it.callsign.lowercase(), a.callsign.lowercase()) !in grudges }
             .minByOrNull { dist(it.x, it.y, a.x, a.y) } ?: return
         talk.sayOwn(a, "lead_cover", gap = 2f)
         (c.brain as? TeammateBrain)?.coverFor(this, a)
@@ -1759,6 +1760,27 @@ class World(
 
     fun squadmates(): List<Actor> = actors.filter { it.alive && it.role == Role.TEAMMATE }
 
+    /** Pairs of squadmates who won't cover each other (a grudge from the Base): pair keys. */
+    var grudges: Set<String> = emptySet()
+
+    /**
+     * What the squad carries from the Base into this operation ([BaseState.next], [BaseState.edge],
+     * [BaseState.grudges], [BaseState.intel]): steady or shaken soldiers, an edge on the first shot, pairs
+     * who won't cover each other, and one guard marked on the map.
+     */
+    fun fromBase(st: BaseState) {
+        val squad = (st.next["squad"] ?: 0)
+        for (a in actors) {
+            if (a.role != Role.TEAMMATE && a !== player) continue
+            val c = a.callsign.lowercase()
+            a.nerve = (if (a === player) squad else st.next[c] ?: squad).coerceIn(-1, 1)
+            a.edge = c in st.edge
+        }
+        grudges = HashSet(st.grudges)
+        if (st.intel) actors.filter { it.alive && it.team != playerTeam && it.role != Role.TEAMMATE && it.role != Role.HVT && it.brain is EnemyBrain }
+            .minByOrNull { dist(it.x, it.y, player.x, player.y) }?.intelMark = true
+    }
+
     private fun randomTeammate(): Actor? = squadmates().let { if (it.isEmpty()) null else it[rnd.nextInt(it.size)] }
 
     private fun nearestTeammate(x: Float, y: Float): Actor? =
@@ -2546,6 +2568,9 @@ class World(
         if (a.crouching) spread *= 0.7f
         if (a.crouching && spec.bipod) spread *= 0.6f
         spread *= 1f - STEADY_TIGHTEN * a.steady
+        // What the Base sent them out with: steady or shaken, and the edge on the first shot of a fight.
+        if (a.nerve > 0) spread *= 0.8f else if (a.nerve < 0) spread *= 1.3f
+        if (a.edgeShot) spread *= 0.4f
         return spread
     }
 
@@ -2565,7 +2590,8 @@ class World(
         }
         ws.mag--
         a.cooldown = spec.interval
-        val spread = spreadOf(a) + extraSpread
+        val spread = spreadOf(a) + extraSpread * (if (a.edgeShot) 0.4f else 1f)
+        a.edgeShot = false
         var anyHit = false
         repeat(spec.pellets) {
             val off = if (spec.pellets > 1) (rnd.nextFloat() * 2f - 1f) * spread
@@ -2783,7 +2809,7 @@ class World(
         v.hp -= dmg
         v.timeSinceHit = 0f
         if (practice && src === player) rangeTargets[v]?.let { i ->
-            rangeHits += RangeHit(time, i, hypot(v.x - player.x, v.y - player.y), zone, dmg, dmg0 - dmg, v.hp <= 0f, player.weapon.spec.name)
+            rangeHits += RangeHit(time, i, hypot(v.x - player.x, v.y - player.y), zone, dmg, dmg0 - dmg, v.hp <= 0f, player.weapon.spec.name, stats.shots + 1)
         }
         if (v.hp > 0f) when (zone) {
             HitZone.LEG -> if (!v.legWound) { v.legWound = true; if (v === player) toast("Hit in the leg: you're limping") }

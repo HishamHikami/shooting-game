@@ -60,7 +60,7 @@ def base_lines():
             m = re.search(r"\b([A-Za-z0-9]{20})\b", l) if l.startswith("# ") else None
             if m: voices[os.path.basename(f)[:-4]] = m.group(1); break
     out = []
-    for sheet in ["overheard", "talks", "romance", "idle"]:
+    for sheet in ["overheard", "talks", "romance", "idle", "events"]:
         f = os.path.join(ROOT, "base", sheet + ".txt")
         sid = None; n = {}
         for l in open(f, encoding="utf-8"):

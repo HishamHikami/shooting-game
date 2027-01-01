@@ -6,14 +6,14 @@ package com.breachline.game.core
  * Command's replies to choose from. Command speaks every reply (the player is Command, and Command
  * talks). The words are on the sheets in voice/base, generated into [BaseLines] by voice/tools/base_kt.py.
  */
-enum class SceneKind { OVERHEAR, TALK, IDLE }
+enum class SceneKind { OVERHEAR, TALK, IDLE, EVENT, REQUEST }
 
 /** A line said in a scene: [who] is a callsign in lower case, or "command" (you). */
 class SceneLine(val who: String, val words: String, val subtitle: String, val tag: String, val clip: String)
 
 /** What a choice changes. */
 class Effect(val kind: Kind, val who: String, val n: Int = 0) {
-    enum class Kind { TRUST, ROMANCE, SECRET, BOND, FADE, SPARK_BOND }
+    enum class Kind { TRUST, ROMANCE, SECRET, BOND, FADE, SPARK_BOND, MOOD, NEXT, GRUDGE, INTEL, EDGE }
 }
 
 /** What a scene needs before it can play. */
@@ -102,6 +102,7 @@ object Scenes {
      * trust, once a visit.
      */
     fun finish(s: BaseScene, st: BaseState) {
+        if (s.kind == SceneKind.EVENT || s.kind == SceneKind.REQUEST) return
         if (s.kind != SceneKind.IDLE) st.seen.add(s.id)
         if (s.kind != SceneKind.OVERHEAR) {
             val who = s.who.first()
@@ -124,8 +125,21 @@ object Scenes {
                 val (a, b) = e.who.split('+')
                 val k = SquadTalk.pairKey(a, b)
                 bonds[k] = (bonds[k] ?: 0) + e.n
+                // Making up settles a grudge.
+                if (e.n > 0) st.grudges.remove(k)
             }
             Effect.Kind.FADE -> {}
+            // The squad's mood: a lift (or a knock) for the whole Base.
+            Effect.Kind.MOOD -> st.mood = if (e.n > 0) when (st.mood) {
+                BaseMood.LOST -> BaseMood.ROUGH; BaseMood.ROUGH, BaseMood.NONE -> BaseMood.GOOD; else -> st.mood
+            } else when (st.mood) {
+                BaseMood.GOOD -> BaseMood.NONE; BaseMood.NONE -> BaseMood.ROUGH; else -> st.mood
+            }
+            // Carried into the next operation (see [BaseEvents.carried] and World.fromBase).
+            Effect.Kind.NEXT -> st.next[e.who] = e.n
+            Effect.Kind.GRUDGE -> e.who.split('+').let { (a, b) -> st.grudges.add(SquadTalk.pairKey(a, b)) }
+            Effect.Kind.INTEL -> st.intel = true
+            Effect.Kind.EDGE -> st.edge.add(e.who)
             // A push towards the one they like: whoever [who] has a spark with (this career).
             Effect.Kind.SPARK_BOND -> for (k in st.sparks) if (e.who in k.split('+') && k !in st.couples) bonds[k] = (bonds[k] ?: 0) + e.n
         }
@@ -144,6 +158,9 @@ class Conversation(val scene: BaseScene) {
     var choosing = false
         private set
     private var chosen = false
+    /** The reply picked (-1: none yet, or none to pick). */
+    var picked = -1
+        private set
     val done get() = line == null && !choosing
 
     init { if (line == null) settle() }
@@ -165,6 +182,7 @@ class Conversation(val scene: BaseScene) {
         val c = scene.choices[i]
         choosing = false
         chosen = true
+        picked = i
         Scenes.apply(c.effects, st, bonds)
         queue = ArrayDeque(listOf(c.line) + c.reply + scene.after)
         line = queue.removeFirstOrNull()

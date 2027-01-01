@@ -323,6 +323,7 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
     val range get() = rangePanel
 
     private fun leaveRange() {
+        world?.let { basePanel.afterRange(it.rangeHits.toList(), it.stats.shots) }
         world = null
         openBase(fresh = false)
     }
@@ -341,6 +342,7 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
         w.couples = settings.base.couples
         w.commandPartner = settings.base.partner()
         w.bets.trust = settings.base.trust
+        w.fromBase(settings.base)
         w.planTeams(settings.teamPlan)
         audio.resetVoices()
         tip = null

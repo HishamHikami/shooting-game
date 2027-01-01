@@ -110,7 +110,10 @@ class VoiceTest {
             .sumOf { f -> f.readLines().count { Regex("^[A-Z]+: ").containsMatchIn(it) } }
         // And the Base's (voice/base), Command's included (Damyen).
         val baseLines = com.breachline.game.core.BaseLines.SCENES.sumOf { sc -> sc.allLines().size }
-        assertEquals(sheetLines + talkLines + baseLines, rows.size, "one clip per line in the sheets")
+        // And the events and requests (voice/base/events.txt), Bishop's memorial lines for Knox included.
+        val eventLines = com.breachline.game.core.EventLines.EVENTS.sumOf { it.scene.allLines().size + (it.knoxFell?.size ?: 0) } +
+            com.breachline.game.core.EventLines.REQUESTS.sumOf { r -> listOfNotNull(r.ask, r.done, r.missed).sumOf { it.allLines().size } }
+        assertEquals(sheetLines + talkLines + baseLines + eventLines, rows.size, "one clip per line in the sheets")
         for (sc in com.breachline.game.core.Scenes.ALL) for (l in sc.allLines()) assertNotNull(bank.exact(l.who, l.clip), "${l.who}/${l.clip}")
         // Every line the game's talk can say has its clip.
         for ((who, sits) in com.breachline.game.core.TalkLines.solo) for (l in sits.values.flatten()) assertNotNull(bank.exact(who, l.clip), "$who/${l.clip}")
