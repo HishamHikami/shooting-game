@@ -1,0 +1,310 @@
+# The Base: events and requests. PROPOSED (1 Jan 2027), waiting for the owner's approval. Nothing here
+# is built or recorded yet. Once approved: recorded once (one take a line, COMMAND in Damyen's voice),
+# then built.
+#
+# EVENTS: one headline event for each visit home, chosen from what just happened (the "when" on each
+# header). It's going on as you arrive: a line at the top of the screen says where ("Shouting in the
+# mess."), and walking in starts it. Command picks what to do; it changes trust, bonds, and the next
+# operation.
+# REQUESTS: two or three soldiers each visit have something to ask Command. A small "!" over their head.
+# Say yes and it's an errand around the Base (the errand text is on screen, not spoken); come back and
+# it's done. Say no and that's remembered too.
+# TIME: each part of the day (day, evening, night) holds three things: a talk, a game of pool, the
+# event, a request, the range. After three, the next part of the day; after night, the next operation.
+#
+# Format as in talks.txt: "## id · event|request · places · times · when ...", "NAME: [tags] words",
+# a reply to pick "> COMMAND: [tags] words", what comes back, "| effects" at the end, "--" lines that
+# follow whatever was picked.
+# Request parts: "ASK" (they ask), the replies, "ERRAND" (on-screen text, not spoken), "DONE" (when
+# you're back).
+# Effects (new ones marked *):
+#   trust NAME +n · bond A+B +n · mood (squad)
+#   * next NAME steady   one operation: steadier aim, slower to panic
+#   * next NAME shaken   one operation: shakier aim, quicker to panic
+#   * next squad steady  the same for everyone on the operation
+#   * grudge A+B         A and B won't cover each other until it's settled (a request or event can settle it)
+#   * intel              the next operation starts with one guard already marked on the map
+#   * edge NAME          one operation: NAME's first shot of each fight is steadier
+# Who's in it: an event or request only comes up when everyone in it is alive and at the Base (the fallen
+# never turn up in one). The memorial has Bishop's lines for when it's Knox who fell.
+# Nobody falls for anyone here: romance stays with the sparks (no pair's spark is needed in this sheet).
+
+# ============================================================== EVENTS (8)
+
+## event_mess_fight · event · mess · any · when last operation lost
+# Arriving: "Shouting in the mess."
+ROOK: [angry] You froze! At the door, you froze, and I was the one standing in the open!
+DRAKE: [angry] I didn't freeze, I was checking the wire! Somebody has to check the wire!
+ROOK: [angry] Check it faster!
+DRAKE: [angry] [pause] Say that again.
+> COMMAND: [firm] Enough. Both of you. Shake hands, now.
+ROOK: [quiet] [pause] Fine.
+DRAKE: [quiet] Fine. Sorry about the door. | bond rook+drake +1, next squad steady
+> COMMAND: [calm] Let them have it out. Give them the room.
+DRAKE: [laughing] [pause] Ow. Okay. Okay, that one I deserved.
+ROOK: [tired] We're good. We're good. Somebody get ice. | bond rook+drake +2, next drake shaken
+> COMMAND: [calm] Drake, you checked the wire. That's the job.
+DRAKE: [cheerful] Thank you! Finally, someone who understands wire.
+ROOK: [annoyed] [pause] Right. Of course. | trust drake +1, trust rook -1, grudge rook+drake
+> COMMAND: [calm] Rook was exposed. Drake, that's on you.
+ROOK: [quiet] Thank you, Command.
+DRAKE: [annoyed] [pause] Noted. | trust rook +1, trust drake -1, grudge rook+drake
+--
+BISHOP: [calm] Nobody eats until this table is clean. Nobody.
+
+## event_medbay_hiding_it · event · medbay · any · when last operation lost or close
+# Arriving: "Nova's arguing with someone in the med bay."
+NOVA: [annoyed] Command. Tell him. He's been walking on that ankle for two days.
+KNOX: [firm] It's nothing. I can run on it.
+NOVA: [annoyed] You can limp on it. Very fast.
+> COMMAND: [firm] Knox. You're resting. That's an order.
+KNOX: [quiet] [pause] Understood. I don't like it.
+NOVA: [warm] He'll be grateful in a week. He won't say so. | trust nova +1, next knox steady
+> COMMAND: [calm] Nova, your call. You're the medic.
+NOVA: [surprised] [pause] Then he rests. Thank you, Command.
+KNOX: [dry] Outnumbered. | trust nova +2
+> COMMAND: [calm] If he says he can run, he can run.
+KNOX: [firm] Thank you.
+NOVA: [tired] [pause] When it breaks, I'm telling you I said so. | trust knox +1, trust nova -1, next knox shaken
+--
+NOVA: [tired] Everyone in this squad thinks pain is a rumour.
+
+## event_supply_drop · event · garage · day evening · when last operation won
+# Arriving: "A supply drop came in. It's at the garage."
+WREN: [excited] It's here! Letters, coffee, and one box nobody ordered.
+SABLE: [curious] The box is a scope. A good one.
+VEGA: [deadpan] [pause] That's my scope.
+BISHOP: [calm] The coffee is the squad's coffee. The coffee is sacred.
+> COMMAND: [calm] The scope goes to Vega.
+VEGA: [softly] [pause] Thank you. I'll make it count. | trust vega +1, edge vega
+> COMMAND: [warm] Coffee for everyone. Then the letters.
+BISHOP: [warm] A wise man. I'll make a pot you'll remember.
+WREN: [warm] [pause] There's one for you too, Command. | mood up, trust bishop +1, trust wren +1
+> COMMAND: [dry] The scope goes in the armory. Whoever earns it.
+SABLE: [confident] Then it's mine by Friday.
+VEGA: [deadpan] [pause] It's mine by Thursday. | trust sable +1
+--
+ROOK: [cheerful] Did anyone order socks? Please tell me someone ordered socks.
+
+## event_power_cut · event · any · night · when any (at most once a chapter)
+# Arriving: the lights go out across the Base. Everyone gathers in the mess.
+DRAKE: [excited] Generator's gone. I can fix it. Give me ten minutes and a roll of tape.
+BISHOP: [calm] Or. Candles. Some bread. We sit in the dark like people.
+DRAKE: [cheerful] My way has more sparks.
+BISHOP: [dry] That's the problem with your way.
+> COMMAND: [calm] Drake, fix it. Carefully.
+DRAKE: [excited] Carefully is my middle name.
+DRAKE: [laughing] [pause] Okay, that was loud. But look. Lights! | trust drake +1
+> COMMAND: [warm] Candles. It'll keep till morning.
+BISHOP: [warm] Sit, sit. I'll tell you about the night my village lost power for a month.
+BISHOP: [softly] [pause] We never ate better. Everybody cooked everything before it spoiled. | bond bishop+drake +1, next squad steady
+--
+ECHO: [amused] I like it dark. Nobody can see me rolling my eyes.
+
+## event_sandstorm · event · mess · day evening · when any (at most once a chapter)
+# Arriving: a sandstorm. Nobody goes out; the whole squad is in the mess, a card game going.
+SABLE: [confident] Deal me in. I'm taking everyone's money.
+ROOK: [cheerful] You took my money last storm. I have no money. I'm playing for socks.
+ECHO: [amused] Command. Sit. We need someone worse than Rook.
+> COMMAND: [dry] Deal me in.
+SABLE: [surprised] [pause] He's bluffing. He's bluffing, isn't he?
+ECHO: [laughing] He's not even looking at his cards. | trust sable +1, trust echo +1, trust rook +1
+> COMMAND: [calm] I'll watch. Someone tell me a story.
+WREN: [warm] I've got one. The first time Nova stitched me up, she sang to me.
+NOVA: [annoyed] [pause] I did not sing. I hummed. | trust wren +1, trust nova +1
+> COMMAND: [calm] I'll be on the radio. Keep it down.
+ROOK: [quiet] [pause] Okay. Quietly. Sable, quietly take my socks. | mood down
+--
+BISHOP: [calm] When the storm goes, everyone sweeps. Everyone.
+
+## event_memorial · event · parade · evening · when someone fell on the last operation
+# Arriving: the squad's at the flagpole. Knox waits for Command.
+KNOX: [quiet] Command. We're ready. They'd want you to say something.
+> COMMAND: [low] They came with us. They don't come home. We carry them from here.
+KNOX: [quiet] [pause] We carry them. | next squad steady
+> COMMAND: [quiet] I don't have the words. Knox, say it for us.
+KNOX: [quiet] Then I'll say it simple. They were one of us. They still are. | trust knox +2
+> COMMAND: [firm] We grieve tonight. Tomorrow we finish the job.
+KNOX: [firm] [pause] Tomorrow. | next squad steady, mood down
+# If Knox is the one who fell, Bishop waits instead:
+BISHOP: [quiet] Command. We're ready. He'd want you to say something. || (Knox fell)
+BISHOP: [quiet] [pause] We carry him. || (Knox fell, reply 1)
+BISHOP: [quiet] Then I'll say it. He walked in front of all of us. Now we walk for him. || (Knox fell, reply 2)
+BISHOP: [firm] [pause] Tomorrow. || (Knox fell, reply 3)
+--
+WREN: [softly] Their bunk's still made. We'll do it together. Later.
+BISHOP: [quiet] I kept a plate warm. Just in case. Old habit.
+
+## event_the_prisoner · event · ops · any · when a target was captured on the last operation
+# Arriving: "The prisoner's in the holding room off the ops room."
+ECHO: [calm] He's talking to himself. Not to us. I understand every word.
+SABLE: [firm] Give me five minutes with him. He'll talk to me.
+ECHO: [annoyed] [pause] He'll say anything to you. That's not the same as the truth.
+> COMMAND: [calm] Echo, talk to him. Take your time.
+ECHO: [softly] He's scared. He has a daughter. He's not the one we want.
+ECHO: [calm] [pause] But he knows who is. | trust echo +1, intel
+> COMMAND: [firm] Sable. Five minutes.
+SABLE: [confident] [pause] He talked. A name, a place. Fast.
+ECHO: [quiet] And half of it is lies. You'll see. | trust sable +1, trust echo -1, intel
+> COMMAND: [calm] Leave him. He goes to the people who want him.
+ECHO: [quiet] [pause] Maybe that's right. | trust echo +1
+--
+KNOX: [dry] Whatever he knows, he knew it yesterday. Let's move.
+
+## event_the_kid · event · gate · day · when any (at most once a chapter)
+# Arriving: "There's a boy at the gate."
+HAWK: [softly] Command. A boy. He's selling soda. He's been here an hour.
+WREN: [warm] He says his name's Sami. He says his brother saw trucks on the north road.
+> COMMAND: [warm] Buy all of it. Everyone gets a soda.
+HAWK: [softly] [pause] He's smiling. He's trying very hard not to smile. | mood up, trust hawk +1, trust wren +1
+> COMMAND: [calm] Ask him about the trucks.
+WREN: [curious] Four of them. At night. No lights.
+HAWK: [softly] [pause] That's worth more than soda. | intel, trust wren +1
+> COMMAND: [firm] Send him home. It's not safe here.
+WREN: [quiet] [pause] He's going. He took it well. I didn't. | trust wren -1
+--
+ROOK: [cheerful] Is there any soda left? Orange? I'll take anything.
+
+# ============================================================== REQUESTS (10, one each)
+
+## req_knox_the_wall · request · knox · any · night
+ASK
+KNOX: [quiet] Command. I walk the wall at night. Walk it with me.
+> COMMAND: [calm] Lead on.
+KNOX: [firm] Good.
+> COMMAND: [dry] Not tonight.
+KNOX: [dry] [pause] The wall will be there tomorrow. | trust knox -1
+ERRAND Walk the wall with Knox, from the gate to the helipad and back.
+DONE
+KNOX: [quiet] Every stone in the right place. Thanks for the company.
+> COMMAND: [calm] Same time tomorrow.
+KNOX: [dry] [pause] Don't make promises. | trust knox +1, next knox steady
+
+## req_vega_beat_my_score · request · vega · range · day evening
+ASK
+VEGA: [deadpan] Command. Forty metres, ten shots. I put eight in the head. Beat it.
+> COMMAND: [dry] Watch and learn.
+VEGA: [deadpan] I'll watch.
+> COMMAND: [calm] Some other time.
+VEGA: [deadpan] [pause] Smart. | trust vega -1
+ERRAND Put more than eight of ten shots into the 40 m target's head on the range.
+DONE
+VEGA: [surprised] [pause] Nine. Huh.
+> COMMAND: [dry] Beginner's luck.
+VEGA: [deadpan] There's no such thing. Again tomorrow. | trust vega +2, edge vega
+DONE missed
+VEGA: [deadpan] Seven. Don't feel bad. Everybody feels bad. | trust vega +1
+
+## req_rook_the_form · request · rook · any · day
+ASK
+ROOK: [nervous] Command, the pay form. If you sign it today, the money gets home before the end of the month.
+> COMMAND: [calm] Bring it to my desk.
+ROOK: [excited] Thank you! Thank you. I'll bring a pen. I have a pen. I think.
+> COMMAND: [firm] It goes in the pile like everyone's.
+ROOK: [quiet] [pause] Okay. The pile. | trust rook -1
+ERRAND Sign Rook's pay form at your desk in your quarters.
+DONE
+ROOK: [quiet] It's sent. She'll have it on Friday.
+> COMMAND: [warm] Tell her we're looking after you.
+ROOK: [softly] [pause] I'll tell her. She won't believe me. | trust rook +2
+
+## req_nova_the_kit · request · nova · medbay · any
+ASK
+NOVA: [tired] The spare trauma kit is still in the truck. The truck is in the garage. I'm not walking to the garage.
+> COMMAND: [calm] I'll get it.
+NOVA: [surprised] [pause] You'll get it. Okay.
+> COMMAND: [dry] Send Rook.
+NOVA: [tired] Rook will open it. Rook opens everything. | trust nova -1
+ERRAND Fetch the trauma kit from the truck in the garage and bring it to the med bay.
+DONE
+NOVA: [warm] Everything's here. Nothing opened. You're better than Rook.
+> COMMAND: [dry] High praise.
+NOVA: [dry] [pause] The highest. | trust nova +1, next squad steady
+
+## req_hawk_the_ridge · request · hawk · roof · evening
+ASK
+HAWK: [softly] Command. The light on the ridge, in the evening. Would you come and see it?
+> COMMAND: [calm] Show me.
+HAWK: [softly] [pause] It's just up here.
+> COMMAND: [calm] I'm busy. Another time.
+HAWK: [softly] Of course. Another time. | trust hawk -1
+ERRAND Go up to the roof with Hawk before night falls.
+DONE
+HAWK: [softly] There. See how the whole ridge goes gold, then grey, in one minute?
+HAWK: [quiet] My father said you only see it if you sit still.
+> COMMAND: [quiet] Then we sit still.
+HAWK: [softly] [pause] Thank you. | trust hawk +2
+
+## req_sable_time_me · request · sable · parade gym · day
+ASK
+SABLE: [confident] Command. Parade ground, gate to flagpole and back. Time me. Properly this time.
+> COMMAND: [calm] Stopwatch is ready.
+SABLE: [confident] Don't blink.
+> COMMAND: [dry] Time yourself.
+SABLE: [annoyed] [pause] It doesn't count if I time myself. | trust sable -1
+ERRAND Stand at the flagpole on the parade ground while Sable runs.
+DONE
+SABLE: [excited] Well? Well?
+> COMMAND: [calm] Four point nine.
+SABLE: [excited] Four point nine! Tell Echo. No. I'll tell Echo. | trust sable +1, edge sable
+
+## req_drake_hold_this · request · drake · garage · day evening
+ASK
+DRAKE: [excited] Command! I need someone to hold a thing while I test a thing. It's perfectly safe.
+> COMMAND: [dry] How safe?
+DRAKE: [cheerful] Perfectly mostly safe.
+> COMMAND: [firm] Find someone else.
+DRAKE: [laughing] There is nobody else. They all know me. | trust drake -1
+ERRAND Stand by Drake at the workbench in the garage.
+DONE
+DRAKE: [excited] And that is a door charge half the size and twice the fun.
+> COMMAND: [dry] My ears are ringing.
+DRAKE: [laughing] That means it worked! | trust drake +1, edge drake
+
+## req_wren_the_letter · request · wren · any · any
+ASK
+WREN: [worried] I've lost a letter. From my sister. I had it this morning. Have you seen it?
+> COMMAND: [calm] I'll look for it.
+WREN: [warm] Thank you. It's blue. It smells a bit of lavender.
+> COMMAND: [calm] It'll turn up.
+WREN: [quiet] [pause] I hope so. | trust wren -1
+ERRAND Find Wren's blue letter. It's somewhere in the barracks.
+DONE
+WREN: [excited] That's it! Where was it?
+> COMMAND: [dry] Under Rook's pillow.
+WREN: [laughing] [pause] He was reading it. He cries at everything. He'll want to know how it ends. | trust wren +2, trust rook +1
+
+## req_bishop_taste_this · request · bishop · mess · evening
+ASK
+BISHOP: [calm] Command. The mole. Twenty-four ingredients. Tonight you taste it and you tell me the truth.
+> COMMAND: [calm] I'll be there.
+BISHOP: [warm] Good. Come hungry.
+> COMMAND: [calm] I ate already.
+BISHOP: [quiet] [pause] Already. Okay. | trust bishop -1
+ERRAND Go to the mess in the evening and sit at Bishop's table.
+DONE
+BISHOP: [calm] Well? Be honest. My grandmother would be.
+> COMMAND: [warm] It's the best thing I've eaten in a year.
+BISHOP: [warm] [pause] She'd say you're lying. I say thank you. | trust bishop +2, next squad steady
+> COMMAND: [dry] It needs salt.
+BISHOP: [laughing] It does need salt! Nobody ever says. Finally, an honest man. | trust bishop +2
+
+## req_echo_settle_it · request · echo · any · day evening
+ASK
+ECHO: [amused] Command. Rook says a sniper's the most important one on the team. I say it's whoever's on the radio. Settle it.
+> COMMAND: [calm] Bring Rook.
+ECHO: [amused] He's already coming. He's very confident.
+> COMMAND: [dry] Settle it yourselves.
+ECHO: [amused] [pause] Coward. I say it with love. | trust echo -1
+ERRAND Find Rook and Echo together and give your answer.
+DONE
+ROOK: [cheerful] So? Sniper. Obviously.
+> COMMAND: [calm] The radio. No one moves without it.
+ECHO: [laughing] Thank you! Rook, you owe me a soda.
+ROOK: [annoyed] [pause] There are no sodas out here. I'll owe you. | trust echo +1, trust rook -1
+> COMMAND: [calm] The sniper. She sees what's coming.
+ROOK: [excited] Ha! Vega's going to love this.
+ECHO: [dry] [pause] Vega doesn't love anything. | trust rook +1, trust echo -1
+> COMMAND: [firm] Whoever's still alive at the end. Nobody wins this.
+ECHO: [amused] [pause] That's a Command answer.
+ROOK: [quiet] Yeah. That's fair. | bond echo+rook +1
