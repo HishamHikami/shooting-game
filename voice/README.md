@@ -189,4 +189,4 @@ the bets on operations (`bet_*`, over the radio) and the talk at the bar's pool 
 room, packed clean like the other `base_` lines), in each speaker's own sheet. `tools/bets_kt.py` turns them
 into `core/BetLines.kt` (take n is clip `<situation>_<n>`); run it again after editing them.
 
-No proposed sheets are waiting now.
+Waiting for approval: `proposed/surrender.txt` (giving up, being taken, men down: 133 lines).
