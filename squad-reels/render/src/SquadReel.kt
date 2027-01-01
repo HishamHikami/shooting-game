@@ -242,6 +242,7 @@ private class Scenes(private val out: File, private val only: Set<String>) {
         episode8()
         episode9()
         episode10()
+        episode11()
 
         // Podcast episode "Very quiet": the squad creeps up on a post, and Rook opens up with the machine gun.
         scene("quiet", listOf(3, 2, 4), 6f, 3.4f, skip = 0.4f, lift = 0f,
@@ -1058,6 +1059,76 @@ private class Scenes(private val out: File, private val only: Set<String>) {
                     val near = a.y < h.doorY + 1.6f; walk(w, a, if (near) h.doorX else a.x, h.doorY, 1.5f, dt); a.facing = UP
                 }
                 if (t < 1.1f) { w.moveActor(nova, 0f, -1.1f * dt); nova.facing = UP } else { nova.crouching = true; nova.facing = turn(nova.facing, -UP - 0.5f, dt * 2f) }
+            })
+    }
+
+    /** Episode 11, "Not the same": one shot, three guards, three answers. All on a yard of our own, south is where the squad is. */
+    private fun episode11() {
+        val sand = com.breachline.game.core.Tile.SAND; val bag = com.breachline.game.core.Tile.SANDBAG; val wall = com.breachline.game.core.Tile.WALL
+        var last = 0f; var n = 0; var leg = 0; lateinit var foes: List<Actor>; lateinit var world: World
+        fun yard(w: World, count: Int) {
+            world = w; last = -9f; n = 0; leg = 0; bring(w, listOf(1, 2, 3, 4)); w.chem.oil.fill(0f)
+            foes = guards(w, 97f, 78f).filter { it.role == Role.RIFLEMAN }.take(count).sortedBy { w.actors.indexOf(it) }; stage(w, foes.toSet())
+            for (x in 84..111) for (y in 62..98) w.map.setTile(x, y, sand)
+            w.chem.props.removeAll { it.x in 84f..112f && it.y in 62f..99f }
+            for (id in 1..4) put(mate(w, id), 94f + id, 96f, UP)
+        }
+        fun tick(w: World, t: Float): Float {
+            val dt = if (last < -8f) 1f / fps else t - last; last = t; healthy(w); foes.forEach { it.hp = it.maxHp; it.emote = null }; w.actors.forEach { it.emote = null }; w.toasts.clear(); put(w.player, 97f, 98f, -UP); return dt
+        }
+        fun shoot(w: World, a: Actor, x: Float, y: Float) { a.facing = atan2(y - a.y, x - a.x); a.weapon.mag = 30; a.cooldown = 0f; w.tryFire(a) }
+        fun go(w: World, a: Actor, x: Float, y: Float, v: Float, dt: Float): Boolean { if (walk(w, a, x, y, v, dt)) return true; a.facing = turn(a.facing, atan2(y - a.y, x - a.x), dt * 14f); return false }
+        // "I have a family!"
+        scene("ep11-quit", listOf(1, 2, 3, 4), 4f, 3f, skip = 0.6f, lift = 0f, cam = { t -> floatArrayOf(97f + (if (t < 0.5f) 0.08f * (0.5f - t) * sin(t * 90f) else 0f), 78.5f, 6.4f - 0.5f * ease(0f, 0.3f, t)) },
+            setup = { w -> yard(w, 1); w.map.setTile(95, 79, bag); w.map.setTile(98, 79, bag); w.map.setTile(99, 79, bag); put(foes[0], 97f, 77.4f, -UP); put(mate(w, 1), 96.1f, 84.4f, UP); put(mate(w, 3), 98f, 84.8f, UP) },
+            drive = { w, input, t ->
+                val dt = tick(w, t); val g = foes[0]
+                if (n == 0 && t >= 0f) { n = 1; shoot(w, mate(w, 1), 95.5f, 79.5f); shoot(w, mate(w, 3), 98.7f, 79.4f); w.sound(SoundId.EXPLOSION, 97f, 79f, 0.5f) }
+                if (t > 0.3f) { g.surrendered = true; g.facing = -UP + 0.07f * sin(t * 31f) }
+                if (t > 0.9f) { walk(w, mate(w, 1), 96.2f, 81.3f, 1.6f, dt); walk(w, mate(w, 3), 97.9f, 81.6f, 1.6f, dt) }; mate(w, 1).facing = UP + 0.12f; mate(w, 3).facing = UP - 0.12f
+            })
+        // The three of them, and one shot.
+        scene("ep11-three", listOf(1, 2, 3, 4), 6f, 3f, skip = 0.6f, lift = 0f, cam = { t -> floatArrayOf(97f + (if (t > 1.3f && t < 1.7f) 0.15f * (1.7f - t) * sin(t * 90f) else 0f), 78.6f, 3.9f) },
+            setup = { w ->
+                yard(w, 3); for (x in 96..97) w.map.setTile(x, 75, wall); for (x in 93..94) w.map.setTile(x, 80, bag); w.map.setTile(99, 79, bag)
+                foes.forEachIndexed { i, a -> put(a, 94.3f + i * 2.7f, 77.6f, -UP) }; put(mate(w, 3), 98.2f, 88.5f, UP)
+            },
+            drive = { w, _, t ->
+                val dt = tick(w, t); val (a, b, c) = foes
+                if (t < 1.3f) foes.forEachIndexed { i, g -> g.facing = -UP + 0.06f * sin(t * 2f) }                      // all exactly the same
+                if (n == 0 && t >= 1.3f) { n = 1; shoot(w, mate(w, 3), 99.5f, 79.4f); w.sound(SoundId.EXPLOSION, 97f, 80f, 0.35f) }
+                if (t > 1.5f) {
+                    if (t < 2.5f) go(w, a, 94f, 79.3f, 3.4f, dt) else { a.facing = -UP - 0.25f; if (((t * fps).toInt()) % 7 == 0) shoot(w, a, 95.6f, 90f) }
+                    val legs = listOf(95.3f to 76.5f, 95.3f to 74.4f, 97f to 74.4f); if (leg < 3) { if (go(w, b, legs[leg].first, legs[leg].second, 4.6f, dt)) leg++ } else { b.crouching = true; b.facing = -UP }
+                    c.surrendered = true; c.facing = -UP + 0.08f * sin(t * 31f)
+                }
+            })
+        // "I'm going in!"
+        scene("ep11-one", listOf(1, 2, 3, 4), 5f, 3f, skip = 0.6f, lift = 0f, cam = { t -> floatArrayOf(97f + (foes[0].x - 97f) * 0.25f, foes[0].y + 3f, 3.8f) },
+            setup = { w ->
+                yard(w, 1); for (x in 94..95) w.map.setTile(x, 72, bag); for (x in 98..99) w.map.setTile(x, 76, bag); for (x in 94..95) w.map.setTile(x, 80, bag); for (x in 96..98) w.map.setTile(x, 84, bag)
+                put(foes[0], 95f, 71.2f, -UP); put(mate(w, 1), 95.2f, 88.2f, UP); listOf(97f, 98.8f, 93.6f).forEachIndexed { i, x -> put(mate(w, i + 2), x, 88.4f + i % 2 * 0.5f, UP) }
+            },
+            drive = { w, _, t ->
+                val dt = tick(w, t); val g = foes[0]; val f = (t * fps).toInt()
+                val stops = listOf(floatArrayOf(0.15f, 96.6f, 72.6f), floatArrayOf(0.55f, 99f, 75.3f), floatArrayOf(1.55f, 97f, 76.8f), floatArrayOf(1.95f, 95f, 79.3f), floatArrayOf(2.95f, 96.4f, 81.2f), floatArrayOf(3.3f, 97.5f, 83.3f))
+                val to = stops.lastOrNull { t >= it[0] }; val there = to == null || walk(w, g, to[1], to[2], 6.2f, dt); g.sprinting = !there; g.crouching = there
+                g.facing = turn(g.facing, if (there || to == null) atan2(88f - g.y, 96.5f - g.x) else atan2(to[2] - g.y, to[1] - g.x), dt * 16f)
+                if (t > 0.1f && f % 5 == 0) { g.weapon.mag = 30; g.cooldown = 0f; val k = g.facing; g.facing = atan2(88f - g.y, 92.4f + (f / 5 % 2) * 7.8f - g.x); w.tryFire(g); if (!there) g.facing = k }
+                for ((i, m) in (listOf(1, 2, 3, 4).map { mate(w, it) }).withIndex()) { face(m, g, if (i % 2 == 0) 0.2f else -0.2f); if (t > 0.3f && t < 3.9f && (f + i * 4) % 13 == 0) { m.weapon.mag = 30; m.cooldown = 0f; w.tryFire(m) }; if (t > 3.9f) { face(m, g); walk(w, m, m.x, 88.9f, 1f, dt) } }
+            })
+        // "I'm staying here."
+        scene("ep11-two", listOf(1, 2, 3, 4), 9f, 3f, skip = 0.6f, lift = 0f, cam = { floatArrayOf(97f, 81f, 3.7f) },
+            setup = { w ->
+                yard(w, 1); for (x in 93..100) { w.map.setTile(x, 75, wall); if (x !in 97..98) w.map.setTile(x, 81, wall) }; for (y in 75..81) { w.map.setTile(93, y, wall); w.map.setTile(100, y, wall) }
+                for (x in 94..99) for (y in 76..80) w.map.setTile(x, y, com.breachline.game.core.Tile.CONCRETE); w.map.setTile(95, 78, com.breachline.game.core.Tile.CRATE)
+                put(foes[0], 98f, 80f, UP)
+            },
+            drive = { w, _, t ->
+                val dt = tick(w, t); val g = foes[0]
+                if (t < 0.1f || !go(w, g, 94.7f, 76.9f, 4.6f, dt)) Unit; if (dist(g.x, g.y, 94.7f, 76.9f) < 0.3f) { g.crouching = true; g.facing = turn(g.facing, atan2(81.5f - g.y, 97.9f - g.x), dt * 9f) + 0.0f }
+                val all = listOf(1, 2, 3, 4).map { mate(w, it) }
+                all.forEachIndexed { i, m -> val x = 91f - i * 1.5f + 2.9f * (t - 1.1f); if (t > 0f) { if (n < 4) { n++; put(m, x, 83.1f + i % 2 * 0.5f, 0f) }; if (x < 105f) { w.moveActor(m, x - m.x, 0f); m.facing = 0.15f * sin(t * 2f + i) } else put(m, 90f, 96f, UP) } }
             })
     }
 
