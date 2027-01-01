@@ -429,3 +429,7 @@ Przeładowuję! || Reloading!
 ## base_pool_collect
 [excited] You owe me a game! You owe me!
 [cheerful] Pay up, Command!
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## tied_done
+[firm] He's secure.

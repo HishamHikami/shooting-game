@@ -431,3 +431,7 @@
 ## base_pool_collect
 [excited] You owe me a game, boss!
 [cheerful] Pay up!
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## tied_done
+[calm] Tied. He's not going anywhere.

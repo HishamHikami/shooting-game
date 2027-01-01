@@ -4,7 +4,7 @@ Real voices for the squad and the enemies, made once with ElevenLabs (`eleven_v4
 played in the game in place of the babble. The squad's voices are the ones in the content center
 (`siegeline-content-center/characters.md`); the enemies' are chosen here.
 
-Approved and generated: 3,592 lines, each made once. The masters are in `clips/<speaker>/<situation>_<n>.mp3`;
+Approved and generated: 3,725 lines, each made once. The masters are in `clips/<speaker>/<situation>_<n>.mp3`;
 the app has smaller copies (see below). **Don't generate a line again** unless its text changes: a new
 line costs credits, so add it to the sheet and run the tools, which only make what's missing.
 
@@ -189,4 +189,10 @@ the bets on operations (`bet_*`, over the radio) and the talk at the bar's pool 
 room, packed clean like the other `base_` lines), in each speaker's own sheet. `tools/bets_kt.py` turns them
 into `core/BetLines.kt` (take n is clip `<situation>_<n>`); run it again after editing them.
 
-Waiting for approval: `proposed/surrender.txt` (giving up, being taken, men down: 133 lines).
+GIVING UP AND MEN DOWN (133 lines: 117 for the 13 enemy voices, 6 for Command, 10 for the squad) was approved and
+recorded once on 1 Jan 2027. Enemies: `surrender_plea` (a frightened man, ~3 s after giving up and again when you
+walk up), `surrender_defiant` (an old hand instead), `surrender_tied`, `surrender_rearm` (the mutter before he goes
+for his gun, or the tell of a fake), `broken_run`, `down_help`, `rescue_grab`. Command: `order_hands_up` (and
+`_whisper`), `tie_up`, `plea_answer`. The squad: `tied_done`.
+
+Waiting for approval: `proposed/questioning.txt` (a prisoner telling where his mates are, and Command asking: 15 lines).

@@ -59,3 +59,21 @@
 [bored] الحر هنا ما ينطاق. || The heat here is unbearable.
 [bored] متى ينتهي الدوام؟ || When does the shift end?
 [tired] أريد أرجع للبيت. || I want to go home.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## surrender_plea
+[panicked] عندي عائلة! عندي أطفال! أرجوك! || I have a family! I have children! Please!
+[pleading] أنا بس حارس! ما أعرف شي! || I'm just a guard! I don't know anything!
+## surrender_defiant
+[angry] [low] ما راح تطلعون من هنا. || You won't get out of here.
+## surrender_tied
+[pained] بشويش! بشويش! ما راح أسوي شي! || Gently! Gently! I won't do anything!
+## surrender_rearm
+[low] [whisper] هسه... || Now...
+## broken_run
+[panicked] انسحبوا! ما أموت هنا! || Pull back! I'm not dying here!
+## down_help
+[pained] انصبت! ساعدوني! || I'm hit! Help me!
+[pained] [weak] لا تتركوني... || Don't leave me...
+## rescue_grab
+[urgent] مسكتك! اصبر! || I've got you! Hold on!

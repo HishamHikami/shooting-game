@@ -118,6 +118,7 @@ class EnemyExtrasTest {
         }
         println("drag: moved ${dist(x0, y0, hurt.x, hurt.y)}")
         assertTrue(dragged, "his mate got to him and pulled him")
+        assertTrue(w.voices.any { it.speaker === mate && it.situation == "rescue_grab" }, "I got you! Hang on!")
         assertTrue(hidden, "out of your line of fire")
         assertTrue(hurt.alive && !hurt.downed, "patched up and back on his feet")
         assertTrue(upHp > 0f && upHp < hurt.maxHp * 0.5f, "not fresh, though: $upHp")
@@ -147,6 +148,9 @@ class EnemyExtrasTest {
         assertEquals(vetCaution + 0.4f, vet.traits.caution, 0.01f, "the veteran digs in")
         val from = dist(green.x, green.y, w.player.x, w.player.y)
         run(w, 3f) { immortal(w) }
-        if (gb.tactic == EnemyBrain.Tactic.RUN) assertTrue(dist(green.x, green.y, w.player.x, w.player.y) > from, "running")
+        if (gb.tactic == EnemyBrain.Tactic.RUN) {
+            assertTrue(dist(green.x, green.y, w.player.x, w.player.y) > from, "running")
+            assertTrue(w.voices.any { it.speaker === green && it.situation == "broken_run" }, "I ain't dyin' here")
+        }
     }
 }

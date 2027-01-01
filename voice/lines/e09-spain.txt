@@ -59,3 +59,21 @@
 [bored] Qué calor, por Dios. || God, it's hot.
 [bored] ¿Cuándo acaba el turno? || When does the shift end?
 [tired] Esto no lo pagan bien. || They don't pay enough for this.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## surrender_plea
+[panicked] ¡Tengo familia! ¡Tengo hijos! ¡Por favor! || I have a family! I have kids! Please!
+[pleading] ¡Solo soy un guardia! ¡No sé nada! || I'm just a guard! I don't know anything!
+## surrender_defiant
+[angry] [low] De aquí no salís vivos. || You won't leave here alive.
+## surrender_tied
+[pained] ¡Cuidado! ¡Vale, vale, no me muevo! || Careful! Okay, okay, I'm not moving!
+## surrender_rearm
+[low] [whisper] Ahora... || Now...
+## broken_run
+[panicked] ¡Que le den! ¡Yo me largo! || Screw this! I'm out of here!
+## down_help
+[pained] ¡Me han dado! ¡Ayuda! || I'm hit! Help!
+[pained] [weak] No me dejéis aquí... || Don't leave me here...
+## rescue_grab
+[urgent] ¡Te tengo! ¡Aguanta! || I've got you! Hang on!

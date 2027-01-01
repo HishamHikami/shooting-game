@@ -59,3 +59,21 @@
 [bored] Жара. Как же надоело. || The heat. I'm so sick of it.
 [bored] Когда смена кончится? || When does the shift end?
 [tired] Чай есть у кого? || Anyone got tea?
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## surrender_plea
+[panicked] У меня семья! Дети! Пожалуйста! || I have a family! Children! Please!
+[pleading] Я просто охранник! Мне платят, и всё! || I'm just a guard! They pay me, that's all!
+## surrender_defiant
+[angry] [low] Отсюда вы не выйдете. || You won't walk out of here.
+## surrender_tied
+[pained] Тише, тише! Я не дёргаюсь! || Easy, easy! I'm not struggling!
+## surrender_rearm
+[low] [whisper] Давай... сейчас. || Come on... now.
+## broken_run
+[panicked] Уходим! Я тут не сдохну! || Get out! I'm not dying here!
+## down_help
+[pained] Я ранен! Помогите! || I'm wounded! Help!
+[pained] [weak] Не бросайте меня... || Don't leave me...
+## rescue_grab
+[urgent] Держу тебя! Держись! || I've got you! Hold on!

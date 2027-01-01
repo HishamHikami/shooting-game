@@ -435,3 +435,7 @@ Je recharge. || Reloading.
 ## base_pool_collect
 [confident] You owe me. Pay up.
 [confident] The bet. Rack them.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## tied_done
+[cold] Tied. Stay down.

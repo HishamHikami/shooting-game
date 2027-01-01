@@ -434,3 +434,7 @@ Achha hoon. Thanks for asking. || I'm good. Thanks for asking.
 ## base_pool_collect
 [softly] You owe me a game. If you want.
 [calm] The bet, Command.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## tied_done
+[calm] Prisoner secure.

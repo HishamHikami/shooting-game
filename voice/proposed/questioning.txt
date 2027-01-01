@@ -1,0 +1,29 @@
+# PROPOSED (not recorded): questioning a prisoner
+# For approval. One take per line once approved; nothing here is recorded yet.
+# Built already (no voice yet): a frightened prisoner you answer may tell you where his mates are; they go
+# on your map ("He talked: 2 more, marked on your map"). These lines give that moment a voice:
+#   question        Command asks him, ~3 s after answering his plea (whisper while the squad's SILENT).
+#   surrender_talk  his answer, just before his mates go on your map.
+# Count: Command 2, 13 enemy voices x 1 = 15 lines.
+
+# ===================== COMMAND (Damyen, the player) =====================
+## question
+[calm] [low] Who else is out there? Talk.
+## question_whisper
+[whisper] Quietly. Who else is here?
+
+# ===================== ENEMIES =====================
+## surrender_talk
+e01: [panicked] Two more! Over that way! That's all I know, I swear!
+e02: [panicked] There's guys back there! A couple! That's it, that's all!
+e03: [pleading] Two of them. Just past there. That's everything, I promise.
+e04: [panicked] There's more o' us, ower there! That's all I know!
+e05: [panicked] Couple more blokes, back that way! That's it, mate!
+e06: [panicked] Two more, man! That side! That's all, I swear!
+e07: [panicked] في اثنين هناك! بس هذا اللي أعرفه! || Two more over there! That's all I know!
+e08: [panicked] Ещё двое, там! Больше ничего не знаю! || Two more, over there! I don't know anything else!
+e09: [panicked] ¡Hay dos más, por allí! ¡Es todo lo que sé! || Two more, over there! That's all I know!
+e10: [panicked] उधर दो और हैं! बस इतना ही पता है! || Two more over there! That's all I know!
+e11: [panicked] Tem mais dois ali! É tudo que eu sei! || Two more over there! That's all I know!
+e12: [pleading] Il y en a deux autres, par là! C'est tout ce que je sais! || Two more, over there! That's all I know!
+e13: [low] [shaky] Two more. That way. That's all. I swear it.

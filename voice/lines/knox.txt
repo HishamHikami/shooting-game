@@ -429,3 +429,7 @@ Make we go. || Let's go.
 ## base_pool_collect
 [firm] You owe me a game, Command.
 [dry] The bet. Rack them.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## tied_done
+[firm] Got him. Cuffed.

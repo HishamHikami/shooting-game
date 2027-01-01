@@ -648,6 +648,18 @@ signing and uploading the iPhone app to TestFlight.
   not the one on a flank or a breach, or the hostage's guard) walks over and
   ties him, the same 1.5 s as you ("KNOX tied him up"). Leave him unwatched for 10 s and he picks his gun
   back up. Your squad doesn't shoot guards who've given up.
+  - **What's said:** you (Command) order "Hands up! Now!" (whispered while SILENT) and he shouts he gives up.
+    A few seconds on, a frightened man pleads ("I got a family, man! Two kids!"); an old hand threatens
+    instead ("You won't get far"). Tying him, you tell him "Don't move. It's over." and he complains; a
+    squadmate who ties him says so ("He's secure."). Left alone, he mutters just before he goes for his
+    gun: a last warning if you're close enough to hear.
+  - **Answering him:** if you have him covered yourself (within 10 m), you answer a plea ("Then do as
+    you're told, and you'll see them again."). Calmed, he stays put three times as long unwatched, and a
+    frightened man may tell you where his mates are: up to two within 40 m go on your map for good.
+  - **Fakes:** now and then an old hand only pretends (never a heavy). He waits until one of you comes
+    within 3 m, or looks away within 7 m, mutters, and goes for his gun 0.7 s later.
+  - A guard down wounded calls for help now and then ("I'm hit! Get me outta here!"), the mate who comes
+    for him shouts "I got you!", and a man who breaks and runs yells it ("I ain't dyin' here!").
 - **New hostiles:**
   - **Heavy:** bigger, in plate armour with a visor, carrying an ANVIL-60.
     His armour soaks most of a body hit until it's shot off, and heavier

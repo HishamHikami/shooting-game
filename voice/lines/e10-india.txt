@@ -59,3 +59,21 @@
 [bored] कितनी गर्मी है यार. || It's so hot, man.
 [bored] ड्यूटी कब खत्म होगी? || When does duty end?
 [tired] चाय मिलेगी कहीं? || Can I get tea somewhere?
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## surrender_plea
+[panicked] मेरा परिवार है! मेरे बच्चे हैं! रहम करो! || I have a family! I have children! Have mercy!
+[pleading] मैं तो बस पहरेदार हूँ! मुझे कुछ नहीं पता! || I'm just a guard! I don't know anything!
+## surrender_defiant
+[angry] [low] यहाँ से ज़िंदा नहीं निकलोगे। || You won't get out of here alive.
+## surrender_tied
+[pained] आराम से! आराम से! मैं कुछ नहीं कर रहा! || Easy! Easy! I'm not doing anything!
+## surrender_rearm
+[low] [whisper] अभी... || Now...
+## broken_run
+[panicked] भागो! मैं यहाँ नहीं मरूँगा! || Run! I'm not dying here!
+## down_help
+[pained] मुझे गोली लगी है! बचाओ! || I've been shot! Save me!
+[pained] [weak] मुझे छोड़ के मत जाओ... || Don't leave me...
+## rescue_grab
+[urgent] पकड़ लिया! रुको, बस! || Got you! Hold on!

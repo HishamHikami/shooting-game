@@ -54,8 +54,12 @@ class VoiceTest {
 
     private val squadAsks = VoiceLine.values().filter { !it.hostile && it != VoiceLine.ORDER && it != VoiceLine.TALK && it != VoiceLine.COMMAND }.map { it.key }.toSet() +
         // REGROUP ALL: they answer as to REGROUP. GO: nothing to answer, they go.
-        Order.values().filter { it != Order.REGROUP_ALL && it != Order.EXECUTE }.map { it.voiceKey }
-    private val enemyAsks = VoiceLine.values().filter { it.hostile }.map { it.key }.toSet()
+        Order.values().filter { it != Order.REGROUP_ALL && it != Order.EXECUTE }.map { it.voiceKey } +
+        // Done tying a prisoner.
+        listOf("tied_done")
+    private val enemyAsks = VoiceLine.values().filter { it.hostile }.map { it.key }.toSet() +
+        // Giving up and being taken (SurrenderBrain), down and calling, dragging a mate in, breaking.
+        listOf("surrender_plea", "surrender_defiant", "surrender_tied", "surrender_rearm", "broken_run", "down_help", "rescue_grab")
 
     @Test
     fun everyLineTheGameSaysIsInEverySheet() {
@@ -77,7 +81,7 @@ class VoiceTest {
         val moments = com.breachline.game.core.Order.values().map { it.voiceKey }.filter { it !in waiting } + listOf("ask_scout", "ask_watch", "ask_okay", "ask_door", "ask_body") +
             listOf("fine", "hurt", "sad", "good").map { "okay_$it" } +
             listOf("mission_start", "hush", "mark", "detonate", "man_down", "alarm", "radio_cut", "intel", "extract",
-                "mission_done", "mission_failed", "answer_boss", "scout_back") +
+                "mission_done", "mission_failed", "answer_boss", "scout_back", "order_hands_up", "tie_up", "plea_answer") +
             com.breachline.game.core.Roster.ALL.map { "kia_" + it.callsign.lowercase() }
         for (m in moments) assertNotNull(bank.pick("command", m), "command/$m")
         // Whispered, for every order (the movement ones and the jobs) and every ask but SILENT and LOUD.

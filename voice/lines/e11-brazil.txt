@@ -59,3 +59,21 @@
 [bored] Que calor, meu Deus. || God, it's hot.
 [bored] Quando acaba o turno? || When does the shift end?
 [cheerful] Alguém tem um cafezinho? || Anyone got a coffee?
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## surrender_plea
+[panicked] Eu tenho família! Tenho filhos! Por favor! || I have a family! I have kids! Please!
+[pleading] Eu só trabalho aqui, cara! Só pelo dinheiro! || I just work here, man! Just for the money!
+## surrender_defiant
+[angry] [low] Vocês não vão sair daqui. || You're not getting out of here.
+## surrender_tied
+[pained] Calma! Calma! Não vou fazer nada! || Easy! Easy! I won't do anything!
+## surrender_rearm
+[low] [whisper] Agora... || Now...
+## broken_run
+[panicked] Tô fora! Não vou morrer aqui! || I'm out! I'm not dying here!
+## down_help
+[pained] Fui atingido! Alguém me ajuda! || I'm hit! Somebody help me!
+[pained] [weak] Não me deixa aqui... || Don't leave me here...
+## rescue_grab
+[urgent] Te peguei! Aguenta firme! || Got you! Hang in there!

@@ -228,6 +228,7 @@ bishop	base_pool_owe	1	2481	I owe you, jefe. I pay my debts.
 bishop	base_pool_owe	2	1079	A bet's a bet.
 bishop	base_pool_collect	1	1737	You owe me a game, jefe.
 bishop	base_pool_collect	2	824	The bet.
+bishop	tied_done	1	1963	Restrained. He's done.
 command	mission_start	1	2066	Ledger first. Then home.
 command	mission_start	2	3115	Quiet as long as we can. Loud when we must.
 command	mission_start	3	2559	Same as always. Everybody comes back.
@@ -415,6 +416,12 @@ command	base_pool_lose	3	1182	The table's crooked.
 command	base_pool_good	1	972	Good shot.
 command	base_pool_good	2	741	Not bad.
 command	base_pool_good	3	846	Nice one.
+command	order_hands_up	1	1327	Hands up! Now!
+command	order_hands_up	2	2060	Drop it. Hands where I can see them.
+command	order_hands_up_whisper	1	2333	Don't. Hands up. Slowly.
+command	tie_up	1	1755	Don't move. It's over.
+command	plea_answer	1	2431	Then do as you're told, and you'll see them again.
+command	plea_answer	2	2262	Nobody's dying today if you stay down.
 drake	contact	1	1605	Contact! Up front!
 drake	contact	2	1392	Lads, contact!
 drake	contact	3	3582	There's one. Two. Ah, there's loads.
@@ -645,6 +652,7 @@ drake	base_pool_owe	1	2299	I owe you, boss. Fair's fair.
 drake	base_pool_owe	2	2135	A bet's a bet!
 drake	base_pool_collect	1	1835	You owe me a game, boss!
 drake	base_pool_collect	2	666	Pay up!
+drake	tied_done	1	2656	Tied. He's not going anywhere.
 e01-us-gravel	spotted	1	1640	There! Open fire!
 e01-us-gravel	spotted	2	1914	Got eyes on 'em! Light 'em up!
 e01-us-gravel	spotted	3	1618	Contact! Over there!
@@ -677,6 +685,15 @@ e01-us-gravel	surrender	2	2072	Okay, okay! I give up!
 e01-us-gravel	idle	1	3397	Twelve-hour shift and they won't even fix the AC.
 e01-us-gravel	idle	2	2166	Nothin' ever happens out here.
 e01-us-gravel	idle	3	2191	Who's got coffee?
+e01-us-gravel	surrender_plea	1	3211	I got a family, man! Two kids! Please!
+e01-us-gravel	surrender_plea	2	3069	I just work here! They pay me, that's all!
+e01-us-gravel	surrender_defiant	1	2930	Go ahead. Tie me up. Won't save you.
+e01-us-gravel	surrender_tied	1	3098	Easy! Easy... I ain't fightin'.
+e01-us-gravel	surrender_rearm	1	1000	...nobody's lookin'.
+e01-us-gravel	broken_run	1	2197	Forget this! I ain't dyin' here!
+e01-us-gravel	down_help	1	2924	I'm hit! Somebody! Get me outta here!
+e01-us-gravel	down_help	2	2731	Don't leave me... don't leave me here...
+e01-us-gravel	rescue_grab	1	2164	I got you! Hang on, I got you!
 e02-us-brooklyn	spotted	1	2005	Hey! There they are! Shoot 'em!
 e02-us-brooklyn	spotted	2	1482	Over there! Get 'em!
 e02-us-brooklyn	spotted	3	1834	I see ya! Open fire!
@@ -709,6 +726,15 @@ e02-us-brooklyn	surrender	2	1627	I give! I give!
 e02-us-brooklyn	idle	1	4863	I told my cousin, I said, this job's easy. Easy, he says.
 e02-us-brooklyn	idle	2	2690	Who's on the late shift? Not me.
 e02-us-brooklyn	idle	3	2468	Sand in my sandwich. Again.
+e02-us-brooklyn	surrender_plea	1	3633	I got a wife! A baby girl! C'mon, please!
+e02-us-brooklyn	surrender_plea	2	2902	I'm nobody! I drive the truck, that's it!
+e02-us-brooklyn	surrender_defiant	1	2295	You got no idea who you're messin' with.
+e02-us-brooklyn	surrender_tied	1	3458	Ow! Alright, alright, I'm not goin' nowhere!
+e02-us-brooklyn	surrender_rearm	1	2434	Okay... okay... now.
+e02-us-brooklyn	broken_run	1	1719	I'm out! I'm outta here!
+e02-us-brooklyn	down_help	1	2675	I'm bleedin'! Somebody get over here!
+e02-us-brooklyn	down_help	2	1919	Come on... somebody...
+e02-us-brooklyn	rescue_grab	1	2055	Grab my arm! I got you! Move!
 e03-uk-gravel	spotted	1	1984	Contact! Open fire!
 e03-uk-gravel	spotted	2	1352	There! Take them!
 e03-uk-gravel	spotted	3	1859	Eyes on! Engage!
@@ -741,6 +767,15 @@ e03-uk-gravel	surrender	2	1711	Don't shoot! I'm out!
 e03-uk-gravel	idle	1	3177	Kettle's broken again. Unbelievable.
 e03-uk-gravel	idle	2	2480	Pay's good. Company's rubbish.
 e03-uk-gravel	idle	3	2206	Another night in paradise.
+e03-uk-gravel	surrender_plea	1	4372	I've got kids back home. Please. Let me see them again.
+e03-uk-gravel	surrender_plea	2	3663	I'm done. I'm done. You'll get no trouble from me.
+e03-uk-gravel	surrender_defiant	1	2852	You won't get far. They'll have heard all this.
+e03-uk-gravel	surrender_tied	1	2854	Steady on... not so tight.
+e03-uk-gravel	surrender_rearm	1	818	Right then.
+e03-uk-gravel	broken_run	1	2762	Not worth it! Get clear! Get clear!
+e03-uk-gravel	down_help	1	3444	Man down! I'm down! Need a hand here!
+e03-uk-gravel	down_help	2	2692	Lads... lads, I'm hit...
+e03-uk-gravel	rescue_grab	1	2739	On me! I've got you! Keep your head down!
 e04-scot	spotted	1	1562	There they are! Get them!
 e04-scot	spotted	2	1922	Over there! Open fire!
 e04-scot	spotted	3	1635	I've got them! Shoot!
@@ -773,6 +808,15 @@ e04-scot	surrender	2	1747	I give up! I give up!
 e04-scot	idle	1	3130	It's roasting. I'd kill for a bit of rain.
 e04-scot	idle	2	3164	My maw thinks I'm in security. Well.
 e04-scot	idle	3	2676	Another twelve hours of sand.
+e04-scot	surrender_plea	1	2759	Please! I've a wee girl at home! Please!
+e04-scot	surrender_plea	2	2959	I'm just a guard, pal! I don't know anythin'!
+e04-scot	surrender_defiant	1	1754	Ye'll no' get out o' here alive.
+e04-scot	surrender_tied	1	3227	Aye, aye, I'm no' movin'! Easy!
+e04-scot	surrender_rearm	1	1162	Now or never.
+e04-scot	broken_run	1	1885	Sod this! I'm away!
+e04-scot	down_help	1	2224	I'm hit! Help me, someone!
+e04-scot	down_help	2	1581	Don't leave me lyin' here...
+e04-scot	rescue_grab	1	2079	C'mere! I've got ye! Hold on!
 e05-aus	spotted	1	1871	There! Open fire!
 e05-aus	spotted	2	1881	Got 'em! Over there, mate!
 e05-aus	spotted	3	1497	Contact! Get 'em!
@@ -805,6 +849,15 @@ e05-aus	surrender	2	1678	I'm out! I give up!
 e05-aus	idle	1	1988	Hotter than a barbie out here.
 e05-aus	idle	2	1726	Reckon we'll get paid this month?
 e05-aus	idle	3	1665	Anyone up for cards after shift?
+e05-aus	surrender_plea	1	3032	Mate, please! I've got a family! Kids!
+e05-aus	surrender_plea	2	2683	I'm just here for the money, mate! That's all!
+e05-aus	surrender_defiant	1	2024	Yeah, good luck gettin' out, mate.
+e05-aus	surrender_tied	1	2900	Alright, alright! I'm not goin' anywhere!
+e05-aus	surrender_rearm	1	1520	Righto... now.
+e05-aus	broken_run	1	2327	Nah! Stuff this! I'm gone!
+e05-aus	down_help	1	2473	I'm hit! Somebody! I'm hit!
+e05-aus	down_help	2	1696	Help... somebody...
+e05-aus	rescue_grab	1	2482	Got ya! Hang on, I'm pullin' ya out!
 e06-za	spotted	1	1401	There! Shoot!
 e06-za	spotted	2	1750	Got them! Open fire!
 e06-za	spotted	3	1871	There! Over there!
@@ -837,6 +890,15 @@ e06-za	surrender	2	1331	I give up, man!
 e06-za	idle	1	1732	Ugh, this heat.
 e06-za	idle	2	2172	I could do with a barbecue right now.
 e06-za	idle	3	2743	Yeah, well. Another long night.
+e06-za	surrender_plea	1	2654	Please, man! I've got a wife and kids, man!
+e06-za	surrender_plea	2	2941	It's just a job, bru! Just a job!
+e06-za	surrender_defiant	1	3416	You think this is over? Ag, it's not over.
+e06-za	surrender_tied	1	2908	Eina! Okay, okay, I'm not fighting!
+e06-za	surrender_rearm	1	1863	Okay... now, now.
+e06-za	broken_run	1	1895	Voertsek! I'm out of here!
+e06-za	down_help	1	1990	I'm hit! Help me, man!
+e06-za	down_help	2	1498	Don't leave me, bru...
+e06-za	rescue_grab	1	1737	I've got you! Come, come!
 e07-iraq	spotted	1	1809	There! Hit them!
 e07-iraq	spotted	2	1731	I see them! Open fire!
 e07-iraq	spotted	3	1412	There! Quick!
@@ -869,6 +931,15 @@ e07-iraq	surrender	2	1663	Enough! Enough!
 e07-iraq	idle	1	2068	The heat here is unbearable.
 e07-iraq	idle	2	1570	When does the shift end?
 e07-iraq	idle	3	1744	I want to go home.
+e07-iraq	surrender_plea	1	2873	I have a family! I have children! Please!
+e07-iraq	surrender_plea	2	2260	I'm just a guard! I don't know anything!
+e07-iraq	surrender_defiant	1	1484	You won't get out of here.
+e07-iraq	surrender_tied	1	3062	Gently! Gently! I won't do anything!
+e07-iraq	surrender_rearm	1	676	Now...
+e07-iraq	broken_run	1	2029	Pull back! I'm not dying here!
+e07-iraq	down_help	1	1988	I'm hit! Help me!
+e07-iraq	down_help	2	1811	Don't leave me...
+e07-iraq	rescue_grab	1	1388	I've got you! Hold on!
 e08-russia	spotted	1	1658	There they are! Fire!
 e08-russia	spotted	2	1589	I see them! Shoot!
 e08-russia	spotted	3	1228	There! Fire!
@@ -901,6 +972,15 @@ e08-russia	surrender	2	2063	That's it! I give up!
 e08-russia	idle	1	2367	The heat. I'm so sick of it.
 e08-russia	idle	2	1640	When does the shift end?
 e08-russia	idle	3	1655	Anyone got tea?
+e08-russia	surrender_plea	1	2835	I have a family! Children! Please!
+e08-russia	surrender_plea	2	3195	I'm just a guard! They pay me, that's all!
+e08-russia	surrender_defiant	1	1590	You won't walk out of here.
+e08-russia	surrender_tied	1	2645	Easy, easy! I'm not struggling!
+e08-russia	surrender_rearm	1	1545	Come on... now.
+e08-russia	broken_run	1	2021	Get out! I'm not dying here!
+e08-russia	down_help	1	2058	I'm wounded! Help!
+e08-russia	down_help	2	1942	Don't leave me...
+e08-russia	rescue_grab	1	1765	I've got you! Hold on!
 e09-spain	spotted	1	1754	There they are! Fire!
 e09-spain	spotted	2	1930	I see them! Shoot!
 e09-spain	spotted	3	1608	There! Get them!
@@ -933,6 +1013,15 @@ e09-spain	surrender	2	2105	Okay, okay! I give up!
 e09-spain	idle	1	2495	God, it's hot.
 e09-spain	idle	2	1663	When does the shift end?
 e09-spain	idle	3	1826	They don't pay enough for this.
+e09-spain	surrender_plea	1	3132	I have a family! I have kids! Please!
+e09-spain	surrender_plea	2	2708	I'm just a guard! I don't know anything!
+e09-spain	surrender_defiant	1	2106	You won't leave here alive.
+e09-spain	surrender_tied	1	3025	Careful! Okay, okay, I'm not moving!
+e09-spain	surrender_rearm	1	878	Now...
+e09-spain	broken_run	1	1759	Screw this! I'm out of here!
+e09-spain	down_help	1	2079	I'm hit! Help!
+e09-spain	down_help	2	1917	Don't leave me here...
+e09-spain	rescue_grab	1	1457	I've got you! Hang on!
 e10-india	spotted	1	1685	There they are! Open fire!
 e10-india	spotted	2	1646	Spotted them! Shoot!
 e10-india	spotted	3	1305	Over there! Quick!
@@ -965,6 +1054,15 @@ e10-india	surrender	2	1922	Enough! Enough! Stop!
 e10-india	idle	1	1814	It's so hot, man.
 e10-india	idle	2	1913	When does duty end?
 e10-india	idle	3	1912	Can I get tea somewhere?
+e10-india	surrender_plea	1	3366	I have a family! I have children! Have mercy!
+e10-india	surrender_plea	2	2975	I'm just a guard! I don't know anything!
+e10-india	surrender_defiant	1	2041	You won't get out of here alive.
+e10-india	surrender_tied	1	3299	Easy! Easy! I'm not doing anything!
+e10-india	surrender_rearm	1	583	Now...
+e10-india	broken_run	1	2087	Run! I'm not dying here!
+e10-india	down_help	1	2381	I've been shot! Save me!
+e10-india	down_help	2	2009	Don't leave me...
+e10-india	rescue_grab	1	1910	Got you! Hold on!
 e11-brazil	spotted	1	1895	There they are! Fire!
 e11-brazil	spotted	2	1927	I see them! Shoot!
 e11-brazil	spotted	3	1352	There! Get them!
@@ -997,6 +1095,15 @@ e11-brazil	surrender	2	2179	Easy, easy! I give up!
 e11-brazil	idle	1	2302	God, it's hot.
 e11-brazil	idle	2	1397	When does the shift end?
 e11-brazil	idle	3	1215	Anyone got a coffee?
+e11-brazil	surrender_plea	1	3106	I have a family! I have kids! Please!
+e11-brazil	surrender_plea	2	3153	I just work here, man! Just for the money!
+e11-brazil	surrender_defiant	1	1873	You're not getting out of here.
+e11-brazil	surrender_tied	1	2838	Easy! Easy! I won't do anything!
+e11-brazil	surrender_rearm	1	630	Now...
+e11-brazil	broken_run	1	2142	I'm out! I'm not dying here!
+e11-brazil	down_help	1	2437	I'm hit! Somebody help me!
+e11-brazil	down_help	2	1955	Don't leave me here...
+e11-brazil	rescue_grab	1	1642	Got you! Hang in there!
 e12-fr-woman	spotted	1	1395	There they are! Fire!
 e12-fr-woman	spotted	2	1555	I see them! Shoot!
 e12-fr-woman	spotted	3	1418	Over there! Quick!
@@ -1029,6 +1136,15 @@ e12-fr-woman	surrender	2	2143	Okay, okay! I'm done!
 e12-fr-woman	idle	1	2107	This heat is unbelievable.
 e12-fr-woman	idle	2	2482	Six more hours. Great.
 e12-fr-woman	idle	3	1715	Anyone got coffee?
+e12-fr-woman	surrender_plea	1	3107	I have a family! I have a daughter! I beg you!
+e12-fr-woman	surrender_plea	2	2583	I'm only the guard! I don't know anything!
+e12-fr-woman	surrender_defiant	1	1586	You won't get out of here.
+e12-fr-woman	surrender_tied	1	2815	Gently! Gently! I'm not moving!
+e12-fr-woman	surrender_rearm	1	654	Now...
+e12-fr-woman	broken_run	1	1728	It's over! I'm getting out!
+e12-fr-woman	down_help	1	2181	I'm hit! Help!
+e12-fr-woman	down_help	2	1749	Don't leave me...
+e12-fr-woman	rescue_grab	1	1679	I've got you! Hold on!
 e13-us-woman	spotted	1	1569	There. Kill them.
 e13-us-woman	spotted	2	1855	Contact! Open fire!
 e13-us-woman	spotted	3	1035	I see you.
@@ -1061,6 +1177,15 @@ e13-us-woman	surrender	2	3228	Fine. I'm done. I'm done.
 e13-us-woman	idle	1	3185	If anyone falls asleep on watch, I'll know.
 e13-us-woman	idle	2	4413	Command says stay alert. Command isn't standing in the sand.
 e13-us-woman	idle	3	2156	Check your radios. All of them.
+e13-us-woman	surrender_plea	1	3611	I have a son. He's six. Please.
+e13-us-woman	surrender_plea	2	3923	Look, I just run the shifts. I'm nobody to you.
+e13-us-woman	surrender_defiant	1	2700	You're making a mistake. A big one.
+e13-us-woman	surrender_tied	1	2633	Careful. I'll remember your face.
+e13-us-woman	surrender_rearm	1	938	Sloppy.
+e13-us-woman	broken_run	1	2189	That's it, we're done here! Go!
+e13-us-woman	down_help	1	2570	I'm hit! Get over here! Now!
+e13-us-woman	down_help	2	2302	Somebody... anybody...
+e13-us-woman	rescue_grab	1	1837	I've got you. Stay with me.
 echo	contact	1	2035	Contact. I heard them first.
 echo	contact	2	2814	Contact. Two, around the corner.
 echo	contact	3	1318	Come on, contact!
@@ -1294,6 +1419,7 @@ echo	base_pool_owe	1	2522	I owe you. I'll still win.
 echo	base_pool_owe	2	1213	A bet's a bet.
 echo	base_pool_collect	1	2511	You owe me. I'll break.
 echo	base_pool_collect	2	1598	The bet, Command.
+echo	tied_done	1	2307	Secure. He won't try anything.
 hawk	contact	1	2119	Contact. On the ridge.
 hawk	contact	2	2897	Enemy. Two of them, far side.
 hawk	contact	3	3224	Hey… wait. Contact. Window.
@@ -1526,6 +1652,7 @@ hawk	base_pool_owe	1	2524	I owe you a game. I remember.
 hawk	base_pool_owe	2	1187	A bet's a bet.
 hawk	base_pool_collect	1	2409	You owe me a game. If you want.
 hawk	base_pool_collect	2	1703	The bet, Command.
+hawk	tied_done	1	1055	Prisoner secure.
 knox	contact	1	1675	Contact. Front.
 knox	contact	2	1439	Enemy. Eyes up.
 knox	contact	3	2373	Eyes open. Contact.
@@ -1755,6 +1882,7 @@ knox	base_pool_owe	1	2834	I owe you one. I know. Rack them.
 knox	base_pool_owe	2	1292	A bet's a bet.
 knox	base_pool_collect	1	1799	You owe me a game, Command.
 knox	base_pool_collect	2	1801	The bet. Rack them.
+knox	tied_done	1	1524	Got him. Cuffed.
 nova	contact	1	1693	Contact. Front.
 nova	contact	2	2282	Contact. Of course.
 nova	contact	3	1471	Careful, contact!
@@ -1987,6 +2115,7 @@ nova	base_pool_owe	1	2814	I owe you. Let's get it over with.
 nova	base_pool_owe	2	1209	A bet's a bet.
 nova	base_pool_collect	1	2374	You owe me a game. I remember.
 nova	base_pool_collect	2	2197	The bet. Rack them.
+nova	tied_done	1	1022	He's secured.
 rook	contact	1	2083	Contact! Contact! There!
 rook	contact	2	1790	Watch out! Guys over there!
 rook	contact	3	3477	Okay, that's a guy. With a gun. Contact!
@@ -2216,6 +2345,7 @@ rook	base_pool_owe	1	3928	I owe you a game. I remember. Sadly.
 rook	base_pool_owe	2	1947	Okay! I pay my debts!
 rook	base_pool_collect	1	2515	You owe me a game! You owe me!
 rook	base_pool_collect	2	1063	Pay up, Command!
+rook	tied_done	1	963	He's secure.
 sable	contact	1	1361	Contact! Front!
 sable	contact	2	1532	Contact. Mine.
 sable	contact	3	1292	Watch out, contact!
@@ -2449,6 +2579,7 @@ sable	base_pool_owe	1	2859	I owe you. Don't make a big thing of it.
 sable	base_pool_owe	2	2921	Fine. I owe you. Watch me win anyway.
 sable	base_pool_collect	1	1685	You owe me. Pay up.
 sable	base_pool_collect	2	1574	The bet. Rack them.
+sable	tied_done	1	1641	Tied. Stay down.
 vega	contact	1	2007	Contact. Rooftop.
 vega	contact	2	1633	Contact. Two.
 vega	contact	3	2395	There. Window, left.
@@ -2685,6 +2816,7 @@ vega	base_pool_owe	1	2688	I lost the bet. I didn't lose at pool.
 vega	base_pool_owe	2	1833	A bet's a bet. Fine.
 vega	base_pool_collect	1	1973	You owe me. Rack them.
 vega	base_pool_collect	2	1572	The bet, Command.
+vega	tied_done	1	1311	Tied up tight.
 wren	contact	1	2007	Contact. Just there.
 wren	contact	2	2996	Oh. Contact. Two of them.
 wren	contact	3	2219	Enemy. Front.
@@ -2923,6 +3055,7 @@ wren	base_pool_owe	1	2318	I owe you a game. Okej.
 wren	base_pool_owe	2	1412	A bet's a bet.
 wren	base_pool_collect	1	1473	You owe me a game.
 wren	base_pool_collect	2	1689	The bet, Command.
+wren	tied_done	1	2129	Got him. He's not fighting.
 vega	talk_knox_vega_1	1	2058	You haven't said anything in an hour.
 knox	talk_knox_vega_1	1	1133	Neither have you.
 vega	talk_knox_vega_2	1	1088	It was nice.

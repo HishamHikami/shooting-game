@@ -59,3 +59,21 @@
 [bored] It's roasting. I'd kill for a bit of rain.
 [bored] My maw thinks I'm in security. [short pause] Well.
 [tired] Another twelve hours of sand.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## surrender_plea
+[panicked] Please! I've a wee girl at home! Please!
+[pleading] I'm just a guard, pal! I don't know anythin'!
+## surrender_defiant
+[angry] Ye'll no' get out o' here alive.
+## surrender_tied
+[pained] Aye, aye, I'm no' movin'! Easy!
+## surrender_rearm
+[low] [whisper] Now or never.
+## broken_run
+[panicked] Sod this! I'm away!
+## down_help
+[pained] I'm hit! Help me, someone!
+[pained] [weak] Don't leave me lyin' here...
+## rescue_grab
+[urgent] C'mere! I've got ye! Hold on!

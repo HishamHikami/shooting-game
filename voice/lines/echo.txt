@@ -435,3 +435,7 @@ Tayyib. Mine. || Okay. Mine.
 ## base_pool_collect
 [amused] You owe me. I'll break.
 [dry] The bet, Command.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## tied_done
+[calm] Secure. He won't try anything.

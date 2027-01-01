@@ -59,3 +59,21 @@
 [bored] Hotter than a barbie out here.
 [bored] Reckon we'll get paid this month?
 [cheerful] Anyone up for cards after shift?
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## surrender_plea
+[panicked] Mate, please! I've got a family! Kids!
+[pleading] I'm just here for the money, mate! That's all!
+## surrender_defiant
+[angry] [low] Yeah, good luck gettin' out, mate.
+## surrender_tied
+[pained] Alright, alright! I'm not goin' anywhere!
+## surrender_rearm
+[low] [whisper] Righto... now.
+## broken_run
+[panicked] Nah! Stuff this! I'm gone!
+## down_help
+[pained] I'm hit! Somebody! I'm hit!
+[pained] [weak] Help... somebody...
+## rescue_grab
+[urgent] Got ya! Hang on, I'm pullin' ya out!

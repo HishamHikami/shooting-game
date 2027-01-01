@@ -103,6 +103,8 @@ class Stats {
     var environmentKills = 0
     /** Hostiles who surrendered and were tied up. */
     var captured = 0
+    /** Prisoners who told you where their mates were. */
+    var questioned = 0
     var revives = 0
 }
 
@@ -1302,7 +1304,8 @@ class World(
     var tactical1Left = 2
     var tactical2Left = 2
 
-    private val lastLine = HashMap<VoiceLine, Float>()
+    /** When each kind of line was last said (by anyone): the line and its situation. */
+    private val lastLine = HashMap<String, Float>()
     /** When the squad last said anything. */
     var lastVoiceTime = -99f
         private set
@@ -1792,11 +1795,12 @@ class World(
         val okWhileDead = line == VoiceLine.HIT || line == VoiceLine.H_HIT
         if (!a.alive && !okWhileDead) return false
         if (time - a.lastSpoke < minGap) return false
-        if (time - (lastLine[line] ?: -99f) < 3f) return false
+        val kind = line.name + "/" + situation
+        if (time - (lastLine[kind] ?: -99f) < 3f) return false
         if (time - lastVoiceTime < 0.7f && !line.hostile) return false
         if (chance < 1f && rnd.nextFloat() > chance) return false
         a.lastSpoke = time
-        lastLine[line] = time
+        lastLine[kind] = time
         if (!line.hostile) lastVoiceTime = time
         voices.add(VoiceEvent(a, line, situation))
         // No words on screen either: a bubble over the speaker says what kind of thing it was.
@@ -2956,6 +2960,27 @@ class World(
         return true
     }
 
+    /** Guards who've started being tied (the lines at the start of it are said once). */
+    private val tieSpoken = HashSet<Int>()
+
+    /**
+     * A prisoner Command talked round tells what he knows: the nearest of his own (up to two he knows of,
+     * within [TALK_RANGE]) go on your map for good.
+     */
+    fun questioned(g: Actor) {
+        if (!g.alive || !g.surrendered) return
+        val told = actors.filter { it !== g && it.alive && !it.downed && !it.surrendered && !it.boarded && it.team == g.team &&
+            it.role != Role.DOG && !it.intelMark && dist(it.x, it.y, g.x, g.y) < TALK_RANGE }
+            .sortedBy { dist2(it.x, it.y, g.x, g.y) }.take(2)
+        for (t in told) t.intelMark = true
+        stats.questioned++
+        toast(when (told.size) {
+            0 -> "He talked: nobody else close, he says"
+            1 -> "He talked: one more, marked on your map"
+            else -> "He talked: ${told.size} more, marked on your map"
+        })
+    }
+
     /** Only a mate who actually sees him drop knows: a quiet kill stays quiet for everyone else. */
     private fun witnesses(v: Actor, src: Actor?) {
         for (m in actors) {
@@ -3078,6 +3103,8 @@ class World(
                 continue
             }
             if (rnd.nextFloat() < dt * 1.5f) decals.add(Decal(d.x, d.y, rnd.nextFloat() * TAU, DecalKind.BLOOD, 0.15f + rnd.nextFloat() * 0.1f))
+            // A hostile on the ground calls for his mates now and then (fainter as he goes).
+            if (d.team != playerTeam && d.draggedBy == null && rnd.nextFloat() < dt * DOWN_CALL_RATE) say(d, VoiceLine.H_HIT, 1f, 5f, "down_help")
             val g = d.draggedBy ?: continue
             if (!g.active || g.dragging !== d) { d.draggedBy = null; continue }
             val dx = d.x - g.x
@@ -3129,7 +3156,11 @@ class World(
 
     fun surrender(g: Actor, by: Actor) {
         g.surrendered = true
-        g.brain = SurrenderBrain(g.brain)
+        // Now and then an old hand only pretends (see SurrenderBrain.feint); never a heavy, never a man who broke.
+        val tr = g.traits
+        val feint = g.role != Role.HEAVY && (g.brain as? EnemyBrain)?.shaken != true &&
+            (tr.grade == Traits.Grade.VETERAN || tr.nerve > 0.4f) && rnd.nextFloat() < FEINT_CHANCE
+        g.brain = SurrenderBrain(g.brain, feint)
         g.sprinting = false
         g.crouching = false
         g.facing = atan2(by.y - g.y, by.x - g.x)
@@ -3138,7 +3169,9 @@ class World(
         if (by === player) {
             player.emote(Emote.ORDER, time)
             player.emoteText = "HANDS UP!"
-            nearestTeammate(g.x, g.y)?.let { say(it, VoiceLine.SURRENDER, 0.7f, 0f) }
+            commandSays("order_hands_up")
+        } else if (by.role == Role.TEAMMATE) {
+            say(by, VoiceLine.SURRENDER, 1f, 0f)
             toast("He's given up: walk up to him to tie him, or leave him to the squad")
         }
     }
@@ -3149,6 +3182,12 @@ class World(
      */
     fun restrainStep(by: Actor, g: Actor, dt: Float): Boolean {
         if (!g.alive || !g.surrendered || g.restrained) return g.restrained
+        // Starting to tie him: you tell him to keep still; he complains (or threatens).
+        if (g.id !in tieSpoken) {
+            tieSpoken += g.id
+            if (by === player) commandSays("tie_up", whisper = false)
+            say(g, VoiceLine.H_SURRENDER, 1f, 0f, "surrender_tied")
+        }
         g.restrainAt = time
         by.facing = turnTowards(by.facing, atan2(g.y - by.y, g.x - by.x), 6f * dt)
         g.restrainProgress = min(1f, g.restrainProgress + dt / RESTRAIN_TIME)
@@ -3163,6 +3202,7 @@ class World(
         award(Merit.CAPTURE)
         sound(SoundId.SWITCH, g.x, g.y, 0.8f)
         toast(if (by === player) "Hostile restrained" else "${by.callsign} tied him up")
+        if (by !== player && by.role == Role.TEAMMATE) say(by, VoiceLine.CLEAR, 1f, 0f, "tied_done")
         if (hostilesLeft == 0) toast("Area clear")
     }
 
@@ -4020,6 +4060,10 @@ class World(
         const val ENEMY_PATCH_TIME = 5f
         /** How close you finish off a hostile lying on the ground; how far a group's losses tell on the rest. */
         const val FINISH_RANGE = 6f
+        /** How often a hostile who's down calls out (per second); how often a surrender's a fake (of those who might); how far a prisoner's knowledge goes. */
+        const val DOWN_CALL_RATE = 0.15f
+        const val FEINT_CHANCE = 0.25f
+        const val TALK_RANGE = 40f
         const val MORALE_RANGE = 16f
         /** Squad jobs: how far GO THERE sends them, how near a building's way in for a flank, how near a door to breach, flashbangs. */
         const val GO_RANGE = 25f

@@ -429,3 +429,7 @@
 ## base_pool_collect
 [warm] You owe me a game, jefe.
 [calm] The bet.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## tied_done
+[calm] Restrained. He's done.

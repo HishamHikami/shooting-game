@@ -59,3 +59,21 @@
 [tired] Twelve-hour shift and they won't even fix the AC.
 [bored] Nothin' ever happens out here.
 [tired] [yawns] Who's got coffee?
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## surrender_plea
+[panicked] I got a family, man! Two kids! Please!
+[pleading] I just work here! They pay me, that's all!
+## surrender_defiant
+[angry] [low] Go ahead. Tie me up. Won't save you.
+## surrender_tied
+[pained] Easy! Easy... I ain't fightin'.
+## surrender_rearm
+[low] [whisper] ...nobody's lookin'.
+## broken_run
+[panicked] Forget this! I ain't dyin' here!
+## down_help
+[pained] I'm hit! Somebody! Get me outta here!
+[pained] [weak] Don't leave me... don't leave me here...
+## rescue_grab
+[urgent] I got you! Hang on, I got you!

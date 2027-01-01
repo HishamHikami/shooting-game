@@ -59,3 +59,21 @@
 [bored] I told my cousin, I said, this job's easy. Easy, he says.
 [bored] Who's on the late shift? Not me.
 [angry] Sand in my sandwich. Again.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## surrender_plea
+[panicked] I got a wife! A baby girl! C'mon, please!
+[pleading] I'm nobody! I drive the truck, that's it!
+## surrender_defiant
+[angry] You got no idea who you're messin' with.
+## surrender_tied
+[pained] Ow! Alright, alright, I'm not goin' nowhere!
+## surrender_rearm
+[low] [whisper] Okay... okay... now.
+## broken_run
+[panicked] I'm out! I'm outta here!
+## down_help
+[pained] I'm bleedin'! Somebody get over here!
+[pained] [weak] Come on... somebody...
+## rescue_grab
+[urgent] Grab my arm! I got you! Move!

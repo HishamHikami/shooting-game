@@ -430,3 +430,7 @@ Yokatta. Nobody's hurt. || Thank goodness. Nobody's hurt.
 ## base_pool_collect
 [dry] You owe me a game. I remember.
 [tired] The bet. Rack them.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## tied_done
+[firm] He's secured.

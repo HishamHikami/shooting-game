@@ -59,3 +59,21 @@
 [bored] Il fait une chaleur pas possible. || This heat is unbelievable.
 [bored] Encore six heures. Génial. || Six more hours. Great.
 [tired] Quelqu'un a du café? || Anyone got coffee?
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## surrender_plea
+[panicked] J'ai une famille! J'ai une fille! Je vous en prie! || I have a family! I have a daughter! I beg you!
+[pleading] Je ne suis que la garde! Je ne sais rien! || I'm only the guard! I don't know anything!
+## surrender_defiant
+[cold] [low] Vous ne sortirez pas d'ici. || You won't get out of here.
+## surrender_tied
+[pained] Doucement! Doucement! Je ne bouge pas! || Gently! Gently! I'm not moving!
+## surrender_rearm
+[low] [whisper] Maintenant... || Now...
+## broken_run
+[panicked] C'est fini! Je me tire! || It's over! I'm getting out!
+## down_help
+[pained] Je suis touchée! À l'aide! || I'm hit! Help!
+[pained] [weak] Ne me laissez pas... || Don't leave me...
+## rescue_grab
+[urgent] Je te tiens! Tiens bon! || I've got you! Hold on!

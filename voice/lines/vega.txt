@@ -440,3 +440,7 @@ Vale. Going. || Okay. Going.
 ## base_pool_collect
 [deadpan] You owe me. Rack them.
 [dry] The bet, Command.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## tied_done
+[calm] Tied up tight.

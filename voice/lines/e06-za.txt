@@ -59,3 +59,21 @@
 [bored] Eish, this heat. || Ugh, this heat.
 [bored] I could do with a braai right now. || I could do with a barbecue right now.
 [tired] Ja, nee. Another long night. || Yeah, well. Another long night.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## surrender_plea
+[panicked] Please, man! I've got a wife and kids, man!
+[pleading] It's just a job, bru! Just a job!
+## surrender_defiant
+[angry] [low] You think this is over? Ag, it's not over.
+## surrender_tied
+[pained] Eina! Okay, okay, I'm not fighting!
+## surrender_rearm
+[low] [whisper] Okay... now, now.
+## broken_run
+[panicked] Voertsek! I'm out of here!
+## down_help
+[pained] I'm hit! Help me, man!
+[pained] [weak] Don't leave me, bru...
+## rescue_grab
+[urgent] I've got you! Come, come!

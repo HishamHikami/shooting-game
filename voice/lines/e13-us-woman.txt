@@ -59,3 +59,21 @@
 [cold] If anyone falls asleep on watch, I'll know.
 [bored] Command says stay alert. Command isn't standing in the sand.
 [cold] Check your radios. All of them.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## surrender_plea
+[low] [shaky] I have a son. He's six. Please.
+[pleading] Look, I just run the shifts. I'm nobody to you.
+## surrender_defiant
+[cold] You're making a mistake. A big one.
+## surrender_tied
+[cold] [low] Careful. I'll remember your face.
+## surrender_rearm
+[low] [whisper] Sloppy.
+## broken_run
+[urgent] That's it, we're done here! Go!
+## down_help
+[pained] I'm hit! Get over here! Now!
+[pained] [weak] Somebody... anybody...
+## rescue_grab
+[urgent] I've got you. Stay with me.

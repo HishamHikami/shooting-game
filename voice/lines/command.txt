@@ -343,3 +343,15 @@
 [warm] Good shot.
 [dry] Not bad.
 [warm] Nice one.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## order_hands_up
+[firm] Hands up! Now!
+[firm] Drop it. Hands where I can see them.
+## order_hands_up_whisper
+[whisper] [firm] Don't. Hands up. Slowly.
+## tie_up
+[calm] [low] Don't move. It's over.
+## plea_answer
+[calm] [low] Then do as you're told, and you'll see them again.
+[calm] Nobody's dying today if you stay down.

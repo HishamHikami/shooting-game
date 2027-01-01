@@ -59,3 +59,21 @@
 [bored] Kettle's broken again. Unbelievable.
 [low] Pay's good. Company's rubbish.
 [bored] Another night in paradise.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## surrender_plea
+[pleading] I've got kids back home. Please. Let me see them again.
+[pleading] I'm done. I'm done. You'll get no trouble from me.
+## surrender_defiant
+[low] [calm] You won't get far. They'll have heard all this.
+## surrender_tied
+[pained] Steady on... not so tight.
+## surrender_rearm
+[low] [whisper] Right then.
+## broken_run
+[panicked] Not worth it! Get clear! Get clear!
+## down_help
+[pained] Man down! I'm down! Need a hand here!
+[pained] [weak] Lads... lads, I'm hit...
+## rescue_grab
+[urgent] On me! I've got you! Keep your head down!

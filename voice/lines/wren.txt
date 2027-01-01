@@ -442,3 +442,7 @@ Ja, okej. || Yes, okay.
 ## base_pool_collect
 [warm] You owe me a game.
 [calm] The bet, Command.
+
+# Giving up, being taken, men down (approved 1 Jan 2027)
+## tied_done
+[calm] Got him. He's not fighting.

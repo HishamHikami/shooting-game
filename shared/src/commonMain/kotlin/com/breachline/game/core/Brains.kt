@@ -987,6 +987,7 @@ class EnemyBrain(
             }
             a.dragging = d
             d.draggedBy = a
+            w.say(a, VoiceLine.COVER_ME, 1f, 0f, "rescue_grab")
             // Where to: hidden from them, close by. Already out of their sight (or nowhere better): patch him where he lies.
             val exposed = w.map.lineClear(d.x, d.y, t.x, t.y, Block.BULLET)
             val spot = if (exposed) hidingSpot(w, a, t, d.x, d.y, nearAnchor = true) else null
@@ -1042,6 +1043,7 @@ class EnemyBrain(
         runX = spot.first; runY = spot.second
         runTime = 0f
         tactic = Tactic.RUN
+        w.say(a, VoiceLine.COVER_ME, 1f, 0f, "broken_run")
         dropCover()
         resetNav()
     }
@@ -2128,33 +2130,105 @@ class TeammateBrain(private val slot: Int) : Brain() {
  * (nobody on your side close by and watching) he picks his gun back up and is back in the fight; once
  * tied up he stays out of it.
  */
-class SurrenderBrain(private val before: Brain?) : Brain() {
+class SurrenderBrain(private val before: Brain?, val feint: Boolean = false) : Brain() {
     private var unwatched = 0f
+    private var since = -1f
+    /** Pleas (or threats) said: at first, and once more when you walk up to him. */
+    private var spoke = 0
+    /** Command answered his plea: he believes he'll live, and (see [RECOVER_TIME]) stays put far longer. */
+    var calmed = false
+        private set
+    /** When he'll tell what he knows (after Command's answer); -1: not going to. */
+    private var talkAt = -1f
+    private var muttered = false
+    private var feintAt = -1f
+
+    /** A frightened man pleads; an old hand or a steady one threatens. */
+    private fun begs(a: Actor) = a.traits.grade != Traits.Grade.VETERAN && (a.traits.grade == Traits.Grade.GREEN || a.traits.nerve < 0.2f)
 
     override fun update(w: World, a: Actor, dt: Float) {
         a.sprinting = false
         a.crouching = a.restrained
+        if (since < 0f) since = w.time
         val watcher = w.actors.filter { it.active && it.team != a.team && dist(it.x, it.y, a.x, a.y) < RECOVER_RANGE && w.sightClear(it.x, it.y, a.x, a.y) }
             .minByOrNull { dist2(it.x, it.y, a.x, a.y) }
+        if (!a.restrained) {
+            if (feint && feintStep(w, a, watcher, dt)) return
+            if (talkAt >= 0f && w.time >= talkAt) { talkAt = -1f; w.questioned(a) }
+        }
         if (watcher != null) {
             unwatched = 0f
-            if (!a.restrained) a.facing = turnTowards(a.facing, atan2(watcher.y - a.y, watcher.x - a.x), 3f * dt)
+            muttered = false
+            if (a.restrained) return
+            a.facing = turnTowards(a.facing, atan2(watcher.y - a.y, watcher.x - a.x), 3f * dt)
+            plead(w, a)
             return
         }
         if (a.restrained) return
         unwatched += dt
-        if (unwatched < RECOVER_TIME) return
-        // Back in it.
+        val recover = RECOVER_TIME * (if (calmed) CALMED_K else 1f)
+        // A mutter just before he goes for it: a last warning, if you're near enough to hear.
+        if (!muttered && unwatched >= recover - 1.2f) { muttered = true; w.say(a, VoiceLine.H_IDLE, 1f, 0f, "surrender_rearm") }
+        if (unwatched < recover) return
+        backInIt(w, a)
+    }
+
+    private fun plead(w: World, a: Actor) {
+        val p = w.player
+        val near = p.active && dist(p.x, p.y, a.x, a.y) < 3.5f
+        val sit = if (begs(a)) "surrender_plea" else "surrender_defiant"
+        if (spoke == 0 && w.time - since > PLEA_AFTER || spoke == 1 && near && w.time - since > PLEA_AFTER + 3f) {
+            if (!w.say(a, VoiceLine.H_SURRENDER, 1f, 0f, sit)) return
+            spoke++
+            // You (Command) answer a plea, if you're there and have him covered yourself: calmer, he stays
+            // put, and a frightened man may tell you what he knows.
+            if (sit == "surrender_plea" && !calmed && p.active && dist(p.x, p.y, a.x, a.y) < ANSWER_RANGE && w.sightClear(p.x, p.y, a.x, a.y)) {
+                calmed = true
+                w.commandSays("plea_answer", whisper = false, delay = 1.8f) { a.alive && a.surrendered }
+                if (!feint && w.rnd.nextFloat() < 0.5f - 0.4f * a.traits.nerve) talkAt = w.time + 5f
+            }
+        }
+    }
+
+    /**
+     * Not really giving up: an old hand waits for one of you to come close or look away, then (with a
+     * mutter you may just hear) goes for his gun.
+     */
+    private fun feintStep(w: World, a: Actor, watcher: Actor?, dt: Float): Boolean {
+        if (feintAt >= 0f) {
+            if (w.time < feintAt) return true
+            backInIt(w, a, watcher)
+            return true
+        }
+        val o = w.actors.filter { it.active && it.team != a.team && w.sightClear(it.x, it.y, a.x, a.y) }.minByOrNull { dist2(it.x, it.y, a.x, a.y) } ?: return false
+        val d = dist(o.x, o.y, a.x, a.y)
+        val away = abs(angleDiff(o.facing, atan2(a.y - o.y, a.x - o.x))) > rad(100f)
+        if (w.time - since < 2f || !(d < FEINT_CLOSE || d < 7f && away)) return false
+        feintAt = w.time + FEINT_TELL
+        w.say(a, VoiceLine.H_IDLE, 1f, 0f, "surrender_rearm")
+        return true
+    }
+
+    private fun backInIt(w: World, a: Actor, on: Actor? = null) {
         a.surrendered = false
         a.restrainProgress = 0f
         a.brain = before
         a.emote(Emote.ALERT, w.time)
-        (before as? EnemyBrain)?.onAlarm(w, a, w.player.x, w.player.y, respond = true)
+        val eb = before as? EnemyBrain
+        if (on != null) eb?.onDamaged(w, a, on) else eb?.onAlarm(w, a, w.player.x, w.player.y, respond = true)
     }
 
     companion object {
         /** Seconds unwatched before a guard who gave up changes his mind. */
         const val RECOVER_TIME = 10f
         const val RECOVER_RANGE = 12f
+        /** Calmed by Command's answer: that much longer before he'd change his mind. */
+        const val CALMED_K = 3f
+        /** Seconds after giving up that he pleads (or threatens); how close you answer him from. */
+        const val PLEA_AFTER = 3f
+        const val ANSWER_RANGE = 10f
+        /** A fake: how close one of you gets before he goes for it, and the moment between his mutter and the gun. */
+        const val FEINT_CLOSE = 3f
+        const val FEINT_TELL = 0.7f
     }
 }
