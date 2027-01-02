@@ -77,3 +77,7 @@
 [pained] [weak] لا تتركوني... || Don't leave me...
 ## rescue_grab
 [urgent] مسكتك! اصبر! || I've got you! Hold on!
+
+# Questioning a prisoner (approved 2 Jan 2027)
+## surrender_talk
+[panicked] في اثنين هناك! بس هذا اللي أعرفه! || Two more over there! That's all I know!

@@ -77,3 +77,7 @@
 [pained] [weak] Lads... lads, I'm hit...
 ## rescue_grab
 [urgent] On me! I've got you! Keep your head down!
+
+# Questioning a prisoner (approved 2 Jan 2027)
+## surrender_talk
+[pleading] Two of them. Just past there. That's everything, I promise.

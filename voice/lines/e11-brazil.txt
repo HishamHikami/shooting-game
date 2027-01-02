@@ -77,3 +77,7 @@
 [pained] [weak] Não me deixa aqui... || Don't leave me here...
 ## rescue_grab
 [urgent] Te peguei! Aguenta firme! || Got you! Hang in there!
+
+# Questioning a prisoner (approved 2 Jan 2027)
+## surrender_talk
+[panicked] Tem mais dois ali! É tudo que eu sei! || Two more over there! That's all I know!

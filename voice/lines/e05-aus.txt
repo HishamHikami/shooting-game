@@ -77,3 +77,7 @@
 [pained] [weak] Help... somebody...
 ## rescue_grab
 [urgent] Got ya! Hang on, I'm pullin' ya out!
+
+# Questioning a prisoner (approved 2 Jan 2027)
+## surrender_talk
+[panicked] Couple more blokes, back that way! That's it, mate!

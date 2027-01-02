@@ -77,3 +77,7 @@
 [pained] [weak] Don't leave me, bru...
 ## rescue_grab
 [urgent] I've got you! Come, come!
+
+# Questioning a prisoner (approved 2 Jan 2027)
+## surrender_talk
+[panicked] Two more, man! That side! That's all, I swear!

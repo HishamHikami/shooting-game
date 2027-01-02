@@ -22,13 +22,13 @@ import kotlin.test.assertTrue
 /** What's said when a guard gives up, is tied, pleads, lies, or lies wounded; and what comes of it. */
 class SurrenderTalkTest {
     /** An open yard: him at (14.5, 7.5), you 6 m off, a squadmate (with [mate]) behind you. */
-    private fun world(mate: Boolean = false): World {
+    private fun world(mate: Boolean = false, seed: Long = 3): World {
         val g = Array(15) { y -> CharArray(40) { x -> if (x == 0 || y == 0 || x == 39 || y == 14) '#' else '.' } }
         g[7][14] = 'E'; g[7][8] = 'P'
         if (mate) g[9][8] = 'T'
         val level = Level(number = 87, operation = "TEST", location = "", briefing = emptyList(), theme = Theme.CITY, rows = g.map { String(it) },
             intelGoal = "", extractGoal = "", intro = "", intelDone = "", titleView = 1f to 1f)
-        return World(level, Loadout(Build(Arsenal.HORNET_MX), Build(Arsenal.VIPER_9), Tactical.FRAG, Tactical.FLASH), seed = 3,
+        return World(level, Loadout(Build(Arsenal.HORNET_MX), Build(Arsenal.VIPER_9), Tactical.FRAG, Tactical.FLASH), seed = seed,
             squad = if (mate) listOf(Roster.byId(1)!!) else null)
     }
 
@@ -93,6 +93,24 @@ class SurrenderTalkTest {
                 assertFalse(g.surrendered, "then back in it")
             }
         }
+    }
+
+    @Test
+    fun youAskWhoElseIsOutThereAndHeTellsYou() {
+        // Frightened enough that he talks (it's a chance: a few seeds).
+        var told = false
+        for (seed in 1L..12L) {
+            val w = world(seed = seed)
+            val g = guard(w)
+            giveUp(w, g, Traits(nerve = -1f, grade = Traits.Grade.GREEN))
+            run(w, 11f)
+            if (!commandSaid(w, "question")) continue
+            assertTrue(said(w, g, "surrender_talk"), "Two more! Over that way!")
+            assertEquals(1, w.stats.questioned)
+            told = true
+            break
+        }
+        assertTrue(told, "one of them talked")
     }
 
     @Test

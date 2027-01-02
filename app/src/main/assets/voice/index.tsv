@@ -422,6 +422,8 @@ command	order_hands_up_whisper	1	2333	Don't. Hands up. Slowly.
 command	tie_up	1	1755	Don't move. It's over.
 command	plea_answer	1	2431	Then do as you're told, and you'll see them again.
 command	plea_answer	2	2262	Nobody's dying today if you stay down.
+command	question	1	2238	Who else is out there? Talk.
+command	question_whisper	1	2099	Quietly. Who else is here?
 drake	contact	1	1605	Contact! Up front!
 drake	contact	2	1392	Lads, contact!
 drake	contact	3	3582	There's one. Two. Ah, there's loads.
@@ -694,6 +696,7 @@ e01-us-gravel	broken_run	1	2197	Forget this! I ain't dyin' here!
 e01-us-gravel	down_help	1	2924	I'm hit! Somebody! Get me outta here!
 e01-us-gravel	down_help	2	2731	Don't leave me... don't leave me here...
 e01-us-gravel	rescue_grab	1	2164	I got you! Hang on, I got you!
+e01-us-gravel	surrender_talk	1	3423	Two more! Over that way! That's all I know, I swear!
 e02-us-brooklyn	spotted	1	2005	Hey! There they are! Shoot 'em!
 e02-us-brooklyn	spotted	2	1482	Over there! Get 'em!
 e02-us-brooklyn	spotted	3	1834	I see ya! Open fire!
@@ -735,6 +738,7 @@ e02-us-brooklyn	broken_run	1	1719	I'm out! I'm outta here!
 e02-us-brooklyn	down_help	1	2675	I'm bleedin'! Somebody get over here!
 e02-us-brooklyn	down_help	2	1919	Come on... somebody...
 e02-us-brooklyn	rescue_grab	1	2055	Grab my arm! I got you! Move!
+e02-us-brooklyn	surrender_talk	1	3318	There's guys back there! A couple! That's it, that's all!
 e03-uk-gravel	spotted	1	1984	Contact! Open fire!
 e03-uk-gravel	spotted	2	1352	There! Take them!
 e03-uk-gravel	spotted	3	1859	Eyes on! Engage!
@@ -776,6 +780,7 @@ e03-uk-gravel	broken_run	1	2762	Not worth it! Get clear! Get clear!
 e03-uk-gravel	down_help	1	3444	Man down! I'm down! Need a hand here!
 e03-uk-gravel	down_help	2	2692	Lads... lads, I'm hit...
 e03-uk-gravel	rescue_grab	1	2739	On me! I've got you! Keep your head down!
+e03-uk-gravel	surrender_talk	1	4426	Two of them. Just past there. That's everything, I promise.
 e04-scot	spotted	1	1562	There they are! Get them!
 e04-scot	spotted	2	1922	Over there! Open fire!
 e04-scot	spotted	3	1635	I've got them! Shoot!
@@ -817,6 +822,7 @@ e04-scot	broken_run	1	1885	Sod this! I'm away!
 e04-scot	down_help	1	2224	I'm hit! Help me, someone!
 e04-scot	down_help	2	1581	Don't leave me lyin' here...
 e04-scot	rescue_grab	1	2079	C'mere! I've got ye! Hold on!
+e04-scot	surrender_talk	1	2856	There's more o' us, ower there! That's all I know!
 e05-aus	spotted	1	1871	There! Open fire!
 e05-aus	spotted	2	1881	Got 'em! Over there, mate!
 e05-aus	spotted	3	1497	Contact! Get 'em!
@@ -858,6 +864,7 @@ e05-aus	broken_run	1	2327	Nah! Stuff this! I'm gone!
 e05-aus	down_help	1	2473	I'm hit! Somebody! I'm hit!
 e05-aus	down_help	2	1696	Help... somebody...
 e05-aus	rescue_grab	1	2482	Got ya! Hang on, I'm pullin' ya out!
+e05-aus	surrender_talk	1	2786	Couple more blokes, back that way! That's it, mate!
 e06-za	spotted	1	1401	There! Shoot!
 e06-za	spotted	2	1750	Got them! Open fire!
 e06-za	spotted	3	1871	There! Over there!
@@ -899,6 +906,7 @@ e06-za	broken_run	1	1895	Voertsek! I'm out of here!
 e06-za	down_help	1	1990	I'm hit! Help me, man!
 e06-za	down_help	2	1498	Don't leave me, bru...
 e06-za	rescue_grab	1	1737	I've got you! Come, come!
+e06-za	surrender_talk	1	3103	Two more, man! That side! That's all, I swear!
 e07-iraq	spotted	1	1809	There! Hit them!
 e07-iraq	spotted	2	1731	I see them! Open fire!
 e07-iraq	spotted	3	1412	There! Quick!
@@ -940,6 +948,7 @@ e07-iraq	broken_run	1	2029	Pull back! I'm not dying here!
 e07-iraq	down_help	1	1988	I'm hit! Help me!
 e07-iraq	down_help	2	1811	Don't leave me...
 e07-iraq	rescue_grab	1	1388	I've got you! Hold on!
+e07-iraq	surrender_talk	1	2423	Two more over there! That's all I know!
 e08-russia	spotted	1	1658	There they are! Fire!
 e08-russia	spotted	2	1589	I see them! Shoot!
 e08-russia	spotted	3	1228	There! Fire!
@@ -981,6 +990,7 @@ e08-russia	broken_run	1	2021	Get out! I'm not dying here!
 e08-russia	down_help	1	2058	I'm wounded! Help!
 e08-russia	down_help	2	1942	Don't leave me...
 e08-russia	rescue_grab	1	1765	I've got you! Hold on!
+e08-russia	surrender_talk	1	2795	Two more, over there! I don't know anything else!
 e09-spain	spotted	1	1754	There they are! Fire!
 e09-spain	spotted	2	1930	I see them! Shoot!
 e09-spain	spotted	3	1608	There! Get them!
@@ -1022,6 +1032,7 @@ e09-spain	broken_run	1	1759	Screw this! I'm out of here!
 e09-spain	down_help	1	2079	I'm hit! Help!
 e09-spain	down_help	2	1917	Don't leave me here...
 e09-spain	rescue_grab	1	1457	I've got you! Hang on!
+e09-spain	surrender_talk	1	2847	Two more, over there! That's all I know!
 e10-india	spotted	1	1685	There they are! Open fire!
 e10-india	spotted	2	1646	Spotted them! Shoot!
 e10-india	spotted	3	1305	Over there! Quick!
@@ -1063,6 +1074,7 @@ e10-india	broken_run	1	2087	Run! I'm not dying here!
 e10-india	down_help	1	2381	I've been shot! Save me!
 e10-india	down_help	2	2009	Don't leave me...
 e10-india	rescue_grab	1	1910	Got you! Hold on!
+e10-india	surrender_talk	1	2608	Two more over there! That's all I know!
 e11-brazil	spotted	1	1895	There they are! Fire!
 e11-brazil	spotted	2	1927	I see them! Shoot!
 e11-brazil	spotted	3	1352	There! Get them!
@@ -1104,6 +1116,7 @@ e11-brazil	broken_run	1	2142	I'm out! I'm not dying here!
 e11-brazil	down_help	1	2437	I'm hit! Somebody help me!
 e11-brazil	down_help	2	1955	Don't leave me here...
 e11-brazil	rescue_grab	1	1642	Got you! Hang in there!
+e11-brazil	surrender_talk	1	2375	Two more over there! That's all I know!
 e12-fr-woman	spotted	1	1395	There they are! Fire!
 e12-fr-woman	spotted	2	1555	I see them! Shoot!
 e12-fr-woman	spotted	3	1418	Over there! Quick!
@@ -1145,6 +1158,7 @@ e12-fr-woman	broken_run	1	1728	It's over! I'm getting out!
 e12-fr-woman	down_help	1	2181	I'm hit! Help!
 e12-fr-woman	down_help	2	1749	Don't leave me...
 e12-fr-woman	rescue_grab	1	1679	I've got you! Hold on!
+e12-fr-woman	surrender_talk	1	3126	Two more, over there! That's all I know!
 e13-us-woman	spotted	1	1569	There. Kill them.
 e13-us-woman	spotted	2	1855	Contact! Open fire!
 e13-us-woman	spotted	3	1035	I see you.
@@ -1186,6 +1200,7 @@ e13-us-woman	broken_run	1	2189	That's it, we're done here! Go!
 e13-us-woman	down_help	1	2570	I'm hit! Get over here! Now!
 e13-us-woman	down_help	2	2302	Somebody... anybody...
 e13-us-woman	rescue_grab	1	1837	I've got you. Stay with me.
+e13-us-woman	surrender_talk	1	4203	Two more. That way. That's all. I swear it.
 echo	contact	1	2035	Contact. I heard them first.
 echo	contact	2	2814	Contact. Two, around the corner.
 echo	contact	3	1318	Come on, contact!

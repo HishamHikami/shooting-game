@@ -77,3 +77,7 @@
 [pained] [weak] Не бросайте меня... || Don't leave me...
 ## rescue_grab
 [urgent] Держу тебя! Держись! || I've got you! Hold on!
+
+# Questioning a prisoner (approved 2 Jan 2027)
+## surrender_talk
+[panicked] Ещё двое, там! Больше ничего не знаю! || Two more, over there! I don't know anything else!

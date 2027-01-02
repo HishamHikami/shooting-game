@@ -2154,7 +2154,11 @@ class SurrenderBrain(private val before: Brain?, val feint: Boolean = false) : B
             .minByOrNull { dist2(it.x, it.y, a.x, a.y) }
         if (!a.restrained) {
             if (feint && feintStep(w, a, watcher, dt)) return
-            if (talkAt >= 0f && w.time >= talkAt) { talkAt = -1f; w.questioned(a) }
+            if (talkAt >= 0f && w.time >= talkAt) {
+                talkAt = -1f
+                w.say(a, VoiceLine.H_SURRENDER, 1f, 0f, "surrender_talk")
+                w.questioned(a)
+            }
         }
         if (watcher != null) {
             unwatched = 0f
@@ -2185,7 +2189,11 @@ class SurrenderBrain(private val before: Brain?, val feint: Boolean = false) : B
             if (sit == "surrender_plea" && !calmed && p.active && dist(p.x, p.y, a.x, a.y) < ANSWER_RANGE && w.sightClear(p.x, p.y, a.x, a.y)) {
                 calmed = true
                 w.commandSays("plea_answer", whisper = false, delay = 1.8f) { a.alive && a.surrendered }
-                if (!feint && w.rnd.nextFloat() < 0.5f - 0.4f * a.traits.nerve) talkAt = w.time + 5f
+                if (!feint && w.rnd.nextFloat() < 0.5f - 0.4f * a.traits.nerve) {
+                    // You ask him who else is out there; he tells you.
+                    w.commandSays("question", delay = 4f) { a.alive && a.surrendered }
+                    talkAt = w.time + 6.5f
+                }
             }
         }
     }

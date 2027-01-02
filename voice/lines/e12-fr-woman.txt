@@ -77,3 +77,7 @@
 [pained] [weak] Ne me laissez pas... || Don't leave me...
 ## rescue_grab
 [urgent] Je te tiens! Tiens bon! || I've got you! Hold on!
+
+# Questioning a prisoner (approved 2 Jan 2027)
+## surrender_talk
+[pleading] Il y en a deux autres, par là! C'est tout ce que je sais! || Two more, over there! That's all I know!

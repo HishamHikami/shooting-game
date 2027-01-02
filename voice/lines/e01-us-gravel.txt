@@ -77,3 +77,7 @@
 [pained] [weak] Don't leave me... don't leave me here...
 ## rescue_grab
 [urgent] I got you! Hang on, I got you!
+
+# Questioning a prisoner (approved 2 Jan 2027)
+## surrender_talk
+[panicked] Two more! Over that way! That's all I know, I swear!

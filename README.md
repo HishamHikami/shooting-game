@@ -655,7 +655,9 @@ signing and uploading the iPhone app to TestFlight.
     gun: a last warning if you're close enough to hear.
   - **Answering him:** if you have him covered yourself (within 10 m), you answer a plea ("Then do as
     you're told, and you'll see them again."). Calmed, he stays put three times as long unwatched, and a
-    frightened man may tell you where his mates are: up to two within 40 m go on your map for good.
+    frightened man may tell you where his mates are: you ask "Who else is out there? Talk." and he
+    answers ("Two more! Over that way! That's all I know, I swear!"); up to two within 40 m go on your
+    map for good.
   - **Fakes:** now and then an old hand only pretends (never a heavy). He waits until one of you comes
     within 3 m, or looks away within 7 m, mutters, and goes for his gun 0.7 s later.
   - A guard down wounded calls for help now and then ("I'm hit! Get me outta here!"), the mate who comes

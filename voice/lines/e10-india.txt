@@ -77,3 +77,7 @@
 [pained] [weak] मुझे छोड़ के मत जाओ... || Don't leave me...
 ## rescue_grab
 [urgent] पकड़ लिया! रुको, बस! || Got you! Hold on!
+
+# Questioning a prisoner (approved 2 Jan 2027)
+## surrender_talk
+[panicked] उधर दो और हैं! बस इतना ही पता है! || Two more over there! That's all I know!

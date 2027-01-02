@@ -77,3 +77,7 @@
 [pained] [weak] No me dejéis aquí... || Don't leave me here...
 ## rescue_grab
 [urgent] ¡Te tengo! ¡Aguanta! || I've got you! Hang on!
+
+# Questioning a prisoner (approved 2 Jan 2027)
+## surrender_talk
+[panicked] ¡Hay dos más, por allí! ¡Es todo lo que sé! || Two more, over there! That's all I know!

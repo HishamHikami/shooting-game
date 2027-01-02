@@ -4,7 +4,7 @@ Real voices for the squad and the enemies, made once with ElevenLabs (`eleven_v4
 played in the game in place of the babble. The squad's voices are the ones in the content center
 (`siegeline-content-center/characters.md`); the enemies' are chosen here.
 
-Approved and generated: 3,725 lines, each made once. The masters are in `clips/<speaker>/<situation>_<n>.mp3`;
+Approved and generated: 3,740 lines, each made once. The masters are in `clips/<speaker>/<situation>_<n>.mp3`;
 the app has smaller copies (see below). **Don't generate a line again** unless its text changes: a new
 line costs credits, so add it to the sheet and run the tools, which only make what's missing.
 
@@ -195,4 +195,7 @@ walk up), `surrender_defiant` (an old hand instead), `surrender_tied`, `surrende
 for his gun, or the tell of a fake), `broken_run`, `down_help`, `rescue_grab`. Command: `order_hands_up` (and
 `_whisper`), `tie_up`, `plea_answer`. The squad: `tied_done`.
 
-Waiting for approval: `proposed/questioning.txt` (a prisoner telling where his mates are, and Command asking: 15 lines).
+QUESTIONING (15 lines) was approved and recorded once on 2 Jan 2027: Command's `question` (and `_whisper`),
+asking a prisoner he's calmed who else is out there, and each enemy voice's `surrender_talk`, his answer.
+
+No proposed sheets are waiting now.

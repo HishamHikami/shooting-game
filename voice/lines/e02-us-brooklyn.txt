@@ -77,3 +77,7 @@
 [pained] [weak] Come on... somebody...
 ## rescue_grab
 [urgent] Grab my arm! I got you! Move!
+
+# Questioning a prisoner (approved 2 Jan 2027)
+## surrender_talk
+[panicked] There's guys back there! A couple! That's it, that's all!

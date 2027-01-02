@@ -59,7 +59,7 @@ class VoiceTest {
         listOf("tied_done")
     private val enemyAsks = VoiceLine.values().filter { it.hostile }.map { it.key }.toSet() +
         // Giving up and being taken (SurrenderBrain), down and calling, dragging a mate in, breaking.
-        listOf("surrender_plea", "surrender_defiant", "surrender_tied", "surrender_rearm", "broken_run", "down_help", "rescue_grab")
+        listOf("surrender_plea", "surrender_defiant", "surrender_tied", "surrender_rearm", "surrender_talk", "broken_run", "down_help", "rescue_grab")
 
     @Test
     fun everyLineTheGameSaysIsInEverySheet() {
@@ -81,7 +81,7 @@ class VoiceTest {
         val moments = com.breachline.game.core.Order.values().map { it.voiceKey }.filter { it !in waiting } + listOf("ask_scout", "ask_watch", "ask_okay", "ask_door", "ask_body") +
             listOf("fine", "hurt", "sad", "good").map { "okay_$it" } +
             listOf("mission_start", "hush", "mark", "detonate", "man_down", "alarm", "radio_cut", "intel", "extract",
-                "mission_done", "mission_failed", "answer_boss", "scout_back", "order_hands_up", "tie_up", "plea_answer") +
+                "mission_done", "mission_failed", "answer_boss", "scout_back", "order_hands_up", "tie_up", "plea_answer", "question", "question_whisper") +
             com.breachline.game.core.Roster.ALL.map { "kia_" + it.callsign.lowercase() }
         for (m in moments) assertNotNull(bank.pick("command", m), "command/$m")
         // Whispered, for every order (the movement ones and the jobs) and every ask but SILENT and LOUD.

@@ -77,3 +77,7 @@
 [pained] [weak] Don't leave me lyin' here...
 ## rescue_grab
 [urgent] C'mere! I've got ye! Hold on!
+
+# Questioning a prisoner (approved 2 Jan 2027)
+## surrender_talk
+[panicked] There's more o' us, ower there! That's all I know!

@@ -77,3 +77,7 @@
 [pained] [weak] Somebody... anybody...
 ## rescue_grab
 [urgent] I've got you. Stay with me.
+
+# Questioning a prisoner (approved 2 Jan 2027)
+## surrender_talk
+[low] [shaky] Two more. That way. That's all. I swear it.

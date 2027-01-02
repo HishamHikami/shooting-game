@@ -355,3 +355,9 @@
 ## plea_answer
 [calm] [low] Then do as you're told, and you'll see them again.
 [calm] Nobody's dying today if you stay down.
+
+# Questioning a prisoner (approved 2 Jan 2027)
+## question
+[calm] [low] Who else is out there? Talk.
+## question_whisper
+[whisper] Quietly. Who else is here?
