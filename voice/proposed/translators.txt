@@ -6,8 +6,8 @@
 #                       at most every 10 s.
 #   ask_prisoner        they ask a prisoner, in his language, who else is out there (you told them to).
 #   question_translate  Command: you tell the one who speaks his language to ask him.
-# Who: ECHO (Arabic), HAWK (Hindi), VEGA and BISHOP (Spanish), SABLE (French). Nobody speaks Russian or
-# Portuguese yet. Count: 5 x 9 = 45, Command 2: 47 lines.
+# Who: ECHO and FLINT (Arabic), HAWK (Hindi), VEGA and BISHOP (Spanish), SABLE (French). Nobody speaks Russian or
+# Portuguese yet. Count: 6 x 9 = 54, Command 2: 56 lines.
 
 # ===================== COMMAND (Damyen, the player) =====================
 ## question_translate
@@ -114,3 +114,24 @@ sable: [urgent] He's going for his weapon!
 sable: He's calling for help. Watch for the ones who come.
 ## ask_prisoner
 sable: [quick] Qui d'autre est ici ? Parle, vite. || Who else is here? Talk, quick.
+
+
+# ===================== FLINT (Saudi Arabic): a second Arabic speaker for Dust Gate =====================
+## translate_noise
+flint: [low] He heard something. He's coming to look.
+## translate_intruders
+flint: [firm] He's telling them we're here.
+## translate_flanking
+flint: [urgent] They're going round the side!
+## translate_surrender
+flint: [calm] He's giving up. He says don't shoot.
+## translate_surrender_plea
+flint: [calm] He's begging. He has children, he says.
+## translate_surrender_talk
+flint: [calm] He says there are more in the building behind.
+## translate_surrender_rearm
+flint: [urgent] Careful, he's going for his gun!
+## translate_down_help
+flint: [calm] He's calling for help for his friend.
+## ask_prisoner
+flint: [firm] مين غيرك هنا؟ تكلم، بسرعة. || Who else is here? Talk, quickly.

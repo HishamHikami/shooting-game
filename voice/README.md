@@ -4,7 +4,7 @@ Real voices for the squad and the enemies, made once with ElevenLabs (`eleven_v4
 played in the game in place of the babble. The squad's voices are the ones in the content center
 (`siegeline-content-center/characters.md`); the enemies' are chosen here.
 
-Approved and generated: 3,740 lines, each made once. The masters are in `clips/<speaker>/<situation>_<n>.mp3`;
+Approved and generated: 4,540 lines, each made once (FLINT and JUNO, soldiers 11 and 12, added 2 Jan 2027). The masters are in `clips/<speaker>/<situation>_<n>.mp3`;
 the app has smaller copies (see below). **Don't generate a line again** unless its text changes: a new
 line costs credits, so add it to the sheet and run the tools, which only make what's missing.
 
@@ -152,7 +152,7 @@ they're packed clean.
 
 `lines/command.txt`: your own voice (Damyen). One section per moment: every order (`order_<x>`, the same keys
 the squad answers from), the three asks, HUSH (TALK FREELY is recorded but no longer used: a hush lifts by itself), marking, the charges, man down, the alarm, the
-radio, the ledger and the way out (Dust Gate only), the end, and a line by name for each of the ten if they're
+radio, the ledger and the way out (Dust Gate only), the end, and a line by name for each of the twelve if they're
 killed. `<moment>_whisper` is used instead while the squad is SILENT and no alarm is up. In the game
 `World.commandSays(moment)` says it; the squad's answer waits until you've finished (Audio).
 

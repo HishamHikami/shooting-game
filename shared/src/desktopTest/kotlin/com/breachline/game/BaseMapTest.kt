@@ -58,7 +58,7 @@ class BaseMapTest {
     @Test
     fun everySoldierHasARoomOfTheirOwnInTheFortressAndNoTwoAreAlike() {
         val owners = BaseLevel.rooms.map { it.owner }.filter { it.isNotEmpty() }
-        assertEquals(com.breachline.game.core.Roster.ALL.map { it.callsign.lowercase() }.toSet(), owners.toSet(), "a room for each of the ten")
+        assertEquals(com.breachline.game.core.Roster.ALL.map { it.callsign.lowercase() }.toSet(), owners.toSet(), "a room for each of the twelve")
         assertEquals(owners.size, owners.toSet().size, "one each")
         val looks = HashSet<String>()
         for (rm in BaseLevel.rooms) {

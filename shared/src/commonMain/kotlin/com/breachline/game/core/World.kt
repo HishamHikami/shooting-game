@@ -1369,7 +1369,7 @@ class World(
     private var downloadToast = false
 
     init {
-        val femaleNames = mutableListOf("VEGA", "NOVA", "SABLE", "WREN", "ECHO").apply { shuffle(rnd) }
+        val femaleNames = mutableListOf("VEGA", "NOVA", "SABLE", "WREN", "ECHO", "JUNO").apply { shuffle(rnd) }
         val maleNames = mutableListOf("ROOK", "BISHOP", "KNOX", "DRAKE", "HAWK").apply { shuffle(rnd) }
         player = Actor(nextId++, Role.PLAYER, playerTeam, map.playerX, map.playerY, "GHOST", rnd.nextBoolean(),
             if (squad != null) Look.COMMANDER else Look.random(rnd))

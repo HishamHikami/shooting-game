@@ -244,7 +244,7 @@ class BaseTest {
         for (m in listOf("crush_her", "crush_him", "crush_wait")) assertTrue(com.breachline.game.core.Love.line("command", m) != null, m)
         // A walk for every possible couple (man and woman), only once they're one; a crush talk for everyone with a spark.
         val walks = Scenes.ALL.filter { it.id.startsWith("love_walk_") }
-        assertEquals(25, walks.size)
+        assertEquals(36, walks.size)
         val st = BaseState(sparks = hashSetOf("drake+wren"))
         st.trust["wren"] = 3; st.trust["drake"] = 3
         val walk = walks.first { it.id == "love_walk_drake+wren" }

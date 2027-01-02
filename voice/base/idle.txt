@@ -41,3 +41,11 @@ BISHOP: [calm] [pause] I'm not asleep. I'm thinking.
 ECHO: [amused] I heard you coming.
 ## echo_idle_2 · idle · any · any
 ECHO: [amused] Your radio voice is deeper than your real one.
+## flint_idle_1 · idle · any · any
+FLINT: [calm] Command. Coffee? It's ready.
+## flint_idle_2 · idle · any · any
+FLINT: [dry] [pause] Everything's in its place. I checked twice.
+## juno_idle_1 · idle · any · any
+JUNO: [cheerful] Command! Did you eat? You have to eat.
+## juno_idle_2 · idle · any · any
+JUNO: [laughing] [pause] I was not singing. You heard nothing.

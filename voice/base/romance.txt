@@ -120,3 +120,26 @@ ECHO: [softly] When it goes bad on the radio, I don't listen to the guards. I li
 ECHO: [softly] So keep talking, Command. Always.
 > COMMAND: [warm] I'm not going anywhere.
 ECHO: [softly] [pause] Good. I'd hear it if you tried.
+
+## juno_r1 · talk · bar mess · evening night · needs trust juno 3; romance juno <1; single juno
+JUNO: [cheerful] You always take the seat next to me. Every time. You think I don't see?
+> COMMAND: [low] Maybe I like the company.
+JUNO: [laughing] [pause] Maybe I like it too. Don't move, okay? | romance juno +1, trust juno +1
+> COMMAND: [calm] It's the only seat left.
+JUNO: [laughing] [pause] Sure. The only seat. Every time.
+--
+
+## juno_r2 · talk · roof river · night · needs romance juno 1; trust juno 5; single juno · seeks
+JUNO: [softly] No karaoke, no radio. It's so quiet up here. I don't know what to say.
+JUNO: [softly] That never happens to me.
+> COMMAND: [low] [pause] Then don't say anything. Stay.
+JUNO: [softly] [pause] Okay. I'll stay. | romance juno +1, trust juno +1, fade
+> COMMAND: [calm] Not tonight, Isabel.
+JUNO: [softly] [pause] Okay. Tomorrow, then. I'm patient. Sometimes. | romance juno -1
+--
+
+## juno_r3 · talk · mess roof · any · needs romance juno 2 · seeks
+JUNO: [softly] When it gets loud out there, I listen for you on the radio. Then I'm not scared.
+JUNO: [cheerful] And when we get home, I cook for you. Every night. That's the deal.
+> COMMAND: [warm] Deal.
+JUNO: [laughing] [pause] Good. No take-backs.

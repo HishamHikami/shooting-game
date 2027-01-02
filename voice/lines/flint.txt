@@ -1,0 +1,422 @@
+# FLINT · Mansour HC0zNsHYmK7A7AZhQmmQ · English, Saudi accent, some Saudi Arabic
+# Breacher, combat engineer from Riyadh. Calm, exact, dry; measures twice, blows it once. Makes the coffee and means it.
+
+## contact
+[firm] Contact. Front.
+[calm] Contact. Two, by the wall.
+[firm] Intabeh, contact! || Watch out, contact!
+[calm] Movement. Contact, right.
+
+## roger
+[calm] Tamam. || Okay.
+[calm] Copy.
+Abshir. || Consider it done.
+[dry] Understood.
+
+## on_it
+[calm] On it.
+[firm] Abshir. Leave it with me. || Consider it done. Leave it with me.
+[calm] Already measuring.
+
+## moving
+[calm] Moving.
+[firm] Yalla. || Let's go.
+[calm] Moving. Watch your feet.
+[dry] Moving. Slowly, correctly.
+
+## clear
+[calm] Clear.
+[calm] Room's clear.
+[dry] Clear. As planned.
+[calm] Khalas. Clear. || Done. Clear.
+
+## tango_down
+[calm] Down.
+[firm] He's down.
+[dry] That one's finished.
+[calm] Got him.
+
+## nice_shot
+[calm] Good shot.
+[dry] Clean. I approve.
+[calm] Zain. Very good. || Good. Very good.
+
+## reloading
+[calm] Reloading.
+[urgent] Reloading, cover me.
+[calm] Changing magazine.
+[firm] Empty. Reloading.
+
+## covering
+[calm] I have you.
+[firm] Go. I'm watching.
+[calm] Covering.
+
+## frag_out
+[firm] Frag out!
+[firm] Grenade out. Down.
+[calm] Frag. Heads down.
+
+## flash_out
+[firm] Flash out!
+[calm] Flash. Eyes away.
+
+## breaching
+[calm] Charge set. Stand back.
+[firm] Charge is set. Three seconds. Back.
+[dry] Set. Measured twice.
+[calm] Bismillah. Stand clear. || In God's name. Stand clear.
+
+## grenade
+[urgent] Grenade! Move!
+[urgent] Grenade! Yalla, back! || Grenade! Come on, back!
+[urgent] Grenade, get clear!
+
+## hit
+[pained] I'm hit.
+[pained] Hit. I'm still working.
+[pained] Agh. Hit. It's nothing.
+[pained] Hit. Don't stop for me.
+
+## man_down
+[urgent] Man down!
+[urgent] One down. Medic!
+[firm] Down. I'm covering him.
+
+## pulling
+[strained] I have you. Come.
+[strained] Up. Yalla. || Up. Come on.
+
+## patching
+[gently] Still. Let me see it.
+[gently] Breathe. Slowly. You're okay.
+
+## cant_reach
+[frustrated] Can't reach. Too much fire.
+[calm] Not from here. Not yet.
+
+## back_up
+[calm] Thanks. Jazak Allah khair. || Thanks. God reward you.
+[firm] Up. Back to work.
+[dry] Thank you. Let's not do that again.
+
+## intel
+[calm] We have it. Let's go.
+[firm] Got it. Yalla. || Got it. Let's go.
+
+## order_silent
+[whispers] Silent.
+[whispers] Quiet. Good.
+
+## order_loud
+[firm] Weapons free.
+[dry] Loud. I brought enough for loud.
+
+## order_follow
+[calm] Following.
+[calm] Behind you.
+
+## order_spread
+[calm] Spreading.
+[calm] Taking the left.
+
+## order_hold
+[calm] Holding.
+[dry] Holding. I'll check my charges.
+
+## order_push
+[firm] Pushing.
+[firm] Forward.
+
+## order_cover
+[calm] Covering.
+[firm] I have you. Go.
+
+## order_go
+[calm] Going.
+[calm] On my way.
+
+## order_regroup
+[calm] Regrouping.
+[calm] Coming back to you.
+
+## order_flank
+[firm] Side door. Mine.
+[calm] Flanking.
+
+## order_breach
+[firm] Breaching.
+[calm] On the door. Give me a moment.
+[dry] Finally. A door.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Khalas. || Done.
+[whispers] Quietly. As it should be.
+
+## lights_out
+[whispers] Lights out.
+[whispers] Dark. Stay close to me.
+
+## whisper_wait
+[whispers] Wait. Someone's there.
+[whispers] Still. He's on the other side.
+[whispers] Istanna. Wait. || Wait. Wait.
+
+## alarm
+[firm] Alarm. They know.
+[calm] They know we're here. Get ready.
+
+## surrender
+[firm] Hands up. Slowly.
+[firm] Down. On your knees.
+
+## civilian
+[firm] Get down! Stay down!
+[gently] Stay down. La takhaf. It's okay. || Stay down. Don't be afraid. It's okay.
+
+## mission_start
+[calm] Bismillah. Let's work. || In God's name. Let's work.
+[dry] Every wall is a plan. Let's begin.
+
+## extract
+[calm] Way out. Let's go.
+[firm] Yalla, yalla! || Come on, come on!
+
+## mission_done
+[calm] Done. Alhamdulillah. Everyone's here. || Done. Thank God. Everyone's here.
+[dry] Clean work. Coffee's on me.
+
+## kia
+[long pause] [sad] [low] No.
+[sad] [low] Inna lillahi wa inna ilayhi raji'un. || We belong to God, and to Him we return.
+[sad] [low] Allah yerhamak. [pause] Keep going. || God have mercy on you. Keep going.
+
+## idle
+[dry] Drake uses too much. Every time. One day the building will notice.
+[calm] When we're back, I'm making coffee. Real coffee. With cardamom.
+[dry] Rook, the charge is not a seat.
+[calm] [long pause] Listen. Nothing. I like nothing.
+[dry] My father built houses. I take them apart. He doesn't find it funny.
+[calm] In Riyadh it's forty-five degrees. This is a nice day.
+[dry] Juno, the radio is not for singing.
+[calm] Measure twice. Blow it once. Everyone forgets the first part.
+
+# --- Talking: asked by you, reacting, checking on you ---
+## ask_go
+[calm] I'll go ahead and look at the walls. Yalla. || I'll go ahead and look at the walls. Let's go.
+[calm] Give me a minute. I'll find the best way in.
+
+## ask_go_push
+[dry] Alone? Good. Nobody to touch my charges.
+[dry] You want me to find the soft spot. I always do.
+
+## scout_one
+[whispers] One. Leaning on the door I want.
+[whispers] One guard. Smoking. He's not watching.
+
+## scout_few
+[whispers] Three. Standing by the wrong wall. Good.
+[whispers] A group. Bored. Slow.
+
+## scout_clear
+[whispers] Clear. Nobody. Yalla, come. || Clear. Nobody. Come on.
+[whispers] Empty. The wall is thin here. Remember it.
+
+## scout_seen
+[urgent] They saw me! Coming back!
+[urgent] Ya Allah, spotted! || Oh God, spotted!
+
+## scout_back
+[calm] I'm back. I found two ways in.
+
+## ask_job
+[calm] Abshir. Nobody comes through this door. || Consider it done. Nobody comes through this door.
+[firm] Mine. Leave it with me.
+
+## ask_okay_fine
+[calm] Alhamdulillah. Fine. You? || Thank God. Fine. You?
+[dry] I'm fine. Ask me after the coffee.
+
+## ask_okay_hurt
+[pained] It's a scratch. Wallah, a scratch. || It's a scratch. I swear, a scratch.
+[pained] I'll stitch it later. Keep moving.
+
+## ask_okay_sad
+[quiet] I keep setting one charge too many. For someone who isn't there.
+[quiet] I'll be fine. Give me a minute. Then give me work.
+
+## ask_okay_good
+[calm] Good day. Nothing went bang that I didn't want to.
+[dry] Today the plan worked. I'm suspicious.
+
+## to_boss
+[concerned] Boss, that was close. Are you hurt?
+[concerned] Stay behind me for a moment, boss. Please.
+
+## react_headshot
+[calm] Clean.
+[dry] Very precise. I respect that.
+
+## react_close
+[shaky] Ya Allah. Too close. || Oh God. Too close.
+[shaky] Okay. Okay. Still here.
+
+## react_boom
+[dry] That was not my charge. Just saying.
+[calm] Big one. Everyone check yourselves.
+
+## react_dog
+[softly] A dog. Don't let him smell us.
+
+## react_body
+[whispers] Body in the open. Someone will see. Move him.
+
+# Love, for whoever it turns out to be (see Base.kt: no couple is scripted).
+## love_notice_open
+[calm] You always stand on my left. I noticed the first day.
+## love_notice_reply
+[softly] [pause] I'm glad you noticed.
+## love_ask_open
+[calm] After this. Coffee. My way, with cardamom. Just you and me.
+## love_ask_reply
+[softly] [pause] Yes. I'll make it myself.
+## love_together_open
+[softly] Before every door, I think of you. Then I open it.
+## love_together_reply
+[softly] Then think of me at every door.
+## love_tease
+[dry] You two. Everyone can see. Even the guards can see.
+## love_teased
+[dry] Let them look.
+## love_partner_hit
+[urgent] No! Stay with me! Look at me! I'm here!
+## love_partner_grief
+[quiet] [breaking] Wake up. [pause] Please. [long pause] Ya rab. || Oh God.
+## love_walk_open
+[calm] In Riyadh we walk at night. It's too hot in the day.
+## love_walk_reply
+[softly] Then we'll walk at night.
+## love_walk_close
+[softly] [pause] Every night, if you want.
+## love_crush
+[quiet] Command. There's someone. I've measured it every way. It doesn't go away.
+## love_crush_go
+[calm] [pause] Tonight, then. Bismillah. || Tonight, then. In God's name.
+## love_crush_wait
+[quiet] [pause] Not yet. I want to do it properly.
+## love_saved
+[softly] You came for me. I won't forget it. Tonight, I'll tell you properly.
+[calm] I owe you. Tonight I'll make the coffee, and stay.
+[softly] Wallah, you scared me. Tonight, stay close. || I swear, you scared me. Tonight, stay close.
+## love_saving
+[softly] Don't thank me. Just stay close tonight.
+[calm] Keep breathing. I want you whole for later.
+[softly] I have you. Tonight you owe me a walk.
+
+# Team play
+## order_on_my_mark
+[calm] On your mark.
+[calm] Waiting for your word.
+## order_bound
+[firm] Bounding. Yalla.
+[calm] By groups. Copy.
+## order_suppress
+[urgent] Suppressing!
+[firm] Heads down! Now!
+## team_join
+[calm] Moving over.
+[calm] New team. Tell me the plan.
+## rep_position
+[calm] In position.
+[firm] Set. Charges ready.
+## rep_holding
+[calm] Holding.
+[dry] Holding. Nothing moves.
+## rep_clear
+[calm] Clear.
+[calm] Clear. Nothing left in there.
+## rep_ready
+[calm] Ready.
+[firm] Ready. Say the word.
+## bound_move
+[urgent] Moving!
+[firm] Yalla, moving!
+## bound_cover
+[calm] Covering.
+[firm] Go. I have you.
+## lead_follow
+[calm] On me.
+[firm] Yalla. Follow me.
+## lead_hold
+[calm] Hold here.
+[calm] We wait. Patience.
+## lead_down
+[urgent] Down! Into cover!
+[firm] Contact. Get low.
+## lead_cover
+[urgent] Cover me!
+[firm] Cover me. I'm going in.
+## lead_relay
+[calm] You heard him.
+[firm] Yalla. You heard the boss.
+## warn_other
+[urgent] Heads up! One coming to you!
+[firm] One heading your way.
+## order_other_way
+[calm] Going round.
+[dry] The long way. Fewer doors, sadly.
+
+# Pool and bets: bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[dry] One. I'll have more. Loser owes a game of pool.
+[calm] Most by the end. Pool table. I'll break.
+## bet_kills_take
+[calm] Tamam. You're on. || Okay. You're on.
+## bet_takedown_offer
+[dry] Nobody heard that. I'll do more quietly. Pool on it.
+## bet_takedown_take
+[calm] You're on.
+## bet_command_unseen
+[calm] Command. A game of pool says we get out clean.
+[dry] Out without an alarm. Bet you a game.
+## bet_command_kills
+[calm] Command. Most by the end. A game of pool.
+[dry] Me against you. I'll break.
+## bet_command_yes
+[calm] Good. I'll rack them.
+## bet_command_no
+[dry] Next time, then.
+## base_pool_yes
+[calm] It's geometry. I like geometry.
+[dry] You break. I'll calculate.
+## base_pool_pot
+[calm] As planned.
+[dry] Angle, force, done.
+## base_pool_miss
+[dry] Hm. The table isn't level.
+[calm] I measured wrong. Once.
+## base_pool_foul
+[dry] That's yours. A gift.
+## base_pool_nice
+[calm] Good shot. Zain. || Good shot. Nice.
+[dry] Very good. For an officer.
+## base_pool_tease
+[calm] Shukran, Command. || Thank you, Command.
+[dry] Generous of you.
+## base_pool_win
+[calm] Geometry wins again.
+[dry] Good game. Coffee's on you.
+## base_pool_lose
+[calm] Mabrook. Well played. || Congratulations. Well played.
+[dry] The table is still not level.
+## base_pool_owe
+[calm] I owe you. A bet is a bet.
+[dry] A promise. I keep them.
+## base_pool_collect
+[calm] You owe me a game. I'll rack.
+[dry] The bet, Command.
+
+# Giving up, being taken, men down
+## tied_done
+[calm] Secure. He's going nowhere.

@@ -38,8 +38,8 @@ class RosterTest {
 
     @Test
     fun theRosterHasTenAndEveryRole() {
-        assertEquals(10, Roster.ALL.size)
-        assertEquals(10, Roster.ALL.map { it.id }.toSet().size)
+        assertEquals(12, Roster.ALL.size)
+        assertEquals(12, Roster.ALL.map { it.id }.toSet().size)
         assertEquals(SquadRole.entries.toSet(), Roster.ALL.map { it.role }.toSet())
         assertTrue(Roster.ALL.count { it.female } in 4..6)
     }

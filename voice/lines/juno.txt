@@ -1,0 +1,419 @@
+# JUNO · Rianne RpIRfdddqe9C5IvXYQUa · English, Filipino accent, some Tagalog and Cebuano
+# Gunner from Cebu. Bright, loud, laughs on the radio; never misses her lane. Feeds everyone. Goes quiet only when it matters.
+
+## contact
+[urgent] Contact! Front!
+[firm] Contact. Two, by the trucks.
+[urgent] Hala, contact! || Uh-oh, contact!
+[firm] Movement. Contact, left.
+
+## roger
+[cheerful] Sige. || Okay.
+[cheerful] Copy!
+[firm] Copy that.
+[cheerful] Got it, boss.
+
+## on_it
+[cheerful] On it!
+[confident] Sige, leave it to me. || Okay, leave it to me.
+[cheerful] Already on it.
+
+## moving
+[firm] Moving.
+[cheerful] Tara! || Let's go!
+[firm] Moving up.
+[cheerful] Moving. Don't leave me behind, ha.
+
+## clear
+[firm] Clear.
+[cheerful] Clear! Nobody home.
+[firm] Room's clear.
+[cheerful] Clear na. || All clear now.
+
+## tango_down
+[firm] Down.
+[cheerful] Got him!
+[confident] That one's mine.
+[firm] He's down.
+
+## nice_shot
+[cheerful] Nice!
+[laughing] Grabe, nice shot! || Wow, nice shot!
+[cheerful] Ooh, lodi! || Ooh, idol!
+
+## reloading
+[firm] Reloading!
+[urgent] Reloading, cover me!
+[firm] New belt. Give me a second.
+[urgent] Empty! Reloading!
+
+## covering
+[firm] I got you.
+[confident] Go. Nobody's getting past this gun.
+[firm] Covering.
+
+## frag_out
+[firm] Frag out!
+[urgent] Grenade out! Heads down!
+[firm] Frag. Down.
+
+## flash_out
+[firm] Flash out!
+[cheerful] Flash! Close your eyes!
+
+## breaching
+[firm] Charge set. Step back.
+[cheerful] Charge set. Flint, are you proud?
+
+## grenade
+[urgent] Grenade! Move!
+[urgent] Grenade! Takbo! || Grenade! Run!
+[urgent] Grenade, get clear!
+
+## hit
+[pained] I'm hit!
+[pained] Aray! Hit! I'm okay! || Ouch! Hit! I'm okay!
+[pained] Hit. Still shooting.
+[pained] Agh. Hit. Don't tell my mom.
+
+## man_down
+[urgent] Man down!
+[urgent] One down! Medic!
+[firm] Down. I'm covering him.
+
+## pulling
+[strained] I got you. Come on.
+[strained] Up! Kaya mo 'yan! || Up! You can do it!
+
+## patching
+[gently] Stay still. I'm here.
+[gently] Breathe. Breathe. You're okay.
+
+## cant_reach
+[frustrated] Can't reach! Too much fire!
+[firm] Not from here.
+
+## back_up
+[cheerful] Salamat! || Thanks!
+[confident] Up. Let's go.
+[laughing] Thank you. Let's never do that again, okay?
+
+## intel
+[cheerful] Got it! Let's go!
+[firm] We have it. Tara. || We have it. Let's go.
+
+## order_silent
+[whispers] Silent.
+[whispers] Quiet. Okay. I can do quiet.
+
+## order_loud
+[confident] Weapons free!
+[laughing] Loud? Finally!
+
+## order_follow
+[firm] Following.
+[cheerful] Right behind you.
+
+## order_spread
+[firm] Spreading.
+[firm] Taking the right.
+
+## order_hold
+[firm] Holding.
+[cheerful] Holding. I'll set up the gun.
+
+## order_push
+[firm] Pushing.
+[confident] Forward!
+
+## order_cover
+[firm] Covering.
+[confident] I got you. Go.
+
+## order_go
+[firm] Going.
+[cheerful] On my way.
+
+## order_regroup
+[firm] Regrouping.
+[cheerful] Coming back.
+
+## order_flank
+[confident] Side door. Mine.
+[firm] Flanking.
+
+## order_breach
+[firm] Breaching.
+[firm] On the door.
+
+## quiet_kill
+[whispers] Down.
+[whispers] Tapos. || Done.
+[whispers] Sorry, kuya. || Sorry, brother.
+
+## lights_out
+[whispers] Lights out.
+[whispers] Dark. Ay, I hate the dark. || Dark. Oh, I hate the dark.
+
+## whisper_wait
+[whispers] Wait. Footsteps.
+[whispers] Shh. He's right there.
+[whispers] Teka. Wait. || Wait. Wait.
+
+## alarm
+[urgent] Alarm! They know!
+[firm] They know we're here. Get ready.
+
+## surrender
+[firm] Hands up! Slowly!
+[firm] Down! On the floor!
+
+## civilian
+[firm] Get down! Stay down!
+[gently] Stay down. It's okay. Huwag kang matakot. || Stay down. It's okay. Don't be afraid.
+
+## mission_start
+[cheerful] Kaya natin 'to. Let's go. || We can do this. Let's go.
+[confident] Gun's loaded, snacks are packed. Let's work.
+
+## extract
+[firm] Way out! Let's go!
+[cheerful] Tara, tara! || Come on, come on!
+
+## mission_done
+[cheerful] Done! Everyone's here! Salamat sa Diyos. || Done! Everyone's here! Thank God.
+[laughing] Good work! I'm cooking tonight. Everyone's invited.
+
+## kia
+[long pause] [sad] [low] No.
+[sad] [low] No, no, no. [pause] Please.
+[sad] [low] Ingat ka na lang diyan. [pause] Keep going. || Take care of yourself up there. Keep going.
+
+## idle
+[cheerful] Rook. Rook. Rook. [pause] Nothing. I just like saying Rook.
+[laughing] When we get back, karaoke. Everyone sings. Even Knox.
+[cheerful] I brought dried mangoes. Don't tell Bishop. He'll want them.
+[cheerful] My lola says hi, by the way. She prays for all of you. Every night.
+[cheerful] Flint, smile. [pause] Okay, that counts.
+[firm] [long pause] Listen. Nothing. Sige, I'll be quiet.
+[cheerful] In Cebu it's raining now. I can smell it from here. Almost.
+[laughing] Vega, one day you'll laugh at my joke. One day.
+
+# --- Talking: asked by you, reacting, checking on you ---
+## ask_go
+[confident] I'll go ahead. Sige. || I'll go ahead. Okay.
+[cheerful] Give me a minute. I'll find them.
+
+## ask_go_push
+[laughing] Alone? Okay, but I'm bringing the big gun.
+[cheerful] Fine, fine. You just want me out of the radio for a bit.
+
+## scout_one
+[whispers] One. Eating. Lucky guy.
+[whispers] One guard. Half asleep.
+
+## scout_few
+[whispers] Three. Playing cards. Cheating, I think.
+[whispers] A group. Bored. Good for us.
+
+## scout_clear
+[whispers] Clear. Nobody. Tara, come. || Clear. Nobody. Come on.
+[whispers] Empty. Just me and the wind.
+
+## scout_seen
+[urgent] They saw me! Coming back!
+[urgent] Naku, spotted! || Oh no, spotted!
+
+## scout_back
+[cheerful] I'm back! Did you miss me?
+
+## ask_job
+[confident] Sige. Nobody gets through here. || Okay. Nobody gets through here.
+[firm] Mine. I'll hold it.
+
+## ask_okay_fine
+[cheerful] Always! You?
+[cheerful] I'm good, boss. Why, do I look tired?
+
+## ask_okay_hurt
+[pained] It's nothing. Okay, it's a little something.
+[pained] Don't tell Nova. She'll make a face.
+
+## ask_okay_sad
+[quiet] I keep saving them a plate. [pause] Old habit.
+[quiet] I'll be okay. Just talk to me about something else.
+
+## ask_okay_good
+[cheerful] Good day! Nobody's bleeding and I found chocolate.
+[laughing] So good. Don't jinx it, ha.
+
+## to_boss
+[concerned] Boss! That one was close. You okay?
+[concerned] Stay behind me for a bit, boss. I'm bigger today.
+
+## react_headshot
+[laughing] Grabe! Show-off! || Wow! Show-off!
+[cheerful] Okay, that was beautiful.
+
+## react_close
+[shaky] Diyos ko. My heart. || My God. My heart.
+[shaky] Okay. Okay. That was close.
+
+## react_boom
+[laughing] Boom! Okay, everyone heard that.
+[cheerful] Big one! Everyone still here?
+
+## react_dog
+[softly] A dog. Aw. Sorry, doggy. Stay there.
+
+## react_body
+[whispers] Body in the open. Someone will see. Hide him.
+
+# Love, for whoever it turns out to be (see Base.kt: no couple is scripted).
+## love_notice_open
+[cheerful] You always save me a seat. Don't think I didn't notice.
+## love_notice_reply
+[softly] [pause] I wanted you to notice.
+## love_ask_open
+[cheerful] After this. You, me, I cook. Adobo. You'll never leave.
+## love_ask_reply
+[softly] [pause] Yes. Finally. Ang tagal mo. || Yes. Finally. You took so long.
+## love_together_open
+[softly] When it gets loud out here, I listen for your voice. Then I'm okay.
+## love_together_reply
+[softly] Then I'll keep talking.
+## love_tease
+[laughing] You two! Everybody can see, you know. Everybody.
+## love_teased
+[laughing] Let them see!
+## love_partner_hit
+[urgent] No! Stay with me! Please! I'm here, I'm here!
+## love_partner_grief
+[quiet] [breaking] Wake up. [pause] Please. [long pause] Please, mahal. || Please, my love.
+## love_walk_open
+[cheerful] You walk so slow. On purpose, ha?
+## love_walk_reply
+[softly] So it lasts longer.
+## love_walk_close
+[softly] [pause] Okay. Slower, then.
+## love_crush
+[softly] Command. There's someone. I laugh too loud when they're there. I think it's obvious.
+## love_crush_go
+[cheerful] [pause] Tonight! Bahala na! || Tonight! Come what may!
+## love_crush_wait
+[softly] [pause] Maybe I'll wait. Let them find me.
+## love_saved
+[softly] You came for me. Salamat. Tonight, I'll say it properly. || You came for me. Thank you. Tonight, I'll say it properly.
+[cheerful] I owe you a night. And dinner. Both.
+[softly] You scared me, mahal. Tonight, stay close. || You scared me, my love. Tonight, stay close.
+## love_saving
+[softly] Don't thank me now. Thank me tonight.
+[cheerful] Keep breathing. You owe me a date.
+[softly] I got you. Tonight you're mine, okay?
+
+# Team play
+## order_on_my_mark
+[firm] On your mark.
+[cheerful] Say the word.
+## order_bound
+[confident] Bounding! Tara!
+[firm] By groups. Copy.
+## order_suppress
+[urgent] Suppressing!
+[confident] Heads down! Here it comes!
+## team_join
+[cheerful] Moving over!
+[cheerful] New team! Hi, everyone.
+## rep_position
+[firm] In position.
+[confident] Set. Gun's up.
+## rep_holding
+[firm] Holding.
+[cheerful] Holding. Nothing yet.
+## rep_clear
+[firm] Clear.
+[cheerful] Clear! Nobody home.
+## rep_ready
+[firm] Ready.
+[confident] Ready. Just say it.
+## bound_move
+[urgent] Moving!
+[confident] Tara, moving!
+## bound_cover
+[firm] Covering.
+[confident] Go! I got your back!
+## lead_follow
+[firm] On me.
+[cheerful] Tara. Follow me.
+## lead_hold
+[firm] Hold here.
+[cheerful] We stay. Breathe.
+## lead_down
+[urgent] Down! Into cover!
+[firm] Contact. Get low.
+## lead_cover
+[urgent] Cover me!
+[confident] Cover me. I'm going loud.
+## lead_relay
+[firm] You heard him.
+[cheerful] Sige, you heard the boss. || Okay, you heard the boss.
+## warn_other
+[urgent] Heads up! One coming to you!
+[firm] One heading your way.
+## order_other_way
+[firm] Going round.
+[cheerful] The long way. Okay, more walking.
+
+# Pool and bets: bet_* over the radio, base_pool_* in the room at the bar.
+## bet_kills_offer
+[cheerful] One! I'll have more. Loser owes a game of pool.
+[confident] Most by the end. Pool table. Loser sings.
+## bet_kills_take
+[laughing] You're on!
+## bet_takedown_offer
+[cheerful] Nobody heard that. I'll do more. Pool on it.
+## bet_takedown_take
+[cheerful] You're on.
+## bet_command_unseen
+[cheerful] Command. A game of pool says they never see us.
+[confident] Out without an alarm. Bet you a game.
+## bet_command_kills
+[cheerful] Command. Most by the end. Game of pool.
+[confident] Me against you. Loser sings karaoke.
+## bet_command_yes
+[laughing] Yes! I'll break.
+## bet_command_no
+[cheerful] Next time, then.
+## base_pool_yes
+[laughing] Okay! Warning, I play like I shoot.
+[confident] You break. I'll finish.
+## base_pool_pot
+[cheerful] In!
+[laughing] Grabe! Another! || Wow! Another!
+## base_pool_miss
+[laughing] Ay! Almost! || Oh! Almost!
+[cheerful] The ball moved. I saw it.
+## base_pool_foul
+[laughing] Oops. Sorry. Gift!
+## base_pool_nice
+[cheerful] Nice one!
+[laughing] Lodi! Teach me! || Idol! Teach me!
+## base_pool_tease
+[cheerful] Salamat, Command! || Thank you, Command!
+[laughing] For me? So sweet.
+## base_pool_win
+[laughing] I win! Karaoke later, you sing first!
+[cheerful] Good game! Rematch?
+## base_pool_lose
+[cheerful] Okay, you win. This time.
+[laughing] Ay, grabe. Good game. || Oh, wow. Good game.
+## base_pool_owe
+[cheerful] I owe you. I pay in adobo.
+[firm] A bet's a bet.
+## base_pool_collect
+[cheerful] You owe me! Rack them up!
+[laughing] The bet, Command. Pay up.
+
+# Giving up, being taken, men down
+## tied_done
+[firm] Secure. He's not going anywhere.

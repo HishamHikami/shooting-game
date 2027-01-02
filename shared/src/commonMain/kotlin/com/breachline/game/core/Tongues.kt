@@ -7,7 +7,7 @@ package com.breachline.game.core
 object Tongues {
     enum class Lang(val label: String) {
         EN("English"), AR("Arabic"), RU("Russian"), ES("Spanish"), HI("Hindi"), PT("Portuguese"), FR("French"),
-        PIDGIN("Nigerian Pidgin"), JA("Japanese"), PL("Polish"), SV("Swedish"),
+        PIDGIN("Nigerian Pidgin"), JA("Japanese"), PL("Polish"), SV("Swedish"), TL("Tagalog"),
     }
 
     /** What each enemy voice (voice/lines/e*.txt) speaks. */
@@ -23,6 +23,7 @@ object Tongues {
         "KNOX" to setOf(Lang.PIDGIN), "VEGA" to setOf(Lang.ES), "ROOK" to setOf(Lang.PL), "NOVA" to setOf(Lang.JA),
         "HAWK" to setOf(Lang.HI), "SABLE" to setOf(Lang.FR), "DRAKE" to emptySet(), "WREN" to setOf(Lang.SV),
         "BISHOP" to setOf(Lang.ES), "ECHO" to setOf(Lang.AR),
+        "FLINT" to setOf(Lang.AR), "JUNO" to setOf(Lang.TL),
     )
 
     fun speaks(callsign: String, lang: Lang) = lang == Lang.EN || lang in SQUAD[callsign.uppercase()].orEmpty()

@@ -302,6 +302,8 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
         "wren" to "knitting by the lamp",
         "bishop" to "cooking something on the hotplate",
         "echo" to "the radio low, a book in another language",
+        "flint" to "making cardamom coffee, the small cups lined up",
+        "juno" to "karaoke on her phone, badly, on purpose",
     )
 
     private fun doing(place: Place, who: List<String>): String {
@@ -349,6 +351,8 @@ class BaseDay(private val state: BaseState, private val bonds: Map<String, Int>,
             "wren" to mapOf(D to listOf(Place.MEDBAY to 1.5f, Place.MARKET to 1f), E to listOf(Place.RIVER to 1f, Place.MESS to 1f), N to listOf(Place.BARRACKS to 1.2f, Place.ROOF to 0.6f)),
             "bishop" to mapOf(D to listOf(Place.MESS to 2f, Place.BARRACKS to 1f), E to listOf(Place.MESS to 1.5f, Place.BAR to 0.8f), N to listOf(Place.BARRACKS to 1.5f, Place.MESS to 0.6f)),
             "echo" to mapOf(D to listOf(Place.MARKET to 1.5f), E to listOf(Place.BAR to 1.5f, Place.RIVER to 0.8f), N to listOf(Place.ROOF to 1f, Place.BAR to 1f)),
+            "flint" to mapOf(D to listOf(Place.GARAGE to 1.5f, Place.ARMORY to 1f), E to listOf(Place.MESS to 1.2f, Place.ROOF to 1f), N to listOf(Place.ROOF to 1.2f, Place.BARRACKS to 1f)),
+            "juno" to mapOf(D to listOf(Place.RANGE to 1.5f, Place.GYM to 1f), E to listOf(Place.BAR to 1.8f, Place.MESS to 0.8f), N to listOf(Place.BAR to 1.2f, Place.BARRACKS to 1f)),
         )
     }
 }

@@ -22,7 +22,7 @@
   recorded once. Command's voice is Damyen (`cLZJjgQQOC6OGbBGwVS6`, owner's pick, 31 Dec 2026; `voice/lines/command.txt`).
 - **The master save** (`Settings.slot`, 3 careers): every career value is stored under `s<slot>.<key>`; options
   and the loadout are shared. Anything new a career should remember goes in a slot key (or `BaseState`).
-- **The Base** (`core/Base.kt`, `core/Scenes.kt`, `BasePanel`): all 10 soldiers live there and move between
+- **The Base** (`core/Base.kt`, `core/Scenes.kt`, `BasePanel`): all 12 soldiers live there and move between
   places; operations and the squad pick start from its ops room. Romance is only between a man and a woman
   (owner's rule), Command is a man; `BaseTest` checks it.
 - **No scripted couples in the game** (owner's decision, 31 Dec 2026): who falls for whom comes from each career's

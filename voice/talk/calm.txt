@@ -201,3 +201,127 @@ ECHO: [softly] Now you tell me. Okay?
 ECHO: [amused] Bishop, the guard back there said your gun is beautiful.
 BISHOP: [proud] It is. Her name is Lupita.
 ECHO: [amused] Of course it is.
+
+## knox_flint · calm
+FLINT: [calm] Knox. You go through the door before I've finished the charge.
+KNOX: [dry] It was open.
+FLINT: [dry] [pause] It was locked. You kicked it.
+KNOX: [dry] Then it was open.
+
+## vega_flint · calm
+FLINT: [calm] Vega, how far was that shot?
+VEGA: [deadpan] Six hundred and twelve metres.
+FLINT: [dry] You measured it.
+VEGA: [deadpan] [pause] So did you.
+
+## rook_flint · calm
+ROOK: [cheerful] Flint! What's the biggest thing you ever blew up?
+FLINT: [dry] A bridge.
+ROOK: [excited] Whoa. Was it on purpose?
+FLINT: [dry] [pause] Rook. Everything is on purpose.
+
+## nova_flint · calm
+NOVA: [tired] You stitched your own arm last week. Badly.
+FLINT: [calm] It holds.
+NOVA: [annoyed] It holds like a shoelace. Come to the medbay.
+FLINT: [dry] [pause] Tamam. After the coffee. || Okay. After the coffee.
+
+## hawk_flint · calm
+HAWK: [softly] In the mountains at home, the nights are so cold.
+FLINT: [calm] In the desert at home, the nights are cold too. Nobody believes me.
+HAWK: [softly] I believe you.
+FLINT: [calm] [pause] Then you're the first.
+
+## sable_flint · calm
+SABLE: [confident] Flint, I could be through that door before your charge goes off.
+FLINT: [dry] You could. Once.
+SABLE: [confident] [pause] Fine. I'll wait.
+
+## drake_flint · calm
+DRAKE: [excited] Flint! Bigger charge next time? Just a bit?
+FLINT: [firm] No.
+DRAKE: [cheerful] A tiny bit?
+FLINT: [dry] [pause] Drake. The wall is already on the floor.
+DRAKE: [laughing] Yeah, but it could be further on the floor.
+
+## wren_flint · calm
+WREN: [calm] You make coffee for everyone, Flint. Who makes it for you?
+FLINT: [calm] Nobody. It's how we do it at home. The host drinks last.
+WREN: [warm] [pause] Tomorrow, I'm the host.
+
+## bishop_flint · calm
+BISHOP: [proud] My mother's coffee, with cinnamon. The best in the world.
+FLINT: [calm] With respect, Bishop. Cardamom.
+BISHOP: [calm] Cinnamon.
+FLINT: [dry] [pause] We'll settle it at breakfast.
+
+## echo_flint · calm
+ECHO: [amused] Flint, your Arabic is so formal. You sound like the news.
+FLINT: [dry] Yours sounds like a song.
+ECHO: [amused] [pause] Thank you?
+FLINT: [calm] It was a compliment. Mostly.
+
+## flint_juno · calm
+JUNO: [cheerful] Flint! Karaoke tonight. You're singing.
+FLINT: [firm] No.
+JUNO: [laughing] One song!
+FLINT: [dry] [pause] If I sing, the building comes down. I know about buildings.
+
+## knox_juno · calm
+JUNO: [cheerful] Knox, have you ever laughed? Like, really laughed?
+KNOX: [dry] Once.
+JUNO: [laughing] Only once? What was it?
+KNOX: [dry] [pause] Rook fell in a river.
+
+## vega_juno · calm
+JUNO: [cheerful] Vega! Why did the sniper break up with the gunner?
+VEGA: [deadpan] I don't know.
+JUNO: [laughing] Too much distance!
+VEGA: [deadpan] [long pause] No.
+
+## rook_juno · calm
+ROOK: [cheerful] Juno! Gunner to gunner. Who carries more ammo?
+JUNO: [confident] Me.
+ROOK: [laughing] No way.
+JUNO: [laughing] I carry yours too, Rook. You keep dropping it.
+
+## nova_juno · calm
+NOVA: [tired] Juno, you gave half the squad your snacks again.
+JUNO: [cheerful] They were hungry!
+NOVA: [softly] [pause] You didn't eat. I watched.
+JUNO: [quiet] [pause] Okay. I'll eat. Don't tell my lola.
+
+## hawk_juno · calm
+JUNO: [cheerful] Hawk, you're so quiet on the ridge. Don't you get bored?
+HAWK: [softly] No. I listen to you on the radio.
+JUNO: [laughing] Is that good?
+HAWK: [softly] [pause] It's never quiet. So I'm never alone.
+
+## sable_juno · calm
+SABLE: [confident] Race you to the trucks.
+JUNO: [laughing] With this gun? You're crazy.
+SABLE: [confident] [pause] So you're scared.
+JUNO: [confident] Sige. Go. I'll be there when you're tired. || Okay. Go. I'll be there when you're tired.
+
+## drake_juno · calm
+DRAKE: [excited] Juno! I made a charge that plays music when it goes off!
+JUNO: [laughing] What song?
+DRAKE: [cheerful] [pause] That's the problem. Only one note.
+JUNO: [laughing] That's still better than Rook.
+
+## wren_juno · calm
+WREN: [calm] You called your family again today. You were smiling after.
+JUNO: [cheerful] My lola. Eighty-two, still shouting at the neighbours.
+WREN: [warm] [pause] She sounds like you.
+JUNO: [laughing] Everyone says that. It's a threat.
+
+## bishop_juno · calm
+BISHOP: [proud] Tonight I cook. Mole. Three days of work.
+JUNO: [confident] Tonight I cook. Adobo. Three hours.
+BISHOP: [calm] [pause] We'll cook together.
+JUNO: [laughing] And the squad decides!
+
+## echo_juno · calm
+ECHO: [amused] Juno, you laugh on the radio. The guards can hear you.
+JUNO: [laughing] Good! Let them be nervous.
+ECHO: [amused] [pause] It's working. One of them just asked who the crazy woman is.

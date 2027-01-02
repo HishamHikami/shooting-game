@@ -348,6 +348,8 @@ command	kia_drake	1	2211	Drake. Not like this.
 command	kia_wren	1	2132	Wren. I'm sorry.
 command	kia_bishop	1	2332	Bishop. Rest now.
 command	kia_echo	1	1682	Echo. No.
+command	kia_flint	1	2141	Flint. Rest now.
+command	kia_juno	1	2295	Juno. Not you.
 command	love_crush_her	1	1671	Ask her to dinner. Tonight.
 command	love_crush_him	1	1648	Ask him to dinner. Tonight.
 command	love_crush_wait	1	857	Take your time.
@@ -1435,6 +1437,243 @@ echo	base_pool_owe	2	1213	A bet's a bet.
 echo	base_pool_collect	1	2511	You owe me. I'll break.
 echo	base_pool_collect	2	1598	The bet, Command.
 echo	tied_done	1	2307	Secure. He won't try anything.
+flint	contact	1	1731	Contact. Front.
+flint	contact	2	2959	Contact. Two, by the wall.
+flint	contact	3	1422	Watch out, contact!
+flint	contact	4	2696	Movement. Contact, right.
+flint	roger	1	420	Okay.
+flint	roger	2	465	Copy.
+flint	roger	3	730	Consider it done.
+flint	roger	4	807	Understood.
+flint	on_it	1	551	On it.
+flint	on_it	2	1792	Consider it done. Leave it with me.
+flint	on_it	3	1098	Already measuring.
+flint	moving	1	530	Moving.
+flint	moving	2	523	Let's go.
+flint	moving	3	1960	Moving. Watch your feet.
+flint	moving	4	2721	Moving. Slowly, correctly.
+flint	clear	1	573	Clear.
+flint	clear	2	754	Room's clear.
+flint	clear	3	1654	Clear. As planned.
+flint	clear	4	1535	Done. Clear.
+flint	tango_down	1	633	Down.
+flint	tango_down	2	832	He's down.
+flint	tango_down	3	1154	That one's finished.
+flint	tango_down	4	616	Got him.
+flint	nice_shot	1	816	Good shot.
+flint	nice_shot	2	1675	Clean. I approve.
+flint	nice_shot	3	1615	Good. Very good.
+flint	reloading	1	642	Reloading.
+flint	reloading	2	1335	Reloading, cover me.
+flint	reloading	3	1135	Changing magazine.
+flint	reloading	4	1527	Empty. Reloading.
+flint	covering	1	707	I have you.
+flint	covering	2	1562	Go. I'm watching.
+flint	covering	3	645	Covering.
+flint	frag_out	1	784	Frag out!
+flint	frag_out	2	1768	Grenade out. Down.
+flint	frag_out	3	1914	Frag. Heads down.
+flint	flash_out	1	769	Flash out!
+flint	flash_out	2	1746	Flash. Eyes away.
+flint	breaching	1	1923	Charge set. Stand back.
+flint	breaching	2	3023	Charge is set. Three seconds. Back.
+flint	breaching	3	2177	Set. Measured twice.
+flint	breaching	4	2093	In God's name. Stand clear.
+flint	grenade	1	1271	Grenade! Move!
+flint	grenade	2	1705	Grenade! Come on, back!
+flint	grenade	3	1346	Grenade, get clear!
+flint	hit	1	992	I'm hit.
+flint	hit	2	2396	Hit. I'm still working.
+flint	hit	3	2954	Agh. Hit. It's nothing.
+flint	hit	4	2282	Hit. Don't stop for me.
+flint	man_down	1	824	Man down!
+flint	man_down	2	1470	One down. Medic!
+flint	man_down	3	1855	Down. I'm covering him.
+flint	pulling	1	2274	I have you. Come.
+flint	pulling	2	1909	Up. Come on.
+flint	patching	1	2106	Still. Let me see it.
+flint	patching	2	3119	Breathe. Slowly. You're okay.
+flint	cant_reach	1	2267	Can't reach. Too much fire.
+flint	cant_reach	2	2325	Not from here. Not yet.
+flint	back_up	1	1950	Thanks. God reward you.
+flint	back_up	2	1493	Up. Back to work.
+flint	back_up	3	2395	Thank you. Let's not do that again.
+flint	intel	1	1512	We have it. Let's go.
+flint	intel	2	1410	Got it. Let's go.
+flint	order_silent	1	803	Silent.
+flint	order_silent	2	1445	Quiet. Good.
+flint	order_loud	1	967	Weapons free.
+flint	order_loud	2	1483	Loud. I brought enough for loud.
+flint	order_follow	1	599	Following.
+flint	order_follow	2	778	Behind you.
+flint	order_spread	1	753	Spreading.
+flint	order_spread	2	949	Taking the left.
+flint	order_hold	1	671	Holding.
+flint	order_hold	2	2283	Holding. I'll check my charges.
+flint	order_push	1	586	Pushing.
+flint	order_push	2	656	Forward.
+flint	order_cover	1	592	Covering.
+flint	order_cover	2	1416	I have you. Go.
+flint	order_go	1	601	Going.
+flint	order_go	2	677	On my way.
+flint	order_regroup	1	771	Regrouping.
+flint	order_regroup	2	897	Coming back to you.
+flint	order_flank	1	1748	Side door. Mine.
+flint	order_flank	2	662	Flanking.
+flint	order_breach	1	693	Breaching.
+flint	order_breach	2	2097	On the door. Give me a moment.
+flint	order_breach	3	1856	Finally. A door.
+flint	quiet_kill	1	612	Down.
+flint	quiet_kill	2	794	Done.
+flint	quiet_kill	3	2027	Quietly. As it should be.
+flint	lights_out	1	789	Lights out.
+flint	lights_out	2	1971	Dark. Stay close to me.
+flint	whisper_wait	1	1623	Wait. Someone's there.
+flint	whisper_wait	2	2159	Still. He's on the other side.
+flint	whisper_wait	3	1752	Wait. Wait.
+flint	alarm	1	1834	Alarm. They know.
+flint	alarm	2	2083	They know we're here. Get ready.
+flint	surrender	1	1785	Hands up. Slowly.
+flint	surrender	2	1885	Down. On your knees.
+flint	civilian	1	1858	Get down! Stay down!
+flint	civilian	2	3055	Stay down. Don't be afraid. It's okay.
+flint	mission_start	1	1871	In God's name. Let's work.
+flint	mission_start	2	2704	Every wall is a plan. Let's begin.
+flint	extract	1	1662	Way out. Let's go.
+flint	extract	2	1275	Come on, come on!
+flint	mission_done	1	2983	Done. Thank God. Everyone's here.
+flint	mission_done	2	1859	Clean work. Coffee's on me.
+flint	kia	1	1321	No.
+flint	kia	2	2491	We belong to God, and to Him we return.
+flint	kia	3	3072	God have mercy on you. Keep going.
+flint	idle	1	5504	Drake uses too much. Every time. One day the building will notice.
+flint	idle	2	4661	When we're back, I'm making coffee. Real coffee. With cardamom.
+flint	idle	3	2409	Rook, the charge is not a seat.
+flint	idle	4	3440	Listen. Nothing. I like nothing.
+flint	idle	5	4828	My father built houses. I take them apart. He doesn't find it funny.
+flint	idle	6	3873	In Riyadh it's forty-five degrees. This is a nice day.
+flint	idle	7	2643	Juno, the radio is not for singing.
+flint	idle	8	4480	Measure twice. Blow it once. Everyone forgets the first part.
+flint	ask_go	1	2659	I'll go ahead and look at the walls. Let's go.
+flint	ask_go	2	2734	Give me a minute. I'll find the best way in.
+flint	ask_go_push	1	3488	Alone? Good. Nobody to touch my charges.
+flint	ask_go_push	2	3325	You want me to find the soft spot. I always do.
+flint	scout_one	1	2709	One. Leaning on the door I want.
+flint	scout_one	2	3238	One guard. Smoking. He's not watching.
+flint	scout_few	1	3668	Three. Standing by the wrong wall. Good.
+flint	scout_few	2	3091	A group. Bored. Slow.
+flint	scout_clear	1	2745	Clear. Nobody. Come on.
+flint	scout_clear	2	3620	Empty. The wall is thin here. Remember it.
+flint	scout_seen	1	1714	They saw me! Coming back!
+flint	scout_seen	2	1500	Oh God, spotted!
+flint	scout_back	1	2389	I'm back. I found two ways in.
+flint	ask_job	1	2679	Consider it done. Nobody comes through this door.
+flint	ask_job	2	1744	Mine. Leave it with me.
+flint	ask_okay_fine	1	2500	Thank God. Fine. You?
+flint	ask_okay_fine	2	2300	I'm fine. Ask me after the coffee.
+flint	ask_okay_hurt	1	3247	It's a scratch. I swear, a scratch.
+flint	ask_okay_hurt	2	2470	I'll stitch it later. Keep moving.
+flint	ask_okay_sad	1	4002	I keep setting one charge too many. For someone who isn't there.
+flint	ask_okay_sad	2	3461	I'll be fine. Give me a minute. Then give me work.
+flint	ask_okay_good	1	3222	Good day. Nothing went bang that I didn't want to.
+flint	ask_okay_good	2	3077	Today the plan worked. I'm suspicious.
+flint	to_boss	1	3004	Boss, that was close. Are you hurt?
+flint	to_boss	2	2767	Stay behind me for a moment, boss. Please.
+flint	react_headshot	1	621	Clean.
+flint	react_headshot	2	2474	Very precise. I respect that.
+flint	react_close	1	2481	Oh God. Too close.
+flint	react_close	2	3174	Okay. Okay. Still here.
+flint	react_boom	1	2447	That was not my charge. Just saying.
+flint	react_boom	2	2476	Big one. Everyone check yourselves.
+flint	react_dog	1	2177	A dog. Don't let him smell us.
+flint	react_body	1	3151	Body in the open. Someone will see. Move him.
+flint	love_notice_open	1	3521	You always stand on my left. I noticed the first day.
+flint	love_notice_reply	1	1207	I'm glad you noticed.
+flint	love_ask_open	1	5890	After this. Coffee. My way, with cardamom. Just you and me.
+flint	love_ask_reply	1	1969	Yes. I'll make it myself.
+flint	love_together_open	1	4531	Before every door, I think of you. Then I open it.
+flint	love_together_reply	1	2024	Then think of me at every door.
+flint	love_tease	1	3995	You two. Everyone can see. Even the guards can see.
+flint	love_teased	1	892	Let them look.
+flint	love_partner_hit	1	3191	No! Stay with me! Look at me! I'm here!
+flint	love_partner_grief	1	4048	Oh God.
+flint	love_walk_open	1	3891	In Riyadh we walk at night. It's too hot in the day.
+flint	love_walk_reply	1	1263	Then we'll walk at night.
+flint	love_walk_close	1	1960	Every night, if you want.
+flint	love_crush	1	5424	Command. There's someone. I've measured it every way. It doesn't go away.
+flint	love_crush_go	1	2277	Tonight, then. In God's name.
+flint	love_crush_wait	1	2495	Not yet. I want to do it properly.
+flint	love_saved	1	4847	You came for me. I won't forget it. Tonight, I'll tell you properly.
+flint	love_saved	2	3932	I owe you. Tonight I'll make the coffee, and stay.
+flint	love_saved	3	3918	I swear, you scared me. Tonight, stay close.
+flint	love_saving	1	2622	Don't thank me. Just stay close tonight.
+flint	love_saving	2	3123	Keep breathing. I want you whole for later.
+flint	love_saving	3	3115	I have you. Tonight you owe me a walk.
+flint	order_on_my_mark	1	809	On your mark.
+flint	order_on_my_mark	2	1134	Waiting for your word.
+flint	order_bound	1	1530	Bounding. Yalla.
+flint	order_bound	2	1923	By groups. Copy.
+flint	order_suppress	1	800	Suppressing!
+flint	order_suppress	2	1591	Heads down! Now!
+flint	team_join	1	818	Moving over.
+flint	team_join	2	1904	New team. Tell me the plan.
+flint	rep_position	1	768	In position.
+flint	rep_position	2	1675	Set. Charges ready.
+flint	rep_holding	1	698	Holding.
+flint	rep_holding	2	2016	Holding. Nothing moves.
+flint	rep_clear	1	581	Clear.
+flint	rep_clear	2	2033	Clear. Nothing left in there.
+flint	rep_ready	1	445	Ready.
+flint	rep_ready	2	1705	Ready. Say the word.
+flint	bound_move	1	603	Moving!
+flint	bound_move	2	1254	Yalla, moving!
+flint	bound_cover	1	643	Covering.
+flint	bound_cover	2	1616	Go. I have you.
+flint	lead_follow	1	516	On me.
+flint	lead_follow	2	1464	Yalla. Follow me.
+flint	lead_hold	1	741	Hold here.
+flint	lead_hold	2	2005	We wait. Patience.
+flint	lead_down	1	1376	Down! Into cover!
+flint	lead_down	2	1695	Contact. Get low.
+flint	lead_cover	1	585	Cover me!
+flint	lead_cover	2	1635	Cover me. I'm going in.
+flint	lead_relay	1	702	You heard him.
+flint	lead_relay	2	1762	Yalla. You heard the boss.
+flint	warn_other	1	1668	Heads up! One coming to you!
+flint	warn_other	2	1283	One heading your way.
+flint	order_other_way	1	917	Going round.
+flint	order_other_way	2	3178	The long way. Fewer doors, sadly.
+flint	bet_kills_offer	1	3766	One. I'll have more. Loser owes a game of pool.
+flint	bet_kills_offer	2	3754	Most by the end. Pool table. I'll break.
+flint	bet_kills_take	1	1367	Okay. You're on.
+flint	bet_takedown_offer	1	3842	Nobody heard that. I'll do more quietly. Pool on it.
+flint	bet_takedown_take	1	591	You're on.
+flint	bet_command_unseen	1	3252	Command. A game of pool says we get out clean.
+flint	bet_command_unseen	2	2657	Out without an alarm. Bet you a game.
+flint	bet_command_kills	1	3540	Command. Most by the end. A game of pool.
+flint	bet_command_kills	2	2462	Me against you. I'll break.
+flint	bet_command_yes	1	1516	Good. I'll rack them.
+flint	bet_command_no	1	1135	Next time, then.
+flint	base_pool_yes	1	2588	It's geometry. I like geometry.
+flint	base_pool_yes	2	1960	You break. I'll calculate.
+flint	base_pool_pot	1	791	As planned.
+flint	base_pool_pot	2	2268	Angle, force, done.
+flint	base_pool_miss	1	2098	Hm. The table isn't level.
+flint	base_pool_miss	2	2349	I measured wrong. Once.
+flint	base_pool_foul	1	1919	That's yours. A gift.
+flint	base_pool_nice	1	1664	Good shot. Nice.
+flint	base_pool_nice	2	2021	Very good. For an officer.
+flint	base_pool_tease	1	1535	Thank you, Command.
+flint	base_pool_tease	2	1056	Generous of you.
+flint	base_pool_win	1	1579	Geometry wins again.
+flint	base_pool_win	2	1885	Good game. Coffee's on you.
+flint	base_pool_lose	1	1756	Congratulations. Well played.
+flint	base_pool_lose	2	1950	The table is still not level.
+flint	base_pool_owe	1	2563	I owe you. A bet is a bet.
+flint	base_pool_owe	2	1950	A promise. I keep them.
+flint	base_pool_collect	1	2095	You owe me a game. I'll rack.
+flint	base_pool_collect	2	1644	The bet, Command.
+flint	tied_done	1	2419	Secure. He's going nowhere.
 hawk	contact	1	2119	Contact. On the ridge.
 hawk	contact	2	2897	Enemy. Two of them, far side.
 hawk	contact	3	3224	Hey… wait. Contact. Window.
@@ -1668,6 +1907,240 @@ hawk	base_pool_owe	2	1187	A bet's a bet.
 hawk	base_pool_collect	1	2409	You owe me a game. If you want.
 hawk	base_pool_collect	2	1703	The bet, Command.
 hawk	tied_done	1	1055	Prisoner secure.
+juno	contact	1	1245	Contact! Front!
+juno	contact	2	2676	Contact. Two, by the trucks.
+juno	contact	3	1168	Uh-oh, contact!
+juno	contact	4	2176	Movement. Contact, left.
+juno	roger	1	667	Okay.
+juno	roger	2	612	Copy!
+juno	roger	3	739	Copy that.
+juno	roger	4	1012	Got it, boss.
+juno	on_it	1	625	On it!
+juno	on_it	2	1549	Okay, leave it to me.
+juno	on_it	3	1209	Already on it.
+juno	moving	1	578	Moving.
+juno	moving	2	719	Let's go!
+juno	moving	3	794	Moving up.
+juno	moving	4	2556	Moving. Don't leave me behind, ha.
+juno	clear	1	529	Clear.
+juno	clear	2	1694	Clear! Nobody home.
+juno	clear	3	754	Room's clear.
+juno	clear	4	770	All clear now.
+juno	tango_down	1	644	Down.
+juno	tango_down	2	913	Got him!
+juno	tango_down	3	1178	That one's mine.
+juno	tango_down	4	929	He's down.
+juno	nice_shot	1	858	Nice!
+juno	nice_shot	2	3053	Wow, nice shot!
+juno	nice_shot	3	1654	Ooh, idol!
+juno	reloading	1	738	Reloading!
+juno	reloading	2	1381	Reloading, cover me!
+juno	reloading	3	1744	New belt. Give me a second.
+juno	reloading	4	1336	Empty! Reloading!
+juno	covering	1	826	I got you.
+juno	covering	2	2655	Go. Nobody's getting past this gun.
+juno	covering	3	645	Covering.
+juno	frag_out	1	909	Frag out!
+juno	frag_out	2	1615	Grenade out! Heads down!
+juno	frag_out	3	1384	Frag. Down.
+juno	flash_out	1	784	Flash out!
+juno	flash_out	2	1711	Flash! Close your eyes!
+juno	breaching	1	1945	Charge set. Step back.
+juno	breaching	2	3003	Charge set. Flint, are you proud?
+juno	grenade	1	1206	Grenade! Move!
+juno	grenade	2	1379	Grenade! Run!
+juno	grenade	3	1245	Grenade, get clear!
+juno	hit	1	1048	I'm hit!
+juno	hit	2	2749	Ouch! Hit! I'm okay!
+juno	hit	3	2462	Hit. Still shooting.
+juno	hit	4	3126	Agh. Hit. Don't tell my mom.
+juno	man_down	1	890	Man down!
+juno	man_down	2	1516	One down! Medic!
+juno	man_down	3	1776	Down. I'm covering him.
+juno	pulling	1	2036	I got you. Come on.
+juno	pulling	2	1918	Up! You can do it!
+juno	patching	1	2144	Stay still. I'm here.
+juno	patching	2	3246	Breathe. Breathe. You're okay.
+juno	cant_reach	1	2494	Can't reach! Too much fire!
+juno	cant_reach	2	1043	Not from here.
+juno	back_up	1	895	Thanks!
+juno	back_up	2	1268	Up. Let's go.
+juno	back_up	3	4058	Thank you. Let's never do that again, okay?
+juno	intel	1	1535	Got it! Let's go!
+juno	intel	2	1643	We have it. Let's go.
+juno	order_silent	1	891	Silent.
+juno	order_silent	2	3122	Quiet. Okay. I can do quiet.
+juno	order_loud	1	1072	Weapons free!
+juno	order_loud	2	2843	Loud? Finally!
+juno	order_follow	1	593	Following.
+juno	order_follow	2	1055	Right behind you.
+juno	order_spread	1	897	Spreading.
+juno	order_spread	2	1057	Taking the right.
+juno	order_hold	1	559	Holding.
+juno	order_hold	2	1792	Holding. I'll set up the gun.
+juno	order_push	1	569	Pushing.
+juno	order_push	2	576	Forward!
+juno	order_cover	1	622	Covering.
+juno	order_cover	2	1324	I got you. Go.
+juno	order_go	1	644	Going.
+juno	order_go	2	868	On my way.
+juno	order_regroup	1	856	Regrouping.
+juno	order_regroup	2	900	Coming back.
+juno	order_flank	1	1678	Side door. Mine.
+juno	order_flank	2	651	Flanking.
+juno	order_breach	1	696	Breaching.
+juno	order_breach	2	958	On the door.
+juno	quiet_kill	1	681	Down.
+juno	quiet_kill	2	766	Done.
+juno	quiet_kill	3	1118	Sorry, brother.
+juno	lights_out	1	905	Lights out.
+juno	lights_out	2	3128	Dark. Oh, I hate the dark.
+juno	whisper_wait	1	1698	Wait. Footsteps.
+juno	whisper_wait	2	1893	Shh. He's right there.
+juno	whisper_wait	3	1364	Wait. Wait.
+juno	alarm	1	1558	Alarm! They know!
+juno	alarm	2	2037	They know we're here. Get ready.
+juno	surrender	1	1668	Hands up! Slowly!
+juno	surrender	2	1551	Down! On the floor!
+juno	civilian	1	1879	Get down! Stay down!
+juno	civilian	2	3725	Stay down. It's okay. Don't be afraid.
+juno	mission_start	1	2223	We can do this. Let's go.
+juno	mission_start	2	2921	Gun's loaded, snacks are packed. Let's work.
+juno	extract	1	1533	Way out! Let's go!
+juno	extract	2	1084	Come on, come on!
+juno	mission_done	1	3647	Done! Everyone's here! Thank God.
+juno	mission_done	2	4593	Good work! I'm cooking tonight. Everyone's invited.
+juno	kia	1	1674	No.
+juno	kia	2	3229	No, no, no. Please.
+juno	kia	3	3717	Take care of yourself up there. Keep going.
+juno	idle	1	5770	Rook. Rook. Rook. Nothing. I just like saying Rook.
+juno	idle	2	5735	When we get back, karaoke. Everyone sings. Even Knox.
+juno	idle	3	3703	I brought dried mangoes. Don't tell Bishop. He'll want them.
+juno	idle	4	4632	My lola says hi, by the way. She prays for all of you. Every night.
+juno	idle	5	3633	Flint, smile. Okay, that counts.
+juno	idle	6	4022	Listen. Nothing. Sige, I'll be quiet.
+juno	idle	7	5100	In Cebu it's raining now. I can smell it from here. Almost.
+juno	idle	8	5288	Vega, one day you'll laugh at my joke. One day.
+juno	ask_go	1	1555	I'll go ahead. Okay.
+juno	ask_go	2	1797	Give me a minute. I'll find them.
+juno	ask_go_push	1	4520	Alone? Okay, but I'm bringing the big gun.
+juno	ask_go_push	2	3847	Fine, fine. You just want me out of the radio for a bit.
+juno	scout_one	1	3306	One. Eating. Lucky guy.
+juno	scout_one	2	2215	One guard. Half asleep.
+juno	scout_few	1	3722	Three. Playing cards. Cheating, I think.
+juno	scout_few	2	3421	A group. Bored. Good for us.
+juno	scout_clear	1	2707	Clear. Nobody. Come on.
+juno	scout_clear	2	2522	Empty. Just me and the wind.
+juno	scout_seen	1	1849	They saw me! Coming back!
+juno	scout_seen	2	1328	Oh no, spotted!
+juno	scout_back	1	1856	I'm back! Did you miss me?
+juno	ask_job	1	2337	Okay. Nobody gets through here.
+juno	ask_job	2	1708	Mine. I'll hold it.
+juno	ask_okay_fine	1	1289	Always! You?
+juno	ask_okay_fine	2	2917	I'm good, boss. Why, do I look tired?
+juno	ask_okay_hurt	1	4121	It's nothing. Okay, it's a little something.
+juno	ask_okay_hurt	2	2867	Don't tell Nova. She'll make a face.
+juno	ask_okay_sad	1	3482	I keep saving them a plate. Old habit.
+juno	ask_okay_sad	2	3315	I'll be okay. Just talk to me about something else.
+juno	ask_okay_good	1	3689	Good day! Nobody's bleeding and I found chocolate.
+juno	ask_okay_good	2	3527	So good. Don't jinx it, ha.
+juno	to_boss	1	3361	Boss! That one was close. You okay?
+juno	to_boss	2	3049	Stay behind me for a bit, boss. I'm bigger today.
+juno	react_headshot	1	3059	Wow! Show-off!
+juno	react_headshot	2	2492	Okay, that was beautiful.
+juno	react_close	1	2423	My God. My heart.
+juno	react_close	2	3322	Okay. Okay. That was close.
+juno	react_boom	1	3661	Boom! Okay, everyone heard that.
+juno	react_boom	2	2361	Big one! Everyone still here?
+juno	react_dog	1	4204	A dog. Aw. Sorry, doggy. Stay there.
+juno	react_body	1	3493	Body in the open. Someone will see. Hide him.
+juno	love_notice_open	1	3608	You always save me a seat. Don't think I didn't notice.
+juno	love_notice_reply	1	1643	I wanted you to notice.
+juno	love_ask_open	1	5667	After this. You, me, I cook. Adobo. You'll never leave.
+juno	love_ask_reply	1	3251	Yes. Finally. You took so long.
+juno	love_together_open	1	4496	When it gets loud out here, I listen for your voice. Then I'm okay.
+juno	love_together_reply	1	1213	Then I'll keep talking.
+juno	love_tease	1	5103	You two! Everybody can see, you know. Everybody.
+juno	love_teased	1	2308	Let them see!
+juno	love_partner_hit	1	3617	No! Stay with me! Please! I'm here, I'm here!
+juno	love_partner_grief	1	4279	Please, my love.
+juno	love_walk_open	1	3350	You walk so slow. On purpose, ha?
+juno	love_walk_reply	1	1593	So it lasts longer.
+juno	love_walk_close	1	1996	Okay. Slower, then.
+juno	love_crush	1	6018	Command. There's someone. I laugh too loud when they're there. I think it's obvious.
+juno	love_crush_go	1	1887	Tonight! Come what may!
+juno	love_crush_wait	1	2533	Maybe I'll wait. Let them find me.
+juno	love_saved	1	4992	You came for me. Thank you. Tonight, I'll say it properly.
+juno	love_saved	2	2864	I owe you a night. And dinner. Both.
+juno	love_saved	3	3815	You scared me, my love. Tonight, stay close.
+juno	love_saving	1	2613	Don't thank me now. Thank me tonight.
+juno	love_saving	2	2633	Keep breathing. You owe me a date.
+juno	love_saving	3	2897	I got you. Tonight you're mine, okay?
+juno	order_on_my_mark	1	895	On your mark.
+juno	order_on_my_mark	2	937	Say the word.
+juno	order_bound	1	1541	Bounding! Tara!
+juno	order_bound	2	1850	By groups. Copy.
+juno	order_suppress	1	842	Suppressing!
+juno	order_suppress	2	1944	Heads down! Here it comes!
+juno	team_join	1	1010	Moving over!
+juno	team_join	2	2074	New team! Hi, everyone.
+juno	rep_position	1	850	In position.
+juno	rep_position	2	1399	Set. Gun's up.
+juno	rep_holding	1	604	Holding.
+juno	rep_holding	2	1938	Holding. Nothing yet.
+juno	rep_clear	1	570	Clear.
+juno	rep_clear	2	1701	Clear! Nobody home.
+juno	rep_ready	1	473	Ready.
+juno	rep_ready	2	1614	Ready. Just say it.
+juno	bound_move	1	664	Moving!
+juno	bound_move	2	1257	Tara, moving!
+juno	bound_cover	1	620	Covering.
+juno	bound_cover	2	1674	Go! I got your back!
+juno	lead_follow	1	742	On me.
+juno	lead_follow	2	1457	Tara. Follow me.
+juno	lead_hold	1	800	Hold here.
+juno	lead_hold	2	2140	We stay. Breathe.
+juno	lead_down	1	1477	Down! Into cover!
+juno	lead_down	2	1756	Contact. Get low.
+juno	lead_cover	1	657	Cover me!
+juno	lead_cover	2	1827	Cover me. I'm going loud.
+juno	lead_relay	1	835	You heard him.
+juno	lead_relay	2	1888	Okay, you heard the boss.
+juno	warn_other	1	1684	Heads up! One coming to you!
+juno	warn_other	2	1257	One heading your way.
+juno	order_other_way	1	1105	Going round.
+juno	order_other_way	2	3263	The long way. Okay, more walking.
+juno	bet_kills_offer	1	3750	One! I'll have more. Loser owes a game of pool.
+juno	bet_kills_offer	2	4152	Most by the end. Pool table. Loser sings.
+juno	bet_kills_take	1	1878	You're on!
+juno	bet_takedown_offer	1	3217	Nobody heard that. I'll do more. Pool on it.
+juno	bet_takedown_take	1	840	You're on.
+juno	bet_command_unseen	1	3508	Command. A game of pool says they never see us.
+juno	bet_command_unseen	2	2587	Out without an alarm. Bet you a game.
+juno	bet_command_kills	1	3377	Command. Most by the end. Game of pool.
+juno	bet_command_kills	2	3182	Me against you. Loser sings karaoke.
+juno	bet_command_yes	1	2979	Yes! I'll break.
+juno	bet_command_no	1	1040	Next time, then.
+juno	base_pool_yes	1	4233	Okay! Warning, I play like I shoot.
+juno	base_pool_yes	2	1884	You break. I'll finish.
+juno	base_pool_pot	1	563	In!
+juno	base_pool_pot	2	2688	Wow! Another!
+juno	base_pool_miss	1	2627	Oh! Almost!
+juno	base_pool_miss	2	2280	The ball moved. I saw it.
+juno	base_pool_foul	1	3559	Oops. Sorry. Gift!
+juno	base_pool_nice	1	1110	Nice one!
+juno	base_pool_nice	2	2904	Idol! Teach me!
+juno	base_pool_tease	1	1295	Thank you, Command!
+juno	base_pool_tease	2	3216	For me? So sweet.
+juno	base_pool_win	1	4277	I win! Karaoke later, you sing first!
+juno	base_pool_win	2	1722	Good game! Rematch?
+juno	base_pool_lose	1	2900	Okay, you win. This time.
+juno	base_pool_lose	2	3539	Oh, wow. Good game.
+juno	base_pool_owe	1	2337	I owe you. I pay in adobo.
+juno	base_pool_owe	2	1204	A bet's a bet.
+juno	base_pool_collect	1	2181	You owe me! Rack them up!
+juno	base_pool_collect	2	3088	The bet, Command. Pay up.
+juno	tied_done	1	2640	Secure. He's not going anywhere.
 knox	contact	1	1675	Contact. Front.
 knox	contact	2	1439	Enemy. Eyes up.
 knox	contact	3	2373	Eyes open. Contact.
@@ -3197,6 +3670,88 @@ echo	talk_wren_echo_3	1	1825	Now you tell me. Okay?
 echo	talk_bishop_echo_1	1	3772	Bishop, the guard back there said your gun is beautiful.
 bishop	talk_bishop_echo_1	1	2408	It is. Her name is Lupita.
 echo	talk_bishop_echo_2	1	1415	Of course it is.
+flint	talk_knox_flint_1	1	3419	Knox. You go through the door before I've finished the charge.
+knox	talk_knox_flint_1	1	1012	It was open.
+flint	talk_knox_flint_2	1	2015	It was locked. You kicked it.
+knox	talk_knox_flint_2	1	1620	Then it was open.
+flint	talk_vega_flint_1	1	2232	Vega, how far was that shot?
+vega	talk_vega_flint_1	1	1938	Six hundred and twelve metres.
+flint	talk_vega_flint_2	1	941	You measured it.
+vega	talk_vega_flint_2	1	948	So did you.
+rook	talk_rook_flint_1	1	3087	Flint! What's the biggest thing you ever blew up?
+flint	talk_rook_flint_1	1	822	A bridge.
+rook	talk_rook_flint_2	1	2271	Whoa. Was it on purpose?
+flint	talk_rook_flint_2	1	2939	Rook. Everything is on purpose.
+nova	talk_nova_flint_1	1	3698	You stitched your own arm last week. Badly.
+flint	talk_nova_flint_1	1	802	It holds.
+nova	talk_nova_flint_2	1	2926	It holds like a shoelace. Come to the medbay.
+flint	talk_nova_flint_2	1	1807	Okay. After the coffee.
+hawk	talk_hawk_flint_1	1	3490	In the mountains at home, the nights are so cold.
+flint	talk_hawk_flint_1	1	4672	In the desert at home, the nights are cold too. Nobody believes me.
+hawk	talk_hawk_flint_2	1	1040	I believe you.
+flint	talk_hawk_flint_2	1	1609	Then you're the first.
+sable	talk_sable_flint_1	1	3196	Flint, I could be through that door before your charge goes off.
+flint	talk_sable_flint_1	1	1770	You could. Once.
+sable	talk_sable_flint_2	1	1468	Fine. I'll wait.
+drake	talk_drake_flint_1	1	2984	Flint! Bigger charge next time? Just a bit?
+flint	talk_drake_flint_1	1	496	No.
+drake	talk_drake_flint_2	1	1064	A tiny bit?
+flint	talk_drake_flint_2	1	3142	Drake. The wall is already on the floor.
+drake	talk_drake_flint_3	1	3693	Yeah, but it could be further on the floor.
+wren	talk_wren_flint_1	1	3708	You make coffee for everyone, Flint. Who makes it for you?
+flint	talk_wren_flint_1	1	4297	Nobody. It's how we do it at home. The host drinks last.
+wren	talk_wren_flint_2	1	1924	Tomorrow, I'm the host.
+bishop	talk_bishop_flint_1	1	4120	My mother's coffee, with cinnamon. The best in the world.
+flint	talk_bishop_flint_1	1	2739	With respect, Bishop. Cardamom.
+bishop	talk_bishop_flint_2	1	769	Cinnamon.
+flint	talk_bishop_flint_2	1	1437	We'll settle it at breakfast.
+echo	talk_echo_flint_1	1	4375	Flint, your Arabic is so formal. You sound like the news.
+flint	talk_echo_flint_1	1	1720	Yours sounds like a song.
+echo	talk_echo_flint_2	1	1513	Thank you?
+flint	talk_echo_flint_2	1	2401	It was a compliment. Mostly.
+juno	talk_flint_juno_1	1	2989	Flint! Karaoke tonight. You're singing.
+flint	talk_flint_juno_1	1	528	No.
+juno	talk_flint_juno_2	1	2249	One song!
+flint	talk_flint_juno_2	1	4254	If I sing, the building comes down. I know about buildings.
+juno	talk_knox_juno_1	1	4043	Knox, have you ever laughed? Like, really laughed?
+knox	talk_knox_juno_1	1	856	Once.
+juno	talk_knox_juno_2	1	2946	Only once? What was it?
+knox	talk_knox_juno_2	1	1646	Rook fell in a river.
+juno	talk_vega_juno_1	1	3308	Vega! Why did the sniper break up with the gunner?
+vega	talk_vega_juno_1	1	870	I don't know.
+juno	talk_vega_juno_2	1	2687	Too much distance!
+vega	talk_vega_juno_2	1	1756	No.
+rook	talk_rook_juno_1	1	2981	Juno! Gunner to gunner. Who carries more ammo?
+juno	talk_rook_juno_1	1	455	Me.
+rook	talk_rook_juno_2	1	1982	No way.
+juno	talk_rook_juno_2	1	4334	I carry yours too, Rook. You keep dropping it.
+nova	talk_nova_juno_1	1	3736	Juno, you gave half the squad your snacks again.
+juno	talk_nova_juno_1	1	1316	They were hungry!
+nova	talk_nova_juno_2	1	2502	You didn't eat. I watched.
+juno	talk_nova_juno_2	1	2842	Okay. I'll eat. Don't tell my lola.
+juno	talk_hawk_juno_1	1	3706	Hawk, you're so quiet on the ridge. Don't you get bored?
+hawk	talk_hawk_juno_1	1	2539	No. I listen to you on the radio.
+juno	talk_hawk_juno_2	1	1865	Is that good?
+hawk	talk_hawk_juno_2	1	3499	It's never quiet. So I'm never alone.
+sable	talk_sable_juno_1	1	1304	Race you to the trucks.
+juno	talk_sable_juno_1	1	3344	With this gun? You're crazy.
+sable	talk_sable_juno_2	1	1398	So you're scared.
+juno	talk_sable_juno_2	1	2597	Okay. Go. I'll be there when you're tired.
+drake	talk_drake_juno_1	1	3928	Juno! I made a charge that plays music when it goes off!
+juno	talk_drake_juno_1	1	2104	What song?
+drake	talk_drake_juno_2	1	2796	That's the problem. Only one note.
+juno	talk_drake_juno_2	1	2620	That's still better than Rook.
+wren	talk_wren_juno_1	1	3869	You called your family again today. You were smiling after.
+juno	talk_wren_juno_1	1	4157	My lola. Eighty-two, still shouting at the neighbours.
+wren	talk_wren_juno_2	1	1475	She sounds like you.
+juno	talk_wren_juno_2	1	3609	Everyone says that. It's a threat.
+bishop	talk_bishop_juno_1	1	4130	Tonight I cook. Mole. Three days of work.
+juno	talk_bishop_juno_1	1	3386	Tonight I cook. Adobo. Three hours.
+bishop	talk_bishop_juno_2	1	1132	We'll cook together.
+juno	talk_bishop_juno_2	1	2730	And the squad decides!
+echo	talk_echo_juno_1	1	4169	Juno, you laugh on the radio. The guards can hear you.
+juno	talk_echo_juno_1	1	2912	Good! Let them be nervous.
+echo	talk_echo_juno_2	1	4073	It's working. One of them just asked who the crazy woman is.
 echo	talk_grief_echo_for_hawk_1	1	4180	Hawk? Hawk, answer me. Please.
 hawk	talk_grief_hawk_for_echo_1	1	3071	I was watching. I was watching the whole time.
 nova	talk_grief_nova_for_rook_1	1	3919	You idiot. You stupid, brave idiot.
@@ -3647,6 +4202,40 @@ command	base_echo_3_1	1	968	You weren't meant to.
 echo	base_echo_3_3	1	2898	I'm glad I did. I haven't told the others.
 command	base_echo_3_2	1	1082	Tell no one.
 echo	base_echo_3_4	1	757	I never do.
+flint	base_flint_1_1	1	6499	Command. Sit. In my house, a guest doesn't stand. Coffee first, then we talk.
+command	base_flint_1_1	1	822	Then I'll sit.
+flint	base_flint_1_2	1	3175	Good. Now we're friends. That's how it works.
+command	base_flint_1_2	1	1683	Another time. I'm busy.
+flint	base_flint_1_3	1	2076	Busy men need coffee most.
+flint	base_flint_2_1	1	5583	My father builds houses in Riyadh. Forty years. Every one still standing.
+flint	base_flint_2_2	1	4906	I went to the army and learned to knock them down. He didn't speak to me for a year.
+command	base_flint_2_1	1	1298	Does he speak to you now?
+flint	base_flint_2_3	1	4499	Every Friday. He asks if I'm eating. Never about the work.
+command	base_flint_2_2	1	3225	You build too. Ways in. Ways home.
+flint	base_flint_2_4	1	2396	I'll tell him you said that. He'll like it.
+flint	base_flint_3_1	1	5666	Two years ago I measured a wall wrong. One number. The charge was too big.
+flint	base_flint_3_2	1	7908	The room next door wasn't empty. A boy. He lived. He won't walk. Nobody blamed me. I do.
+command	base_flint_3_1	1	1528	That's why you measure twice.
+flint	base_flint_3_3	1	3027	Three times. Now you know why I'm slow.
+command	base_flint_3_2	1	3103	You carry it. But not alone, not any more.
+flint	base_flint_3_4	1	2684	Thank you, Command. I'll try.
+juno	base_juno_1_1	1	5723	Command! Here, I saved you some. Dried mango, from Cebu. The good kind.
+command	base_juno_1_1	1	1261	Thank you, Juno.
+juno	base_juno_1_2	1	6629	See? Now you're smiling. My lola says food fixes everything.
+command	base_juno_1_2	1	1809	Keep it. You need it more.
+juno	base_juno_1_3	1	2716	I have three bags. I'll leave one in your room.
+juno	base_juno_2_1	1	5219	You know why I laugh on the radio? My father was a fisherman. He sang on the boat.
+juno	base_juno_2_2	1	5205	One night a storm came. He sang the whole way home so the others wouldn't be scared.
+command	base_juno_2_1	1	987	Did he make it home?
+juno	base_juno_2_3	1	5471	Every time. He says singing is what brought him back. So I sing.
+command	base_juno_2_2	1	2635	Then keep singing. We'll all come home.
+juno	base_juno_2_4	1	3315	Okay. But you're joining in one day. Promise.
+juno	base_juno_3_1	1	4001	Everyone thinks I'm happy all the time. I'm not, Command.
+juno	base_juno_3_2	1	9454	I send all my pay home. My brothers' school, my lola's medicine. If I die, it all stops. I think about it every mission.
+command	base_juno_3_1	1	1025	Thank you for telling me.
+juno	base_juno_3_3	1	3023	Don't tell the others. They like the happy Juno.
+command	base_juno_3_2	1	3012	Then we make sure you come home. Every time.
+juno	base_juno_3_4	1	2583	Thank you, Command. I believe you.
 vega	base_vega_r1_1	1	2932	You watch me shoot more than you watch anyone else.
 command	base_vega_r1_1	1	1430	I like watching you work.
 vega	base_vega_r1_2	1	3205	Careful, Command. I always hit what I aim at.
@@ -3719,6 +4308,21 @@ echo	base_echo_r3_1	1	4415	When it goes bad on the radio, I don't listen to the 
 echo	base_echo_r3_2	1	2649	So keep talking, Command. Always.
 command	base_echo_r3_1	1	1564	I'm not going anywhere.
 echo	base_echo_r3_3	1	2421	Good. I'd hear it if you tried.
+juno	base_juno_r1_1	1	4860	You always take the seat next to me. Every time. You think I don't see?
+command	base_juno_r1_1	1	1400	Maybe I like the company.
+juno	base_juno_r1_2	1	5129	Maybe I like it too. Don't move, okay?
+command	base_juno_r1_2	1	1403	It's the only seat left.
+juno	base_juno_r1_3	1	4941	Sure. The only seat. Every time.
+juno	base_juno_r2_1	1	6071	No karaoke, no radio. It's so quiet up here. I don't know what to say.
+juno	base_juno_r2_2	1	1716	That never happens to me.
+command	base_juno_r2_1	1	2136	Then don't say anything. Stay.
+juno	base_juno_r2_3	1	1800	Okay. I'll stay.
+command	base_juno_r2_2	1	1398	Not tonight, Isabel.
+juno	base_juno_r2_4	1	4383	Okay. Tomorrow, then. I'm patient. Sometimes.
+juno	base_juno_r3_1	1	5060	When it gets loud out there, I listen for you on the radio. Then I'm not scared.
+juno	base_juno_r3_2	1	4431	And when we get home, I cook for you. Every night. That's the deal.
+command	base_juno_r3_1	1	555	Deal.
+juno	base_juno_r3_3	1	3568	Good. No take-backs.
 knox	base_knox_idle_1_1	1	805	Command.
 knox	base_knox_idle_2_1	1	1037	All quiet.
 vega	base_vega_idle_1_1	1	1257	Nothing to report.
@@ -3739,6 +4343,10 @@ bishop	base_bishop_idle_1_1	1	2707	There's food. There's always food.
 bishop	base_bishop_idle_2_1	1	2198	I'm not asleep. I'm thinking.
 echo	base_echo_idle_1_1	1	1433	I heard you coming.
 echo	base_echo_idle_2_1	1	2809	Your radio voice is deeper than your real one.
+flint	base_flint_idle_1_1	1	2390	Command. Coffee? It's ready.
+flint	base_flint_idle_2_1	1	2991	Everything's in its place. I checked twice.
+juno	base_juno_idle_1_1	1	3426	Command! Did you eat? You have to eat.
+juno	base_juno_idle_2_1	1	4765	I was not singing. You heard nothing.
 rook	base_event_mess_fight_1	1	5007	You froze! At the door, you froze, and I was the one standing in the open!
 drake	base_event_mess_fight_1	1	4698	I didn't freeze, I was checking the wire! Somebody has to check the wire!
 rook	base_event_mess_fight_2	1	1241	Check it faster!

@@ -154,15 +154,16 @@ class SquadPanel(
         c.drawText(status, split - 12f * d, y, text)
         y += 12f * d
 
-        // The cards: five across, two rows.
+        // The cards: half the roster across, two rows.
+        val across = (Roster.ALL.size + 1) / 2
         val gridTop = y
         val gridBottom = safe.bottom - pad
         val gap = 8f * d
-        val cw = (split - 12f * d - safe.left - pad - gap * 4) / 5f
+        val cw = (split - 12f * d - safe.left - pad - gap * (across - 1)) / across
         val ch = (gridBottom - gridTop - gap) / 2f
         cards.forEachIndexed { i, (r, box) ->
-            val x0 = safe.left + pad + (i % 5) * (cw + gap)
-            val y0 = gridTop + (i / 5) * (ch + gap)
+            val x0 = safe.left + pad + (i % across) * (cw + gap)
+            val y0 = gridTop + (i / across) * (ch + gap)
             box.set(x0, y0, x0 + cw, y0 + ch)
             card(c, r, box)
         }

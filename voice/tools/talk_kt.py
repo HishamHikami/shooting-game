@@ -20,7 +20,7 @@ SOLO = {"ask_go", "ask_go_push", "scout_one", "scout_few", "scout_clear", "scout
         "team_join", "rep_position", "rep_holding", "rep_clear", "rep_ready", "bound_move", "bound_cover",
         "lead_follow", "lead_hold", "lead_down", "lead_cover", "lead_relay", "warn_other"}
 OUT = os.path.join(ROOT, "shared", "src", "commonMain", "kotlin", "com", "breachline", "game", "core", "TalkLines.kt")
-SQUAD = ["knox", "vega", "rook", "nova", "hawk", "sable", "drake", "wren", "bishop", "echo"]
+SQUAD = ["knox", "vega", "rook", "nova", "hawk", "sable", "drake", "wren", "bishop", "echo", "flint", "juno"]
 
 # Reactions: what sets each one off (who does what to whom), by id.
 REACTIONS = {

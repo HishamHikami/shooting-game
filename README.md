@@ -21,7 +21,7 @@ signing and uploading the iPhone app to TestFlight.
   record). Options and the loadout are shared. A save from before slots becomes career 1. ERASE wipes a
   career after a second tap. CAREERS on the menu opens them; picking one picks it up the same way (a new one
   starts with the squad).
-- **The Base**, where all ten soldiers live between operations, and where you (Command) get to know them:
+- **The Base**, where all twelve soldiers live between operations, and where you (Command) get to know them:
   - **Places:** ops room, your quarters, the fortress (everyone's own room), barracks, mess hall, armory, gym, range, garage, med bay, rooftop, and in town a bar, the
     market and the riverbank. Each is open at some times of day (day, evening, night). Each part of the day
     holds three things done (a talk, a game of pool, the event, a request, a go on the range: the pips by the
@@ -41,7 +41,7 @@ signing and uploading the iPhone app to TestFlight.
     who could fall for each other); a pair with it becomes a couple once they've been through enough
     together (missions, saving each other). So it's different for every player. Hawk and Echo's love story
     (the Instagram content's) plays only in a career where they happen to have it.
-  - **Love lines for any couple:** each of the ten has their own way of noticing someone, asking them out,
+  - **Love lines for any couple:** each of the twelve has their own way of noticing someone, asking them out,
     being together, being teased, a partner hit or killed, a walk at the Base, and asking Command for advice
     (Command answers "ask her (him) to dinner" or "take your time"). None names the other, so they fit
     whoever the career pairs up. Echo, now free, has her own romance with Command.
@@ -59,7 +59,7 @@ signing and uploading the iPhone app to TestFlight.
     roof comes off the building you're in. The squad walks from place to place by themselves (out of the
     gate when they're away), their names over them; whoever wants a word has a green light.
   - **The fortress** at the back of the compound (`BaseLevel.fortress`): thick walls, a tower at each corner,
-    a gatehouse, and a great hall with a room off it for each of the ten, plus an entrance hall and a
+    a gatehouse, and a great hall with a room off it for each of the twelve, plus an entrance hall and a
     common room (chessboard, sofa, washroom). No two rooms are alike: each has its own floor, colours and
     layout, the flag of home, and what that soldier is about (Knox's inspection-ready bed and row of boots,
     Vega's medals and rifle, Rook's TV, cooler and laundry, Nova's mat and bonsai, Hawk's telescope and
@@ -394,9 +394,12 @@ signing and uploading the iPhone app to TestFlight.
   languages, are heard from where they stand, and mutter on patrol. You
   don't speak. Options → Voices switches to the old made-up Sims-style
   babble, or off.
-- **Your squad (the roster):** ten soldiers, each with a name, a country, a role
+- **Your squad (the roster):** twelve soldiers, each with a name, a country, a role
   and a look: KNOX, SABLE and ECHO (pointmen), VEGA and HAWK (snipers), NOVA and
-  WREN (medics), ROOK and BISHOP (gunners) and DRAKE (breacher). Pick **3** on
+  WREN (medics), ROOK, BISHOP and JUNO (gunners), DRAKE and FLINT (breachers).
+  FLINT (Faisal Al-Harbi, Saudi Arabia) is a combat engineer who speaks Saudi
+  Arabic, so he can translate for Dust Gate's guards; JUNO (Isabel Reyes, the
+  Philippines) is a machine gunner who talks in English, Tagalog and Cebuano. Pick **3** on
   the **SQUAD** screen (from the menu or the briefing) to go in with you.
   - Roles matter: medics revive twice as fast, snipers see furthest, the
     pointman takes flanks, the gunner holds corridors, and the breacher leads

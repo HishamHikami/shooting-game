@@ -70,7 +70,7 @@ class VoiceBank(index: String?) {
 
     companion object {
         val SQUAD_MALE = listOf("knox", "rook", "hawk", "drake", "bishop")
-        val SQUAD_FEMALE = listOf("vega", "nova", "sable", "wren", "echo")
+        val SQUAD_FEMALE = listOf("vega", "nova", "sable", "wren", "echo", "juno")
         val ENEMY_MALE = listOf("e01-us-gravel", "e02-us-brooklyn", "e03-uk-gravel", "e04-scot", "e05-aus", "e06-za",
             "e07-iraq", "e08-russia", "e09-spain", "e10-india", "e11-brazil")
         val ENEMY_FEMALE = listOf("e12-fr-woman", "e13-us-woman")

@@ -673,6 +673,11 @@ object FurnitureArt {
             7 -> { rect(c, l, t, r, b, 0xFF006AA7.toInt()); val cx = l + (r - l) * 0.36f; rect(c, cx - 0.06f, t, cx + 0.06f, b, 0xFFFECC00.toInt()); rect(c, l, (t + b) / 2f - 0.06f, r, (t + b) / 2f + 0.06f, 0xFFFECC00.toInt()) } // Sweden
             8 -> { v(0xFF006847.toInt(), white, 0xFFCE1126.toInt()); dot(c, (l + r) / 2f, (t + b) / 2f, (b - t) * 0.1f, 0xFF8A6A3A.toInt()) } // Mexico
             9 -> { hz(red to 0.25f, white to 0.5f, red to 0.25f); dot(c, (l + r) / 2f, (t + b) / 2f, (b - t) * 0.14f, green) } // Lebanon
+            10 -> { rect(c, l, t, r, b, 0xFF006C35.toInt()); rect(c, l + (r - l) * 0.2f, t + (b - t) * 0.3f, l + (r - l) * 0.8f, t + (b - t) * 0.42f, white)
+                rect(c, l + (r - l) * 0.25f, t + (b - t) * 0.62f, l + (r - l) * 0.75f, t + (b - t) * 0.68f, white) } // Saudi Arabia
+            11 -> { hz(0xFF0038A8.toInt() to 0.5f, 0xFFCE1126.toInt() to 0.5f)
+                path.reset(); path.moveTo(l, t); path.lineTo(l + (b - t) * 0.86f, (t + b) / 2f); path.lineTo(l, b); path.close()
+                fill(white); c.drawPath(path, p); dot(c, l + (b - t) * 0.3f, (t + b) / 2f, (b - t) * 0.1f, 0xFFFCD116.toInt()) } // Philippines
             else -> rect(c, l, t, r, b, red)
         }
     }

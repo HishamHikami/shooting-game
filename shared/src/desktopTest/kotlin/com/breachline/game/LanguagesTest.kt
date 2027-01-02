@@ -96,7 +96,8 @@ class LanguagesTest {
         val w = world(ECHO)
         val g = guard(w); g.voice = "e07-iraq"
         w.say(g, VoiceLine.H_IDLE, 1f, 0f, "surrender_rearm")
-        run(w, 1.3f)
+        // Urgent, and said as soon as the radio is free (the guard may see her first: her contact call comes first).
+        run(w, 4f)
         assertTrue(w.voices.any { it.speaker === w.squadmates().first() && it.situation == "translate_surrender_rearm" && it.line.urgent })
     }
 
@@ -126,15 +127,17 @@ class LanguagesTest {
     }
 
     @Test
-    fun theAdviceForDustGateIsEchoAndWhatTheGroundNeeds() {
+    fun theAdviceForDustGateIsFlintWhoSpeaksArabicAndBreaches() {
         val tips = SquadAdvice.tips(Campaign.DUST_GATE, Roster.ALL)
-        assertEquals("ECHO", tips.first().recruit.callsign)
+        // Flint speaks Arabic and he's the breacher the mud-brick wall wants: first.
+        assertEquals("FLINT", tips.first().recruit.callsign)
         assertTrue(tips.first().why.contains("Arabic"))
         assertTrue(tips.size <= Roster.SQUAD_SIZE)
         assertEquals(tips.size, tips.map { it.recruit }.toSet().size, "nobody twice")
         assertNull(SquadAdvice.gap(Campaign.DUST_GATE, Roster.ALL))
-        // With Echo gone, nobody speaks Arabic: it says so.
-        assertNotNull(SquadAdvice.gap(Campaign.DUST_GATE, Roster.ALL.filter { it.callsign != "ECHO" }))
+        // With Flint gone, Echo speaks it; with both gone, nobody does: it says so.
+        assertEquals("ECHO", SquadAdvice.tips(Campaign.DUST_GATE, Roster.ALL.filter { it.callsign != "FLINT" }).first().recruit.callsign)
+        assertNotNull(SquadAdvice.gap(Campaign.DUST_GATE, Roster.ALL.filter { it.callsign != "ECHO" && it.callsign != "FLINT" }))
         // Nobody speaks Russian (yet).
         assertTrue(SquadAdvice.gap(Campaign.level(3), Roster.ALL)!!.contains("Russian"))
         // The villa: a Spanish speaker, and the sniper the hills want is Vega, who's both.

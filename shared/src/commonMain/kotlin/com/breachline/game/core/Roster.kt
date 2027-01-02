@@ -1,7 +1,7 @@
 package com.breachline.game.core
 
 /**
- * One of the ten soldiers you can bring: who they are, what they're for and how they look. You take
+ * One of the twelve soldiers you can bring: who they are, what they're for and how they look. You take
  * three on each operation. One who's killed is gone for good (until the campaign is reset).
  */
 class Recruit(
@@ -68,6 +68,12 @@ object Roster {
         Recruit(10, "ECHO", "Layla Haddad", "Lebanon", SquadRole.POINTMAN, true,
             Look(NAVY, 0xFF46546A.toInt(), 0xFF3D4650.toInt(), SKIN_3, 1, false, BROWN, 2, 0),
             "Linguist and close-quarters specialist. She hears them coming."),
+        Recruit(11, "FLINT", "Faisal Al-Harbi", "Saudi Arabia", SquadRole.BREACHER, false,
+            Look(SAND, 0xFF6A5A3E.toInt(), 0xFF5B5446.toInt(), SKIN_4, 0, true, BLACK, 0, 2),
+            "Combat engineer from Riyadh. Measures twice, blows it once."),
+        Recruit(12, "JUNO", "Isabel Reyes", "Philippines", SquadRole.GUNNER, true,
+            Look(OLIVE, 0xFF4D5835.toInt(), 0xFF3C4429.toInt(), SKIN_3, 2, true, BLACK, 2, 0),
+            "Machine gunner from Cebu. Laughs on the radio, never misses her lane."),
     )
 
     /** The three who start picked on a fresh campaign. */

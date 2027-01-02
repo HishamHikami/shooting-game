@@ -328,6 +328,8 @@ object PoolPlayers {
         "wren" to PoolStyle(1.0f, 0.85f, true),
         "bishop" to PoolStyle(0.75f, 0.9f, true),    // slow and steady
         "echo" to PoolStyle(0.6f, 1.0f, false),
+        "flint" to PoolStyle(0.55f, 0.9f, true),     // works out every angle first
+        "juno" to PoolStyle(1.2f, 1.2f, false),      // hits hard and laughs when it goes in
     )
     private val DEFAULT = PoolStyle(1f, 1f, false)
     fun style(who: String) = STYLES[who] ?: DEFAULT
