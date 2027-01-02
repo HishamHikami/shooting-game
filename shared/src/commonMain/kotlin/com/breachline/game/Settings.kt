@@ -151,11 +151,13 @@ class Settings(private val prefs: Prefs) {
     fun summary(n: Int): SlotSummary? {
         if (!prefs.getBoolean(k("used", n), false)) return null
         val done = prefs.getString(k("completed", n), "")!!.split(',').mapNotNull { it.toIntOrNull() }.toSet()
-        val fell = prefs.getString(k("fallen", n), "")!!.split(',').count { ':' in it }
+        val fellIds = prefs.getString(k("fallen", n), "")!!.split(',').filter { ':' in it }
+            .mapNotNull { it.substringBefore(':').toIntOrNull() }.toSet()
         val chapter = Campaign.levels.firstOrNull { it.number !in done } ?: Campaign.levels.last()
+        val pick = prefs.getString(k("squad", n), null)?.split(',')?.mapNotNull { it.toIntOrNull() } ?: Roster.DEFAULT_PICK
         return SlotSummary(n, chapter.operation, done.count { d -> Campaign.levels.any { it.number == d } },
-            prefs.getInt(k("won", n), 0), Roster.ALL.size - fell, prefs.getString(k("checkpoint", n), "")!!.isNotEmpty(),
-            prefs.getInt(k("order", n), 0))
+            prefs.getInt(k("won", n), 0), Roster.ALL.size - fellIds.size, prefs.getString(k("checkpoint", n), "")!!.isNotEmpty(),
+            prefs.getInt(k("order", n), 0), pick.filter { it !in fellIds }.take(Roster.SQUAD_SIZE))
     }
 
     /** The slot played most recently, or null if every slot is empty. */
@@ -281,4 +283,5 @@ class Settings(private val prefs: Prefs) {
 }
 
 /** One slot of the master save, as the save screen shows it. */
-class SlotSummary(val slot: Int, val chapter: String, val chaptersDone: Int, val won: Int, val standing: Int, val midMission: Boolean, val order: Int)
+class SlotSummary(val slot: Int, val chapter: String, val chaptersDone: Int, val won: Int, val standing: Int, val midMission: Boolean, val order: Int,
+                  val squad: List<Int> = emptyList())

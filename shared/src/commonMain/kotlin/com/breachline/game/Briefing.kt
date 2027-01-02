@@ -259,15 +259,24 @@ class Briefing(
         // The orders: what it takes to win, in order, then the bonus jobs and what they're worth.
         y = section(c, "TO WIN", x, y)
         var n = 1
-        for (t in lv.tasks.filter { !it.optional }) {
+        // Every step must be read in full: if they don't fit at the usual size, the text gets smaller.
+        val steps = lv.tasks.filter { !it.optional }
+        var k = 1f
+        while (k > 0.74f) {
+            text.typeface = monoPlain; text.textSize = 10.5f * d * k; text.letterSpacing = 0f
+            val need = steps.sumOf { (wrapText(it.text, text, cw - 30f * d).size * 13.5f * d * k + 3f * d).toDouble() }
+            if (y + need.toFloat() - 13.5f * d * k <= bottom) break
+            k -= 0.04f
+        }
+        for (t in steps) {
             text.typeface = mono
-            text.textSize = 10.5f * d
+            text.textSize = 10.5f * d * k
             text.letterSpacing = 0f
             text.color = AMBER
             c.drawText("%02d".format(n++), x, y, text)
             text.typeface = monoPlain
             text.color = TEXT
-            y = wrap(c, t.text, x + 30f * d, y, cw - 30f * d, 13.5f * d, bottom) + 3f * d
+            y = wrap(c, t.text, x + 30f * d, y, cw - 30f * d, 13.5f * d * k, bottom) + 3f * d
         }
         val bonus = lv.tasks.filter { it.optional }
         if (bonus.isNotEmpty() && y + 30f * d < bottom) {

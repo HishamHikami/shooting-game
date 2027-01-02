@@ -225,7 +225,11 @@ class RangePanel(
         val x0 = safe.left + 12f * d
         var y = safe.top + 150f * d
         // A dark card behind the tally, so it reads over the ground.
-        val feedN = min(6, w.rangeHits.size)
+        // As many recent hits as fit above the move stick (the same size as Controls makes it).
+        val stickR = min(view.height() * 0.18f, 74f * d)
+        val stickTop = safe.bottom - 20f * d - stickR * 2f
+        val room = ((stickTop - 10f * d - (y + 15f * d)) / (13f * d)).toInt().coerceIn(0, 6)
+        val feedN = min(room, w.rangeHits.size)
         p.color = 0x99000000.toInt()
         c.drawRoundRect(RectF(x0 - 8f * d, y - 14f * d, x0 + 236f * d, y + 6f * d + feedN * 13f * d), 8f * d, 8f * d, p)
         text.textAlign = Paint.Align.LEFT
@@ -236,7 +240,7 @@ class RangePanel(
         y += 15f * d
         plain.textAlign = Paint.Align.LEFT
         plain.textSize = 10f * d
-        for (h in w.rangeHits.takeLast(6).asReversed()) {
+        for (h in w.rangeHits.takeLast(feedN).asReversed()) {
             val zone = h.zone?.name?.lowercase() ?: "body"
             val s = "${h.distance.roundToInt()} m · $zone · ${h.damage.roundToInt()}" +
                 (if (h.soaked > 0.5f) " (armour took ${h.soaked.roundToInt()})" else "") + (if (h.killed) " · DROPPED" else "")

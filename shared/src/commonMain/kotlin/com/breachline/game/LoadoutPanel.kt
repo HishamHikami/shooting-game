@@ -183,7 +183,7 @@ class LoadoutPanel(
         c.drawText("LOADOUT", left, top, text)
         text.textSize = 9.5f * d
         text.color = 0x90FFFFFF.toInt()
-        c.drawFitted("Saved for every mission. Tap a slot, then a weapon.", left, top + 15f * d, aRight - left, text)
+        c.drawFitted("Tap a slot, then a weapon. Kept for every mission.", left, top + 15f * d, aRight - left, text)
 
         // The four slots, one above the other, then DEFAULT and DONE.
         val footBox = RectF(left, safe.bottom - pad - 40f * d, aRight, safe.bottom - pad)

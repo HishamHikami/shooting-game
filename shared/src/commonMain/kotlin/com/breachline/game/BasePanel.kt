@@ -360,6 +360,9 @@ class BasePanel(
     private var noticeLeft = 0f
 
     private fun flash(msg: String) { notice = msg; noticeLeft = 3.5f }
+    private fun flashing(msg: String) = noticeLeft > 0f && notice == msg && talk == null && panel == Panel.NONE
+    /** Where the MAP button starts (the header panel stops short of it). */
+    private fun mapBtnLeft(safe: RectF) = safe.right - 14f * density - 86f * density - 8f * density - 86f * density
 
     /** Holds [who] in [place] (null: out in the yard at [spot]). */
     private fun pin(who: String, place: Place?, spot: BaseLevel.Spot? = null) {
@@ -795,9 +798,33 @@ class BasePanel(
         if (r != null) tags(c, r, dy)
         if (panel == Panel.POOL) { pool.draw(c, w, h, safe); return }
 
-        // Where you are, and when.
+        // Where you are, and when: on a dark panel, so it reads over any floor or furniture.
         val pad = 14f * d
         var y = safe.top + 22f * d
+        run {
+            val stPre = settings.base
+            var hgt = 24f * d + 10f * d
+            if (inside != null) hgt += 16f * d
+            BaseEvents.pending(stPre)?.let { e -> if (BaseEvents.inTime(e, dy.time) && talk == null) hgt += 20f * d }
+            hgt += 16f * d * BaseEvents.errands(stPre).count { !flashing("ERRAND · " + it.errand) }
+            // As wide as the longest line written on it.
+            val ts = text.textSize; val tf = text.typeface; val ls = text.letterSpacing
+            text.typeface = monoPlain; text.textSize = 10.5f * d; text.letterSpacing = 0.2f
+            var widest = text.measureText("THE BASE · VISIT ${stPre.visits} · ${dy.time.label} · ") + BaseEvents.ACTIONS_PER_TIME * 11f * d
+            text.typeface = mono; text.textSize = 19f * d; text.letterSpacing = 0.08f
+            val roomPre = if (inside == Place.KEEP) world?.let { BaseLevel.roomAt(it.player.x, it.player.y) } else null
+            widest = kotlin.math.max(widest, text.measureText(roomPre?.label ?: inside?.label ?: "THE TOWN"))
+            text.typeface = monoPlain; text.textSize = 9.5f * d; text.letterSpacing = 0.02f
+            inside?.let { pl -> widest = kotlin.math.max(widest, min(w * 0.5f, text.measureText(if (!pl.openAt(dy.time)) "Closed at this hour." else roomPre?.blurb ?: pl.blurb))) }
+            text.typeface = mono; text.textSize = 10.5f * d; text.letterSpacing = 0.04f
+            BaseEvents.pending(stPre)?.let { e -> if (BaseEvents.inTime(e, dy.time) && talk == null) widest = kotlin.math.max(widest, min(w * 0.5f, text.measureText("▸ " + e.notice))) }
+            text.typeface = monoPlain; text.textSize = 9.5f * d; text.letterSpacing = 0.02f
+            for (r in BaseEvents.errands(stPre)) if (!flashing("ERRAND · " + r.errand)) widest = kotlin.math.max(widest, min(w * 0.5f, text.measureText("ERRAND · " + r.errand)))
+            text.textSize = ts; text.typeface = tf; text.letterSpacing = ls
+            val pw = min(widest + pad * 2f - 4f * d, mapBtnLeft(safe) - safe.left - 12f * d)
+            p.color = 0xA60E0D0A.toInt()
+            c.drawRoundRect(safe.left + 4f * d, safe.top + 4f * d, safe.left + 4f * d + pw, y + hgt + 6f * d, 10f * d, 10f * d, p)
+        }
         text.textAlign = Paint.Align.LEFT
         text.typeface = monoPlain; text.textSize = 10.5f * d; text.letterSpacing = 0.2f; text.color = DIM
         val st = settings.base
@@ -831,6 +858,8 @@ class BasePanel(
             }
         }
         for (r in BaseEvents.errands(st)) {
+            // Not while the same errand is up in the middle as news: once is enough.
+            if (flashing("ERRAND · " + r.errand)) continue
             y += 16f * d
             text.typeface = monoPlain; text.textSize = 9.5f * d; text.letterSpacing = 0.02f; text.color = AMBER
             shadowText(c, "ERRAND · " + r.errand, safe.left + pad, y, w * 0.5f)
@@ -980,8 +1009,8 @@ class BasePanel(
         c.drawBitmap(bmp, null, mapArea, null)
         text.textAlign = Paint.Align.LEFT
         text.typeface = mono; text.textSize = 13f * d; text.letterSpacing = 0.12f; text.color = AMBER
-        c.drawText("THE BASE · TAP A PLACE TO GO THERE", mapArea.left, safe.top + pad + 18f * d, text)
         closeBox.set(mapArea.right - 90f * d, safe.top + pad, mapArea.right, safe.top + pad + 26f * d)
+        c.drawFitted("THE BASE · TAP A PLACE TO GO THERE", mapArea.left, safe.top + pad + 18f * d, closeBox.left - mapArea.left - 12f * d, text)
         button(c, closeBox, "CLOSE", false)
         fun X(v: Float) = mapArea.left + v * s
         fun Y(v: Float) = mapArea.top + v * s
@@ -994,14 +1023,19 @@ class BasePanel(
             text.color = if (open) 0xFFF4ECD8.toInt() else 0xFF8A806C.toInt()
             val n = dy.at(a.place).size
             val ly = if (a.place == Place.KEEP) Y(92.8f) else Y(a.cy)
-            shadowText(c, a.place.label + if (n > 0 && open) " · $n" else "", X(a.cx), ly, (a.r - a.l + 1) * s - 4f)
+            labelFit(c, a.place.label, X(a.cx), ly, (a.r - a.l + 1) * s - 4f)
+            if (n > 0 && open) {
+                // How many are there, on a line of its own under the name.
+                text.typeface = monoPlain; text.textSize = 7.5f * d; text.color = 0xFF9FD0FF.toInt()
+                shadowText(c, if (n == 1) "1 HERE" else "$n HERE", X(a.cx), ly + 10f * d)
+            }
             if (!open) { text.typeface = monoPlain; text.textSize = 7.5f * d; shadowText(c, "CLOSED", X(a.cx), Y(a.cy) + 11f * d) }
         }
         // Whose room is whose in the fortress.
         text.textAlign = Paint.Align.CENTER; text.typeface = monoPlain; text.textSize = 7f * d; text.letterSpacing = 0.04f; text.color = 0xFFE8DCC0.toInt()
         for (rm in BaseLevel.rooms) {
             val name = if (rm.owner.isEmpty()) rm.label.substringBefore(' ') else rm.owner.uppercase()
-            shadowText(c, name, X((rm.l + rm.r + 1) / 2f), Y((rm.t + rm.b + 1) / 2f) + 3f * d, (rm.r - rm.l + 1) * s - 2f)
+            labelFit(c, name, X((rm.l + rm.r + 1) / 2f), Y((rm.t + rm.b + 1) / 2f) + 3f * d, (rm.r - rm.l + 1) * s - 2f)
         }
         val wd = world ?: return
         for ((who, a) in residents) {
@@ -1065,6 +1099,22 @@ class BasePanel(
     }
 
     private fun dim(c: Canvas, w: Float, h: Float) { p.color = 0xAA000000.toInt(); c.drawRect(0f, 0f, w, h, p) }
+
+    /** A map label: on one line if it fits (a little smaller if need be), else on two, never cut short. */
+    private fun labelFit(c: Canvas, s: String, x: Float, y: Float, maxW: Float) {
+        val size = text.textSize
+        if (text.measureText(s) * 0.8f <= maxW) { shadowText(c, s, x, y, maxW); return }
+        if (' ' !in s.trim()) {
+            // One word: smaller until it fits.
+            text.textSize = kotlin.math.max(size * 0.6f, size * maxW / text.measureText(s))
+            shadowText(c, s, x, y, maxW); text.textSize = size; return
+        }
+        text.textSize = size * 0.88f
+        val lines = wrapText(s, text, maxW)
+        val lh = text.textSize * 1.1f
+        lines.forEachIndexed { i, l -> shadowText(c, l, x, y + (i - (lines.size - 1) / 2f) * lh, maxW) }
+        text.textSize = size
+    }
 
     private fun shadowText(c: Canvas, s: String, x: Float, y: Float, maxW: Float = 0f) {
         val col = text.color

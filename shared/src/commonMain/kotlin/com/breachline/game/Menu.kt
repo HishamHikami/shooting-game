@@ -10,6 +10,7 @@ import com.siegeline.gfx.Shader
 import com.siegeline.gfx.Typeface
 import com.siegeline.gfx.MotionEvent
 import com.breachline.game.core.Campaign
+import com.breachline.game.core.Roster
 import com.breachline.game.core.Loadout
 import com.breachline.game.core.Save
 import com.breachline.game.core.SoundId
@@ -62,15 +63,17 @@ class Menu(
 
     /** How a side mission is earned, in a few words: what has to become of the HVT, in which mission. */
     private fun sideHow(lv: com.breachline.game.core.Level): String =
-        (listOf(lv.sideOf to lv.trigger) + lv.alsoEarnedBy).filter { it.first > 0 }.joinToString(" OR ") { (n, st) ->
-            val src = Campaign.level(n)
-            val who = src.hvtName.uppercase()
+        // Ways that share a deed are said once: "TAKE THE COMMANDER ALIVE IN OP A OR B".
+        (listOf(lv.sideOf to lv.trigger) + lv.alsoEarnedBy).filter { it.first > 0 }.groupBy { (n, st) ->
+            val who = Campaign.level(n).hvtName.uppercase()
             when (st) {
-                com.breachline.game.core.HvtState.KILLED -> "KILL $who IN OP ${src.operation}"
-                com.breachline.game.core.HvtState.ESCAPED -> "LET $who GET AWAY IN OP ${src.operation}"
-                com.breachline.game.core.HvtState.CAPTURED -> "TAKE $who ALIVE IN OP ${src.operation}"
-                else -> "END OP ${src.operation} A CERTAIN WAY"
+                com.breachline.game.core.HvtState.KILLED -> "KILL $who"
+                com.breachline.game.core.HvtState.ESCAPED -> "LET $who GET AWAY"
+                com.breachline.game.core.HvtState.CAPTURED -> "TAKE $who ALIVE"
+                else -> "END"
             }
+        }.entries.joinToString(" · OR ") { (deed, ways) ->
+            "$deed IN OP " + ways.joinToString(" OR ") { Campaign.level(it.first).operation }
         }.ifEmpty { "END A MISSION A CERTAIN WAY" }
 
     /** A short notice under the frame (e.g. "coming soon"), and when it was shown. */
@@ -142,7 +145,9 @@ class Menu(
             val save = Save.decode(settings.checkpoint)
             val lv = Campaign.level(settings.level)
             val lo = Loadout.decode(settings.loadout)
-            listOf(
+            // What you can use now first (the main order at the top); the locked and coming-soon ones
+            // after them, still listed so you know they're there.
+            (listOf(
                 // CONTINUE: back to the checkpoint of a mission in progress; with none, on to the next
                 // operation not yet done.
                 nextOp().let { next ->
@@ -191,10 +196,10 @@ class Menu(
             ) + listOf(
                 Row("LOADOUT", "${lo.primary.weapon.name} · ${lo.secondary.weapon.name}", true) { onLoadout() },
                 Row("SERVICE RECORD", "${settings.missionsWon} WON · ${settings.kills} KILLS", true) { go(Page.RECORD) },
-                Row("FIELD MANUAL", "CONTROLS · FIRE · WATER · BLASTS", true) { go(Page.MANUAL) },
+                Row("FIELD MANUAL", "HOW TO PLAY · CONTROLS · THE SQUAD", true) { go(Page.MANUAL) },
                 Row("OPTIONS", "SOUND · AIM · TIPS AND HINTS", true) { go(Page.OPTIONS) },
                 Row("CAREERS", "CAREER ${settings.slot} OF ${Settings.SLOTS} · SWITCH OR START ANOTHER", true) { onSaves() },
-            )
+            )).let { all -> listOf(all.first()) + all.drop(1).sortedBy { it.soon } }
         }
         Page.MISSIONS -> Campaign.levels.map { lv ->
             val done = lv.number in settings.completed
@@ -468,8 +473,13 @@ class Menu(
             text.textSize = min(16f * d, rb.height() * 0.36f)
             text.color = fg
             val lx = rb.left + (if (numbered) 44f else 12f) * d
-            c.drawFitted(r.label, lx, labelY, rb.right - lx - 8f * d, text)
-            val stampW = if (r.soon) 82f * d else 0f
+            val stampW = if (r.soon) {
+                val ts = text.textSize; text.textSize = 11f * d
+                val w = text.measureText(r.stamp!!) + 34f * d
+                text.textSize = ts; w
+            } else 0f
+            // The stamp sits low, beside the detail line: the name keeps the row's whole width.
+            c.drawFitted(r.label, lx, labelY, rb.right - lx - 8f * d - (if (r.sub == null) stampW else 0f), text)
             r.sub?.let {
                 text.typeface = monoPlain
                 text.textSize = min(10f * d, rb.height() * 0.24f)
@@ -480,10 +490,11 @@ class Menu(
             if (r.soon) {
                 // A red rubber stamp, slightly crooked.
                 c.save()
-                c.rotate(-8f, rb.right - 40f * d, rb.centerY())
-                text.textSize = 12f * d
+                val scy = if (r.sub != null) rb.top + rb.height() * 0.7f else rb.centerY()
+                c.rotate(-6f, rb.right - 40f * d, scy)
+                text.textSize = 11f * d
                 val sw = text.measureText(r.stamp!!) + 14f * d
-                val st = RectF(rb.right - 10f * d - sw, rb.centerY() - 11f * d, rb.right - 10f * d, rb.centerY() + 11f * d)
+                val st = RectF(rb.right - 10f * d - sw, scy - 10f * d, rb.right - 10f * d, scy + 10f * d)
                 p.style = Paint.Style.STROKE
                 p.strokeWidth = 2f * d
                 p.color = red
@@ -592,11 +603,11 @@ class Menu(
                 "Left thumb moves; push all the way to sprint (and kick doors).",
                 "Right thumb aims; push past the ring to fire. Single and burst: pull back between shots.",
                 "Tap the weapon to switch. CROUCH is quiet. Two tactical buttons throw what you packed.",
-                "The minimap (top middle) shows hostiles you spot or hear. Tap it for the whole map.",
+                "The minimap (top right) shows hostiles you spot or hear. Tap it for the whole map and the checklist.",
                 "MARK: look towards a hostile (red bracket, within 25 m) and tap MARK; tap again to switch.",
             ),
             "YOUR SQUAD" to listOf(
-                "Pick 3 of the 10 on the roster (SQUAD, or from the briefing). Each role helps: medics revive faster, the breacher leads breaches.",
+                "Pick ${Roster.SQUAD_SIZE} of the ${Roster.ALL.size} on the roster (SQUAD, or from the briefing): the briefing suggests who suits the mission. Each role helps: medics revive faster, the breacher leads breaches.",
                 "A squadmate who dies is gone for good, even if you retry. Only RESET CAMPAIGN (OPTIONS) brings the fallen back.",
             ),
             "OBJECTIVES" to listOf(
@@ -611,36 +622,49 @@ class Menu(
                 "Glass shatters loudly. Splashing and crunching glass carry far. Only the nearest guards come to look.",
             ),
         )
-        // Two columns: the sections flow from the left one into the right.
+        // Two columns: the sections flow from the left one into the right. If it doesn't all fit above BACK
+        // (small phones, big fonts), the text gets a little smaller until it does.
         val colW = (box.width() - 16f * d) / 2f
         val bottom = box.bottom - 52f * d
-        var col = 0
-        var y = box.top + 4f * d
-        for ((head, body) in sections) {
-            text.typeface = monoPlain
-            text.textSize = 10f * d
-            text.letterSpacing = 0f
-            val wrapped = body.flatMap { wrapText(it, text, colW - 14f * d) }
-            val need = 20f * d + wrapped.size * 13.5f * d
-            if (y + need > bottom && col == 0) { col = 1; y = box.top + 4f * d }
-            val x0 = box.left + col * (colW + 16f * d)
-            text.typeface = mono
-            text.textAlign = Paint.Align.LEFT
-            text.textSize = 12f * d
-            text.letterSpacing = 0.15f
-            text.color = amber
-            c.drawText("■ $head", x0 + 4f * d, y + 12f * d, text)
-            y += 19f * d
-            text.typeface = monoPlain
-            text.textSize = 10f * d
-            text.letterSpacing = 0f
-            text.color = cream
-            for (l in wrapped) {
-                c.drawText(l, x0 + 8f * d, y + 10f * d, text)
-                y += 13.5f * d
+        var k = 1f
+        fun layout(draw: Boolean): Boolean {
+            var col = 0
+            var y = box.top + 4f * d
+            for ((head, body) in sections) {
+                text.typeface = monoPlain
+                text.textSize = 10f * d * k
+                text.letterSpacing = 0f
+                val wrapped = body.flatMap { wrapText(it, text, colW - 14f * d) }
+                val lh = 13.5f * d * k
+                val need = 19f * d * k + wrapped.size * lh
+                if (y + need > bottom) {
+                    if (col == 1) return false
+                    col = 1; y = box.top + 4f * d
+                }
+                val x0 = box.left + col * (colW + 16f * d)
+                if (draw) {
+                    text.typeface = mono
+                    text.textAlign = Paint.Align.LEFT
+                    text.textSize = 12f * d * k
+                    text.letterSpacing = 0.15f
+                    text.color = amber
+                    c.drawText("■ $head", x0 + 4f * d, y + 12f * d * k, text)
+                }
+                y += 19f * d * k
+                text.typeface = monoPlain
+                text.textSize = 10f * d * k
+                text.letterSpacing = 0f
+                text.color = cream
+                for (l in wrapped) {
+                    if (draw) c.drawText(l, x0 + 8f * d, y + 10f * d * k, text)
+                    y += lh
+                }
+                y += 7f * d * k
             }
-            y += 7f * d
+            return true
         }
+        while (k > 0.7f && !layout(false)) k -= 0.04f
+        layout(true)
         text.typeface = mono
         drawBack(c, box)
     }

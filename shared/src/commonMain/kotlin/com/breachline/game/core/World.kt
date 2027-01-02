@@ -1783,6 +1783,8 @@ class World(
     val hostilesLeft get() = actors.count { it.alive && !it.downed && it.team != playerTeam && !it.surrendered }
 
     fun toast(text: String) {
+        // The same words twice on screen at once only crowd it: the one already showing is enough.
+        if (toasts.any { it.text == text }) return
         toasts.add(Toast(text))
         if (toasts.size > 3) toasts.removeAt(0)
     }

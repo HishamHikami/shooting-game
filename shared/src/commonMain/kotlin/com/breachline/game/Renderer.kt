@@ -2584,7 +2584,10 @@ class Renderer(private val density: Float) {
         hud.alpha = 255
 
         drawThreatMarkers(c, w, view)
-        drawWaypoint(c, w, view)
+        // Not while a download runs: you stand where you must, and the bar needs the space.
+        val downloading = !w.intelTaken && w.intelProgress > 0f && w.map.hasIntel &&
+            kotlin.math.hypot(w.player.x - w.map.intelX, w.player.y - w.map.intelY) < 1.3f
+        if (!downloading) drawWaypoint(c, w, view)
 
         // You're down: how long you've got, and whether help is on the way.
         if (pl.downed) {

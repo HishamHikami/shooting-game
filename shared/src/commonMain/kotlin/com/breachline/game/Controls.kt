@@ -257,12 +257,13 @@ class Controls(private val density: Float) {
         // An arc above and to the left of the aim stick, where the right thumb reaches without letting go.
         val ax = aim.homeX
         val ay = aim.homeY
-        val arc = r + br * 1.45f
+        // Spaced so no two buttons (or a button and the stick's ring) touch: a thumb finds each one cleanly.
+        val arc = r + br * 1.62f
         fun onArc(deg: Float) = (ax + arc * kotlin.math.cos(deg * PI_180)) to (ay - arc * kotlin.math.sin(deg * PI_180))
-        onArc(178f).let { (x, y) -> place(Btn.CROUCH, x, y + br * 0.4f) }
-        onArc(140f).let { (x, y) -> place(Btn.RELOAD, x, y) }
-        onArc(103f).let { (x, y) -> place(Btn.TAC1, x, y) }
-        onArc(66f).let { (x, y) -> place(Btn.TAC2, x, y) }
+        onArc(180f).let { (x, y) -> place(Btn.CROUCH, x, y + br * 0.3f) }
+        onArc(139f).let { (x, y) -> place(Btn.RELOAD, x, y) }
+        onArc(99f).let { (x, y) -> place(Btn.TAC1, x, y) }
+        onArc(60f).let { (x, y) -> place(Btn.TAC2, x, y) }
         // Between the thumbs, along the bottom: the view, the weapon in hand (tap to switch), its fire
         // mode; the weapon light just above the card.
         val row = bottomRow(r, br)
