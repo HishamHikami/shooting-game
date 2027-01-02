@@ -2152,13 +2152,12 @@ class SurrenderBrain(private val before: Brain?, val feint: Boolean = false) : B
         if (since < 0f) since = w.time
         val watcher = w.actors.filter { it.active && it.team != a.team && dist(it.x, it.y, a.x, a.y) < RECOVER_RANGE && w.sightClear(it.x, it.y, a.x, a.y) }
             .minByOrNull { dist2(it.x, it.y, a.x, a.y) }
-        if (!a.restrained) {
-            if (feint && feintStep(w, a, watcher, dt)) return
-            if (talkAt >= 0f && w.time >= talkAt) {
-                talkAt = -1f
-                w.say(a, VoiceLine.H_SURRENDER, 1f, 0f, "surrender_talk")
-                w.questioned(a)
-            }
+        if (!a.restrained && feint && feintStep(w, a, watcher, dt)) return
+        // Asked who else is out there, he answers (tied up or not).
+        if (talkAt >= 0f && w.time >= talkAt) {
+            talkAt = -1f
+            w.say(a, VoiceLine.H_SURRENDER, 1f, 0f, "surrender_talk")
+            w.questioned(a)
         }
         if (watcher != null) {
             unwatched = 0f
@@ -2190,9 +2189,17 @@ class SurrenderBrain(private val before: Brain?, val feint: Boolean = false) : B
                 calmed = true
                 w.commandSays("plea_answer", whisper = false, delay = 1.8f) { a.alive && a.surrendered }
                 if (!feint && w.rnd.nextFloat() < 0.5f - 0.4f * a.traits.nerve) {
-                    // You ask him who else is out there; he tells you.
-                    w.commandSays("question", delay = 4f) { a.alive && a.surrendered }
-                    talkAt = w.time + 6.5f
+                    // You ask him who else is out there; he tells you. If he doesn't speak English and one
+                    // of the squad speaks his language, you have them ask him, and they tell you what he said.
+                    val tr = w.translatorFor(a, World.ASK_RANGE)
+                    if (tr != null) {
+                        w.commandSays("question_translate", delay = 4f) { a.alive && a.surrendered }
+                        w.squadSaysLater(tr, "ask_prisoner", 6.5f)
+                        talkAt = w.time + 9f
+                    } else {
+                        w.commandSays("question", delay = 4f) { a.alive && a.surrendered }
+                        talkAt = w.time + 6.5f
+                    }
                 }
             }
         }

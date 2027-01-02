@@ -63,6 +63,11 @@ class SkiaFramesTest {
             g.frame(0.8f)
             assertTrue(shot(g, "01_briefing_$lv"))
         }
+        // The squad pick for Dust Gate: who's suggested, and why.
+        g.settings.level = 1
+        g.openSquad(fromBriefing = true)
+        g.frame(0.3f)
+        assertTrue(shot(g, "01_squad_1"))
         g.openLoadout()
         g.frame(0.3f)
         assertTrue(shot(g, "02_loadout"))

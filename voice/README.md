@@ -198,4 +198,14 @@ for his gun, or the tell of a fake), `broken_run`, `down_help`, `rescue_grab`. C
 QUESTIONING (15 lines) was approved and recorded once on 2 Jan 2027: Command's `question` (and `_whisper`),
 asking a prisoner he's calmed who else is out there, and each enemy voice's `surrender_talk`, his answer.
 
-No proposed sheets are waiting now.
+WAITING FOR APPROVAL: `proposed/translators.txt` (47 lines, not recorded). A squadmate who speaks the
+guards' language tells you what they said: Echo (Arabic), Hawk (Hindi), Vega and Bishop (Spanish), Sable
+(French), each with `translate_noise`, `translate_intruders`, `translate_flanking`, `translate_surrender`,
+`translate_surrender_plea`, `translate_surrender_talk`, `translate_surrender_rearm`, `translate_down_help`, and
+`ask_prisoner` (asking a prisoner in his language); Command's `question_translate` (and `_whisper`), asking her
+to put the question. Until they're recorded, the game plays the guard's line and the relay is silent.
+
+**Who speaks in which mission:** the guards' voices come from the mission's mix (`Level.enemyVoices`,
+`core/Tongues.kt`): Dust Gate is mostly `e07-iraq` (Iraqi Arabic) with a few English-speaking hired guns; the
+harbour and the ship are crews from everywhere; Ash Trail's villa is Spanish-speaking; the mountain, the silo
+and the railway are mostly Russian.

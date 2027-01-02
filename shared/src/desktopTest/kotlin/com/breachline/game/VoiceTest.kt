@@ -74,6 +74,16 @@ class VoiceTest {
     }
 
     @Test
+    fun whoeverSpeaksAGuardsLanguageCanPutItIntoEnglish() {
+        val translators = com.breachline.game.core.Tongues.SQUAD.filter { (_, l) -> l.any { it in com.breachline.game.core.Tongues.ENEMY.values } }.keys.map { it.lowercase() }
+        assertTrue("echo" in translators && "sable" in translators)
+        for (s in translators) for (k in com.breachline.game.core.World.TRANSLATED.map { "translate_$it" } + "ask_prisoner")
+            assertTrue(k in situations(s) || (s to k) in proposed, "$s/$k: neither on their sheet nor waiting on one")
+        for (k in listOf("question_translate", "question_translate_whisper"))
+            assertTrue(("command" to k) in proposed || k in situations("command"), "command/$k")
+    }
+
+    @Test
     fun commandHasALineForEveryMomentHeSpeaks() {
         val bank = VoiceBank(repo("app/src/main/assets/voice/index.tsv").readText())
         // Lines still on a sheet waiting for approval aren't recorded yet.

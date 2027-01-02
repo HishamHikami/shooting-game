@@ -52,10 +52,12 @@ class VoiceBank(index: String?) {
     /**
      * Whose voice [a] speaks with: a squadmate their own (by callsign, or a squad voice of the right sex
      * for one from outside the roster); anyone else, one of the other voices, the same one all mission.
-     * You (the player) are never heard: your squad does the talking.
+     * A guard's is the one the World gave him from the mission's mix ([Actor.voice]), so he sounds like
+     * where he is. You (the player) speak as Command, with lines of your own ([VoiceLine.COMMAND]).
      */
     fun voiceOf(a: Actor): String? {
         if (a.role == Role.DOG || a.role == Role.PLAYER) return null
+        a.voice?.let { if (it in speakers) return it }
         if (a.role == Role.TEAMMATE) {
             val own = a.callsign.lowercase()
             if (own in speakers) return own

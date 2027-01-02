@@ -4,6 +4,9 @@ import com.breachline.game.core.Campaign
 import com.breachline.game.core.Recruit
 import com.breachline.game.core.FireTeam
 import com.breachline.game.core.Roster
+import com.breachline.game.core.Level
+import com.breachline.game.core.SquadAdvice
+import com.breachline.game.core.Tongues
 import com.siegeline.gfx.Canvas
 import com.siegeline.gfx.MotionEvent
 import com.siegeline.gfx.Paint
@@ -14,7 +17,8 @@ import kotlin.math.min
 /**
  * The squad screen: the ten soldiers of the roster as cards, and who's coming on the next operation.
  * Tap a soldier to see them and to bring or leave them (three at most). The fallen stay on the wall,
- * greyed out, stamped KIA. DONE goes back to where it was opened from.
+ * greyed out, stamped KIA. DONE goes back to where it was opened from. Opened for a mission, it
+ * suggests who to take there and why ([SquadAdvice]).
  */
 class SquadPanel(
     private val settings: Settings,
@@ -43,10 +47,17 @@ class SquadPanel(
     /** What the finishing button says: DONE, or NEXT: LOADOUT when starting a new career. */
     var doneLabel = "DONE"
 
-    fun open() {
+    /** The operation they're being picked for (its advice), if known. */
+    private var mission: Level? = null
+
+    fun open(mission: Level? = null) {
+        this.mission = mission?.takeIf { it.number > 0 }
         time = 0f
+        tips = this.mission?.let { m -> SquadAdvice.tips(m, Roster.ALL.filter { alive(it) }) }.orEmpty()
         notice = ""
         focus = settings.squadPick.firstOrNull { it !in settings.fallen } ?: Roster.ALL.first().id
+        // Opened for a mission: show the first one suggested, and why.
+        tips.firstOrNull()?.let { focus = it.recruit.id }
     }
 
     fun update(dt: Float) { time += dt }
@@ -97,18 +108,35 @@ class SquadPanel(
 
     private fun say(s: String) { notice = s; noticeAt = time }
 
+    /** Who's suggested for [mission] (worked out as it's drawn). */
+    private var tips: List<SquadAdvice.Tip> = emptyList()
+    /** The callsigns suggested, for the tests. */
+    internal val suggested get() = tips.map { it.recruit.callsign }
+
     fun draw(c: Canvas, w: Float, h: Float, safe: RectF) {
         val d = density
         c.drawColor(BG)
         val pad = 14f * d
         val squad = settings.squad()
         val left = Roster.ALL.count { alive(it) }
+        val standing = Roster.ALL.filter { alive(it) }
+        tips = mission?.let { SquadAdvice.tips(it, standing) }.orEmpty()
 
         // Heading.
         var y = safe.top + 24f * d
         text.textAlign = Paint.Align.LEFT
         text.typeface = monoPlain; text.textSize = 10.5f * d; text.letterSpacing = 0.2f; text.color = DIM
         c.drawText("THE ROSTER · $left OF ${Roster.ALL.size} STANDING", safe.left + pad, y, text)
+        mission?.let { m ->
+            // Who's suggested for this one (and, if it applies, that nobody speaks the guards' language).
+            val who = if (tips.isEmpty()) "" else "★ FOR ${m.operation}: " + tips.joinToString(" · ") { it.recruit.callsign }
+            val gap = SquadAdvice.gap(m, standing)?.uppercase()
+            val used = text.measureText("THE ROSTER · $left OF ${Roster.ALL.size} STANDING")
+            text.textAlign = Paint.Align.RIGHT; text.color = LIVE; text.letterSpacing = 0.06f
+            val room = (safe.width() - pad * 2) * 0.68f - 12f * d - used - 24f * d
+            c.drawFitted(listOfNotNull(who.ifEmpty { null }, gap).joinToString(" · "), safe.left + pad + (safe.width() - pad * 2) * 0.68f - 12f * d, y, room, text)
+            text.textAlign = Paint.Align.LEFT; text.letterSpacing = 0.2f
+        }
         y += 24f * d
         text.typeface = mono; text.textSize = 20f * d; text.letterSpacing = 0.08f; text.color = AMBER
         c.drawText("PICK YOUR SQUAD", safe.left + pad, y, text)
@@ -148,7 +176,8 @@ class SquadPanel(
         c.drawRoundRect(panel, 10f * d, 10f * d, p)
         val doneH = 44f * d
         doneBox.set(panel.left + 10f * d, panel.bottom - 10f * d - doneH, panel.right - 10f * d, panel.bottom - 10f * d)
-        val fig = RectF(panel.left + 10f * d, panel.top + 8f * d, panel.right - 10f * d, panel.top + panel.height() * 0.42f)
+        val tip = tips.firstOrNull { it.recruit.id == r.id }
+        val fig = RectF(panel.left + 10f * d, panel.top + 8f * d, panel.right - 10f * d, panel.top + panel.height() * (if (tip != null) 0.3f else 0.42f))
         Soldiers.draw(c, r.look, r.role, fig, time, r.id, kia = !alive(r))
         if (!alive(r)) stamp(c, fig.centerX(), fig.centerY(), 16f * d)
         var ty = fig.bottom + 22f * d
@@ -162,8 +191,19 @@ class SquadPanel(
         text.typeface = mono; text.textSize = 10.5f * d; text.letterSpacing = 0.12f; text.color = LIVE
         c.drawFitted(r.role.label, px + 12f * d, ty, pw - 24f * d, text)
         ty += 14f * d
+        if (tip != null) {
+            // Why they're suggested for this operation, first.
+            text.typeface = monoPlain; text.textSize = 9.5f * d; text.letterSpacing = 0f; text.color = LIVE
+            ty = wrap(c, "★ ${tip.why}", px + 12f * d, ty, pw - 24f * d, 12.5f * d, doneBox.top - 50f * d) + 4f * d
+        }
         text.typeface = monoPlain; text.textSize = 9.5f * d; text.letterSpacing = 0f; text.color = DIM
         ty = wrap(c, r.role.job, px + 12f * d, ty, pw - 24f * d, 12.5f * d, doneBox.top - 50f * d) + 4f * d
+        val langs = Tongues.SQUAD[r.callsign].orEmpty()
+        if (langs.isNotEmpty()) {
+            text.typeface = mono; text.color = DIM
+            ty = wrap(c, "SPEAKS " + (listOf("English") + langs.map { it.label }).joinToString(", ").uppercase(), px + 12f * d, ty, pw - 24f * d, 12.5f * d, doneBox.top - 50f * d) + 2f * d
+            text.typeface = monoPlain
+        }
         text.color = TEXT
         val fell = settings.fallen[r.id]
         val about = if (fell != null) "Killed in action, Operation ${Campaign.level(fell).operation}. ${r.bio}" else r.bio
@@ -214,6 +254,10 @@ class SquadPanel(
         c.drawFitted(if (live) r.role.label else "FELL · OP ${Campaign.level(settings.fallen[r.id] ?: 1).operation}",
             box.centerX(), box.bottom - 6f * d, box.width() - 8f * d, text)
         if (!live) stamp(c, box.centerX(), fig.centerY(), 12f * d)
+        if (live && tips.any { it.recruit.id == r.id }) {
+            text.typeface = mono; text.textSize = 8f * d; text.letterSpacing = 0.1f; text.color = LIVE
+            c.drawFitted("★ SUGGESTED", box.centerX(), box.bottom - 28f * d, box.width() - 8f * d, text)
+        }
         if (on) {
             // Their place in the squad, in the corner.
             val n = settings.squad().indexOfFirst { it.id == r.id } + 1

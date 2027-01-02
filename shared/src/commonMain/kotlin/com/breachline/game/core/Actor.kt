@@ -177,6 +177,8 @@ class Actor(
     var edgeShot = false
     /** A hostile marked on the map from the start (intel from the Base). */
     var intelMark = false
+    /** Whose recorded voice he speaks with (a guard: from the mission's [Tongues.Mix]); null: the default. */
+    var voice: String? = null
     /** When you last had a good look at him (a hostile): you know where he went for a while after. */
     var lastSeenAt = -99f
     /** Which fire team a squadmate's in (see [FireTeam]). */

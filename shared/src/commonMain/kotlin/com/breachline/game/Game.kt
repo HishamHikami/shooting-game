@@ -84,6 +84,7 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
         onBack = { audio.ui(SoundId.UI_BACK); if (briefingFromBase) openBase(fresh = false) else goTitle() },
         squad = { settings.squad() },
         outcomes = { settings.outcomes },
+        standing = { com.breachline.game.core.Roster.ALL.filter { it.id !in settings.fallen } },
     )
     private val savesPanel = SavesPanel(settings, density) { audio.ui(it) }
     private val intro = IntroPanel(density) { audio.ui(it) }
@@ -466,7 +467,7 @@ class Game(private val platform: Platform, private val density: Float, saves: Bo
 
     /** The squad screen: pick who comes on the next operation. */
     fun openSquad(fromBriefing: Boolean = false, fromBase: Boolean = false) {
-        squadPanel.open()
+        squadPanel.open(level)
         squadPanel.doneLabel = if (setup) "NEXT: LOADOUT  ›" else "DONE"
         squadReturn = if (fromBriefing) Screen.BRIEFING else if (fromBase) Screen.BASE else Screen.TITLE
         screen = Screen.SQUAD

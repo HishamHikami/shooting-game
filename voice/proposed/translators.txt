@@ -1,0 +1,116 @@
+# PROPOSED (not recorded): the squad translating, and asking a prisoner in his language
+# For approval. One take per line once approved; nothing here is recorded yet. The game already does all of
+# this; until the lines are recorded it's silent at these moments.
+#   translate_<x>       a squadmate who speaks a guard's language, within 20 m of him, tells you over the
+#                       radio what he just said (~2 s after; at once for a gun or a flank). The same thing
+#                       at most every 10 s.
+#   ask_prisoner        they ask a prisoner, in his language, who else is out there (you told them to).
+#   question_translate  Command: you tell the one who speaks his language to ask him.
+# Who: ECHO (Arabic), HAWK (Hindi), VEGA and BISHOP (Spanish), SABLE (French). Nobody speaks Russian or
+# Portuguese yet. Count: 5 x 9 = 45, Command 2: 47 lines.
+
+# ===================== COMMAND (Damyen, the player) =====================
+## question_translate
+command: [calm] [low] Ask him who else is out there.
+## question_translate_whisper
+command: [whisper] Ask him who else is here.
+
+# ===================== ECHO (Arabic) =====================
+## translate_noise
+echo: [low] He heard something. He's coming to look.
+## translate_intruders
+echo: He's raising the alarm. They know we're here.
+## translate_flanking
+echo: [urgent] He's sending them round the side!
+## translate_surrender
+echo: He's giving up. Says don't shoot.
+## translate_surrender_plea
+echo: [soft] He's begging. Says he has kids at home.
+## translate_surrender_talk
+echo: He says two more, that way. I believe him.
+## translate_surrender_rearm
+echo: [urgent] He's going for his gun!
+## translate_down_help
+echo: He's calling for his friends. They'll come for him.
+## ask_prisoner
+echo: [calm] مين كمان هون؟ احكي الصدق. || Who else is here? Tell the truth.
+
+# ===================== HAWK (Hindi) =====================
+## translate_noise
+hawk: [quiet] He heard something. He's coming this way, I think.
+## translate_intruders
+hawk: He's shouting for the others. They know.
+## translate_flanking
+hawk: [urgent] He's telling them to go round the side!
+## translate_surrender
+hawk: He's saying he gives up. Don't shoot, he says.
+## translate_surrender_plea
+hawk: [soft] He's pleading. He has a family, he says.
+## translate_surrender_talk
+hawk: Two more, he says. Over that side.
+## translate_surrender_rearm
+hawk: [urgent] He's reaching for his gun!
+## translate_down_help
+hawk: He's calling for help. Someone will come for him.
+## ask_prisoner
+hawk: [quiet] और कौन है यहाँ? सच बताओ। || Who else is here? Tell the truth.
+
+# ===================== VEGA (Spanish) =====================
+## translate_noise
+vega: [flat] He heard something. Coming to check.
+## translate_intruders
+vega: [flat] Alarm. They know.
+## translate_flanking
+vega: They're going round the side.
+## translate_surrender
+vega: [flat] He gives up.
+## translate_surrender_plea
+vega: [flat] Says he has a family. Probably true.
+## translate_surrender_talk
+vega: Two more. That way.
+## translate_surrender_rearm
+vega: [sharp] Gun. He's going for it.
+## translate_down_help
+vega: He's calling for help. They'll come.
+## ask_prisoner
+vega: [flat] ¿Quién más está aquí? Habla. || Who else is here? Talk.
+
+# ===================== BISHOP (Mexican Spanish) =====================
+## translate_noise
+bishop: [low] He heard something, hermano. He's coming to look.
+## translate_intruders
+bishop: He's yelling for the others. They know we're here.
+## translate_flanking
+bishop: [urgent] They're sending guys around the side!
+## translate_surrender
+bishop: He's giving up. Says don't shoot.
+## translate_surrender_plea
+bishop: [calm] He's begging. Says he's got kids. Easy now.
+## translate_surrender_talk
+bishop: Says there's two more, that way.
+## translate_surrender_rearm
+bishop: [urgent] He's going for the gun!
+## translate_down_help
+bishop: He's calling his buddies. They'll come get him.
+## ask_prisoner
+bishop: [calm] ¿Quién más anda por aquí? Dime la verdad. || Who else is around here? Tell me the truth.
+
+# ===================== SABLE (French) =====================
+## translate_noise
+sable: [quick] He heard something. He's coming.
+## translate_intruders
+sable: He's calling the alarm. They know.
+## translate_flanking
+sable: [urgent] Flank! They're going round the side!
+## translate_surrender
+sable: He surrenders. He says don't shoot.
+## translate_surrender_plea
+sable: He's begging. He has children, he says.
+## translate_surrender_talk
+sable: [quick] Two more, that direction.
+## translate_surrender_rearm
+sable: [urgent] He's going for his weapon!
+## translate_down_help
+sable: He's calling for help. Watch for the ones who come.
+## ask_prisoner
+sable: [quick] Qui d'autre est ici ? Parle, vite. || Who else is here? Talk, quick.

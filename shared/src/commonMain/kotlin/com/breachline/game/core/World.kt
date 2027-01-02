@@ -1801,12 +1801,70 @@ class World(
         if (chance < 1f && rnd.nextFloat() > chance) return false
         a.lastSpoke = time
         lastLine[kind] = time
+        voiceOf(a)
         if (!line.hostile) lastVoiceTime = time
         voices.add(VoiceEvent(a, line, situation))
+        if (line.hostile) overheard(a, situation)
         // No words on screen either: a bubble over the speaker says what kind of thing it was.
         a.emote(line.emote, time)
         return true
     }
+
+    /** A squadmate's line still to come: [what] (a situation of theirs) at [at]. */
+    private class Later(val mate: Actor, val what: String, val line: VoiceLine, val at: Float, val until: Float = at + 3f)
+    private val later = ArrayList<Later>()
+    /** When each thing a guard says was last put into English for you (situation to time). */
+    private val relayedAt = HashMap<String, Float>()
+
+    /** [mate] says [what] (one of their own situations) in [delay] seconds, if still up to it. */
+    fun squadSaysLater(mate: Actor, what: String, delay: Float, line: VoiceLine = VoiceLine.COVERING) {
+        later += Later(mate, what, line, time + delay)
+    }
+
+    /** A squadmate near enough to [g] to hear him who speaks his language, nearest first; null if none. */
+    fun translatorFor(g: Actor, range: Float = HEAR_RANGE): Actor? {
+        val lang = langOf(g)
+        if (lang == Tongues.Lang.EN) return null
+        return squadmates().filter { !it.downed && Tongues.speaks(it.callsign, lang) && dist(it.x, it.y, g.x, g.y) <= range }
+            .minByOrNull { dist(it.x, it.y, g.x, g.y) }
+    }
+
+    /** A guard said [situation] in his own language: a squadmate who understood tells you what it was. */
+    private fun overheard(g: Actor, situation: String) {
+        if (situation !in TRANSLATED) return
+        if (time - (relayedAt[situation] ?: -99f) < RELAY_GAP) return
+        val mate = translatorFor(g) ?: return
+        relayedAt[situation] = time
+        val urgent = situation == "surrender_rearm" || situation == "flanking"
+        squadSaysLater(mate, "translate_$situation", if (urgent) 0.9f else RELAY_DELAY, if (urgent) VoiceLine.CONTACT else VoiceLine.COVERING)
+    }
+
+    private fun updateLater() {
+        if (later.isEmpty()) return
+        val due = later.filter { time >= it.at }
+        later.removeAll(due)
+        // Someone else on the radio: they wait a moment and try again (for a few seconds).
+        for (l in due) if (l.mate.alive && !l.mate.downed && !say(l.mate, l.line, 1f, 0f, l.what) && time < l.until)
+            later += Later(l.mate, l.what, l.line, time + 0.4f, l.until)
+    }
+
+    /** Whose voice [a] speaks with: a guard's comes from this mission's mix, the same all mission. */
+    fun voiceOf(a: Actor): String? {
+        a.voice?.let { return it }
+        if (a.team == playerTeam || a.role == Role.DOG) return null
+        val mix = level.enemyVoices
+        val women = a.female && mix.women.isNotEmpty()
+        // Dealt from a shuffled bag of the mix, so the mission has the mix's proportions exactly.
+        val bag = voiceBags.getOrPut(women) { ArrayDeque() }
+        if (bag.isEmpty()) bag.addAll((if (women) mix.women else mix.men).shuffled(voiceRnd))
+        return bag.removeFirstOrNull()?.also { a.voice = it }
+    }
+    private val voiceBags = HashMap<Boolean, ArrayDeque<String>>()
+    /** Its own dice, so who speaks first doesn't change anything else in the mission. */
+    private val voiceRnd = kotlin.random.Random(seed xor 0x5EEDL)
+
+    /** What [a] speaks (English for the squad and anyone without a voice of his own). */
+    fun langOf(a: Actor): Tongues.Lang = voiceOf(a)?.let { Tongues.ENEMY[it] } ?: Tongues.Lang.EN
 
     fun sound(id: SoundId, x: Float, y: Float, volume: Float = 1f) {
         // Rock between the floors: you don't hear what happens on another one.
@@ -2080,6 +2138,7 @@ class World(
         coordinateGuards(dt)
         for (a in actors) updateActor(a, dt)
         updateDowned(dt)
+        updateLater()
         updateThreats(dt)
         updateSquadJobs(dt)
         updateBets()
@@ -4063,6 +4122,15 @@ class World(
         /** How often a hostile who's down calls out (per second); how often a surrender's a fake (of those who might); how far a prisoner's knowledge goes. */
         const val DOWN_CALL_RATE = 0.15f
         const val FEINT_CHANCE = 0.25f
+        /** What a guard says that a squadmate who speaks his language puts into English for you. */
+        val TRANSLATED = setOf("noise", "intruders", "flanking", "surrender", "surrender_plea", "surrender_talk", "surrender_rearm", "down_help")
+        /** How far a squadmate hears a guard well enough to tell what he said (m). */
+        const val HEAR_RANGE = 20f
+        /** Seconds after a guard's line before it's put into English; and before the same thing is again. */
+        const val RELAY_DELAY = 2f
+        const val RELAY_GAP = 10f
+        /** How near a prisoner a squadmate must be to question him for you (m). */
+        const val ASK_RANGE = 15f
         const val TALK_RANGE = 40f
         const val MORALE_RANGE = 16f
         /** Squad jobs: how far GO THERE sends them, how near a building's way in for a flank, how near a door to breach, flashbangs. */

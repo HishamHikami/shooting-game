@@ -36,6 +36,8 @@ class Briefing(
     private val squad: () -> List<com.breachline.game.core.Recruit>,
     /** How earlier missions ended (mission number to a bit per HvtState): some briefings depend on it. */
     private val outcomes: () -> Map<Int, Int> = { emptyMap() },
+    /** The roster still standing (for who's suggested: [com.breachline.game.core.SquadAdvice]). */
+    private val standing: () -> List<com.breachline.game.core.Recruit> = { com.breachline.game.core.Roster.ALL },
 ) {
     private var level: Level? = null
     private var map: GameMap? = null
@@ -218,7 +220,22 @@ class Briefing(
         p.color = 0xFF16140F.toInt()
         c.drawRoundRect(strip, 8f * d, 8f * d, p)
         val team = squad()
-        val slotW = min(70f * d, (cw - 90f * d) / 4f)
+        // Who's suggested for this one, at the right of the strip (why: on the squad screen).
+        val tips = com.breachline.game.core.SquadAdvice.tips(lv, standing())
+        val adviceW = if (tips.isEmpty()) 0f else 78f * d
+        val slotW = min(if (tips.isEmpty()) 70f * d else 58f * d, (cw - 90f * d - adviceW) / 4f)
+        if (tips.isNotEmpty()) {
+            val ax = strip.right - adviceW
+            text.textAlign = Paint.Align.LEFT
+            text.typeface = monoPlain; text.textSize = 8f * d; text.letterSpacing = 0.12f; text.color = DIM
+            c.drawFitted("WHO TO TAKE", ax, strip.top + 14f * d, adviceW - 8f * d, text)
+            text.typeface = mono; text.textSize = 9f * d; text.letterSpacing = 0.04f
+            val picked = team.map { it.id }.toSet()
+            tips.forEachIndexed { i, t ->
+                text.color = if (t.recruit.id in picked) 0xFF8FD18F.toInt() else AMBER
+                c.drawFitted("★ " + t.recruit.callsign, ax, strip.top + 27f * d + i * 11.5f * d, adviceW - 8f * d, text)
+            }
+        }
         text.textAlign = Paint.Align.LEFT
         text.typeface = monoPlain; text.textSize = 9f * d; text.letterSpacing = 0.18f; text.color = DIM
         c.drawText("GOING IN", strip.left + 10f * d, strip.top + 16f * d, text)

@@ -662,6 +662,22 @@ signing and uploading the iPhone app to TestFlight.
     within 3 m, or looks away within 7 m, mutters, and goes for his gun 0.7 s later.
   - A guard down wounded calls for help now and then ("I'm hit! Get me outta here!"), the mate who comes
     for him shouts "I got you!", and a man who breaks and runs yells it ("I ain't dyin' here!").
+- **Guards sound like where they are:** each mission has its own mix of enemy
+  voices (`Level.enemyVoices` in `core/Tongues.kt`). Dust Gate's guards are
+  mostly Iraqis speaking Arabic, with a few English-speaking hired guns; the
+  villa's are Spanish-speaking; the mountain, the silo and the railway are
+  mostly Russian. Each guard keeps one voice for the whole mission.
+- **Translators:** a squadmate who speaks a guard's language (Echo: Arabic,
+  Hawk: Hindi, Vega and Bishop: Spanish, Sable: French) and is within 20 m
+  tells you in English what he just said (heard something, coming for you,
+  flanking, giving up, reaching for his gun). With her near a calmed
+  prisoner, Command asks her to question him, she asks in his language, and
+  his answer is relayed. Menus stay in English.
+- **Who to take:** the squad screen, opened for a mission, marks the
+  squadmates suggested for it (★) and says why: someone who speaks the
+  guards' language, then the roles the ground needs (`Level.squadTips`). It
+  warns when nobody standing speaks it. The briefing lists them next to
+  GOING IN, green when already picked.
 - **New hostiles:**
   - **Heavy:** bigger, in plate armour with a visor, carrying an ANVIL-60.
     His armour soaks most of a body hit until it's shot off, and heavier

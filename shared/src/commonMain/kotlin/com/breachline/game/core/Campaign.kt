@@ -85,6 +85,10 @@ class Level(
      * away; he leaves a trail of footprints in the snow. If it goes loud he runs the rest of the way.
      */
     val trekRoute: List<Pair<Int, Int>> = emptyList(),
+    /** Whose voices the guards here have, so they sound like where they are (see [Tongues]). */
+    val enemyVoices: Tongues.Mix = Tongues.ANY,
+    /** Who's worth bringing here and why, for the squad screen and the briefing: a role and what it's for. */
+    val squadTips: List<Pair<SquadRole, String>> = emptyList(),
     val trekSpeed: Float = 1.05f,
     val trekRest: Float = 7f,
     val trekEngine: Float = 25f,
@@ -212,6 +216,8 @@ object Campaign {
     val DUST_GATE = Level(
         number = 1,
         operation = "DUST GATE",
+        enemyVoices = Tongues.DESERT,
+        squadTips = listOf(SquadRole.SNIPER to "Sees furthest: the tower over the main gate and the open yards are his.", SquadRole.BREACHER to "Leads the breach if you blow a hole in the mud brick, with two extra flashbangs."),
         location = "Courier compound · desert, day",
         briefing = listOf(
             "An Ash Meridian courier cell holds this compound. Their ledger is on the",
@@ -394,6 +400,8 @@ object Campaign {
     val NIGHT_TIDE = Level(
         number = 2,
         operation = "NIGHT TIDE",
+        enemyVoices = Tongues.HARBOUR,
+        squadTips = listOf(SquadRole.MEDIC to "The journalist is held under guard and the docks are open ground: someone will go down.", SquadRole.POINTMAN to "Fast and quiet between the containers, first on a flank."),
         location = "Port Harrow · harbour, night, rain",
         briefing = listOf(
             "The ledger named the broker who ships Ash Meridian's guns. He's at",
@@ -580,6 +588,8 @@ object Campaign {
     val WHITEOUT = Level(
         number = 3,
         operation = "WHITEOUT",
+        enemyVoices = Tongues.MOUNTAIN,
+        squadTips = listOf(SquadRole.SNIPER to "The convoy comes up an open pass: he sees it first and takes the drivers.", SquadRole.GUNNER to "Pins down the escort when the trucks stop and they pile out."),
         location = "Kerem Pass · mountains, dawn, blizzard",
         briefing = listOf(
             "The manifest and the ledger lead to one thing: a stolen warhead trigger.",
@@ -780,6 +790,8 @@ object Campaign {
     val DEEP_WELL = Level(
         number = 4,
         operation = "DEEP WELL",
+        enemyVoices = Tongues.SILO,
+        squadTips = listOf(SquadRole.POINTMAN to "Tight tunnels, cameras and keycards: first in, and quiet.", SquadRole.MEDIC to "A long way down and a long way back up: she revives the downed twice as fast."),
         location = "Site 9, Vorsk Ridge · night, snow",
         briefing = listOf(
             "The Kerem Pass commander talked: the trigger was bound for Site 9, an old",
@@ -1059,6 +1071,8 @@ object Campaign {
     val ASH_TRAIL = Level(
         number = 101,
         operation = "ASH TRAIL",
+        enemyVoices = Tongues.VILLA,
+        squadTips = listOf(SquadRole.SNIPER to "The villa sits in open hills: he sees the grounds from far off.", SquadRole.BREACHER to "Leads the way into the house, with two extra flashbangs."),
         location = "The lieutenant's villa · hills, day",
         briefing = listOf(
             "With the broker dead, his lieutenant is cleaning house. Everything the",
@@ -1201,6 +1215,8 @@ object Campaign {
     val RIPTIDE = Level(
         number = 102,
         operation = "RIPTIDE",
+        enemyVoices = Tongues.SHIP,
+        squadTips = listOf(SquadRole.POINTMAN to "Narrow decks and corridors: fast and quiet, first in.", SquadRole.GUNNER to "Holds a corridor when the crew come running."),
         location = "His freighter · at sea, storm",
         briefing = listOf(
             "The broker got away aboard his freighter. She's anchored off the coast",
@@ -1316,6 +1332,8 @@ object Campaign {
     val COLD_TRAIL = Level(
         number = 103,
         operation = "COLD TRAIL",
+        enemyVoices = Tongues.MOUNTAIN,
+        squadTips = listOf(SquadRole.SNIPER to "The rearguard is strung out over open snow: he sees them first.", SquadRole.POINTMAN to "Fast on the trail before the snow fills it in."),
         location = "Above Kerem Pass · night, blizzard",
         briefing = listOf(
             "The commander got out of Kerem Pass on foot. He's heading over the ridge",
@@ -1488,6 +1506,8 @@ object Campaign {
     val SAFE_HOUSE = Level(
         number = 104,
         operation = "SAFE HOUSE",
+        enemyVoices = Tongues.MOUNTAIN,
+        squadTips = listOf(SquadRole.POINTMAN to "Streets full of townspeople: quiet, and first round every corner.", SquadRole.BREACHER to "Leads the breach into the walled house."),
         location = "Kerem, the town below the pass · night, snow",
         briefing = listOf(
             "The commander talked. Ash Meridian keeps a safe house in Kerem, the town",
@@ -1644,6 +1664,8 @@ object Campaign {
     val DEAD_DROP = Level(
         number = 105,
         operation = "DEAD DROP",
+        enemyVoices = Tongues.RAILWAY,
+        squadTips = listOf(SquadRole.SNIPER to "The yard is wide open at dawn: he watches the courier from far off.", SquadRole.POINTMAN to "Fast enough to catch the courier if he runs."),
         location = "Varna railway yard · dawn",
         briefing = listOf(
             "The commander's codebook named a dead drop: the parcels office of an old",
